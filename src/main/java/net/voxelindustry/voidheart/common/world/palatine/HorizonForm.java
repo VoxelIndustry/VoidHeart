@@ -88,7 +88,7 @@ public final class HorizonForm
 
     public static Form form(long key, NodePos node, int scale)
     {
-        return form(CellPlanner.plan(key, node), scale);
+        return form(VolumePlan.cell(key, node), scale);
     }
 
     public static Form form(CellPlan plan, int scale)

@@ -28,11 +28,11 @@ public final class ConduitLight
     {
     }
 
-    /** The tubes of every bundle the frame draws within reach of a place on x and z. A node's hollow may have taken some, so check the land too. */
+    /** The tubes of every bundle the frame draws within reach of a place on x and z. A space or a cut may have taken some, so check the land too. */
     public static List<Tube> tubesNear(long key, double x, double z, double reach)
     {
         var tubes = new ArrayList<Tube>();
-        int grid = CellPlanner.PIER_GRID;
+        int grid = VolumeOrnament.PIER_GRID;
         int a0 = (int) Math.floor((x - reach) / grid);
         int a1 = (int) Math.floor((x + reach) / grid);
         int b0 = (int) Math.floor((z - reach) / grid);
@@ -41,16 +41,16 @@ public final class ConduitLight
         {
             for (int b = b0; b <= b1; b++)
             {
-                if (!CellPlanner.conduitsDrawn(key, a, b))
+                if (!VolumeOrnament.conduitsDrawn(key, a, b))
                     continue;
                 int siteX = a * grid + grid / 2;
                 int siteZ = b * grid + grid / 2;
-                for (int[] corner : CellPlanner.CONDUIT_TUBES)
+                for (int[] corner : VolumeOrnament.CONDUIT_TUBES)
                 {
                     int minX = siteX + corner[0];
                     int minZ = siteZ + corner[1];
                     double beat = PalatineRandom.unit(PalatineRandom.hash(key, BEAT_SALT, minX, minZ));
-                    tubes.add(new Tube(minX + CellPlanner.CONDUIT_TUBE / 2.0, minZ + CellPlanner.CONDUIT_TUBE / 2.0, beat, siteX, siteZ));
+                    tubes.add(new Tube(minX + VolumeOrnament.CONDUIT_TUBE / 2.0, minZ + VolumeOrnament.CONDUIT_TUBE / 2.0, beat, siteX, siteZ));
                 }
             }
         }
@@ -60,12 +60,12 @@ public final class ConduitLight
     /** A block of conduit glass in a tube, at its least corner. */
     public static int glassX(Tube tube)
     {
-        return (int) Math.floor(tube.x() - CellPlanner.CONDUIT_TUBE / 2.0);
+        return (int) Math.floor(tube.x() - VolumeOrnament.CONDUIT_TUBE / 2.0);
     }
 
     public static int glassZ(Tube tube)
     {
-        return (int) Math.floor(tube.z() - CellPlanner.CONDUIT_TUBE / 2.0);
+        return (int) Math.floor(tube.z() - VolumeOrnament.CONDUIT_TUBE / 2.0);
     }
 
     /**

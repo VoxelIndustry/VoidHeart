@@ -1,559 +1,500 @@
 package net.voxelindustry.voidheart.common.world.palatine;
 
-import it.unimi.dsi.fastutil.ints.IntRBTreeSet;
+import net.voxelindustry.voidheart.common.world.palatine.PalatineVolumes.Volume;
 
 import java.util.ArrayList;
 import java.util.BitSet;
-import java.util.Comparator;
 import java.util.List;
 
+import static net.voxelindustry.voidheart.common.world.palatine.PalatineMaterial.*;
+import static net.voxelindustry.voidheart.common.world.palatine.PalatineVolumes.DECK;
+import static net.voxelindustry.voidheart.common.world.palatine.PalatineVolumes.STOREY;
+import static net.voxelindustry.voidheart.common.world.palatine.PalatineVolumes.X;
+import static net.voxelindustry.voidheart.common.world.palatine.PalatineVolumes.Z;
+
 /**
- * The lattice of a Carceri, one vault of crossing stairs, worked out before anything is laid. Piers stand wherever two of its lines cross: the lines its lanes run on, so every mouth looks down a row of them, and lines between. Levels lie every half storey from the vault's floor to under its vault. Between neighbouring piers bridges and flights are flown at random, first enough to join every mouth and the floor, so the way between any two winds through the lattice, then as many again beside them, crossing the first above and below, joining it again or ending at a landing, or at a false door in a wall, that leads nowhere.
+ * A hall filled with a lattice of piers, standing where lines through it cross, from the floor to beams arched between them under the ceiling. Ledges
+ * ring the piers every half storey, and bridges and flights run along the lines between them and on to the hall's tiers, now ledges along its walls,
+ * and to the floors of whatever else hangs in it: bridges at one level, flights climbing a half storey or a storey, some onto a landing running on to
+ * the next pier. Only the ledges a way reaches are laid. Arches hang under the bridges, lamps on chains in the bays between the lines, and the floor
+ * takes a green line along every line of the lattice and a lozenge in every bay.
  */
 final class Carceri
 {
-    /** Half the vault's clear width, so its walls end short of the bridges flown round the node. */
-    static final int RADIUS = 100;
-    /** Between one level and the next. */
-    static final int LIFT = Palatine.STOREY / 2;
+    static final int SPACING = 48;
+    /** A pier stands from {@code -PIER_HALF} to {@code PIER_HALF - 1} round its line, its ledge reaching {@link #LEDGE} further. */
     static final int PIER_HALF = 6;
-    /** How far a pier's ledge reaches out from its faces. */
     static final int LEDGE = 3;
-    /** How far a mouth's balcony, or a false door's, reaches into the vault. */
-    static final int BALCONY = 6;
-    static final int WALK_HALF = 2;
-    static final int SPUR_HALF = 4;
-    /** A false door's height over its balcony. */
-    static final int DOOR = 24;
-    /** The deepest a ceiling beam's arch springs from under the vault. */
+    static final int REACH = PIER_HALF + LEDGE;
+    static final int LIFT = STOREY / 2;
     static final int BEAM = 12;
-    /** How far over the highest level the vault springs. */
-    private static final int CEILING_CLEAR = 28;
-    /** How close a pier's middle may stand to a wall. */
-    private static final int EDGE = 26;
-    private static final int SPACING = 52;
-    /** The closest a line laid out toward a wall may stand to the one before it. */
-    private static final int CLOSEST = 40;
-    /** The closest two lines may stand and still fly a flight of one level between their piers' ledges. */
-    private static final int TIGHTEST = LIFT + 2 + 2 * (PIER_HALF + LEDGE);
-    /** Bridges are drawn less often than flights while the ways are first joined, so the vault is mostly stairs. */
+    static final int ARCH = 8;
+    static final int MAX_SPAN = 48;
+    private static final double LIT_FACE_ODDS = 0.4;
+    private static final double CHAIN_ODDS = 0.6;
     private static final double BRIDGE_WEIGHT = 1.6;
     private static final double EXTRA_SHARE = 0.6;
     private static final double EXTRA_CHANCE = 0.5;
-    private static final double SPUR_CHANCE = 0.12;
-    private static final double HIGHER_CHANCE = 0.5;
-    private static final int ATTEMPTS = 8;
-    /** Every pier's foot on the vault's floor is one place, the floor itself. */
-    private static final int FLOOR = 0;
+    private static final long SALT = 0x6361726365726956L;
 
-    /** A lane's mouth in one of the vault's walls, the low one along its axis or the high one. */
-    record Mouth(Lane lane, int side, int level)
+    private record Pier(int x, int z, int top)
     {
     }
 
-    /** A balcony against a wall at a line's end, before a false door. */
-    record Spur(Lane.Axis axis, int side, int across, int y)
+    private final HallInterior.Site site;
+    private final Volume hall;
+    private final int floorY;
+    private final int top;
+    private final int[] xs;
+    private final int[] zs;
+    private final List<Pier> piers = new ArrayList<>();
+    /** The ledge node of each pier at each level, or -1 where none could stand. */
+    private int[][] ledge;
+    private int[] tierAt;
+    private final List<List<int[]>> mouthsAt = new ArrayList<>();
+    private final List<Volume> mouthOf = new ArrayList<>();
+    private int nodes = 1;
+    private final BitSet required = new BitSet();
+    private final List<int[]> ledgeBoxes = new ArrayList<>();
+
+    private Carceri(HallInterior.Site site)
     {
+        this.site = site;
+        this.hall = site.hall;
+        this.floorY = site.floorY;
+        this.top = (site.topStorey() - hall.floorStorey()) * 2;
+        this.xs = lines(hall.x0(), hall.x1());
+        this.zs = lines(hall.z0(), hall.z1());
     }
 
-    /** A bridge or flight as it was flown, with the piers at its ends, -1 for a wall. */
-    record Flown(CellPlanner.Walk walk, int pierAtFrom, int pierAtTo)
+    static @org.jspecify.annotations.Nullable HallInterior plan(HallInterior.Site site)
     {
+        return new Carceri(site).build();
     }
 
-    /** A stretch of a line between two neighbouring piers, or between the outermost pier and a wall, where a walk may be flown. */
-    private record Segment(Lane.Axis axis, int across, int from, int to, int a, int b)
+    /** The lines through a hall across one axis, evenly spaced between its walls. */
+    static int[] lines(int low, int high)
     {
-        int length()
+        int extent = high - low + 1;
+        int count = Math.clamp(Math.round(extent / (float) SPACING) - 1, 1, 3);
+        int[] lines = new int[count];
+        for (int i = 0; i < count; i++)
+            lines[i] = low + Math.round((i + 1) * extent / (float) (count + 1));
+        return lines;
+    }
+
+    int y(int level)
+    {
+        return floorY + level * LIFT;
+    }
+
+    private @org.jspecify.annotations.Nullable HallInterior build()
+    {
+        required.set(0);
+        piers();
+        nodes();
+        var interior = new HallInterior(HallInterior.Kind.CARCERI, hall);
+        var lines = new ArrayList<HallWays.Line>();
+        for (int z : zs)
+            lines.add(new HallWays.Line(X, z - HallWays.WIDTH / 2, hall.x0(), hall.x1()));
+        for (int x : xs)
+            lines.add(new HallWays.Line(Z, x - HallWays.WIDTH / 2, hall.z0(), hall.z1()));
+        var rules = new HallWays.Rules(2 * LIFT, MAX_SPAN, ARCH, BRIDGE_WEIGHT, EXTRA_SHARE, EXTRA_CHANCE, true);
+        var result = HallWays.plan(new Floors(), lines, nodes, 0, required, vital(), PalatineRandom.hash(site.seed, SALT, hall.hash()), rules);
+        var joined = result.joined();
+        for (int k = 0; k <= top; k++)
         {
-            return to - from + 1;
-        }
-    }
-
-    private record Candidate(int segment, CellPlanner.Walk walk, int va, int vb, boolean joins)
-    {
-    }
-
-    private record Drawn(Candidate candidate, double weight)
-    {
-    }
-
-    final int centreX;
-    final int centreZ;
-    /** The x of each line running along z, low to high. */
-    final int[] xs;
-    /** The z of each line running along x, low to high. */
-    final int[] zs;
-    /** Feet height on the vault's floor, level 0. */
-    final int floor;
-    /** The highest level. */
-    final int top;
-    /** The top of the tallest gallery meeting the vault. */
-    final int laneTop;
-    /** Where the vault's ceiling springs, its corbels climbing from here. */
-    final int spring;
-    final List<Mouth> mouths = new ArrayList<>();
-    final List<Flown> flown = new ArrayList<>();
-    final List<Spur> spurs = new ArrayList<>();
-    /** Which piers have a ledge at which level, by {@code pier * (top + 1) + level}. */
-    final BitSet ledges = new BitSet();
-    /** Whether every mouth and the floor were joined. */
-    boolean joined;
-
-    private final List<Segment> segments = new ArrayList<>();
-    private final List<List<CellPlanner.Walk>> placed = new ArrayList<>();
-    private int lattice;
-    private int[] parents;
-
-    Carceri(long seed, NodePos node, List<Lane> rows, List<Lane> columns, PalatineRandom random)
-    {
-        centreX = node.centreX();
-        centreZ = node.centreZ();
-        xs = lines(columns, centreX);
-        zs = lines(rows, centreZ);
-        int lowest = Integer.MAX_VALUE;
-        int highest = Integer.MIN_VALUE;
-        int tallest = Integer.MIN_VALUE;
-        for (var lane : rows)
-        {
-            int storey = lane.storeyAt(seed, node.i());
-            lowest = Math.min(lowest, storey);
-            highest = Math.max(highest, storey);
-            tallest = Math.max(tallest, Palatine.floorY(storey) + lane.storeys() * Palatine.STOREY);
-        }
-        for (var lane : columns)
-        {
-            int storey = lane.storeyAt(seed, node.j());
-            lowest = Math.min(lowest, storey);
-            highest = Math.max(highest, storey);
-            tallest = Math.max(tallest, Palatine.floorY(storey) + lane.storeys() * Palatine.STOREY);
-        }
-        floor = Palatine.floorY(lowest - 1);
-        laneTop = tallest;
-        int wanted = (Palatine.floorY(highest) - floor) / LIFT + 2 + (random.chance(HIGHER_CHANCE) ? 2 : 0);
-        top = Math.max(wanted, (laneTop - floor) / LIFT - 1);
-        spring = Math.max(levelY(top) + CEILING_CLEAR, laneTop + BEAM + 2);
-        for (var lane : rows)
-        {
-            for (int side : new int[] { -1, 1 })
-                mouths.add(new Mouth(lane, side, (lane.floorAt(seed, node.i()) - floor) / LIFT));
-        }
-        for (var lane : columns)
-        {
-            for (int side : new int[] { -1, 1 })
-                mouths.add(new Mouth(lane, side, (lane.floorAt(seed, node.j()) - floor) / LIFT));
-        }
-        lay(random);
-    }
-
-    int levelY(int level)
-    {
-        return floor + level * LIFT;
-    }
-
-    int piers()
-    {
-        return xs.length * zs.length;
-    }
-
-    int pierX(int pier)
-    {
-        return xs[pier / zs.length];
-    }
-
-    int pierZ(int pier)
-    {
-        return zs[pier % zs.length];
-    }
-
-    boolean hasLedge(int pier, int level)
-    {
-        return ledges.get(pier * (top + 1) + level);
-    }
-
-    /**
-     * The lines across the vault along one axis, as offsets from its middle: one through each lane's middle, others laid out toward the walls and between lines too far apart, or between the only two, none closer to a wall than {@link #EDGE}.
-     */
-    private static int[] lines(List<Lane> lanes, int centre)
-    {
-        var lines = new IntRBTreeSet();
-        for (var lane : lanes)
-            lines.add(lane.middle() - centre);
-        int lowest = EDGE - RADIUS;
-        int highest = RADIUS - EDGE;
-        while (lines.firstInt() - lowest >= CLOSEST)
-            lines.add(Math.max(lines.firstInt() - SPACING, lowest));
-        while (highest - lines.lastInt() >= CLOSEST)
-            lines.add(Math.min(lines.lastInt() + SPACING, highest));
-        for (boolean split = true; split; )
-        {
-            split = false;
-            int[] sorted = lines.toIntArray();
-            for (int index = 1; index < sorted.length && !split; index++)
+            if (tierAt[k] >= 0 && joined.get(tierAt[k]))
+                interior.joined.add(site.tiers.get(hall.floorStorey() + k / 2));
+            for (int[] mouth : mouthsAt.get(k))
             {
-                // Two lines alone are split whenever they can be, since a lattice that narrow fills its few stretches before its ways can climb
-                int widest = sorted.length < 3 ? TIGHTEST * 2 : SPACING * 8 / 5 + 1;
-                if (sorted[index] - sorted[index - 1] >= widest)
-                {
-                    lines.add(Math.floorDiv(sorted[index - 1] + sorted[index], 2));
-                    split = true;
-                }
+                if (joined.get(mouth[0]))
+                    interior.joined.add(mouthOf.get(mouth[1]));
             }
         }
-        int[] absolute = lines.toIntArray();
-        for (int index = 0; index < absolute.length; index++)
-            absolute[index] += centre;
-        return absolute;
-    }
-
-    private int pier(int ix, int iz)
-    {
-        return ix * zs.length + iz;
-    }
-
-    private int vertex(int pier, int level)
-    {
-        return level == 0 ? FLOOR : 1 + pier * top + level - 1;
-    }
-
-    private int mouthVertex(int mouth)
-    {
-        return 1 + piers() * top + mouth;
-    }
-
-    private void segments()
-    {
-        int reach = PIER_HALF + LEDGE;
-        int nx = xs.length;
-        int nz = zs.length;
-        for (int iz = 0; iz < nz; iz++)
+        for (var walk : result.walks())
         {
-            for (int ix = 0; ix + 1 < nx; ix++)
-                segments.add(new Segment(Lane.Axis.X, zs[iz], xs[ix] + reach, xs[ix + 1] - reach - 1, pier(ix, iz), pier(ix + 1, iz)));
+            interior.lay(walk, "climb");
+            if (walk.bridge())
+                arch(interior, walk);
         }
-        for (int ix = 0; ix < nx; ix++)
-        {
-            for (int iz = 0; iz + 1 < nz; iz++)
-                segments.add(new Segment(Lane.Axis.Z, xs[ix], zs[iz] + reach, zs[iz + 1] - reach - 1, pier(ix, iz), pier(ix, iz + 1)));
-        }
-        lattice = segments.size();
-        for (int iz = 0; iz < nz; iz++)
-        {
-            segments.add(new Segment(Lane.Axis.X, zs[iz], centreX - RADIUS + BALCONY, xs[0] - reach - 1, -1, pier(0, iz)));
-            segments.add(new Segment(Lane.Axis.X, zs[iz], xs[nx - 1] + reach, centreX + RADIUS - BALCONY, pier(nx - 1, iz), -1));
-        }
-        for (int ix = 0; ix < nx; ix++)
-        {
-            segments.add(new Segment(Lane.Axis.Z, xs[ix], centreZ - RADIUS + BALCONY, zs[0] - reach - 1, -1, pier(ix, 0)));
-            segments.add(new Segment(Lane.Axis.Z, xs[ix], zs[nz - 1] + reach, centreZ + RADIUS - BALCONY, pier(ix, nz - 1), -1));
-        }
-        for (int index = 0; index < segments.size(); index++)
-            placed.add(new ArrayList<>());
+        layPiers(interior, joined);
+        beams(interior);
+        if (!interior.climbWalls(site))
+            return null;
+        floor(interior);
+        chains(interior);
+        return interior;
     }
 
-    /** The stretch from a wall to the outermost pier on the line through {@code across}, at the low wall or the high one. */
-    private int wallSegment(Lane.Axis axis, int across, int side)
-    {
-        int[] lines = axis == Lane.Axis.X ? zs : xs;
-        int index = java.util.Arrays.binarySearch(lines, across);
-        int start = axis == Lane.Axis.X ? lattice : lattice + 2 * zs.length;
-        return start + 2 * index + (side > 0 ? 1 : 0);
-    }
+    // Planning
 
-    private CellPlanner.Walk walk(Segment segment, int low, int high, boolean lowAtFrom)
+    /** A pier at each crossing whose column is clear from the floor up two storeys at least, up to the spring or whatever hangs over it. */
+    private void piers()
     {
-        return new CellPlanner.Walk(segment.axis(), segment.from(), segment.to(), segment.across(), WALK_HALF, levelY(low), levelY(high), lowAtFrom);
-    }
-
-    private Candidate candidate(int index, int low, int high, boolean lowAtFrom, boolean joins)
-    {
-        var segment = segments.get(index);
-        int atFrom = lowAtFrom ? low : high;
-        int atTo = lowAtFrom ? high : low;
-        return new Candidate(index, walk(segment, low, high, lowAtFrom), vertex(segment.a(), atFrom), vertex(segment.b(), atTo), joins);
-    }
-
-    private List<Candidate> candidates()
-    {
-        var candidates = new ArrayList<Candidate>();
-        for (int index = 0; index < lattice; index++)
+        for (int x : xs)
         {
-            int length = segments.get(index).length();
-            for (int level = 0; level <= top; level++)
+            for (int z : zs)
             {
-                if (level > 0)
-                    candidates.add(candidate(index, level, level, true, true));
-                for (int rise = 1; rise <= 2; rise++)
-                {
-                    if (level + rise > top || length < rise * LIFT + 2)
-                        continue;
-                    candidates.add(candidate(index, level, level + rise, true, rise == 1));
-                    candidates.add(candidate(index, level, level + rise, false, rise == 1));
-                }
-            }
-        }
-        return candidates;
-    }
-
-    private void lay(PalatineRandom random)
-    {
-        segments();
-        var candidates = candidates();
-        int vertices = mouthVertex(mouths.size());
-        var chosen = new ArrayList<Candidate>();
-        for (int attempt = 0; attempt < ATTEMPTS && !joined; attempt++)
-        {
-            chosen.clear();
-            for (var list : placed)
-                list.clear();
-            parents = new int[vertices];
-            for (int vertex = 0; vertex < vertices; vertex++)
-                parents[vertex] = vertex;
-            for (int index = 0; index < mouths.size(); index++)
-            {
-                var mouth = mouths.get(index);
-                int wall = wallSegment(mouth.lane().axis(), mouth.lane().middle(), mouth.side());
-                var segment = segments.get(wall);
-                int pier = mouth.side() < 0 ? segment.b() : segment.a();
-                var candidate = new Candidate(wall, walk(segment, mouth.level(), mouth.level(), true), mouthVertex(index), vertex(pier, mouth.level()), true);
-                placed.get(wall).add(candidate.walk());
-                chosen.add(candidate);
-                union(candidate.va(), candidate.vb());
-            }
-            var order = new ArrayList<Drawn>();
-            for (var candidate : candidates)
-            {
-                if (!candidate.joins())
+                int x0 = x - PIER_HALF;
+                int z0 = z - PIER_HALF;
+                int x1 = x + PIER_HALF - 1;
+                int z1 = z + PIER_HALF - 1;
+                if (!site.floorAt(hall, x, z))
                     continue;
-                double weight = PalatineRandom.unit(random.nextLong());
-                order.add(new Drawn(candidate, candidate.walk().low() == candidate.walk().high() ? weight * BRIDGE_WEIGHT : weight));
-            }
-            order.sort(Comparator.comparingDouble(Drawn::weight));
-            // The ways grow only out of what a mouth or the floor already reaches, so no walk is spent joining piers to each other far from any way, which in a lattice of few piers fills its stretches before the mouths meet
-            var live = new boolean[vertices];
-            live[FLOOR] = true;
-            for (int index = 0; index < mouths.size(); index++)
-                live[find(mouthVertex(index))] = true;
-            var waiting = new ArrayList<>(order);
-            for (boolean grew = true; grew && !joined; )
-            {
-                grew = false;
-                for (var iterator = waiting.iterator(); iterator.hasNext() && !joined; )
-                {
-                    var candidate = iterator.next().candidate();
-                    int a = find(candidate.va());
-                    int b = find(candidate.vb());
-                    if (a == b)
-                    {
-                        iterator.remove();
-                        continue;
-                    }
-                    if (!live[a] && !live[b])
-                        continue;
-                    iterator.remove();
-                    if (!fits(candidate.segment(), candidate.walk()))
-                        continue;
-                    placed.get(candidate.segment()).add(candidate.walk());
-                    chosen.add(candidate);
-                    union(a, b);
-                    live[find(a)] = true;
-                    grew = true;
-                    joined = allJoined();
-                }
-            }
-        }
-
-        var kept = prune(chosen, vertices);
-        for (var list : placed)
-            list.clear();
-        for (var candidate : kept)
-            placed.get(candidate.segment()).add(candidate.walk());
-        var reached = new boolean[vertices];
-        for (var candidate : kept)
-        {
-            reached[candidate.va()] = true;
-            reached[candidate.vb()] = true;
-        }
-        extras(random, candidates, kept, reached);
-        spurs(random, reached);
-        for (int index = 0; index < segments.size(); index++)
-        {
-            var segment = segments.get(index);
-            for (var walk : placed.get(index))
-            {
-                flown.add(new Flown(walk, segment.a(), segment.b()));
-                ledge(segment.a(), walk.feetAt(walk.from()));
-                ledge(segment.b(), walk.feetAt(walk.to()));
-            }
-        }
-    }
-
-    private void ledge(int pier, int feet)
-    {
-        int level = (feet - floor) / LIFT;
-        if (pier >= 0 && level > 0)
-            ledges.set(pier * (top + 1) + level);
-    }
-
-    /** What was chosen that joins the floor, less every branch reaching no mouth. */
-    private List<Candidate> prune(List<Candidate> chosen, int vertices)
-    {
-        int root = find(FLOOR);
-        var kept = new ArrayList<Candidate>();
-        for (var candidate : chosen)
-        {
-            if (find(candidate.va()) == root)
-                kept.add(candidate);
-        }
-        var degree = new int[vertices];
-        for (var candidate : kept)
-        {
-            degree[candidate.va()]++;
-            degree[candidate.vb()]++;
-        }
-        int firstMouth = mouthVertex(0);
-        for (boolean pruned = true; pruned; )
-        {
-            pruned = false;
-            for (var iterator = kept.iterator(); iterator.hasNext(); )
-            {
-                var candidate = iterator.next();
-                boolean leafA = candidate.va() != FLOOR && candidate.va() < firstMouth && degree[candidate.va()] == 1;
-                boolean leafB = candidate.vb() != FLOOR && candidate.vb() < firstMouth && degree[candidate.vb()] == 1;
-                if (!leafA && !leafB)
+                int ceiling = Math.min(site.spring - 1, site.ceilingOver(x0 - 1, z0 - 1, x1 + 1, z1 + 1, floorY) - 2);
+                if (ceiling - floorY < 2 * STOREY)
                     continue;
-                iterator.remove();
-                degree[candidate.va()]--;
-                degree[candidate.vb()]--;
-                pruned = true;
+                piers.add(new Pier(x, z, ceiling));
             }
         }
-        return kept;
     }
 
-    /** More walks beside the ways first laid, each from somewhere already reached, crossing them, joining them again or leading on to nowhere. */
-    private void extras(PalatineRandom random, List<Candidate> candidates, List<Candidate> kept, boolean[] reached)
+    /** The floor first, then a node for each tier, each floor hung in the hall at a level, and each pier's ledge at each level where it could stand. */
+    private void nodes()
     {
-        int budget = (int) Math.round(kept.size() * EXTRA_SHARE);
-        var order = new ArrayList<Drawn>();
-        for (var candidate : candidates)
-            order.add(new Drawn(candidate, PalatineRandom.unit(random.nextLong())));
-        order.sort(Comparator.comparingDouble(Drawn::weight));
-        for (var drawn : order)
+        tierAt = new int[top + 1];
+        java.util.Arrays.fill(tierAt, -1);
+        for (int k = 0; k <= top; k++)
+            mouthsAt.add(new ArrayList<>());
+        for (int k = 2; k <= top; k += 2)
         {
-            var candidate = drawn.candidate();
-            if (budget <= 0)
-                break;
-            if (!reached[candidate.va()] && !reached[candidate.vb()])
-                continue;
-            if (!fits(candidate.segment(), candidate.walk()))
-                continue;
-            if (!random.chance(EXTRA_CHANCE))
-                continue;
-            placed.get(candidate.segment()).add(candidate.walk());
-            reached[candidate.va()] = true;
-            reached[candidate.vb()] = true;
-            budget--;
-        }
-    }
-
-    /** Now and then a bridge from an outermost pier's ledge to a balcony against the wall, before a door carved blind. */
-    private void spurs(PalatineRandom random, boolean[] reached)
-    {
-        int highest = spring - BEAM - DOOR - 4;
-        for (int index = lattice; index < segments.size(); index++)
-        {
-            var segment = segments.get(index);
-            int side = segment.a() < 0 ? -1 : 1;
-            int pier = side < 0 ? segment.b() : segment.a();
-            for (int level = 2; level <= top; level++)
+            if (site.tiers.containsKey(hall.floorStorey() + k / 2))
             {
-                if (!random.chance(SPUR_CHANCE) || !reached[vertex(pier, level)])
+                tierAt[k] = nodes++;
+                required.set(tierAt[k]);
+            }
+        }
+        for (var mouth : site.mouths)
+        {
+            int rise = mouth.y0() - floorY;
+            if (rise % LIFT != 0 || rise / LIFT > top)
+                continue;
+            int node = nodes++;
+            mouthsAt.get(rise / LIFT).add(new int[] { node, mouthOf.size() });
+            mouthOf.add(mouth);
+            required.set(node);
+        }
+        ledge = new int[piers.size()][top + 1];
+        for (int p = 0; p < piers.size(); p++)
+        {
+            var pier = piers.get(p);
+            java.util.Arrays.fill(ledge[p], -1);
+            for (int k = 1; k <= top; k++)
+            {
+                int y = y(k);
+                int[] box = { pier.x() - REACH, y - DECK, pier.z() - REACH, pier.x() + REACH - 1, y + HallWays.HEADROOM, pier.z() + REACH - 1 };
+                if (y + 4 > pier.top() || site.blocked(box[0], box[1], box[2], box[3], box[4], box[5]))
                     continue;
-                int y = levelY(level);
-                if (y > highest || inMouth(segment.axis(), side, segment.across(), y) || nearSpur(segment.axis(), side, segment.across(), y))
-                    continue;
-                var walk = walk(segment, level, level, true);
-                if (!fits(index, walk))
-                    continue;
-                placed.get(index).add(walk);
-                spurs.add(new Spur(segment.axis(), side, segment.across(), y));
+                ledge[p][k] = nodes++;
+                ledgeBoxes.add(new int[] { box[0], y - DECK, box[2], box[3], y - 1, box[5], k });
             }
         }
     }
 
-    /** Whether a false door's balcony and carving here would fall in a mouth's opening. */
-    private boolean inMouth(Lane.Axis axis, int side, int across, int y)
+    /** The tiers' floors, which the ways must reach or the hall is left bare. */
+    private BitSet vital()
     {
-        for (var mouth : mouths)
+        var vital = new BitSet();
+        for (int node : tierAt)
         {
-            var lane = mouth.lane();
-            if (lane.axis() != axis || mouth.side() != side)
-                continue;
-            if (lane.outerMax() + 2 < across - SPUR_HALF - 4 || lane.outerMin() - 2 > across + SPUR_HALF + 4)
-                continue;
-            int bottom = levelY(mouth.level()) - Palatine.DECK - 2;
-            int top = levelY(mouth.level()) + lane.storeys() * Palatine.STOREY + 2;
-            if (y + DOOR + 2 >= bottom && y - Palatine.DECK - 2 <= top)
-                return true;
+            if (node >= 0)
+                vital.set(node);
         }
-        return false;
+        return vital;
     }
 
-    private boolean nearSpur(Lane.Axis axis, int side, int across, int y)
+    private int idAt(int level, int x, int z)
     {
-        for (var spur : spurs)
+        for (int p = 0; p < piers.size(); p++)
         {
-            if (spur.axis() == axis && spur.side() == side && spur.across() == across && Math.abs(spur.y() - y) < DOOR + 8)
-                return true;
+            var pier = piers.get(p);
+            int dx = x - pier.x();
+            int dz = z - pier.z();
+            if (dx >= -PIER_HALF && dx < PIER_HALF && dz >= -PIER_HALF && dz < PIER_HALF)
+                return -1;
+            if (level > 0 && dx >= -REACH && dx < REACH && dz >= -REACH && dz < REACH && ledge[p][level] >= 0)
+                return ledge[p][level];
         }
-        return false;
+        if (level == 0)
+            return site.floorAt(hall, x, z) ? 0 : -1;
+        if (tierAt[level] >= 0 && site.floorAt(site.tiers.get(hall.floorStorey() + level / 2), x, z))
+            return tierAt[level];
+        for (int[] mouth : mouthsAt.get(level))
+        {
+            var v = mouthOf.get(mouth[1]);
+            if (v.holds(x, z) && site.floorAt(v, x, z))
+                return mouth[0];
+        }
+        return -1;
     }
 
-    private boolean fits(int segment, CellPlanner.Walk walk)
+    private final class Floors implements HallWays.Floors
     {
-        for (var other : placed.get(segment))
+        @Override
+        public int levels()
         {
-            if (clashes(walk, other))
+            return top + 1;
+        }
+
+        @Override
+        public int y(int level)
+        {
+            return Carceri.this.y(level);
+        }
+
+        @Override
+        public int node(int level, int axis, int u, int strip)
+        {
+            int found = -2;
+            for (int c = 0; c < HallWays.WIDTH; c++)
+            {
+                int id = axis == X ? idAt(level, u, strip + c) : idAt(level, strip + c, u);
+                if (id < 0 || found != -2 && id != found)
+                    return -1;
+                found = id;
+            }
+            return found;
+        }
+
+        @Override
+        public boolean clear(int x0, int y0, int z0, int x1, int y1, int z1, int ignored)
+        {
+            if (site.blocked(x0, y0, z0, x1, y1, z1))
                 return false;
+            int[] box = { x0, y0, z0, x1, y1, z1 };
+            for (var pier : piers)
+            {
+                if (HallWays.meets(box, new int[] { pier.x() - PIER_HALF, floorY, pier.z() - PIER_HALF, pier.x() + PIER_HALF - 1, pier.top(), pier.z() + PIER_HALF - 1 }))
+                    return false;
+            }
+            for (int[] l : ledgeBoxes)
+            {
+                if (l[6] != ignored && HallWays.meets(box, l))
+                    return false;
+            }
+            for (int k = 2; k <= top; k += 2)
+            {
+                if (k == ignored || tierAt[k] < 0)
+                    continue;
+                for (int[] l : site.ledges(hall.floorStorey() + k / 2))
+                {
+                    if (HallWays.meets(box, l))
+                        return false;
+                }
+            }
+            return ignored == 0 || !HallWays.meets(box, new int[] { hall.x0(), floorY - DECK, hall.z0(), hall.x1(), floorY - 1, hall.z1() });
         }
-        return true;
     }
 
-    /** Whether two walks along one stretch come within a slab and headroom of each other anywhere along it. */
-    static boolean clashes(CellPlanner.Walk a, CellPlanner.Walk b)
+    // Laying
+
+    /** Each pier with its reeded corners, now and then a line of light up a face, and at every ledge a way reaches, the ledge and a band of glyphs over it. */
+    private void layPiers(HallInterior interior, BitSet joined)
     {
-        for (int u = Math.max(a.from(), b.from()); u <= Math.min(a.to(), b.to()); u++)
+        int h = PIER_HALF;
+        for (int p = 0; p < piers.size(); p++)
         {
-            if (Math.abs(a.feetAt(u) - b.feetAt(u)) <= Palatine.DECK + 3)
-                return true;
+            var pier = piers.get(p);
+            int x = pier.x();
+            int z = pier.z();
+            boolean used = false;
+            for (int k = 1; k <= top; k++)
+                used |= ledge[p][k] >= 0 && joined.get(ledge[p][k]);
+            var shaft = PlanBox.of(x - h, floorY, z - h, x + h - 1, pier.top(), z + h - 1, STONE);
+            interior.solid.add(shaft);
+            interior.room(shaft);
+            for (int sx : new int[] { -h, h - 2 })
+            {
+                for (int sz : new int[] { -h, h - 2 })
+                    interior.detail.add(PlanBox.of(x + sx, floorY, z + sz, x + sx + 1, pier.top() - 4, z + sz + 1, REEDED, PlanBox.DRESS_STONE));
+            }
+            long hash = PalatineRandom.hash(site.seed, SALT, x, z);
+            for (int face = 0; face < 4; face++)
+            {
+                if (PalatineRandom.unit(PalatineRandom.hash(hash, face)) >= LIT_FACE_ODDS)
+                    continue;
+                int fx = face == 2 ? x - h : face == 3 ? x + h - 1 : x;
+                int fz = face == 0 ? z - h : face == 1 ? z + h - 1 : z;
+                interior.detail.add(PlanBox.of(fx, floorY, fz, fx, pier.top() - 1, fz, LIGHT, PlanBox.INLAY));
+            }
+            if (!used)
+                continue;
+            for (int k = 1; k <= top; k++)
+            {
+                if (ledge[p][k] < 0 || !joined.get(ledge[p][k]))
+                    continue;
+                int y = y(k);
+                int r = REACH;
+                var deck = PlanBox.of(x - r, y - DECK, z - r, x + r - 1, y - 1, z + r - 1, PalatineMaterial.DECK);
+                interior.decks.add(deck);
+                interior.rooms.add(new int[] { x - r, y - DECK, z - r, x + r - 1, y + HallWays.HEADROOM, z + r - 1 });
+                VolumePlan.ring(interior.detail, x - r, z - r, x + r - 1, z + r - 1, y - 2, LIGHT, PlanBox.INLAY);
+                VolumePlan.ring(interior.detail, x - h, z - h, x + h - 1, z + h - 1, y + 3, GLYPH, PlanBox.DRESS_STONE);
+                interior.spots.add(new CellPlan.Spot(x - r, y, z - r, "pier"));
+            }
         }
-        return false;
     }
 
-    private boolean allJoined()
+    /** Stone under a bridge, arched from the floors at its ends to nothing at its middle. */
+    private static void arch(HallInterior interior, HallWays.Walk walk)
     {
-        int root = find(FLOOR);
-        for (int index = 0; index < mouths.size(); index++)
+        int from = walk.deck0();
+        int to = walk.deck1();
+        double middle = (from + to) / 2.0;
+        double span = (to - from + 1) / 2.0;
+        int under = walk.highY() - DECK - 1;
+        int runStart = from;
+        int runDepth = -1;
+        for (int u = from; u <= to + 1; u++)
         {
-            if (find(mouthVertex(index)) != root)
-                return false;
+            int depth = -1;
+            if (u <= to)
+            {
+                double d = Math.min(1, Math.abs(u - middle) / span);
+                depth = (int) Math.round(ARCH * (1 - Math.sqrt(1 - d * d)));
+            }
+            if (u == from)
+            {
+                runDepth = depth;
+                continue;
+            }
+            if (depth == runDepth)
+                continue;
+            if (runDepth > 0)
+                interior.solid.add(VolumePlan.slab(walk.axis(), runStart, under - runDepth + 1, walk.strip(), u - 1, under, walk.strip() + HallWays.WIDTH - 1, STONE, PlanBox.SET));
+            runStart = u;
+            runDepth = depth;
         }
-        return true;
     }
 
-    private int find(int vertex)
+    /** Beams along every line under the ceiling, from wall to pier and pier to pier, arched from where they spring, so the ceiling is a grid of coffers. */
+    private void beams(HallInterior interior)
     {
-        while (parents[vertex] != vertex)
+        for (int axis = X; axis <= Z; axis++)
         {
-            parents[vertex] = parents[parents[vertex]];
-            vertex = parents[vertex];
+            int[] across = axis == X ? zs : xs;
+            for (int line : across)
+            {
+                var stops = new ArrayList<int[]>();
+                stops.add(new int[] { hall.along0(axis) - 1, hall.along0(axis) - 1 });
+                for (var pier : piers)
+                {
+                    int at = axis == X ? pier.x() : pier.z();
+                    int on = axis == X ? pier.z() : pier.x();
+                    if (on == line && pier.top() >= site.spring - 1)
+                        stops.add(new int[] { at - PIER_HALF, at + PIER_HALF - 1 });
+                }
+                stops.add(new int[] { hall.along1(axis) + 1, hall.along1(axis) + 1 });
+                stops.sort(java.util.Comparator.comparingInt(stop -> stop[0]));
+                for (int k = 1; k < stops.size(); k++)
+                    beam(interior, axis, stops.get(k - 1)[1] + 1, stops.get(k)[0] - 1, line);
+            }
         }
-        return vertex;
     }
 
-    private void union(int a, int b)
+    private void beam(HallInterior interior, int axis, int u0, int u1, int line)
     {
-        parents[find(a)] = find(b);
+        int c0 = line - PIER_HALF;
+        int c1 = line + PIER_HALF - 1;
+        int spring = site.spring;
+        if (u0 > u1 || blockedAlong(axis, u0, u1, spring - BEAM, hall.y1(), c0, c1))
+            return;
+        double middle = (u0 + u1) / 2.0;
+        double span = (u1 - u0 + 1) / 2.0;
+        int runStart = u0;
+        int runBottom = Integer.MIN_VALUE;
+        for (int u = u0; u <= u1 + 1; u++)
+        {
+            int bottom = Integer.MAX_VALUE;
+            if (u <= u1)
+            {
+                double d = Math.min(1, Math.abs(u - middle) / span);
+                bottom = spring - BEAM + (int) Math.round((BEAM - 2) * Math.sqrt(1 - d * d));
+            }
+            if (u == u0)
+            {
+                runBottom = bottom;
+                continue;
+            }
+            if (bottom == runBottom)
+                continue;
+            var box = VolumePlan.slab(axis, runStart, runBottom, c0, u - 1, hall.y1(), c1, STONE, PlanBox.SET);
+            interior.solid.add(box);
+            interior.room(box);
+            runStart = u;
+            runBottom = bottom;
+        }
+        interior.detail.add(VolumePlan.slab(axis, u0, spring - BEAM, line - 1, u1, hall.y1(), line - 1, LIGHT, PlanBox.INLAY));
+    }
+
+    private boolean blockedAlong(int axis, int u0, int u1, int y0, int y1, int c0, int c1)
+    {
+        return axis == X ? site.blocked(u0, y0, c0, u1, y1, c1) : site.blocked(c0, y0, u0, c1, y1, u1);
+    }
+
+    /** The bays between the lines and the walls, from low to high along each axis. */
+    private static List<int[]> bays(int low, int high, int[] lines)
+    {
+        var bays = new ArrayList<int[]>();
+        int from = low;
+        for (int line : lines)
+        {
+            bays.add(new int[] { from, line - PIER_HALF - 1 });
+            from = line + PIER_HALF;
+        }
+        bays.add(new int[] { from, high });
+        return bays;
+    }
+
+    /** A green line along every line of the lattice on the floor, a lozenge and a spot in every bay. */
+    private void floor(HallInterior interior)
+    {
+        int y = floorY - 1;
+        for (int x : xs)
+            interior.detail.add(PlanBox.of(x, y, hall.z0() + 2, x, y, hall.z1() - 2, MOSAIC_GREEN, PlanBox.DRESS_DECK));
+        for (int z : zs)
+            interior.detail.add(PlanBox.of(hall.x0() + 2, y, z, hall.x1() - 2, y, z, MOSAIC_GREEN, PlanBox.DRESS_DECK));
+        for (int[] bx : bays(hall.x0(), hall.x1(), xs))
+        {
+            for (int[] bz : bays(hall.z0(), hall.z1(), zs))
+            {
+                int x = Math.floorDiv(bx[0] + bx[1], 2);
+                int z = Math.floorDiv(bz[0] + bz[1], 2);
+                int alongReach = (bx[1] - bx[0]) / 2 - 6;
+                int acrossReach = (bz[1] - bz[0]) / 2 - 6;
+                if (alongReach > 4 && acrossReach > 4)
+                {
+                    PalatineForms.lozenge(interior.detail, X, x, z, y, alongReach, acrossReach, MOSAIC_SLATE, PlanBox.DRESS_DECK);
+                    PalatineForms.lozenge(interior.detail, X, x, z, y, Math.max(2, alongReach / 3), Math.max(2, acrossReach / 3), MOSAIC_GREEN, PlanBox.DRESS_DECK);
+                }
+                if (site.floorAt(hall, x, z) && !site.blocked(x, floorY, z, x, floorY + 2, z) && !interior.takes(x, floorY, z, x, floorY + 2, z))
+                    interior.spots.add(new CellPlan.Spot(x, floorY, z, "floor"));
+            }
+        }
+    }
+
+    /** In some bays, a lamp hung on a chain from the ceiling where nothing passes under it: a cap of living metal over a cube of light. */
+    private void chains(HallInterior interior)
+    {
+        for (int[] bx : bays(hall.x0(), hall.x1(), xs))
+        {
+            for (int[] bz : bays(hall.z0(), hall.z1(), zs))
+            {
+                int x = Math.floorDiv(bx[0] + bx[1], 2);
+                int z = Math.floorDiv(bz[0] + bz[1], 2);
+                var random = new PalatineRandom(site.seed, SALT, x, z);
+                if (!random.chance(CHAIN_ODDS))
+                    continue;
+                int lamp = random.between(floorY + 40, Math.max(floorY + 40, site.spring - 24));
+                if (site.blocked(x - 1, lamp - 4, z - 1, x + 1, hall.y1(), z + 1) || interior.takes(x - 1, lamp - 6, z - 1, x + 1, hall.y1(), z + 1))
+                    continue;
+                interior.detail.add(PlanBox.of(x, lamp + 1, z, x, hall.y1(), z, METAL));
+                interior.detail.add(PlanBox.of(x - 1, lamp, z - 1, x + 1, lamp, z + 1, METAL));
+                interior.detail.add(PlanBox.of(x - 1, lamp - 3, z - 1, x + 1, lamp - 1, z + 1, LIGHT));
+                interior.detail.add(PlanBox.of(x, lamp - 4, z, x, lamp - 4, z, METAL));
+                interior.rooms.add(new int[] { x - 1, lamp - 4, z - 1, x + 1, hall.y1(), z + 1 });
+            }
+        }
     }
 }

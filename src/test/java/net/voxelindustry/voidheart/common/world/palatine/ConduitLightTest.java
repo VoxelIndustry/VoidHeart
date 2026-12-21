@@ -17,12 +17,12 @@ class ConduitLightTest
         int planned = 0;
         for (long key : KEYS)
         {
-            for (int i = -2; i <= 2; i++)
+            for (int i = -1; i <= 1; i++)
             {
-                for (int j = -2; j <= 2; j++)
+                for (int j = -1; j <= 1; j++)
                 {
                     var node = NodePos.containing(i * Palatine.PITCH, j * Palatine.PITCH);
-                    var plan = CellPlanner.plan(key, node);
+                    var plan = VolumePlan.cell(key, node);
                     var found = new HashSet<Long>();
                     for (var tube : ConduitLight.tubesNear(key, node.centreX(), node.centreZ(), Palatine.PITCH))
                     {

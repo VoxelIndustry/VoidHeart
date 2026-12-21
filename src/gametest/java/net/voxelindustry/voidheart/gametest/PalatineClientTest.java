@@ -35,12 +35,13 @@ import net.voxelindustry.voidheart.common.content.palatine.GlyphBlock;
 import net.voxelindustry.voidheart.common.content.palatine.ModuleBlock;
 import net.voxelindustry.voidheart.common.world.daedalus.WallKnit;
 import net.voxelindustry.voidheart.common.world.palatine.ConduitLight;
-import net.voxelindustry.voidheart.common.world.palatine.NodeKind;
 import net.voxelindustry.voidheart.common.world.palatine.NodePos;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import net.voxelindustry.voidheart.common.world.palatine.Palatine;
 import net.voxelindustry.voidheart.common.world.palatine.AbyssFall;
 import net.voxelindustry.voidheart.common.world.palatine.PalatineAbyss;
+import net.voxelindustry.voidheart.common.world.palatine.SealedDoor;
+import net.voxelindustry.voidheart.common.world.palatine.PalatineVolumes;
 import net.voxelindustry.voidheart.common.world.palatine.PalatineBreath;
 import net.voxelindustry.voidheart.common.world.palatine.PalatineBlocks;
 import net.voxelindustry.voidheart.common.world.palatine.PalatinePlans;
@@ -48,6 +49,8 @@ import net.voxelindustry.voidheart.common.world.palatine.PalatineSeat;
 import net.voxelindustry.voidheart.client.render.palatine.PalatineHorizon;
 import net.voxelindustry.voidheart.client.render.palatine.SocketWakeRender;
 import net.voxelindustry.voidheart.common.world.palatine.VoidPalatine;
+
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -61,8 +64,8 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 
 /**
  * The palatine halls in a real client. A cube of ashlar shows whether every face's joints line up into courses, and a sample wall of every block, by
- * day and by night, how they read together and how their glyphs and grooves glow; the halls are reached at a well, a nave, a Carceri, a Hypostyle and
- * an Audience and seen from their lookouts in the dark and with night vision; every block of the chunk underfoot is what the plan says; and a wall broken
+ * day and by night, how they read together and how their glyphs and grooves glow; the halls are reached in a well, a gallery, a hall, a shaft and a
+ * scala and seen from their lookouts in the dark and with night vision; every block of the chunk underfoot is what the plan says; and a wall broken
  * there drops its block, knits back as the plan has it, and broken again drops nothing. The halls breathe: a wave held in view brightens the lines of the
  * land and the horizon, held between two waves it leaves them still, and let go it sounds its swell as the next wave reaches the player, in the halls'
  * own air. Drops of light fall down the conduits, caught passing the eyes and gone again, and motes gather over the abyss, brighter at the breath's crest.
@@ -71,9 +74,17 @@ public class PalatineClientTest implements FabricClientGameTest
 {
     private static final int VIEW_CHUNKS = 16;
     private static final int CHUNK_TIMEOUT_TICKS = 2400;
+    /**
+     * How far round the player the land must have come before a capture, and how long it may take: the first chunk of a region waits for the
+     * region to be decided, so land across a region's edge comes late.
+     */
+    private static final int LAND_CHUNKS = 10;
+    private static final int LAND_TIMEOUT_TICKS = 12_000;
     private static final int PLATE_CUBE = 8;
-    /** How far toward the shaft a terrace's edge is looked for. */
+    /** How far toward a well's middle the edge of a floor in it is looked for. */
     private static final int EDGE_SEARCH = 24;
+    /** How far the air must run down past an edge for it to count as one onto a void. */
+    private static final int EDGE_DROP = 24;
     /** View distance for the horizon, short so most of what is seen is the far cells. */
     private static final int HORIZON_VIEW_CHUNKS = 8;
     /** Cells the horizon must hold before it is looked at; the whole reach is several hundred. */
@@ -81,12 +92,6 @@ public class PalatineClientTest implements FabricClientGameTest
     private static final int HORIZON_TIMEOUT_TICKS = 24_000;
     /** Room round the lookout in the void between four cells, so the view out is clear. */
     private static final int LOOKOUT_ROOM = 8;
-    /** How far out from the middle of an Audience's court, toward its seat, the seat is looked up at. */
-    private static final int AUDIENCE_BEFORE_SEAT = 88;
-    /** How far above the eye, at the middle, the look from before the seat aims: about 22 degrees up. */
-    private static final double AUDIENCE_SEAT_RISE = 37.6;
-    /** How far out the court's corner the hall is looked up from lies, on both axes. */
-    private static final int AUDIENCE_CORNER = 84;
     /** How far ahead of the camera a wave of the breath is held to be looked at, on the land and on the horizon. */
     private static final int BREATH_ON_LAND = 120;
     private static final int BREATH_ON_HORIZON = 700;
@@ -108,6 +113,13 @@ public class PalatineClientTest implements FabricClientGameTest
     private static final double SOCKET_NEAREST = 0.95;
     private static final double SOCKET_WIDE_BACK = 12;
     private static final int SOCKET_TIMEOUT_TICKS = 200;
+    // A sealed door seen from its gallery's far wall: looking up from its floor at this slope, then straight on from halfway up with the widest view
+    private static final int DOOR_FAR_WALL = 1;
+    private static final double DOOR_LOOK_UP = 0.7;
+    private static final int DOOR_EYE = 50;
+    private static final int DOOR_FOV = 110;
+    /** How far over the leaves' top the crown's capture looks, at the frieze and its socket. */
+    private static final int DOOR_CROWN = 4;
     private static final int CONDUIT_TIMEOUT_TICKS = (int) Math.ceil(ConduitLight.SPACING / ConduitLight.FALL * 20) + 40;
     private static final int SOUND_DRAWS = 64;
 
@@ -139,17 +151,19 @@ public class PalatineClientTest implements FabricClientGameTest
                 ashlarCube(context, world, server);
                 sampleWall(context, world, server);
                 well(context, world, server);
-                nave(context, world, server);
+                gallery(context, world, server);
                 server.runOnServer(PalatineClientTest::checkChunkMatchesThePlan);
                 knitting(context, server);
                 horizon(context, world, server);
-                carceri(context, world, server);
-                hypostyle(context, world, server);
-                audience(context, world, server);
+                hall(context, world, server);
+                interiors(context, world, server);
+                shaft(context, world, server);
+                scala(context, world, server);
                 breath(context, world, server);
                 conduits(context, world, server);
                 abyss(context, world, server);
                 sockets(context, world, server);
+                sealedDoors(context, world, server);
 
                 int fps = context.computeOnClient(minecraft -> minecraft.getFps());
                 double tickMillis = server.computeOnServer(minecraft -> minecraft.getAverageTickTimeNanos() / 1e6);
@@ -315,12 +329,13 @@ public class PalatineClientTest implements FabricClientGameTest
         return PalatineContent.MOSAIC;
     }
 
-    private static void arrive(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server, NodeKind kind)
+    /** Into the nearest space of a kind, standing on its floor; the space the player stands in. */
+    private static PalatineVolumes.Volume arrive(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server, PalatineVolumes.Kind kind)
     {
-        server.runCommand("execute as @a run voidheart palatine node " + kind.getSerializedName());
+        server.runCommand("execute as @a run voidheart palatine space " + kind.id());
         context.waitTicks(20);
-        world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
-        server.runOnServer(minecraft ->
+        waitForLand(context, world);
+        return server.computeOnServer(minecraft ->
         {
             var player = player(minecraft);
             expect(player.level().dimension() == VoidPalatine.WORLD_KEY, "The player should be in the halls, not " + player.level().dimension());
@@ -328,7 +343,106 @@ public class PalatineClientTest implements FabricClientGameTest
             expect(!under.isAir(), "The player should stand on the halls' floor at " + player.blockPosition().toShortString() + ", not on air");
             expect(player.level().getBlockState(player.blockPosition()).isAir() && player.level().getBlockState(player.blockPosition().above()).isAir(),
                     "The player should have room to stand at " + player.blockPosition().toShortString());
+            long key = Palatine.key(VoidPalatine.level(minecraft).getSeed());
+            return VoidPalatine.spacesAt(key, player.getBlockX(), player.getBlockY(), player.getBlockZ()).stream().filter(space -> space.kind() == kind).findFirst()
+                    .orElseThrow(() -> new AssertionError("The player should stand in a " + kind.id() + " at " + player.blockPosition().toShortString()));
         });
+    }
+
+    /** Waits until the client holds every chunk within {@link #LAND_CHUNKS} of the player, and has drawn them. */
+    private static void waitForLand(ClientGameTestContext context, TestSingleplayerContext world)
+    {
+        context.waitFor(minecraft ->
+        {
+            int cx = minecraft.player.getBlockX() >> 4;
+            int cz = minecraft.player.getBlockZ() >> 4;
+            for (int dz = -LAND_CHUNKS; dz <= LAND_CHUNKS; dz++)
+            {
+                for (int dx = -LAND_CHUNKS; dx <= LAND_CHUNKS; dx++)
+                {
+                    if (!minecraft.level.getChunkSource().hasChunk(cx + dx, cz + dz))
+                        return false;
+                }
+            }
+            return true;
+        }, LAND_TIMEOUT_TICKS);
+        world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+    }
+
+    /** The spots of the cells a space meets that lie inside it, the highest first. */
+    private static List<double[]> spotsIn(MinecraftServer minecraft, PalatineVolumes.Volume space)
+    {
+        var level = VoidPalatine.level(minecraft);
+        long key = Palatine.key(level.getSeed());
+        var spots = new ArrayList<double[]>();
+        var low = NodePos.containing(space.x0(), space.z0());
+        var high = NodePos.containing(space.x1(), space.z1());
+        for (int j = low.j(); j <= high.j(); j++)
+        {
+            for (int i = low.i(); i <= high.i(); i++)
+            {
+                for (var spot : PalatinePlans.get(key, new NodePos(i, j)).spots)
+                {
+                    var pos = new BlockPos(spot.x(), spot.y(), spot.z());
+                    if (space.holds(spot.x(), spot.z()) && spot.y() >= space.bottom() && spot.y() <= space.y1() - 2 && !level.getBlockState(pos.below()).isAir()
+                            && level.getBlockState(pos).isAir() && level.getBlockState(pos.above()).isAir())
+                        spots.add(new double[] { spot.x() + 0.5, spot.y(), spot.z() + 0.5 });
+                }
+            }
+        }
+        spots.sort(Comparator.comparingDouble(spot -> -spot[1]));
+        return spots;
+    }
+
+    /**
+     * The edge of the highest floor in a space open at its middle that has one within a few steps toward the middle: where to stand there, and the
+     * way toward the middle; null if none has.
+     */
+    private static double @Nullable [] edgeIn(MinecraftServer minecraft, PalatineVolumes.Volume space)
+    {
+        var level = VoidPalatine.level(minecraft);
+        for (var spot : spotsIn(minecraft, space))
+        {
+            double ux = space.centreX() + 0.5 - spot[0];
+            double uz = space.centreZ() + 0.5 - spot[2];
+            double length = Math.hypot(ux, uz);
+            if (length < 1)
+                continue;
+            ux /= length;
+            uz /= length;
+            double x = spot[0];
+            double z = spot[2];
+            for (int step = 0; step < EDGE_SEARCH; step++)
+            {
+                var next = BlockPos.containing(x + ux, spot[1], z + uz);
+                if (level.getBlockState(next.below()).isAir() && openBelow(level, next))
+                    return new double[] { x - ux, spot[1], z - uz, ux, uz };
+                if (level.getBlockState(next.below()).isAir() || !level.getBlockState(next).isAir() || !level.getBlockState(next.above()).isAir())
+                    break;
+                x += ux;
+                z += uz;
+            }
+        }
+        return null;
+    }
+
+    /** Whether the air under a place runs down {@link #EDGE_DROP} blocks, past any step or landing just under the edge. */
+    private static boolean openBelow(ServerLevel level, BlockPos pos)
+    {
+        for (int down = 1; down <= EDGE_DROP; down++)
+        {
+            if (!level.getBlockState(pos.below(down)).isAir())
+                return false;
+        }
+        return true;
+    }
+
+    /** The way along a gallery or scala's length, toward its middle from where the player stands. */
+    private static double[] along(PalatineVolumes.Volume space, double[] feet)
+    {
+        if (space.x1() - space.x0() >= space.z1() - space.z0())
+            return new double[] { feet[0] <= space.centreX() ? 1 : -1, 0 };
+        return new double[] { 0, feet[2] <= space.centreZ() ? 1 : -1 };
     }
 
     /** Stands the player at a spot in the halls looking at a point, flying so they hold there; a bare tp from the server would lead to the overworld. */
@@ -359,41 +473,14 @@ public class PalatineClientTest implements FabricClientGameTest
     }
 
     /**
-     * From the inner edge of the highest terrace that has one within a few steps toward the shaft's middle: across the shaft, down it and up it, in the
-     * dark and then with night vision.
+     * From the edge of the highest floor in a well that has one within a few steps toward its middle: across the well, down it and up it, in the dark
+     * and then with night vision.
      */
     private static void well(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server)
     {
-        arrive(context, world, server, NodeKind.WELL);
-        var edge = server.computeOnServer(minecraft ->
-        {
-            var level = VoidPalatine.level(minecraft);
-            var player = player(minecraft);
-            var node = NodePos.containing(player.getBlockX(), player.getBlockZ());
-            var plan = PalatinePlans.get(Palatine.key(level.getSeed()), node);
-            var terraces = plan.spots.stream().filter(spot -> spot.kindOf().equals("terrace")).sorted(Comparator.comparingInt(spot -> -spot.y())).toList();
-            for (var spot : terraces)
-            {
-                double ux = plan.well.centreX() - spot.x();
-                double uz = plan.well.centreZ() - spot.z();
-                double length = Math.hypot(ux, uz);
-                ux /= length;
-                uz /= length;
-                double x = spot.x() + 0.5;
-                double z = spot.z() + 0.5;
-                for (int step = 0; step < EDGE_SEARCH; step++)
-                {
-                    var next = BlockPos.containing(x + ux, spot.y(), z + uz);
-                    if (level.getBlockState(next.below()).isAir())
-                        return new double[] { x - ux, spot.y(), z - uz, ux, uz };
-                    if (!level.getBlockState(next).isAir() || !level.getBlockState(next.above()).isAir())
-                        break;
-                    x += ux;
-                    z += uz;
-                }
-            }
-            throw new AssertionError("Some terrace of the well at node " + node + " should have an edge onto the shaft");
-        });
+        var well = arrive(context, world, server, PalatineVolumes.Kind.WELL);
+        var edge = server.computeOnServer(minecraft -> edgeIn(minecraft, well));
+        expect(edge != null, "Some floor in " + VoidPalatine.describe(well) + " should have an edge onto its void");
         double[] feet = { edge[0], edge[1], edge[2] };
         double ux = edge[3];
         double uz = edge[4];
@@ -410,55 +497,45 @@ public class PalatineClientTest implements FabricClientGameTest
         server.runCommand("effect clear @a");
     }
 
-    /** In a gallery short of a crossing, facing it as the player arrives: down the gallery to it, up at its vault, and back the other way. */
-    private static void nave(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server)
+    /** In a gallery: along it toward its middle, up at its vault, and back the other way. */
+    private static void gallery(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server)
     {
-        arrive(context, world, server, NodeKind.NAVE);
+        var gallery = arrive(context, world, server, PalatineVolumes.Kind.GALLERY);
         var feet = feet(server);
-        float yaw = server.computeOnServer(minecraft -> player(minecraft).getYRot());
         double eye = feet[1] + 1.62;
-        double dx = -Math.sin(Math.toRadians(yaw));
-        double dz = Math.cos(Math.toRadians(yaw));
+        double[] way = along(gallery, feet);
+        double dx = way[0];
+        double dz = way[1];
         for (boolean lit : new boolean[] { false, true })
         {
             if (lit)
                 server.runCommand("effect give @a minecraft:night_vision 600 0 true");
             String suffix = lit ? "-lit" : "-dark";
-            look(context, server, feet, feet[0] + dx * 300, eye + 4, feet[2] + dz * 300, "palatine-nave-gallery" + suffix);
-            look(context, server, feet, feet[0] + dx * 40, eye + 60, feet[2] + dz * 40, "palatine-nave-up" + suffix);
-            look(context, server, feet, feet[0] - dx * 300, eye + 4, feet[2] - dz * 300, "palatine-nave-back" + suffix);
+            look(context, server, feet, feet[0] + dx * 300, eye + 4, feet[2] + dz * 300, "palatine-gallery-along" + suffix);
+            look(context, server, feet, feet[0] + dx * 40, eye + 60, feet[2] + dz * 40, "palatine-gallery-up" + suffix);
+            look(context, server, feet, feet[0] - dx * 300, eye + 4, feet[2] - dz * 300, "palatine-gallery-back" + suffix);
         }
         server.runCommand("effect clear @a");
         aimInHalls(context, server, feet, feet[0] + dx * 10, feet[1], feet[2] + dz * 10);
     }
 
     /**
-     * At a Carceri: from the highest mouth into the vault; from a landing halfway up, out across it, down and up; and from its floor up, in the dark and
-     * then with night vision. The chunk under the landing is checked against the plan.
+     * In a hall: from where the player arrives toward its middle; from a floor halfway up it, across, down and up; and from its lowest floor up, in the
+     * dark and then with night vision. The chunk under the floor halfway up is checked against the plan.
      */
-    private static void carceri(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server)
+    private static void hall(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server)
     {
-        arrive(context, world, server, NodeKind.CARCERI);
-        var mouth = feet(server);
-        double[] places = server.computeOnServer(minecraft ->
-        {
-            var level = VoidPalatine.level(minecraft);
-            var player = player(minecraft);
-            var node = NodePos.containing(player.getBlockX(), player.getBlockZ());
-            var plan = PalatinePlans.get(Palatine.key(level.getSeed()), node);
-            // A landing's spot is on its ledge's low corner, so from a pier past the middle on both axes the way to the middle is clear of it
-            var landings = plan.spots.stream().filter(spot -> spot.kindOf().equals("landing") && spot.x() > node.centreX() && spot.z() > node.centreZ())
-                    .sorted(Comparator.comparingInt(spot -> spot.y())).toList();
-            expect(!landings.isEmpty(), "The Carceri at node " + node + " should have landings");
-            var landing = landings.get(landings.size() / 2);
-            var bay = plan.spots.stream().filter(spot -> spot.kindOf().equals("floor")).findFirst().orElseThrow(() -> new AssertionError("The Carceri at node " + node + " should have a floor"));
-            return new double[] { node.centreX() + 0.5, node.centreZ() + 0.5, landing.x() + 0.5, landing.y(), landing.z() + 0.5, bay.x() + 0.5, bay.y(), bay.z() + 0.5 };
-        });
-        double[] landing = { places[2], places[3], places[4] };
-        double[] floor = { places[5], places[6], places[7] };
-        double toX = places[0] - landing[0];
-        double toZ = places[1] - landing[2];
-        double length = Math.hypot(toX, toZ);
+        var hall = arrive(context, world, server, PalatineVolumes.Kind.HALL);
+        var arrival = feet(server);
+        var spots = server.computeOnServer(minecraft -> spotsIn(minecraft, hall));
+        expect(!spots.isEmpty(), "Some floor of " + hall + " should be stood on");
+        var middle = spots.get(spots.size() / 2);
+        var lowest = spots.getLast();
+        double cx = hall.centreX() + 0.5;
+        double cz = hall.centreZ() + 0.5;
+        double toX = cx - middle[0];
+        double toZ = cz - middle[2];
+        double length = Math.max(1, Math.hypot(toX, toZ));
         toX /= length;
         toZ /= length;
         for (boolean lit : new boolean[] { false, true })
@@ -466,123 +543,127 @@ public class PalatineClientTest implements FabricClientGameTest
             if (lit)
                 server.runCommand("effect give @a minecraft:night_vision 600 0 true");
             String suffix = lit ? "-lit" : "-dark";
-            look(context, server, mouth, places[0], mouth[1] - 10, places[1], "palatine-carceri-mouth" + suffix);
-            aimInHalls(context, server, landing, landing[0] + toX * 200, landing[1] + 1.62, landing[2] + toZ * 200);
+            look(context, server, arrival, cx, arrival[1] - 10, cz, "palatine-hall-arrival" + suffix);
+            aimInHalls(context, server, middle, middle[0] + toX * 200, middle[1] + 1.62, middle[2] + toZ * 200);
             world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
-            look(context, server, landing, landing[0] + toX * 200, landing[1] + 1.62, landing[2] + toZ * 200, "palatine-carceri-across" + suffix);
-            look(context, server, landing, landing[0] + toX * 60, landing[1] - 100, landing[2] + toZ * 60, "palatine-carceri-down" + suffix);
-            look(context, server, landing, landing[0] + toX * 60, landing[1] + 100, landing[2] + toZ * 60, "palatine-carceri-up" + suffix);
-            aimInHalls(context, server, floor, places[0] + 40, floor[1] + 100, places[1] + 40);
+            look(context, server, middle, middle[0] + toX * 200, middle[1] + 1.62, middle[2] + toZ * 200, "palatine-hall-across" + suffix);
+            look(context, server, middle, middle[0] + toX * 60, middle[1] - 100, middle[2] + toZ * 60, "palatine-hall-down" + suffix);
+            look(context, server, middle, middle[0] + toX * 60, middle[1] + 100, middle[2] + toZ * 60, "palatine-hall-up" + suffix);
+            aimInHalls(context, server, lowest, cx, lowest[1] + 100, cz);
             world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
-            look(context, server, floor, places[0] + 40, floor[1] + 100, places[1] + 40, "palatine-carceri-floor-up" + suffix);
+            look(context, server, lowest, cx, lowest[1] + 100, cz, "palatine-hall-floor-up" + suffix);
         }
         server.runCommand("effect clear @a");
-        aimInHalls(context, server, landing, landing[0] + toX * 10, landing[1], landing[2] + toZ * 10);
+        aimInHalls(context, server, middle, middle[0] + toX * 10, middle[1], middle[2] + toZ * 10);
         server.runOnServer(PalatineClientTest::checkChunkMatchesThePlan);
     }
 
     /**
-     * At a Hypostyle: from the highest mouth into the forest of columns; from a deck halfway up, down the aisle toward the middle, down and up; and from
-     * its floor up, in the dark and then with night vision. The chunk under the deck is checked against the plan.
+     * In a hall filled with each interior: from where the player arrives toward the hall's farthest corner, level and up, and from the highest floor inside
+     * it one stands on, across and down, with night vision. The chunk underfoot is checked against the plan.
      */
-    private static void hypostyle(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server)
+    private static void interiors(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server)
     {
-        arrive(context, world, server, NodeKind.HYPOSTYLE);
-        var mouth = feet(server);
-        double[] places = server.computeOnServer(minecraft ->
+        server.runCommand("effect give @a minecraft:night_vision 600 0 true");
+        for (var interior : VoidPalatine.interiors())
         {
-            var level = VoidPalatine.level(minecraft);
-            var player = player(minecraft);
-            var node = NodePos.containing(player.getBlockX(), player.getBlockZ());
-            var plan = PalatinePlans.get(Palatine.key(level.getSeed()), node);
-            var decks = plan.spots.stream().filter(spot -> spot.kindOf().equals("deck")).sorted(Comparator.comparingInt(spot -> spot.y())).toList();
-            expect(decks.size() > 2, "The Hypostyle at node " + node + " should have decks over its floor");
-            var deck = decks.get(decks.size() / 2);
-            var floor = decks.getFirst();
-            return new double[] { node.centreX() + 0.5, node.centreZ() + 0.5, deck.x() + 0.5, deck.y(), deck.z() + 0.5, floor.x() + 0.5, floor.y(), floor.z() + 0.5 };
-        });
-        double[] deck = { places[2], places[3], places[4] };
-        double[] floor = { places[5], places[6], places[7] };
-        // Down the aisle along x toward the middle, between the columns
-        double toX = Math.signum(places[0] - deck[0]);
-        double eye = deck[1] + 1.62;
+            server.runCommand("execute as @a run voidheart palatine space " + interior);
+            context.waitTicks(20);
+            waitForLand(context, world);
+            var hall = server.computeOnServer(minecraft ->
+            {
+                var player = player(minecraft);
+                expect(player.level().dimension() == VoidPalatine.WORLD_KEY, "The player should be in the halls, not " + player.level().dimension());
+                expect(!player.level().getBlockState(player.blockPosition().below()).isAir(),
+                        "The player should stand on a floor of the " + interior + " at " + player.blockPosition().toShortString());
+                long key = Palatine.key(VoidPalatine.level(minecraft).getSeed());
+                return VoidPalatine.spacesAt(key, player.getBlockX(), player.getBlockY(), player.getBlockZ()).stream()
+                        .filter(space -> VoidPalatine.describe(key, space).contains("filled as a " + interior)).findFirst()
+                        .orElseThrow(() -> new AssertionError("The player should stand in a hall filled as a " + interior + " at " + player.blockPosition().toShortString()));
+            });
+            server.runOnServer(PalatineClientTest::checkChunkMatchesThePlan);
+            var arrival = feet(server);
+            lookAcross(context, server, hall, arrival, 15, "palatine-" + interior + "-arrival");
+            lookAcross(context, server, hall, arrival, 55, "palatine-" + interior + "-up");
+            var spots = server.computeOnServer(minecraft -> spotsIn(minecraft, hall));
+            expect(!spots.isEmpty(), "Some floor of the " + interior + " should be stood on");
+            var highest = spots.getFirst();
+            aimInHalls(context, server, highest, highest[0], highest[1], highest[2]);
+            world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+            lookAcross(context, server, hall, highest, -10, "palatine-" + interior + "-across");
+            lookAcross(context, server, hall, highest, -40, "palatine-" + interior + "-down");
+        }
+        server.runCommand("effect clear @a");
+    }
+
+    /** From where one stands toward the corner of a space farthest from them, pitched up or down by the degrees given. */
+    private static void lookAcross(ClientGameTestContext context, TestServerContext server, PalatineVolumes.Volume space, double[] feet, double pitch, String name)
+    {
+        double bestX = space.x0();
+        double bestZ = space.z0();
+        for (int corner = 1; corner < 4; corner++)
+        {
+            double x = (corner & 1) == 0 ? space.x0() : space.x1() + 1;
+            double z = (corner & 2) == 0 ? space.z0() : space.z1() + 1;
+            if (Math.hypot(x - feet[0], z - feet[2]) > Math.hypot(bestX - feet[0], bestZ - feet[2]))
+            {
+                bestX = x;
+                bestZ = z;
+            }
+        }
+        double run = Math.hypot(bestX - feet[0], bestZ - feet[2]);
+        look(context, server, feet, bestX, feet[1] + 1.62 + run * Math.tan(Math.toRadians(pitch)), bestZ, name);
+    }
+
+    /**
+     * At the edge of a floor over a shaft, from the abyss to the world's top: across it, down into the abyss and up to its top, in the dark and then with
+     * night vision. The chunk underfoot is checked against the plan.
+     */
+    private static void shaft(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server)
+    {
+        var shaft = arrive(context, world, server, PalatineVolumes.Kind.SHAFT);
+        var edge = server.computeOnServer(minecraft -> edgeIn(minecraft, shaft));
+        expect(edge != null, "Some floor in " + VoidPalatine.describe(shaft) + " should have an edge onto it");
+        double[] feet = { edge[0], edge[1], edge[2] };
+        double toX = edge[3];
+        double toZ = edge[4];
+        double eye = feet[1] + 1.62;
         for (boolean lit : new boolean[] { false, true })
         {
             if (lit)
                 server.runCommand("effect give @a minecraft:night_vision 600 0 true");
             String suffix = lit ? "-lit" : "-dark";
-            look(context, server, mouth, places[0], mouth[1] - 10, places[1], "palatine-hypostyle-mouth" + suffix);
-            aimInHalls(context, server, deck, deck[0] + toX * 200, eye, deck[2]);
-            world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
-            look(context, server, deck, deck[0] + toX * 200, eye, deck[2], "palatine-hypostyle-aisle" + suffix);
-            look(context, server, deck, deck[0] + toX * 60, eye - 50, deck[2], "palatine-hypostyle-down" + suffix);
-            look(context, server, deck, deck[0] + toX * 60, eye + 50, deck[2], "palatine-hypostyle-up" + suffix);
-            aimInHalls(context, server, floor, places[0], floor[1] + 100, places[1]);
-            world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
-            look(context, server, floor, places[0], floor[1] + 100, places[1], "palatine-hypostyle-floor-up" + suffix);
+            look(context, server, feet, feet[0] + toX * 200, eye - 10, feet[2] + toZ * 200, "palatine-shaft-across" + suffix);
+            look(context, server, feet, feet[0] + toX * 40, eye - 140, feet[2] + toZ * 40, "palatine-shaft-down" + suffix);
+            look(context, server, feet, feet[0] + toX * 40, eye + 140, feet[2] + toZ * 40, "palatine-shaft-up" + suffix);
         }
         server.runCommand("effect clear @a");
-        aimInHalls(context, server, deck, deck[0] + toX * 10, deck[1], deck[2]);
+        aimInHalls(context, server, feet, feet[0] + toX * 10, feet[1], feet[2] + toZ * 10);
         server.runOnServer(PalatineClientTest::checkChunkMatchesThePlan);
     }
 
-    /**
-     * At an Audience: from the highest mouth into the hall; from the front of a tier halfway up, across the hall and down onto the seat; from the court
-     * before the seat, up at it; and from a corner of the court up the hall, in the dark and then with night vision. The chunk under the tier is checked
-     * against the plan.
-     */
-    private static void audience(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server)
+    /** In a scala, a gallery climbing as it goes: along it toward its middle and back, in the dark and then with night vision. */
+    private static void scala(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server)
     {
-        arrive(context, world, server, NodeKind.AUDIENCE);
-        var mouth = feet(server);
-        double[] places = server.computeOnServer(minecraft ->
-        {
-            var level = VoidPalatine.level(minecraft);
-            var player = player(minecraft);
-            var node = NodePos.containing(player.getBlockX(), player.getBlockZ());
-            var plan = PalatinePlans.get(Palatine.key(level.getSeed()), node);
-            var tiers = plan.spots.stream().filter(spot -> spot.kindOf().equals("tier")).sorted(Comparator.comparingInt(spot -> spot.y())).toList();
-            expect(tiers.size() > 2, "The Audience at node " + node + " should have tiers round its walls");
-            var tier = tiers.get(tiers.size() / 2);
-            var seat = plan.spots.stream().filter(spot -> spot.kindOf().equals("seat")).findFirst()
-                    .orElseThrow(() -> new AssertionError("The Audience at node " + node + " should have a seat"));
-            return new double[] { node.centreX() + 0.5, node.centreZ() + 0.5, tier.x() + 0.5, tier.y(), tier.z() + 0.5, seat.x() + 0.5, seat.y(), seat.z() + 0.5 };
-        });
-        double cx = places[0];
-        double cz = places[1];
-        double[] tier = { places[2], places[3], places[4] };
-        double[] seat = { places[5], places[6], places[7] };
-        // The seat stands off the middle along one axis, so the court before it lies the other way
-        double frontX = Math.signum(Math.round(seat[0] - cx));
-        double frontZ = Math.signum(Math.round(seat[2] - cz));
-        double[] before = { cx + frontX * AUDIENCE_BEFORE_SEAT, Palatine.ABYSS_TOP, cz + frontZ * AUDIENCE_BEFORE_SEAT };
-        double[] corner = { cx - AUDIENCE_CORNER, Palatine.ABYSS_TOP, cz - AUDIENCE_CORNER };
-        double eye = tier[1] + 1.62;
+        var scala = arrive(context, world, server, PalatineVolumes.Kind.SCALA);
+        var feet = feet(server);
+        double[] way = along(scala, feet);
+        double eye = feet[1] + 1.62;
         for (boolean lit : new boolean[] { false, true })
         {
             if (lit)
                 server.runCommand("effect give @a minecraft:night_vision 600 0 true");
             String suffix = lit ? "-lit" : "-dark";
-            look(context, server, mouth, cx, mouth[1] - 30, cz, "palatine-audience-mouth" + suffix);
-            aimInHalls(context, server, tier, cx, eye - 15, cz);
-            world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
-            look(context, server, tier, cx, eye - 15, cz, "palatine-audience-tier" + suffix);
-            look(context, server, tier, seat[0], seat[1], seat[2], "palatine-audience-down" + suffix);
-            // Toward the middle, raised as far as the middle is out, so the eye meets the seat at about 22 degrees up and the hall at 45
-            aimInHalls(context, server, before, cx, before[1] + AUDIENCE_SEAT_RISE, cz);
-            world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
-            look(context, server, before, cx, before[1] + AUDIENCE_SEAT_RISE, cz, "palatine-audience-seat" + suffix);
-            aimInHalls(context, server, corner, cx, corner[1] + AUDIENCE_CORNER * Math.sqrt(2), cz);
-            world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
-            look(context, server, corner, cx, corner[1] + AUDIENCE_CORNER * Math.sqrt(2), cz, "palatine-audience-up" + suffix);
+            look(context, server, feet, feet[0] + way[0] * 200, eye + 30, feet[2] + way[1] * 200, "palatine-scala-along" + suffix);
+            look(context, server, feet, feet[0] - way[0] * 200, eye - 10, feet[2] - way[1] * 200, "palatine-scala-back" + suffix);
         }
         server.runCommand("effect clear @a");
-        aimInHalls(context, server, tier, cx, tier[1], cz);
+        aimInHalls(context, server, feet, feet[0] + way[0] * 10, feet[1], feet[2] + way[1] * 10);
         server.runOnServer(PalatineClientTest::checkChunkMatchesThePlan);
     }
 
     /**
-     * At a nave, looking down a gallery: a wave of the breath held a little way down it, then held between two waves, in the dark; the air is the halls'
+     * In a gallery, looking down it: a wave of the breath held a little way down it, then held between two waves, in the dark; the air is the halls'
      * own, every sound of it picks a file, and let go the breath sounds its swell as the next wave reaches the player.
      */
     private static void breath(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server)
@@ -592,12 +673,12 @@ public class PalatineClientTest implements FabricClientGameTest
         try
         {
             HEARD.clear();
-            arrive(context, world, server, NodeKind.NAVE);
+            var gallery = arrive(context, world, server, PalatineVolumes.Kind.GALLERY);
             var feet = feet(server);
-            float yaw = server.computeOnServer(minecraft -> player(minecraft).getYRot());
             double eye = feet[1] + 1.62;
-            double dx = -Math.sin(Math.toRadians(yaw));
-            double dz = Math.cos(Math.toRadians(yaw));
+            double[] way = along(gallery, feet);
+            double dx = way[0];
+            double dz = way[1];
             double[] travel = server.computeOnServer(minecraft -> PalatineBreath.travel(Palatine.key(VoidPalatine.level(minecraft).getSeed())));
             // Down the gallery the way the waves run, so the lines between the camera and a wave just past it still swell
             double toward = dx * travel[0] + dz * travel[1];
@@ -643,10 +724,10 @@ public class PalatineClientTest implements FabricClientGameTest
      */
     private static void conduits(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server)
     {
-        arrive(context, world, server, NodeKind.NAVE);
+        arrive(context, world, server, PalatineVolumes.Kind.GALLERY);
         server.runCommand("execute as @a run voidheart palatine conduit");
         context.waitTicks(20);
-        world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+        waitForLand(context, world);
         waitForClient(context, CONDUIT_TIMEOUT_TICKS, "A drop should come down the nearest conduit tube to just under the eyes",
                 minecraft -> conduitLight(minecraft, -CONDUIT_HEAD_BELOW - 1.5, -CONDUIT_HEAD_BELOW + 1.5, true));
         context.takeScreenshot("palatine-conduit-drop");
@@ -740,10 +821,10 @@ public class PalatineClientTest implements FabricClientGameTest
         try
         {
             HEARD.clear();
-            arrive(context, world, server, NodeKind.WELL);
+            arrive(context, world, server, PalatineVolumes.Kind.WELL);
             server.runCommand("execute as @a run voidheart palatine socket");
             context.waitTicks(20);
-            world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+            waitForLand(context, world);
             expect(context.computeOnClient(minecraft -> SocketWakeClient.kindled()) == 0, "No socket should kindle with no shard borne");
             context.takeScreenshot("palatine-socket-empty");
 
@@ -774,6 +855,90 @@ public class PalatineClientTest implements FabricClientGameTest
             context.runOnClient(minecraft -> minecraft.getSoundManager().removeListener(listener));
             server.runCommand("clear @a voidheart:warp_shard");
         }
+    }
+
+    /**
+     * Before the nearest sealed door: the world holds its leaves, seams, jambs and wicket as the plan lays them; seen from the wicket, looking up it
+     * from the far wall, across it from halfway up in the dark, and level with its crown with night vision.
+     */
+    private static void sealedDoors(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server)
+    {
+        arrive(context, world, server, PalatineVolumes.Kind.GALLERY);
+        server.runCommand("execute as @a run voidheart palatine door");
+        context.waitTicks(20);
+        waitForLand(context, world);
+        var door = server.computeOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            return SealedDoor.nearest(Palatine.key(VoidPalatine.level(minecraft).getSeed()), player.getBlockX(), player.getBlockY(), player.getBlockZ());
+        });
+        expect(door != null, "A sealed door should stand near");
+        server.runOnServer(minecraft ->
+        {
+            var level = VoidPalatine.level(minecraft);
+            int m = door.middle();
+            int f = door.floor();
+            int leaves = door.leaves();
+            int behind = leaves + door.into();
+            int w0 = door.wicketU();
+            expect(level.getBlockState(doorPos(door, m - SealedDoor.HALF_LEAVES + 4, f + 20, leaves)).is(PalatineContent.METAL), "The door's leaves should be living metal");
+            expect(level.getBlockState(doorPos(door, m - 1, f + 20, leaves)).is(PalatineContent.LIGHT), "Light should run down the seam between the leaves");
+            expect(level.getBlockState(doorPos(door, m - SealedDoor.HALF_LEAVES - 1, f + 20, leaves)).is(PalatineContent.LIGHT), "Light should leak round the leaves");
+            expect(level.getBlockState(doorPos(door, m - SealedDoor.HALF_LEAVES - 2, f + 20, door.face())).is(PalatineContent.METAL), "The jambs should be living metal");
+            expect(level.getBlockState(doorPos(door, w0, f, leaves)).isAir() && level.getBlockState(doorPos(door, w0, f + 2, leaves)).isAir(),
+                    "The wicket should open a step into the leaf");
+            expect(level.getBlockState(doorPos(door, w0, f + 1, behind)).is(PalatineContent.METAL), "The wicket's own leaf should stand behind it");
+            expect(level.getBlockState(doorPos(door, w0 - 1, f + 1, leaves)).is(PalatineContent.CARVED), "The wicket should stand in a lit frame");
+        });
+        context.takeScreenshot("palatine-door-wicket");
+
+        var gallery = door.gallery();
+        int far = door.into() < 0 ? gallery.across1(door.axis()) - DOOR_FAR_WALL : gallery.across0(door.axis()) + DOOR_FAR_WALL;
+        double distance = Math.abs(far - door.leaves());
+        double axisU = door.middle();
+        double standX = door.x(0, far) + 0.5;
+        double standZ = door.z(0, far) + 0.5;
+        double lookX = door.x(0, door.leaves()) + 0.5;
+        double lookZ = door.z(0, door.leaves()) + 0.5;
+        if (door.axis() == PalatineVolumes.X)
+        {
+            standX = axisU;
+            lookX = axisU;
+        }
+        else
+        {
+            standZ = axisU;
+            lookZ = axisU;
+        }
+        double[] below = { standX, door.floor(), standZ };
+        look(context, server, below, lookX, door.floor() + 1.62 + distance * DOOR_LOOK_UP, lookZ, "palatine-door-up");
+
+        int[] fov = new int[1];
+        context.runOnClient(minecraft ->
+        {
+            fov[0] = minecraft.options.fov().get();
+            minecraft.options.fov().set(DOOR_FOV);
+        });
+        try
+        {
+            double[] across = { standX, door.floor() + DOOR_EYE - 1.62, standZ };
+            look(context, server, across, lookX, door.floor() + DOOR_EYE, lookZ, "palatine-door-whole");
+            server.runCommand("effect give @a minecraft:night_vision 600 0 true");
+            double crown = door.floor() + SealedDoor.HEIGHT + DOOR_CROWN;
+            double[] level = { standX, crown - 1.62, standZ };
+            look(context, server, level, lookX, crown, lookZ, "palatine-door-crown-lit");
+            server.runCommand("effect clear @a");
+        }
+        finally
+        {
+            context.runOnClient(minecraft -> minecraft.options.fov().set(fov[0]));
+        }
+        System.out.printf("Palatine sealed door at %d %d %d%n", door.x(door.middle(), door.face()), door.floor(), door.z(door.middle(), door.face()));
+    }
+
+    private static BlockPos doorPos(SealedDoor door, int u, int y, int v)
+    {
+        return new BlockPos(door.x(u, v), y, door.z(u, v));
     }
 
     /**
@@ -828,7 +993,7 @@ public class PalatineClientTest implements FabricClientGameTest
     }
 
     /**
-     * Hovering in the void where four cells meet, at a short view distance so the far cells fill most of the view: out
+     * Hovering in the air between the halls, at a short view distance so the far cells fill most of the view: out
      * along the void, across it, down into the abyss, up, and toward the Seat, then the cost of drawing them.
      */
     private static void horizon(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server)
@@ -838,7 +1003,7 @@ public class PalatineClientTest implements FabricClientGameTest
             var player = player(minecraft);
             long key = Palatine.key(VoidPalatine.level(minecraft).getSeed());
             var node = NodePos.containing(player.getBlockX(), player.getBlockZ());
-            for (int offset = Palatine.BAND + 24; offset <= Palatine.PITCH - Palatine.BAND - 24; offset += 8)
+            for (int offset = 24; offset <= Palatine.PITCH; offset += 8)
             {
                 int x = node.centreX() + offset;
                 int z = node.centreZ() + offset;
@@ -848,7 +1013,7 @@ public class PalatineClientTest implements FabricClientGameTest
                         return new double[] { x + 0.5, y, z + 0.5, PalatineSeat.bearing(key) };
                 }
             }
-            throw new AssertionError("The void between the galleries round " + node + " should have room for a lookout");
+            throw new AssertionError("The halls round " + node + " should have room in the air for a lookout");
         });
         double[] feet = { lookout[0], lookout[1], lookout[2] };
         double bearing = lookout[3];

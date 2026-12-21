@@ -18,15 +18,14 @@ class PalatineSightTest
 {
     private static final long[] SEEDS = { 1234L, 77L, -9001L, 4242L };
     private static final int CELLS = 8;
-    /** Fewer of the rarest kind, each far from the next, so the survey holds no more of the halls at once. */
-    private static final int RARE_CELLS = 3;
     private static final int SPOTS_PER_KIND = 3;
     private static final int AZIMUTHS = 24;
     private static final int LOW_ELEVATION = 15;
     private static final int ELEVATION_STEP = 3;
     private static final int MAX_ELEVATION = 60;
     /** Where a player stops to look out, rather than walks through. */
-    private static final java.util.Set<String> LOOKOUTS = java.util.Set.of("arcade", "mouth", "terrace", "crossing", "bridge", "landing", "deck", "tier", "seat");
+    private static final java.util.Set<String> LOOKOUTS = java.util.Set.of("bridge", "ring", "tier", "landing", "climb", "fold", "turn", "window", "loggia", "well", "shaft",
+            "lightwell", "loft", "scala", "rift");
     private static final double REACH = 320;
     private static final double EYE = 1.62;
     private static final int NEAR = 32;
@@ -44,26 +43,22 @@ class PalatineSightTest
         var random = new Random(3);
         for (long seed : SEEDS)
         {
-            for (var kind : NodeKind.values())
+            var region = new PalatineRegion(seed);
+            for (var node : nodes())
             {
-                // A region of its own for each kind, so what one painted is let go before the next: Audiences lie far apart
-                var region = new PalatineRegion(seed);
-                for (var node : nodes(kind))
+                var spots = new ArrayList<>(PalatinePlans.get(seed, node).spots);
+                java.util.Collections.shuffle(spots, random);
+                var chosen = new ArrayList<CellPlan.Spot>();
+                var counts = new java.util.HashMap<String, Integer>();
+                for (var spot : spots)
                 {
-                    var spots = new ArrayList<>(PalatinePlans.get(seed, node).spots);
-                    java.util.Collections.shuffle(spots, random);
-                    var chosen = new ArrayList<CellPlan.Spot>();
-                    var counts = new java.util.HashMap<String, Integer>();
-                    for (var spot : spots)
-                    {
-                        if (counts.merge(spot.kindOf(), 1, Integer::sum) <= SPOTS_PER_KIND)
-                            chosen.add(spot);
-                    }
-                    var walked = chosen.stream().filter(spot -> LOOKOUTS.contains(spot.kindOf())).findFirst().orElse(chosen.getFirst());
-                    var walker = new PalatineWalker(region, node.minX() - Palatine.PITCH, node.minZ() - Palatine.PITCH, node.maxX() + Palatine.PITCH, node.maxZ() + Palatine.PITCH).walkFrom(walked.x(), walked.y(), walked.z());
-                    for (var spot : chosen)
-                        look(region, spot, spot == walked ? walker : null);
+                    if (region.canStand(spot.x(), spot.y(), spot.z()) && counts.merge(spot.kindOf(), 1, Integer::sum) <= SPOTS_PER_KIND)
+                        chosen.add(spot);
                 }
+                var walked = chosen.stream().filter(spot -> LOOKOUTS.contains(spot.kindOf())).findFirst().orElse(chosen.getFirst());
+                var walker = new PalatineWalker(region, node.minX() - Palatine.PITCH, node.minZ() - Palatine.PITCH, node.maxX() + Palatine.PITCH, node.maxZ() + Palatine.PITCH).walkFrom(walked.x(), walked.y(), walked.z());
+                for (var spot : chosen)
+                    look(region, spot, spot == walked ? walker : null);
             }
         }
         System.out.printf("Sight: median longest %.0f, median levels in sight from lookouts %.1f (%.0f%% see 3 or more), median detour %.2f over %d sightings, %.0f%% of level sight lines blocked within %d%n",
@@ -71,16 +66,12 @@ class PalatineSightTest
         BY_KIND.forEach((kind, levels) -> System.out.printf("  %s: %d spots, median %.1f levels, %.0f%% see 3 or more%n", kind, levels.size(), median(levels), share(levels, 3) * 100));
     }
 
-    private static List<NodePos> nodes(NodeKind kind)
+    /** Cells spread apart along a row, each seen from its own spots. */
+    private static List<NodePos> nodes()
     {
         var nodes = new ArrayList<NodePos>();
-        int count = kind == NodeKind.AUDIENCE ? RARE_CELLS : CELLS;
-        for (int i = 0; nodes.size() < count; i++)
-        {
-            var node = new NodePos(i % 5 - 2, i / 5 + 4);
-            if (NodeKind.at(node) == kind)
-                nodes.add(node);
-        }
+        for (int i = 0; i < CELLS; i++)
+            nodes.add(new NodePos(i % 4 * 2 - 3, i / 4 * 2 + 4));
         return nodes;
     }
 

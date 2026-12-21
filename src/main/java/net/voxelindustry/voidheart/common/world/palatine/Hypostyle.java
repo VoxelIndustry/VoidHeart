@@ -1,339 +1,202 @@
 package net.voxelindustry.voidheart.common.world.palatine;
 
-import it.unimi.dsi.fastutil.ints.IntRBTreeSet;
+import net.voxelindustry.voidheart.common.world.palatine.PalatineVolumes.Volume;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.BitSet;
-import java.util.Comparator;
 import java.util.List;
 
+import static net.voxelindustry.voidheart.common.world.palatine.PalatineMaterial.*;
+import static net.voxelindustry.voidheart.common.world.palatine.PalatineVolumes.DECK;
+import static net.voxelindustry.voidheart.common.world.palatine.PalatineVolumes.STOREY;
+import static net.voxelindustry.voidheart.common.world.palatine.PalatineVolumes.X;
+import static net.voxelindustry.voidheart.common.world.palatine.PalatineVolumes.Z;
+
 /**
- * The decks of a Hypostyle, worked out before anything is laid. The hall is cut into square cells, a column standing in the middle of each. Its levels lie at the storeys the lanes open on and between them, never more than two storeys apart, a storey under the lowest mouth and over the highest, over the floor two storeys under the lowest. Each cell holds one deck, on a field drawn between the mouths' levels, each mouth's own nearest it, and stirred, so the decks step from one level to the next across the hall as terraces hung between the columns, open to the floor under them; over some cells a second deck lies higher. Flights climb along the lines between the cells from one level to the next, or past one to the level over it, cutting their way up through any deck over them, drawn at random until every deck, mouth and the floor are joined, then as many again in part, so the ways loop.
+ * A hall filled with a forest of columns, one to each square cell of it, from the floor to beams under its ceiling. Over the cells hang terraces at
+ * every storey from the floor to its highest tier, on a field drawn across the hall and stirred, never more than a storey over a neighbour, so they
+ * step up and down across it, open to the floor under them. Flights climb along the lines between the cells from one terrace to the next, onto the
+ * tiers, now ledges along the walls, and onto the floors of whatever else hangs in the hall; terraces no flight reaches are left out. Each column
+ * stands on a plinth through every terrace and under a capital where it holds one, banded with glyphs; the beams' coffers are lit at their crossings.
  */
 final class Hypostyle
 {
-    /** Half the hall's clear width, as the Carceri's, so its walls end short of the bridges flown round the node. */
-    static final int RADIUS = 100;
     static final int CELL = 20;
-    static final int CELLS = 2 * RADIUS / CELL;
-    /** The radius of a column's shaft. */
+    /** A column's shaft reaches this far from its middle, its plinth and capital {@link #PLINTH}. */
     static final int COLUMN = 3;
-    static final int WALK_HALF = 2;
-    /** The flats at each end of a flight. */
-    private static final int FLAT = 3;
-    /** The most a flight climbs past a level between, so a level no deck lies on is climbed past. */
-    private static final int MAX_RISE = 3 * Palatine.STOREY;
-    /** Between one candidate flight's foot and the next along a line. */
-    private static final int STEP = 4;
-    /** Flights cutting up through a deck are drawn less often than those climbing in the open. */
-    private static final double THROUGH_WEIGHT = 1.6;
+    static final int PLINTH = COLUMN + 2;
+    private static final int LATTICE = 4;
+    private static final double STIR = 1.2;
+    private static final double TILT = 0.55;
+    private static final int MAX_SPAN = 24;
     private static final double EXTRA_SHARE = 0.5;
     private static final double EXTRA_CHANCE = 0.5;
-    /** Points per side of the coarse grids the decks' heights are stirred by. */
-    private static final int LATTICE = 4;
-    /** How many levels the field may be stirred up or down. */
-    private static final double STIR = 1.4;
-    /** How fast a mouth's pull on the field falls off with distance, in cells. */
-    private static final double FALLOFF = 3;
-    /** Over how many cells, of a hundred, a second deck lies higher, and how many levels higher. */
-    private static final double SECOND_SHARE = 0.3;
-    private static final int SECOND_LIFT = 2;
-    /** How many cells in from a wall a mouth's deck reaches at first, its porch the first. Each time the hall is left unjoined every apron reaches a cell further and stacks decks from its mouth's level to the field's, under or over it, climbed inside. */
-    private static final int APRON = 2;
-    private static final int ATTEMPTS = 4;
+    private static final long SALT = 0x6879706F7374796CL;
 
-    /** A lane's mouth in one of the hall's walls, the low one along its axis or the high one, and the cells along that wall it opens over. */
-    record Mouth(Lane lane, int side, int level, int[] cells)
+    private final HallInterior.Site site;
+    private final Volume hall;
+    private final int floorY;
+    private final int top;
+    /** Where each cell starts along x and z, the hall's far wall last. */
+    private final int[] bx;
+    private final int[] bz;
+    private final int nx;
+    private final int nz;
+    /** Each cell's level, 0 on the floor, and whether its terrace can lie there. */
+    private int[] level;
+    private boolean[] terrace;
+    /** The node each cell's terrace belongs to. */
+    private int[] nodeOf;
+    /** Each column's top, or {@code Integer.MIN_VALUE} where none stands. */
+    private int[] columnTop;
+    private int[] tierAt;
+    private final List<List<int[]>> mouthsAt = new ArrayList<>();
+    private final List<Volume> mouthOf = new ArrayList<>();
+    private int nodes = 1;
+    private final BitSet required = new BitSet();
+
+    private Hypostyle(HallInterior.Site site)
     {
+        this.site = site;
+        this.hall = site.hall;
+        this.floorY = site.floorY;
+        this.top = site.topStorey() - hall.floorStorey();
+        this.bx = bounds(hall.x0(), hall.x1());
+        this.bz = bounds(hall.z0(), hall.z1());
+        this.nx = bx.length - 1;
+        this.nz = bz.length - 1;
     }
 
-    private record Candidate(CellPlanner.Walk walk, int va, int vb, boolean through)
+    static @org.jspecify.annotations.Nullable HallInterior plan(HallInterior.Site site)
     {
+        return new Hypostyle(site).build();
     }
 
-    private record Drawn(Candidate candidate, double weight)
+    private static int[] bounds(int low, int high)
     {
+        int extent = high - low + 1;
+        int count = Math.max(3, Math.round(extent / (float) CELL));
+        int[] bounds = new int[count + 1];
+        for (int i = 0; i <= count; i++)
+            bounds[i] = low + Math.round(i * extent / (float) count);
+        return bounds;
     }
 
-    final int centreX;
-    final int centreZ;
-    /** The first block of the hall along each axis, the low wall's inner face. */
-    final int minX;
-    final int minZ;
-    /** Feet height on each level, low to high, the floor first. */
-    final int[] levels;
-    final int top;
-    /** The top of the tallest gallery meeting the hall. */
-    final int laneTop;
-    /** Where the ceiling's beams spring. */
-    final int spring;
-    final List<Mouth> mouths = new ArrayList<>();
-    final List<CellPlanner.Walk> flights = new ArrayList<>();
-    /** Whether every mouth and the floor were joined. */
-    boolean joined;
-
-    /** Each cell's deck, by level, and the level of its second deck or -1. */
-    private final int[] first = new int[CELLS * CELLS];
-    private final int[] second = new int[CELLS * CELLS];
-    /** The levels a mouth's stacked apron holds decks between over a cell, or an empty range. */
-    private final int[] stackLow = new int[CELLS * CELLS];
-    private final int[] stackHigh = new int[CELLS * CELLS];
-    /** The cells before a mouth, where no column stands, by the axes of the lanes they open: no flight is laid across one, nor along the lines through one's middle. */
-    private final int[] porch = new int[CELLS * CELLS];
-    /** Decks taken out, by {@code cell * levels + level}: over a porch, or never joined. */
-    private final BitSet cut = new BitSet();
-    /** Decks a mouth opens onto, kept whatever is cut. */
-    private final BitSet kept = new BitSet();
-    private int[][] component;
-    private int components;
-    private int[] parents;
-
-    Hypostyle(long seed, NodePos node, List<Lane> rows, List<Lane> columns, PalatineRandom random)
+    int y(int level)
     {
-        centreX = node.centreX();
-        centreZ = node.centreZ();
-        minX = centreX - RADIUS;
-        minZ = centreZ - RADIUS;
-        var storeys = new IntRBTreeSet();
-        int tallest = Integer.MIN_VALUE;
-        for (var lane : rows)
-        {
-            storeys.add(lane.storeyAt(seed, node.i()));
-            tallest = Math.max(tallest, lane.floorAt(seed, node.i()) + lane.storeys() * Palatine.STOREY);
-        }
-        for (var lane : columns)
-        {
-            storeys.add(lane.storeyAt(seed, node.j()));
-            tallest = Math.max(tallest, lane.floorAt(seed, node.j()) + lane.storeys() * Palatine.STOREY);
-        }
-        int lowest = storeys.firstInt();
-        int highest = storeys.lastInt();
-        storeys.add(lowest - 1);
-        storeys.add(lowest - 2);
-        if (highest + 1 <= Palatine.MAX_STOREY)
-            storeys.add(highest + 1);
-        int[] sorted = storeys.toIntArray();
-        for (int index = 1; index < sorted.length; index++)
-        {
-            for (int storey = sorted[index - 1] + 2; storey < sorted[index]; storey += 2)
-                storeys.add(storey);
-        }
-        levels = storeys.intStream().map(Palatine::floorY).toArray();
-        top = levels.length - 1;
-        laneTop = tallest;
-        spring = Math.max(levels[top] + 2 * Palatine.STOREY, laneTop + 12);
+        return floorY + level * STOREY;
+    }
 
-        for (var lane : rows)
-            mouthsOf(lane, lane.floorAt(seed, node.i()));
-        for (var lane : columns)
-            mouthsOf(lane, lane.floorAt(seed, node.j()));
-        var grid = new double[LATTICE * LATTICE];
-        var upper = new double[LATTICE * LATTICE];
-        for (int index = 0; index < grid.length; index++)
+    private int cell(int a, int b)
+    {
+        return a * nz + b;
+    }
+
+    private int columnX(int a)
+    {
+        return (bx[a] + bx[a + 1]) / 2;
+    }
+
+    private int columnZ(int b)
+    {
+        return (bz[b] + bz[b + 1]) / 2;
+    }
+
+    private @org.jspecify.annotations.Nullable HallInterior build()
+    {
+        required.set(0);
+        field();
+        columns();
+        nodes();
+        var interior = new HallInterior(HallInterior.Kind.HYPOSTYLE, hall);
+        var lines = new ArrayList<HallWays.Line>();
+        for (int b = 1; b < nz; b++)
+            lines.add(new HallWays.Line(X, bz[b] - HallWays.WIDTH / 2, hall.x0(), hall.x1()));
+        for (int a = 1; a < nx; a++)
+            lines.add(new HallWays.Line(Z, bx[a] - HallWays.WIDTH / 2, hall.z0(), hall.z1()));
+        var rules = new HallWays.Rules(STOREY, MAX_SPAN, 0, 1, EXTRA_SHARE, EXTRA_CHANCE, false);
+        var result = HallWays.plan(new Floors(), lines, nodes, 0, required, vital(), PalatineRandom.hash(site.seed, SALT, hall.hash()), rules);
+        var joined = result.joined();
+        for (int k = 1; k <= top; k++)
         {
-            grid[index] = PalatineRandom.unit(random.nextLong());
-            upper[index] = PalatineRandom.unit(random.nextLong());
-        }
-        var aprons = new int[mouths.size()];
-        Arrays.fill(aprons, APRON);
-        var stacked = new boolean[mouths.size()];
-        for (int attempt = 0; attempt < ATTEMPTS; attempt++)
-        {
-            Arrays.fill(porch, 0);
-            cut.clear();
-            kept.clear();
-            flights.clear();
-            decks(grid, upper, aprons, stacked);
-            porches();
-            lay(random);
-            if (joined)
-                break;
-            for (int mouth = 0; mouth < mouths.size(); mouth++)
+            if (tierAt[k] >= 0 && joined.get(tierAt[k]))
+                interior.joined.add(site.tiers.get(hall.floorStorey() + k));
+            for (int[] mouth : mouthsAt.get(k))
             {
-                aprons[mouth]++;
-                stacked[mouth] = true;
+                if (joined.get(mouth[0]))
+                    interior.joined.add(mouthOf.get(mouth[1]));
             }
         }
+        for (int c = 0; c < terrace.length; c++)
+            terrace[c] &= nodeOf[c] >= 0 && joined.get(nodeOf[c]);
+        for (var walk : result.walks())
+            interior.lay(walk, "climb");
+        terraces(interior);
+        layColumns(interior);
+        coffers(interior);
+        if (!interior.climbWalls(site))
+            return null;
+        spots(interior);
+        return interior;
     }
 
-    int cell(int a, int b)
-    {
-        return a * CELLS + b;
-    }
-
-    /** The first block of cell column {@code a}, along x, or row {@code b}, along z, from the hall's low wall; the last cell takes the odd block before the far wall. */
-    int cellStart(int index)
-    {
-        return index * CELL;
-    }
-
-    int cellEnd(int index)
-    {
-        return index == CELLS - 1 ? 2 * RADIUS : index * CELL + CELL - 1;
-    }
-
-    int columnX(int a)
-    {
-        return minX + a * CELL + CELL / 2;
-    }
-
-    int columnZ(int b)
-    {
-        return minZ + b * CELL + CELL / 2;
-    }
-
-    /** The x of the line between cell columns {@code line - 1} and {@code line}, along z; or the z of the line between rows, along x. */
-    int lineAt(int line, Lane.Axis across)
-    {
-        return (across == Lane.Axis.X ? minX : minZ) + line * CELL;
-    }
-
-    boolean hasColumn(int cell)
-    {
-        return porch[cell] == 0;
-    }
-
-    boolean porch(int cell)
-    {
-        return porch[cell] != 0;
-    }
-
-    /** Whether a deck lies over this cell at this level; the floor lies under all of them. */
-    boolean deck(int cell, int level)
-    {
-        if (level == 0)
-            return true;
-        int index = cell * levels.length + level;
-        if (kept.get(index))
-            return true;
-        return (level == first[cell] || level == second[cell] || level >= stackLow[cell] && level <= stackHigh[cell]) && !cut.get(index);
-    }
-
-    /** The level a mouth opens on, from its floor. */
-    private int levelOf(int floor)
-    {
-        return Arrays.binarySearch(levels, floor);
-    }
-
-    private static int indexOf(int offset)
-    {
-        return Math.clamp(Math.floorDiv(offset, CELL), 0, CELLS - 1);
-    }
-
-    private void mouthsOf(Lane lane, int floor)
-    {
-        int level = levelOf(floor);
-        var axis = lane.axis();
-        int min = axis == Lane.Axis.X ? minZ : minX;
-        int first = indexOf(lane.innerMin() - min);
-        int last = indexOf(lane.innerMax() - min);
-        for (int side : new int[] { -1, 1 })
-        {
-            int wall = side < 0 ? 0 : CELLS - 1;
-            var cells = new int[last - first + 1];
-            for (int across = first; across <= last; across++)
-                cells[across - first] = axis == Lane.Axis.X ? cell(wall, across) : cell(across, wall);
-            mouths.add(new Mouth(lane, side, level, cells));
-        }
-    }
-
-    /** The cells a mouth's deck must reach, its porch and the apron behind it. */
-    private List<Integer> apron(Mouth mouth, int depths)
-    {
-        var axis = mouth.lane().axis();
-        var cells = new ArrayList<Integer>();
-        for (int cell : mouth.cells())
-        {
-            int a = cell / CELLS;
-            int b = cell % CELLS;
-            for (int depth = 0; depth < Math.min(depths, CELLS); depth++)
-            {
-                int step = -mouth.side() * depth;
-                cells.add(axis == Lane.Axis.X ? cell(a + step, b) : cell(a, b + step));
-            }
-        }
-        return cells;
-    }
+    // Planning
 
     /**
-     * Each cell's deck: on the mean of the mouths' levels, each weighted by how near it opens, stirred up or down by a coarse grid of noise, held within a level of each mouth's more one for every cell from it, then lowered wherever it stands more than a level over a neighbour, so the decks step a level at a time; on a second grid a second deck some levels higher over a share of the cells. Every mouth's apron holds the deck it opens onto.
+     * Each cell's level: a tilted, stirred field across the hall from the floor to the highest tier, then lowered wherever it stands more than a level over
+     * a neighbour, so the terraces step a storey at a time.
      */
-    private void decks(double[] grid, double[] upper, int[] aprons, boolean[] stacked)
+    private void field()
     {
-        Arrays.fill(stackLow, Integer.MAX_VALUE);
-        Arrays.fill(stackHigh, -1);
-        var field = new int[CELLS * CELLS];
-        for (int a = 0; a < CELLS; a++)
+        var random = new PalatineRandom(site.seed, SALT, hall.hash());
+        var grid = new double[LATTICE * LATTICE];
+        for (int i = 0; i < grid.length; i++)
+            grid[i] = PalatineRandom.unit(random.nextLong());
+        double angle = PalatineRandom.unit(random.nextLong()) * Math.PI * 2;
+        double tx = Math.cos(angle);
+        double tz = Math.sin(angle);
+        level = new int[nx * nz];
+        for (int a = 0; a < nx; a++)
         {
-            for (int b = 0; b < CELLS; b++)
+            for (int b = 0; b < nz; b++)
             {
-                double sum = 0;
-                double weights = 0;
-                int floor = Integer.MIN_VALUE;
-                int ceiling = Integer.MAX_VALUE;
-                for (var mouth : mouths)
-                {
-                    double nearest = Double.MAX_VALUE;
-                    int steps = Integer.MAX_VALUE;
-                    for (int cell : mouth.cells())
-                    {
-                        nearest = Math.min(nearest, Math.hypot(cell / CELLS - a, cell % CELLS - b));
-                        steps = Math.min(steps, Math.abs(cell / CELLS - a) + Math.abs(cell % CELLS - b));
-                    }
-                    double weight = Math.pow(1 + nearest, -FALLOFF);
-                    sum += weight * mouth.level();
-                    weights += weight;
-                    floor = Math.max(floor, mouth.level() - 1 - steps);
-                    ceiling = Math.min(ceiling, mouth.level() + 1 + steps);
-                }
-                double u = a * (LATTICE - 1) / (double) (CELLS - 1);
-                double v = b * (LATTICE - 1) / (double) (CELLS - 1);
-                double stir = (sample(grid, u, v) * 2 - 1) * STIR;
-                long level = Math.round(sum / weights + stir);
-                level = floor <= ceiling ? Math.clamp(level, floor, ceiling) : (floor + ceiling) / 2;
-                int cell = cell(a, b);
-                field[cell] = (int) Math.clamp(level, 1, top);
-                second[cell] = sample(upper, u, v) > 1 - SECOND_SHARE ? 0 : -1;
+                double u = a * (LATTICE - 1) / (double) Math.max(1, nx - 1);
+                double v = b * (LATTICE - 1) / (double) Math.max(1, nz - 1);
+                double tilt = ((a / (double) Math.max(1, nx - 1) - 0.5) * tx + (b / (double) Math.max(1, nz - 1) - 0.5) * tz) * Math.sqrt(2) + 0.5;
+                double value = (1 - TILT) * sample(grid, u, v) + TILT * tilt;
+                level[cell(a, b)] = (int) Math.clamp(Math.round(value * (top + 0.6) - 0.3 + (sample(grid, v, u) - 0.5) * STIR), 0, top);
             }
         }
         for (boolean changed = true; changed; )
         {
             changed = false;
-            for (int a = 0; a < CELLS; a++)
+            for (int a = 0; a < nx; a++)
             {
-                for (int b = 0; b < CELLS; b++)
+                for (int b = 0; b < nz; b++)
                 {
-                    int cell = cell(a, b);
+                    int c = cell(a, b);
                     for (int[] step : new int[][] { { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } })
                     {
                         int na = a + step[0];
                         int nb = b + step[1];
-                        if (na >= 0 && nb >= 0 && na < CELLS && nb < CELLS && field[cell] > field[cell(na, nb)] + 1)
+                        if (na >= 0 && nb >= 0 && na < nx && nb < nz && level[c] > level[cell(na, nb)] + 1)
                         {
-                            field[cell] = field[cell(na, nb)] + 1;
+                            level[c] = level[cell(na, nb)] + 1;
                             changed = true;
                         }
                     }
                 }
             }
         }
-        for (int cell = 0; cell < field.length; cell++)
+        terrace = new boolean[nx * nz];
+        for (int a = 0; a < nx; a++)
         {
-            first[cell] = field[cell];
-            int lifted = field[cell] + SECOND_LIFT;
-            second[cell] = second[cell] == 0 && lifted <= top ? lifted : -1;
-        }
-        for (int index = 0; index < mouths.size(); index++)
-        {
-            var mouth = mouths.get(index);
-            for (int cell : apron(mouth, aprons[index]))
+            for (int b = 0; b < nz; b++)
             {
-                kept.set(cell * levels.length + mouth.level());
-                if (!stacked[index])
-                    continue;
-                stackLow[cell] = Math.min(stackLow[cell], Math.min(first[cell], mouth.level()));
-                stackHigh[cell] = Math.max(stackHigh[cell], Math.max(first[cell], mouth.level()));
+                int c = cell(a, b);
+                int y = y(level[c]);
+                terrace[c] = level[c] > 0 && !site.blocked(bx[a], y - DECK, bz[b], bx[a + 1] - 1, y + HallWays.HEADROOM, bz[b + 1] - 1);
             }
         }
     }
@@ -351,254 +214,414 @@ final class Hypostyle
 
     private static double smooth(double t)
     {
+        t = Math.clamp(t, 0, 1);
         return t * t * (3 - 2 * t);
     }
 
-    /** Over every mouth's porch the decks that would cross its opening are taken out, so a gallery opens into the hall its full height. */
-    private void porches()
+    /** A column in each cell from the floor up to the spring, or to whatever hangs over it; none where something takes the floor. */
+    private void columns()
     {
-        for (var mouth : mouths)
+        columnTop = new int[nx * nz];
+        for (int a = 0; a < nx; a++)
         {
-            int floor = levels[mouth.level()];
-            int opening = floor + mouth.lane().storeys() * Palatine.STOREY + 2;
-            for (int cell : mouth.cells())
+            for (int b = 0; b < nz; b++)
             {
-                porch[cell] |= 1 << mouth.lane().axis().ordinal();
-                for (int level = mouth.level() + 1; level <= top; level++)
-                {
-                    if (levels[level] - Palatine.DECK < opening)
-                        cut.set(cell * levels.length + level);
-                }
+                int x = columnX(a);
+                int z = columnZ(b);
+                int ceiling = Math.min(site.spring - 1, site.ceilingOver(x - PLINTH, z - PLINTH, x + PLINTH, z + PLINTH, floorY) - 2);
+                columnTop[cell(a, b)] = site.floorAt(hall, x, z) && ceiling - floorY >= STOREY ? ceiling : Integer.MIN_VALUE;
+                if (columnTop[cell(a, b)] == Integer.MIN_VALUE)
+                    continue;
+                // A terrace higher than the column holds is left out
+                int c = cell(a, b);
+                if (terrace[c] && y(level[c]) + 4 > ceiling)
+                    terrace[c] = false;
             }
         }
     }
 
-    private void components()
+    /** The floor first, then each tier, each floor hung in the hall at a storey, and each body of terraces joined at one level. */
+    private void nodes()
     {
-        component = new int[levels.length][CELLS * CELLS];
-        components = 0;
-        var queue = new int[CELLS * CELLS];
-        for (int level = 0; level <= top; level++)
+        tierAt = new int[top + 1];
+        Arrays.fill(tierAt, -1);
+        for (int k = 0; k <= top; k++)
+            mouthsAt.add(new ArrayList<>());
+        for (int k = 1; k <= top; k++)
         {
-            Arrays.fill(component[level], -1);
-            for (int start = 0; start < CELLS * CELLS; start++)
+            if (site.tiers.containsKey(hall.floorStorey() + k))
             {
-                if (component[level][start] >= 0 || !deck(start, level))
-                    continue;
-                int id = components++;
-                int head = 0;
-                int tail = 0;
-                queue[tail++] = start;
-                component[level][start] = id;
-                while (head < tail)
+                tierAt[k] = nodes++;
+                required.set(tierAt[k]);
+            }
+        }
+        for (var mouth : site.mouths)
+        {
+            int rise = mouth.y0() - floorY;
+            if (rise % STOREY != 0 || rise / STOREY > top)
+                continue;
+            int node = nodes++;
+            mouthsAt.get(rise / STOREY).add(new int[] { node, mouthOf.size() });
+            mouthOf.add(mouth);
+            required.set(node);
+        }
+        nodeOf = new int[nx * nz];
+        Arrays.fill(nodeOf, -1);
+        var queue = new int[nx * nz];
+        for (int start = 0; start < nodeOf.length; start++)
+        {
+            if (!terrace[start] || nodeOf[start] >= 0)
+                continue;
+            int at = level[start];
+            int node = -1;
+            int head = 0;
+            int tail = 0;
+            queue[tail++] = start;
+            var body = new ArrayList<Integer>();
+            nodeOf[start] = Integer.MAX_VALUE;
+            while (head < tail)
+            {
+                int c = queue[head++];
+                body.add(c);
+                int a = c / nz;
+                int b = c % nz;
+                // A body against a wall at a tier's storey stands on that tier's ledge
+                if ((a == 0 || b == 0 || a == nx - 1 || b == nz - 1) && tierAt[at] >= 0)
+                    node = tierAt[at];
+                for (int[] step : new int[][] { { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } })
                 {
-                    int cell = queue[head++];
-                    int a = cell / CELLS;
-                    int b = cell % CELLS;
-                    for (int[] step : new int[][] { { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } })
+                    int na = a + step[0];
+                    int nb = b + step[1];
+                    if (na < 0 || nb < 0 || na >= nx || nb >= nz)
+                        continue;
+                    int next = cell(na, nb);
+                    if (terrace[next] && nodeOf[next] < 0 && level[next] == at)
                     {
-                        int na = a + step[0];
-                        int nb = b + step[1];
-                        if (na < 0 || nb < 0 || na >= CELLS || nb >= CELLS)
-                            continue;
-                        int next = cell(na, nb);
-                        if (component[level][next] < 0 && deck(next, level))
-                        {
-                            component[level][next] = id;
-                            queue[tail++] = next;
-                        }
+                        nodeOf[next] = Integer.MAX_VALUE;
+                        queue[tail++] = next;
                     }
                 }
             }
+            if (node < 0)
+            {
+                node = nodes++;
+                required.set(node);
+            }
+            for (int c : body)
+                nodeOf[c] = node;
         }
     }
 
-    /** The component of the deck beside a line at this point along it, on either side, or -1 if neither cell holds one. */
-    private int beside(Lane.Axis axis, int line, int u, int level)
+    private int cellAt(int x, int z)
     {
-        int along = indexOf(u - (axis == Lane.Axis.X ? minX : minZ));
-        for (int across = line - 1; across <= line; across++)
+        int a = Arrays.binarySearch(bx, x);
+        a = a >= 0 ? a : -a - 2;
+        int b = Arrays.binarySearch(bz, z);
+        b = b >= 0 ? b : -b - 2;
+        if (a < 0 || b < 0 || a >= nx || b >= nz)
+            return -1;
+        return cell(a, b);
+    }
+
+    private boolean inColumn(int x, int z)
+    {
+        int c = cellAt(x, z);
+        if (c < 0 || columnTop[c] == Integer.MIN_VALUE)
+            return false;
+        return Math.abs(x - columnX(c / nz)) <= PLINTH && Math.abs(z - columnZ(c % nz)) <= PLINTH;
+    }
+
+    /** The tiers' floors, which the ways must reach or the hall is left bare. */
+    private BitSet vital()
+    {
+        var vital = new BitSet();
+        for (int node : tierAt)
         {
-            int cell = axis == Lane.Axis.X ? cell(along, across) : cell(across, along);
-            if (deck(cell, level))
-                return component[level][cell];
+            if (node >= 0)
+                vital.set(node);
+        }
+        return vital;
+    }
+
+    private int idAt(int level, int x, int z)
+    {
+        if (inColumn(x, z))
+            return -1;
+        if (level == 0)
+            return site.floorAt(hall, x, z) ? 0 : -1;
+        int c = cellAt(x, z);
+        if (c >= 0 && terrace[c] && this.level[c] == level)
+            return nodeOf[c];
+        if (tierAt[level] >= 0 && site.floorAt(site.tiers.get(hall.floorStorey() + level), x, z))
+            return tierAt[level];
+        for (int[] mouth : mouthsAt.get(level))
+        {
+            var v = mouthOf.get(mouth[1]);
+            if (v.holds(x, z) && site.floorAt(v, x, z))
+                return mouth[0];
         }
         return -1;
     }
 
-    /** Whether a stretch of a line runs across before a mouth or through the middle of its porch, and whether it runs under any deck at this level on either side. */
-    private boolean[] runsBeside(Lane.Axis axis, int line, int u0, int u1, int level)
+    private final class Floors implements HallWays.Floors
     {
-        boolean blocked = false;
-        boolean under = false;
-        int min = axis == Lane.Axis.X ? minX : minZ;
-        int along = 1 << axis.ordinal();
-        for (int index = indexOf(u0 - min); index <= indexOf(u1 - min); index++)
+        @Override
+        public int levels()
         {
-            int[] sides = new int[2];
-            for (int across = line - 1; across <= line; across++)
-            {
-                int cell = axis == Lane.Axis.X ? cell(index, across) : cell(across, index);
-                sides[across - line + 1] = porch[cell];
-                blocked |= (porch[cell] & ~along) != 0;
-                under |= deck(cell, level);
-            }
-            blocked |= (sides[0] & sides[1] & along) != 0;
+            return top + 1;
         }
-        return new boolean[] { blocked, under };
+
+        @Override
+        public int y(int level)
+        {
+            return Hypostyle.this.y(level);
+        }
+
+        @Override
+        public int node(int level, int axis, int u, int strip)
+        {
+            int found = -2;
+            for (int c = 0; c < HallWays.WIDTH; c++)
+            {
+                int id = axis == X ? idAt(level, u, strip + c) : idAt(level, strip + c, u);
+                if (id < 0 || found != -2 && id != found)
+                    return -1;
+                found = id;
+            }
+            return found;
+        }
+
+        @Override
+        public boolean clear(int x0, int y0, int z0, int x1, int y1, int z1, int ignored)
+        {
+            if (site.blocked(x0, y0, z0, x1, y1, z1))
+                return false;
+            int[] box = { x0, y0, z0, x1, y1, z1 };
+            for (int a = 0; a < nx; a++)
+            {
+                if (bx[a + 1] - 1 < x0 || bx[a] > x1)
+                    continue;
+                for (int b = 0; b < nz; b++)
+                {
+                    if (bz[b + 1] - 1 < z0 || bz[b] > z1)
+                        continue;
+                    int c = cell(a, b);
+                    int x = columnX(a);
+                    int z = columnZ(b);
+                    if (columnTop[c] != Integer.MIN_VALUE
+                            && HallWays.meets(box, new int[] { x - PLINTH, floorY, z - PLINTH, x + PLINTH, columnTop[c], z + PLINTH }))
+                        return false;
+                    int y = Hypostyle.this.y(level[c]);
+                    if (terrace[c] && level[c] != ignored && HallWays.meets(box, new int[] { bx[a], y - DECK, bz[b], bx[a + 1] - 1, y - 1, bz[b + 1] - 1 }))
+                        return false;
+                }
+            }
+            for (int k = 1; k <= top; k++)
+            {
+                if (k == ignored || tierAt[k] < 0)
+                    continue;
+                for (int[] l : site.ledges(hall.floorStorey() + k))
+                {
+                    if (HallWays.meets(box, l))
+                        return false;
+                }
+            }
+            return ignored == 0 || !HallWays.meets(box, new int[] { hall.x0(), floorY - DECK, hall.z0(), hall.x1(), floorY - 1, hall.z1() });
+        }
     }
 
-    private List<Candidate> candidates()
+    // Laying
+
+    /** Every terrace left, merged along rows, its open edges lit and a green line inlaid along each side it shares with another. */
+    private void terraces(HallInterior interior)
     {
-        var candidates = new ArrayList<Candidate>();
-        for (var axis : Lane.Axis.values())
+        for (int k = 1; k <= top; k++)
         {
-            var across = axis == Lane.Axis.X ? Lane.Axis.Z : Lane.Axis.X;
-            int min = axis == Lane.Axis.X ? minX : minZ;
-            for (int line = 1; line < CELLS; line++)
+            int y = y(k);
+            for (int b = 0; b < nz; b++)
             {
-                int v = lineAt(line, across);
-                for (int level = 0; level < top; level++)
+                for (int a = 0; a < nx; )
                 {
-                    for (int upper = level + 1; upper <= Math.min(level + 2, top); upper++)
+                    if (!holds(a, b, k))
                     {
-                        int rise = levels[upper] - levels[level];
-                        if (upper > level + 1 && rise > MAX_RISE)
-                            continue;
-                        int run = rise + 2 * FLAT;
-                        for (int from = min + 1; from + run - 1 <= min + 2 * RADIUS - 1; from += STEP)
-                        {
-                            int to = from + run - 1;
-                            var beside = runsBeside(axis, line, from, to, upper);
-                            if (beside[0])
-                                continue;
-                            for (boolean lowAtFrom : new boolean[] { true, false })
-                            {
-                                int va = beside(axis, line, lowAtFrom ? from : to, level);
-                                int vb = beside(axis, line, lowAtFrom ? to : from, upper);
-                                if (va < 0 || vb < 0)
-                                    continue;
-                                var walk = new CellPlanner.Walk(axis, from, to, v, WALK_HALF, levels[level], levels[upper], lowAtFrom);
-                                candidates.add(new Candidate(walk, va, vb, beside[1] && cutsThrough(walk, upper)));
-                            }
-                        }
+                        a++;
+                        continue;
                     }
+                    int end = a;
+                    while (end + 1 < nx && holds(end + 1, b, k))
+                        end++;
+                    var deck = PlanBox.of(bx[a], y - DECK, bz[b], bx[end + 1] - 1, y - 1, bz[b + 1] - 1, PalatineMaterial.DECK);
+                    interior.decks.add(deck);
+                    interior.room(deck);
+                    a = end + 1;
+                }
+            }
+            for (int a = 0; a < nx; a++)
+            {
+                for (int b = 0; b < nz; b++)
+                {
+                    if (!holds(a, b, k))
+                        continue;
+                    int x0 = bx[a];
+                    int x1 = bx[a + 1] - 1;
+                    int z0 = bz[b];
+                    int z1 = bz[b + 1] - 1;
+                    if (a > 0 && !holds(a - 1, b, k))
+                        interior.detail.add(PlanBox.of(x0, y - 2, z0, x0, y - 2, z1, LIGHT, PlanBox.INLAY));
+                    if (a < nx - 1 && !holds(a + 1, b, k))
+                        interior.detail.add(PlanBox.of(x1, y - 2, z0, x1, y - 2, z1, LIGHT, PlanBox.INLAY));
+                    if (b > 0 && !holds(a, b - 1, k))
+                        interior.detail.add(PlanBox.of(x0, y - 2, z0, x1, y - 2, z0, LIGHT, PlanBox.INLAY));
+                    if (b < nz - 1 && !holds(a, b + 1, k))
+                        interior.detail.add(PlanBox.of(x0, y - 2, z1, x1, y - 2, z1, LIGHT, PlanBox.INLAY));
+                    if (a > 0 && holds(a - 1, b, k))
+                        interior.detail.add(PlanBox.of(x0, y - 1, z0, x0, y - 1, z1, MOSAIC_GREEN, PlanBox.DRESS_DECK));
+                    if (b > 0 && holds(a, b - 1, k))
+                        interior.detail.add(PlanBox.of(x0, y - 1, z0, x1, y - 1, z0, MOSAIC_GREEN, PlanBox.DRESS_DECK));
                 }
             }
         }
-        return candidates;
+        int y = floorY - 1;
+        for (int a = 1; a < nx; a++)
+            interior.detail.add(PlanBox.of(bx[a], y, hall.z0() + 2, bx[a], y, hall.z1() - 2, MOSAIC_GREEN, PlanBox.DRESS_DECK));
+        for (int b = 1; b < nz; b++)
+            interior.detail.add(PlanBox.of(hall.x0() + 2, y, bz[b], hall.x1() - 2, y, bz[b], MOSAIC_GREEN, PlanBox.DRESS_DECK));
     }
 
-    /** Whether a flight's last treads, below the deck it climbs to, rise under a deck beside the line rather than in the open. */
-    private boolean cutsThrough(CellPlanner.Walk walk, int level)
+    private boolean holds(int a, int b, int k)
     {
-        int line = Math.floorDiv(walk.across() - (walk.axis() == Lane.Axis.X ? minZ : minX), CELL);
-        int bottom = levels[level] - Palatine.DECK - 4;
-        for (int u = walk.from(); u <= walk.to(); u++)
+        int c = cell(a, b);
+        return terrace[c] && level[c] == k;
+    }
+
+    /**
+     * Each column from the floor to its top: a plinth on every terrace it stands through, a band of glyphs over it at every storey, a flared capital
+     * under the terrace it holds and under the beams, a ring of light round the neck under each.
+     */
+    private void layColumns(HallInterior interior)
+    {
+        for (int a = 0; a < nx; a++)
         {
-            if (walk.feetAt(u) < bottom || walk.feetAt(u) >= levels[level])
-                continue;
-            int along = indexOf(u - (walk.axis() == Lane.Axis.X ? minX : minZ));
-            for (int across = line - 1; across <= line; across++)
+            for (int b = 0; b < nz; b++)
             {
-                int cell = walk.axis() == Lane.Axis.X ? cell(along, across) : cell(across, along);
-                if (deck(cell, level))
-                    return true;
+                int c = cell(a, b);
+                if (columnTop[c] == Integer.MIN_VALUE)
+                    continue;
+                int x = columnX(a);
+                int z = columnZ(b);
+                int top = columnTop[c];
+                octagon(interior.solid, x, z, COLUMN, floorY, top);
+                interior.rooms.add(new int[] { x - PLINTH, floorY, z - PLINTH, x + PLINTH, top, z + PLINTH });
+                for (int k = 0; k <= this.top; k++)
+                {
+                    int y = y(k);
+                    if (y + 6 > top)
+                        break;
+                    if (k == 0 || holds(a, b, k))
+                    {
+                        octagon(interior.solid, x, z, PLINTH, y, y);
+                        octagon(interior.solid, x, z, PLINTH - 1, y + 1, y + 1);
+                    }
+                    shaftFaces(interior.detail, x, z, y + 5, y + 5, GLYPH, PlanBox.DRESS_STONE);
+                    if (k > 0 && holds(a, b, k))
+                        capital(interior, x, z, y - DECK - 1);
+                }
+                if (top >= site.spring - 1)
+                    capital(interior, x, z, top);
             }
         }
-        return false;
     }
 
-    /** Draws the flights, cuts every deck left unjoined and says whether every mouth was joined. */
-    private void lay(PalatineRandom random)
+    /** A capital flaring to its widest at {@code y}, with a ring of light round the neck under it. */
+    private static void capital(HallInterior interior, int x, int z, int y)
     {
-        components();
-        var candidates = candidates();
-        parents = new int[components];
-        for (int vertex = 0; vertex < components; vertex++)
-            parents[vertex] = vertex;
-        var order = new ArrayList<Drawn>();
-        for (var candidate : candidates)
+        octagon(interior.solid, x, z, PLINTH, y, y);
+        octagon(interior.solid, x, z, PLINTH - 1, y - 2, y - 1);
+        shaftFaces(interior.detail, x, z, y - 4, y - 4, LIGHT, PlanBox.INLAY);
+    }
+
+    /** A square shaft with its corners cut, reaching {@code half} from its middle. */
+    private static void octagon(List<PlanBox> out, int x, int z, int half, int y0, int y1)
+    {
+        out.add(PlanBox.of(x - half, y0, z - half + 1, x + half, y1, z + half - 1, STONE));
+        out.add(PlanBox.of(x - half + 1, y0, z - half, x + half - 1, y1, z + half, STONE));
+    }
+
+    /** The four straight faces of a column's shaft, between two heights. */
+    private static void shaftFaces(List<PlanBox> out, int x, int z, int y0, int y1, PalatineMaterial material, int mode)
+    {
+        int s = COLUMN;
+        out.add(PlanBox.of(x - s, y0, z - s + 1, x - s, y1, z + s - 1, material, mode));
+        out.add(PlanBox.of(x + s, y0, z - s + 1, x + s, y1, z + s - 1, material, mode));
+        out.add(PlanBox.of(x - s + 1, y0, z - s, x + s - 1, y1, z - s, material, mode));
+        out.add(PlanBox.of(x - s + 1, y0, z + s, x + s - 1, y1, z + s, material, mode));
+    }
+
+    /** Beams along every row of columns under the ceiling, so its coffers lie over the lines between, each lit along its underside and at the crossings. */
+    private void coffers(HallInterior interior)
+    {
+        int spring = site.spring;
+        for (int a = 0; a < nx; a++)
         {
-            double weight = PalatineRandom.unit(random.nextLong());
-            order.add(new Drawn(candidate, candidate.through() ? weight * THROUGH_WEIGHT : weight));
+            int x = columnX(a);
+            beam(interior, x - 3, hall.z0(), x + 2, hall.z1(), spring);
         }
-        order.sort(Comparator.comparingDouble(Drawn::weight));
-        var chosen = new ArrayList<Candidate>();
-        for (var drawn : order)
+        for (int b = 0; b < nz; b++)
         {
-            var candidate = drawn.candidate();
-            if (find(candidate.va()) == find(candidate.vb()) || !fits(candidate.walk()))
-                continue;
-            flights.add(candidate.walk());
-            chosen.add(candidate);
-            union(candidate.va(), candidate.vb());
-            if (chosen.size() == components - 1)
-                break;
+            int z = columnZ(b);
+            beam(interior, hall.x0(), z - 3, hall.x1(), z + 2, spring);
         }
-        int root = find(component[0][0]);
-        joined = true;
-        for (var mouth : mouths)
-            joined &= find(component[mouth.level()][mouth.cells()[0]]) == root;
-        flights.clear();
-        for (var candidate : chosen)
+    }
+
+    private void beam(HallInterior interior, int x0, int z0, int x1, int z1, int spring)
+    {
+        if (site.blocked(x0, spring - 2, z0, x1, hall.y1(), z1))
+            return;
+        var box = PlanBox.of(x0, spring - 2, z0, x1, hall.y1(), z1, STONE);
+        interior.solid.add(box);
+        interior.room(box);
+        boolean alongZ = x1 - x0 < z1 - z0;
+        int mid = alongZ ? (x0 + x1) / 2 : (z0 + z1) / 2;
+        interior.detail.add(alongZ ? PlanBox.of(mid, spring - 2, z0, mid + 1, spring - 2, z1, LIGHT, PlanBox.INLAY)
+                : PlanBox.of(x0, spring - 2, mid, x1, spring - 2, mid + 1, LIGHT, PlanBox.INLAY));
+    }
+
+    /** A spot on every body of terraces, in the corner of its cell nearest the hall's middle, and one on the floor in each cell no terrace covers. */
+    private void spots(HallInterior interior)
+    {
+        var placed = new BitSet();
+        int middleA = nx - 1;
+        int middleB = nz - 1;
+        Integer[] order = new Integer[nx * nz];
+        for (int c = 0; c < order.length; c++)
+            order[c] = c;
+        Arrays.sort(order, (p, q) -> Integer.compare(offCentre(p, middleA, middleB), offCentre(q, middleA, middleB)));
+        for (int c : order)
         {
-            if (find(candidate.va()) == root)
-                flights.add(candidate.walk());
-        }
-        for (int level = 1; level <= top; level++)
-        {
-            for (int cell = 0; cell < CELLS * CELLS; cell++)
+            int a = c / nz;
+            int b = c % nz;
+            int x = 2 * a < middleA ? bx[a + 1] - 4 : bx[a] + 3;
+            int z = 2 * b < middleB ? bz[b + 1] - 4 : bz[b] + 3;
+            if (terrace[c])
             {
-                int id = component[level][cell];
-                int index = cell * levels.length + level;
-                if (id >= 0 && find(id) != root && !kept.get(index))
-                    cut.set(index);
+                if (placed.get(nodeOf[c]))
+                    continue;
+                placed.set(nodeOf[c]);
+                interior.spots.add(new CellPlan.Spot(x, y(level[c]), z, "terrace"));
             }
+            else if (!coveredOver(a, b) && site.floorAt(hall, x, z) && !site.blocked(x, floorY, z, x, floorY + 2, z)
+                    && !interior.takes(x, floorY, z, x, floorY + 2, z))
+                interior.spots.add(new CellPlan.Spot(x, floorY, z, "floor"));
         }
-
-        int budget = (int) Math.round(flights.size() * EXTRA_SHARE);
-        for (var drawn : order)
-        {
-            if (budget <= 0)
-                break;
-            var candidate = drawn.candidate();
-            if (find(candidate.va()) != root || find(candidate.vb()) != root || !random.chance(EXTRA_CHANCE) || !fits(candidate.walk()))
-                continue;
-            flights.add(candidate.walk());
-            budget--;
-        }
-        components();
     }
 
-    /** The decks of one level joined as one, by its cells; -1 where none lies. */
-    int componentOf(int cell, int level)
+    private boolean coveredOver(int a, int b)
     {
-        return component[level][cell];
+        return level[cell(a, b)] > 0 && terrace[cell(a, b)];
     }
 
-    private boolean fits(CellPlanner.Walk walk)
+    private int offCentre(int c, int middleA, int middleB)
     {
-        for (var other : flights)
-        {
-            if (other.axis() == walk.axis() && other.across() == walk.across() ? Carceri.clashes(walk, other) : other.axis() != walk.axis() && walk.meets(other))
-                return false;
-        }
-        return true;
-    }
-
-    private int find(int vertex)
-    {
-        while (parents[vertex] != vertex)
-        {
-            parents[vertex] = parents[parents[vertex]];
-            vertex = parents[vertex];
-        }
-        return vertex;
-    }
-
-    private void union(int a, int b)
-    {
-        parents[find(a)] = find(b);
+        return Math.abs(2 * (c / nz) - middleA) + Math.abs(2 * (c % nz) - middleB);
     }
 }

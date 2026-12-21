@@ -4,7 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Everything written in one node's cell, as boxes in the order they are written, bucketed by chunk. Features crossing into a neighbour's cell are worked out by both cells and cut at the edge, so the two agree.
+ * Everything written in one node's cell, as boxes in the order they are written, bucketed by chunk, and the spaces, flights and sealed doors that meet
+ * it. Features crossing into a neighbour's cell are worked out by both cells and cut at the edge, so the two agree.
  */
 public final class CellPlan
 {
@@ -13,17 +14,17 @@ public final class CellPlan
     private static final int LAYER = CHUNK * CHUNK;
 
     public final NodePos node;
-    public final NodeKind kind;
     public final List<PlanBox> boxes;
     /** Where a player can stand, feet position, to arrive at and to test from. */
     public final List<Spot> spots;
     public final List<Flight> flights;
-    /** The well's measures, or null at a nave. */
-    public final WellShape well;
+    public final List<SealedDoor> doors;
+    /** Every space but the tiers that meets the cell, as left once the floors no way joins are left out. */
+    public final List<PalatineVolumes.Volume> spaces;
     private final int[][] buckets;
 
     /**
-     * @param kindOf what the spot stands on: a gallery's floor, a gallery's mouth onto a well, a terrace, a crossing
+     * @param kindOf what the spot stands on: a floor, a gallery, a bridge or ring hung in another space, a flight's top, a span over a cut
      */
     public record Spot(int x, int y, int z, String kindOf)
     {
@@ -45,18 +46,14 @@ public final class CellPlan
         }
     }
 
-    public record WellShape(int centreX, int centreZ, int radius, int chamfer, int[] terraces)
-    {
-    }
-
-    CellPlan(NodePos node, NodeKind kind, List<PlanBox> boxes, List<Spot> spots, List<Flight> flights, WellShape well)
+    CellPlan(NodePos node, List<PlanBox> boxes, List<Spot> spots, List<Flight> flights, List<SealedDoor> doors, List<PalatineVolumes.Volume> spaces)
     {
         this.node = node;
-        this.kind = kind;
         this.boxes = List.copyOf(boxes);
         this.spots = List.copyOf(spots);
         this.flights = List.copyOf(flights);
-        this.well = well;
+        this.doors = List.copyOf(doors);
+        this.spaces = List.copyOf(spaces);
         buckets = bucket(node, this.boxes);
     }
 

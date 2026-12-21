@@ -15,23 +15,10 @@ class HorizonFormTest
     /** Quads a cell may take at each scale, so the horizon stays cheap to hold and draw. */
     private static final int[] MOST_QUADS = { 60_000, 24_000, 9_000 };
 
-    /** A few nodes near the middle, and the first of every kind beside them. */
+    /** A few nodes near the middle and a few far out. */
     private static List<NodePos> nodes()
     {
-        var nodes = new java.util.ArrayList<>(List.of(new NodePos(0, 0), new NodePos(1, 0), new NodePos(2, -1), new NodePos(-1, 3)));
-        for (var kind : NodeKind.values())
-        {
-            for (int i = 0; ; i++)
-            {
-                var node = new NodePos(i % 7 - 3, i / 7);
-                if (NodeKind.at(node) != kind)
-                    continue;
-                if (!nodes.contains(node))
-                    nodes.add(node);
-                break;
-            }
-        }
-        return nodes;
+        return List.of(new NodePos(0, 0), new NodePos(1, 0), new NodePos(2, -1), new NodePos(-1, 3), new NodePos(-7, -5), new NodePos(11, 4));
     }
 
     @Test
@@ -40,7 +27,7 @@ class HorizonFormTest
         var random = new Random(7);
         for (var node : NODES)
         {
-            var plan = CellPlanner.plan(KEY, node);
+            var plan = VolumePlan.cell(KEY, node);
             var grid = HorizonForm.paint(plan).fine();
             int solidWhole = 0;
             int airWhole = 0;
@@ -141,7 +128,7 @@ class HorizonFormTest
         var random = new Random(11);
         for (var node : NODES)
         {
-            var plan = CellPlanner.plan(KEY, node);
+            var plan = VolumePlan.cell(KEY, node);
             var faces = HorizonForm.paint(plan).litFaces();
             assertThat(faces.size()).as("lit faces of %s", node).isGreaterThan(100);
             int[][] steps = { { 0, -1, 0 }, { 0, 1, 0 }, { 0, 0, -1 }, { 0, 0, 1 }, { -1, 0, 0 }, { 1, 0, 0 } };

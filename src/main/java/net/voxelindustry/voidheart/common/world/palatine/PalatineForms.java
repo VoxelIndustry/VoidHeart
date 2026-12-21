@@ -58,14 +58,15 @@ final class PalatineForms
     }
 
     /**
-     * A lozenge laid one block thick at height y, reaching {@code alongReach} along a lane and {@code acrossReach} across it, in the lane's own terms.
+     * A lozenge laid one block thick at height y, reaching {@code alongReach} along a gallery running along {@code axis} ({@link PalatineVolumes#X} or
+     * {@link PalatineVolumes#Z}) and {@code acrossReach} across it, in the gallery's own terms.
      */
-    static void lozenge(List<PlanBox> out, Lane.Axis axis, int u, int v, int y, int alongReach, int acrossReach, PalatineMaterial material, int mode)
+    static void lozenge(List<PlanBox> out, int axis, int u, int v, int y, int alongReach, int acrossReach, PalatineMaterial material, int mode)
     {
         for (int du = -alongReach; du <= alongReach; du++)
         {
             int half = (int) Math.floor(acrossReach * (1 - Math.abs(du) / (double) (alongReach + 1)));
-            if (axis == Lane.Axis.X)
+            if (axis == PalatineVolumes.X)
                 out.add(PlanBox.of(u + du, y, v - half, u + du, y, v + half, material, mode));
             else
                 out.add(PlanBox.of(v - half, y, u + du, v + half, y, u + du, material, mode));

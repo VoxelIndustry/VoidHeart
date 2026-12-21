@@ -1,17 +1,25 @@
 package net.voxelindustry.voidheart.common.world.palatine;
 
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 
 import javax.imageio.ImageIO;
+import java.awt.Color;
+import java.awt.Font;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.stream.IntStream;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
- * Draws the halls without starting a game: a plan at every storey, cuts through a well and a nave, and vistas from where a player stands, both as grey clay to read the shapes and in the dark to judge the mood. Run with {@code DUNGEON_PREVIEW=true}, images go to build/palatine-preview.
+ * Draws the halls round the origin without starting a game: plans at five storeys, how many walkable floors stand over each column, cuts, walls seen
+ * straight on and vistas from where a player stands, both as grey clay to read the shapes and in the dark to judge the mood. Run with
+ * {@code DUNGEON_PREVIEW=true}, images go to build/palatine-preview.
  */
 @EnabledIfEnvironmentVariable(named = "DUNGEON_PREVIEW", matches = "true")
 class PalatinePreview
@@ -22,181 +30,414 @@ class PalatinePreview
     private static final int HEIGHT = 450;
     private static final double FOV = Math.toRadians(80);
     private static final double REACH = 480;
+    /** The area drawn round the origin. */
+    private static final int SIZE = 960;
     private static final int PLAN_SCALE = 2;
+    private static final int[] STOREYS = { -4, -2, 0, 2, 4 };
+    private static final int LABEL = 18;
+
+    private static VolumePlan.Settled settled;
+    private static List<PalatineVolumes.Volume> volumeList;
+    private static List<PalatineVolumes.Rift> rifts;
+    private static final List<CellPlan.Spot> spots = new ArrayList<>();
+    private static final List<SealedDoor> doors = new ArrayList<>();
+    private static PalatineRegion volumes;
+
+    @BeforeAll
+    static void plan()
+    {
+        FOLDER.mkdirs();
+        int half = SIZE / 2;
+        var field = PalatineVolumes.scatter(SEED, -half, -half, half - 1, half - 1);
+        settled = VolumePlan.settle(field, v -> PalatineReach.fate(SEED, v));
+        volumeList = settled.volumes();
+        rifts = field.rifts();
+        var low = NodePos.containing(-half, -half);
+        var high = NodePos.containing(half - 1, half - 1);
+        for (int j = low.j(); j <= high.j(); j++)
+        {
+            for (int i = low.i(); i <= high.i(); i++)
+            {
+                var cell = PalatinePlans.get(SEED, new NodePos(i, j));
+                spots.addAll(cell.spots);
+                for (var door : cell.doors)
+                {
+                    if (!doors.contains(door))
+                        doors.add(door);
+                }
+            }
+        }
+        volumes = new PalatineRegion(SEED);
+    }
 
     @Test
     void drawPlans() throws IOException
     {
-        FOLDER.mkdirs();
-        var centre = firstOf(NodeKind.WELL);
-        var region = new PalatineRegion(SEED);
-        int minX = centre.minX() - Palatine.PITCH;
-        int minZ = centre.minZ() - Palatine.PITCH;
-        int size = Palatine.PITCH * 3;
-        int panel = size / PLAN_SCALE;
-        int columns = 5;
-        int storeys = Palatine.MAX_STOREY - Palatine.MIN_STOREY + 1;
-        var image = new BufferedImage(panel * columns, panel * Math.ceilDiv(storeys, columns), BufferedImage.TYPE_INT_RGB);
-        for (int index = 0; index < storeys; index++)
+        int panel = SIZE / PLAN_SCALE;
+        var image = new BufferedImage(panel * STOREYS.length, panel + LABEL, BufferedImage.TYPE_INT_RGB);
+        for (int index = 0; index < STOREYS.length; index++)
         {
-            int y = Palatine.floorY(Palatine.MIN_STOREY + index) + 1;
-            int ox = (index % columns) * panel;
-            int oy = (index / columns) * panel;
+            int y = Palatine.floorY(STOREYS[index]) + 1;
             for (int pz = 0; pz < panel; pz++)
             {
                 for (int px = 0; px < panel; px++)
-                    image.setRGB(ox + px, oy + pz, planColour(region, minX + px * PLAN_SCALE, y, minZ + pz * PLAN_SCALE));
+                    image.setRGB(index * panel + px, LABEL + pz, planColour(volumes, -SIZE / 2 + px * PLAN_SCALE, y, -SIZE / 2 + pz * PLAN_SCALE));
             }
+            label(image, index * panel + 4, LABEL - 4, "storey " + STOREYS[index]);
         }
         ImageIO.write(image, "png", new File(FOLDER, "plans.png"));
+    }
+
+    /** How many floors one could walk on stand over each column, dark for none to pale for six or more. */
+    @Test
+    void drawStacks() throws IOException
+    {
+        int panel = SIZE / PLAN_SCALE;
+        var image = new BufferedImage(panel, panel + LABEL, BufferedImage.TYPE_INT_RGB);
+        int[] counts = new int[8];
+        for (int pz = 0; pz < panel; pz++)
+        {
+            for (int px = 0; px < panel; px++)
+            {
+                int floors = floorsOver(volumes, -SIZE / 2 + px * PLAN_SCALE, -SIZE / 2 + pz * PLAN_SCALE);
+                counts[Math.min(7, floors)]++;
+                image.setRGB(px, LABEL + pz, stackColour(floors));
+            }
+        }
+        label(image, 4, LABEL - 4, "floors over each column");
+        ImageIO.write(image, "png", new File(FOLDER, "stacks.png"));
+        System.out.println("Floors over a column, 0..7+: " + java.util.Arrays.toString(counts));
     }
 
     @Test
     void drawCuts() throws IOException
     {
-        FOLDER.mkdirs();
-        for (var kind : NodeKind.values())
+        int[] offsets = { -240, 0, 240 };
+        for (int index = 0; index < offsets.length; index++)
         {
-            var node = firstOf(kind);
-            var region = new PalatineRegion(SEED);
-            int minX = node.minX() - Palatine.PITCH;
-            int width = Palatine.PITCH * 3;
-            var image = new BufferedImage(width, Palatine.HEIGHT, BufferedImage.TYPE_INT_RGB);
+            var image = new BufferedImage(SIZE, Palatine.HEIGHT + LABEL, BufferedImage.TYPE_INT_RGB);
             for (int y = 0; y < Palatine.HEIGHT; y++)
             {
-                for (int x = 0; x < width; x++)
-                    image.setRGB(x, Palatine.HEIGHT - 1 - y, cutColour(region, minX + x, Palatine.MIN_Y + y, node.centreZ() + 20));
+                for (int x = 0; x < SIZE; x++)
+                    image.setRGB(x, LABEL + Palatine.HEIGHT - 1 - y, cutColour(volumes, -SIZE / 2 + x, Palatine.MIN_Y + y, offsets[index]));
             }
-            ImageIO.write(image, "png", new File(FOLDER, kind.getSerializedName() + "_cut.png"));
+            label(image, 4, LABEL - 4, "cut along x at z " + offsets[index]);
+            ImageIO.write(image, "png", new File(FOLDER, "cut_" + index + ".png"));
         }
+        // Cuts across the loft, the scala and the rift nearest the middle, along whichever axis crosses them
+        var loft = nearest(volumeList.stream().filter(volume -> volume.kind() == PalatineVolumes.Kind.LOFT).toList());
+        var host = volumeList.stream().filter(volume -> volume.kind() == PalatineVolumes.Kind.HALL || volume.kind() == PalatineVolumes.Kind.COURT || volume.kind() == PalatineVolumes.Kind.WELL)
+                .filter(volume -> PalatineVolumes.Rect.overlap(volume, loft) != null).findFirst().orElse(loft);
+        int spillX = Math.abs(host.x0() + host.x1() - loft.x0() - loft.x1());
+        int spillZ = Math.abs(host.z0() + host.z1() - loft.z0() - loft.z1());
+        cutAcross("loft", loft, spillX >= spillZ ? PalatineVolumes.X : PalatineVolumes.Z);
+        var scala = nearest(volumeList.stream().filter(volume -> volume.kind() == PalatineVolumes.Kind.SCALA).toList());
+        cutAcross("scala", scala, scala.x1() - scala.x0() >= scala.z1() - scala.z0() ? PalatineVolumes.X : PalatineVolumes.Z);
+        cutAcross("shaft", nearest(volumeList.stream().filter(volume -> volume.kind() == PalatineVolumes.Kind.SHAFT).toList()), PalatineVolumes.X);
+        var rift = rifts.stream().min(Comparator.comparingDouble(r -> Math.hypot((r.rect().x0() + r.rect().x1()) / 2.0, (r.rect().z0() + r.rect().z1()) / 2.0))).orElseThrow();
+        var box = new PalatineVolumes.Volume(PalatineVolumes.Kind.HALL, rift.rect().x0(), 0, rift.rect().z0(), rift.rect().x1(), 0, rift.rect().z1(), true, 0);
+        cutAcross("rift", box, 1 - rift.axis());
+        for (var kind : List.of(HallInterior.Kind.CARCERI, HallInterior.Kind.HYPOSTYLE))
+            interior(kind);
+    }
+
+    /**
+     * The hall in the area drawn filled with the fullest interior of this kind: cut along both axes through its middle, and seen from above a storey
+     * at a time.
+     */
+    private static void interior(HallInterior.Kind kind) throws IOException
+    {
+        int inner = SIZE / 2 - 64;
+        var hall = volumeList.stream()
+                .filter(volume -> Math.abs(volume.centreX()) < inner && Math.abs(volume.centreZ()) < inner && HallInterior.kindOf(SEED, volume) == kind)
+                .filter(volume -> HallInterior.of(SEED, volume, null) != null)
+                .max(Comparator.comparingInt(volume -> HallInterior.of(SEED, volume, null).decks.size())).orElse(null);
+        if (hall == null)
+            return;
+        String name = kind.name().toLowerCase(java.util.Locale.ROOT);
+        cutAcross(name + "_x", hall, PalatineVolumes.X);
+        cutAcross(name + "_z", hall, PalatineVolumes.Z);
+        int top = Math.min(hall.y1() + 1, Palatine.MAX_Y) / Palatine.STOREY;
+        var storeys = new ArrayList<Integer>();
+        for (int storey = hall.floorStorey(); storey < top; storey++)
+            storeys.add(storey);
+        int w = hall.x1() - hall.x0() + 1 + 16;
+        int d = hall.z1() - hall.z0() + 1 + 16;
+        var image = new BufferedImage(w * storeys.size(), d + LABEL, BufferedImage.TYPE_INT_RGB);
+        for (int index = 0; index < storeys.size(); index++)
+        {
+            int y = Palatine.floorY(storeys.get(index)) + 1;
+            for (int pz = 0; pz < d; pz++)
+            {
+                for (int px = 0; px < w; px++)
+                    image.setRGB(index * w + px, LABEL + pz, planColour(volumes, hall.x0() - 8 + px, y, hall.z0() - 8 + pz));
+            }
+            label(image, index * w + 4, LABEL - 4, "storey " + storeys.get(index));
+        }
+        ImageIO.write(image, "png", new File(FOLDER, "plan_" + name + ".png"));
+        System.out.println(name + " at " + hall.centreX() + " " + hall.centreZ() + ", " + w + " by " + d);
+        // From its floor looking up across it, and from the highest place inside it one stands on, looking down
+        var inside = HallInterior.of(SEED, hall, null).spots.stream().filter(spot -> volumes.canStand(spot.x(), spot.y(), spot.z())).toList();
+        var low = inside.stream().filter(spot -> spot.kindOf().equals("floor")).min(Comparator.comparingDouble(spot -> Math.hypot(spot.x() - hall.centreX(), spot.z() - hall.centreZ())));
+        var high = inside.stream().filter(spot -> !spot.kindOf().equals("floor")).max(Comparator.comparingInt(CellPlan.Spot::y));
+        record View(CellPlan.Spot spot, double pitch, boolean toEdge)
+        {
+        }
+        var views = new ArrayList<View>();
+        low.ifPresent(spot -> views.add(new View(spot, 20, false)));
+        high.ifPresent(spot -> views.add(new View(spot, -25, true)));
+        for (var view : views)
+        {
+            var spot = view.spot();
+            double yaw = openest(volumes, spot, view.pitch());
+            double[] eye = eye(volumes, spot, yaw, view.toEdge());
+            String vista = name + "_" + spot.kindOf();
+            render(volumes, FOLDER, vista, eye[0], eye[1], eye[2], yaw, Math.toRadians(view.pitch()));
+            System.out.println("vista " + vista + " from " + Math.round(eye[0]) + " " + spot.y() + " " + Math.round(eye[2]) + " yaw " + Math.round(Math.toDegrees(yaw)));
+        }
+    }
+
+    private static PalatineVolumes.Volume nearest(List<PalatineVolumes.Volume> candidates)
+    {
+        return candidates.stream().min(Comparator.comparingDouble(volume -> volume.distanceTo(0, 0))).orElseThrow();
+    }
+
+    /** A cut along the axis given, through the middle of the volume, the volume in the middle of the image. */
+    private static void cutAcross(String name, PalatineVolumes.Volume volume, int axis) throws IOException
+    {
+        int cx = (volume.x0() + volume.x1()) / 2;
+        int cz = (volume.z0() + volume.z1()) / 2;
+        var image = new BufferedImage(SIZE, Palatine.HEIGHT + LABEL, BufferedImage.TYPE_INT_RGB);
+        for (int y = 0; y < Palatine.HEIGHT; y++)
+        {
+            for (int a = 0; a < SIZE; a++)
+            {
+                int x = axis == PalatineVolumes.X ? cx - SIZE / 2 + a : cx;
+                int z = axis == PalatineVolumes.X ? cz : cz - SIZE / 2 + a;
+                image.setRGB(a, LABEL + Palatine.HEIGHT - 1 - y, cutColour(volumes, x, Palatine.MIN_Y + y, z));
+            }
+        }
+        label(image, 4, LABEL - 4, "cut along " + (axis == PalatineVolumes.X ? "x" : "z") + " through a " + name + " at " + cx + " " + cz);
+        ImageIO.write(image, "png", new File(FOLDER, "cut_" + name + ".png"));
     }
 
     @Test
     void drawVistas() throws IOException
     {
-        FOLDER.mkdirs();
-        var well = PalatinePlans.get(SEED, firstOf(NodeKind.WELL));
-        var nave = PalatinePlans.get(SEED, firstOf(NodeKind.NAVE));
-        int wellX = well.well.centreX();
-        int wellZ = well.well.centreZ();
-
-        var gallery = nave.spots.stream().filter(spot -> spot.kindOf().equals("gallery")).findFirst().orElseThrow();
-        vista("gallery", gallery, yawAlong(nave, gallery), -2);
-
-        var arcade = nave.spots.stream().filter(spot -> spot.kindOf().equals("arcade")).findFirst().orElseThrow();
-        vista("arcade", arcade, yawOut(nave, arcade), -12, true);
-
-        var mouth = well.spots.stream().filter(spot -> spot.kindOf().equals("mouth")).max(Comparator.comparingInt(CellPlan.Spot::y)).orElseThrow();
-        vista("mouth", mouth, yawTo(mouth, wellX, wellZ), -14, true);
-
-        var high = well.spots.stream().filter(spot -> spot.kindOf().equals("terrace")).max(Comparator.comparingInt(CellPlan.Spot::y)).orElseThrow();
-        vista("well_down", high, yawTo(high, wellX, wellZ), -55, true);
-
-        var low = well.spots.stream().filter(spot -> spot.kindOf().equals("terrace")).min(Comparator.comparingInt(CellPlan.Spot::y)).orElseThrow();
-        vista("well_up", low, yawTo(low, wellX, wellZ), 50, true);
-
-        var bridge = IntStream.range(0, 6).mapToObj(i -> PalatinePlans.get(SEED, firstOf(NodeKind.NAVE).offset(i % 3, i / 3)))
-                .flatMap(plan -> plan.spots.stream()).filter(spot -> spot.kindOf().equals("bridge")).findFirst().orElseThrow();
-        var probe = new PalatineRegion(SEED);
-        double along = probe.canStand(bridge.x() + 12, bridge.y(), bridge.z()) && probe.canStand(bridge.x() - 12, bridge.y(), bridge.z()) ? 0 : Math.PI / 2;
-        vista("bridge", bridge, along + 0.35, -6);
-        vista("bridge_down", bridge, along + Math.PI / 2, -40, true);
-
-        var carceri = PalatinePlans.get(SEED, firstOf(NodeKind.CARCERI));
-        int vaultX = carceri.node.centreX();
-        int vaultZ = carceri.node.centreZ();
-        var door = carceri.spots.stream().filter(spot -> spot.kindOf().equals("mouth")).max(Comparator.comparingInt(CellPlan.Spot::y)).orElseThrow();
-        vista("carceri_mouth", door, yawTo(door, vaultX, vaultZ), -8, true);
-        // A landing's spot is on its ledge's low corner, so from a pier past the middle on both axes the way to the middle is clear of it
-        var landings = carceri.spots.stream().filter(spot -> spot.kindOf().equals("landing") && spot.x() > vaultX && spot.z() > vaultZ)
-                .sorted(Comparator.comparingInt(CellPlan.Spot::y)).toList();
-        var middle = landings.get(landings.size() / 2);
-        vista("carceri_across", middle, yawTo(middle, vaultX, vaultZ), 0, true);
-        var highest = landings.getLast();
-        vista("carceri_down", highest, yawTo(highest, vaultX, vaultZ), -50, true);
-        var bay = carceri.spots.stream().filter(spot -> spot.kindOf().equals("floor")).findFirst().orElseThrow();
-        vista("carceri_up", bay, yawTo(bay, vaultX + 40, vaultZ + 40), 55, true);
-
-        var hypostyle = PalatinePlans.get(SEED, firstOf(NodeKind.HYPOSTYLE));
-        int hallX = hypostyle.node.centreX();
-        int hallZ = hypostyle.node.centreZ();
-        var entry = hypostyle.spots.stream().filter(spot -> spot.kindOf().equals("mouth")).max(Comparator.comparingInt(CellPlan.Spot::y)).orElseThrow();
-        vista("hypostyle_mouth", entry, yawTo(entry, hallX, hallZ), -10, true);
-        var decks = hypostyle.spots.stream().filter(spot -> spot.kindOf().equals("deck")).sorted(Comparator.comparingInt(CellPlan.Spot::y)).toList();
-        // A deck's spot is in its cell's corner, with the column on the diagonal to the middle, so look down the aisle beside it
-        var deck = decks.get(decks.size() / 2);
-        vista("hypostyle_deck", deck, deck.x() < hallX ? 0 : Math.PI, 0, true);
-        vista("hypostyle_down", decks.getLast(), decks.getLast().x() < hallX ? 0 : Math.PI, -40, true);
-        vista("hypostyle_up", decks.getFirst(), decks.getFirst().x() < hallX ? 0 : Math.PI, 40, true);
-
-        var audience = PalatinePlans.get(SEED, firstOf(NodeKind.AUDIENCE));
-        int courtX = audience.node.centreX();
-        int courtZ = audience.node.centreZ();
-        var gate = audience.spots.stream().filter(spot -> spot.kindOf().equals("mouth")).max(Comparator.comparingInt(CellPlan.Spot::y)).orElseThrow();
-        vista("audience_mouth", gate, yawTo(gate, courtX, courtZ), -12, true);
-        var tiers = audience.spots.stream().filter(spot -> spot.kindOf().equals("tier")).sorted(Comparator.comparingInt(CellPlan.Spot::y)).toList();
-        var tier = tiers.get(tiers.size() / 2);
-        vista("audience_tier", tier, yawTo(tier, courtX, courtZ), -15, true);
-        // Before the seat on the court, back along the flight up its dais, and from a corner of the court
-        var seat = audience.spots.stream().filter(spot -> spot.kindOf().equals("seat")).findFirst().orElseThrow();
-        double frontX = Integer.signum(seat.x() - courtX);
-        double frontZ = Integer.signum(seat.z() - courtZ);
-        var before = new CellPlan.Spot(courtX + (int) frontX * 88, Audience.FLOOR, courtZ + (int) frontZ * 88, "floor");
-        vista("audience_seat", before, yawTo(before, courtX, courtZ), 22);
-        var corner = new CellPlan.Spot(courtX - 84, Audience.FLOOR, courtZ - 84, "floor");
-        vista("audience_up", corner, yawTo(corner, courtX, courtZ), 45);
-
-        var crossing = nave.spots.stream().filter(spot -> spot.kindOf().equals("gallery")).min(Comparator.comparingDouble(spot -> Math.hypot(spot.x() - nave.node.centreX(), spot.z() - nave.node.centreZ()))).orElseThrow();
-        vista("crossing_up", crossing, yawAlong(nave, crossing) + 0.3, 30);
-    }
-
-    private static NodePos firstOf(NodeKind kind)
-    {
-        for (int i = 0; ; i++)
+        Map<String, double[]> pitches = new LinkedHashMap<>();
+        pitches.put("floor", new double[] { 22, 0 });
+        pitches.put("bridge", new double[] { -18, 1 });
+        pitches.put("ring", new double[] { -30, 1 });
+        pitches.put("tier", new double[] { -25, 1 });
+        pitches.put("climb", new double[] { 8, 0 });
+        pitches.put("loggia", new double[] { -5, 0 });
+        pitches.put("landing", new double[] { 5, 0 });
+        pitches.put("fold", new double[] { 12, 0 });
+        pitches.put("turn", new double[] { 12, 0 });
+        pitches.put("window", new double[] { -8, 1 });
+        pitches.put("gallery", new double[] { 0, 0 });
+        pitches.put("well", new double[] { -40, 1 });
+        pitches.put("lightwell", new double[] { -55, 0 });
+        pitches.put("shaft", new double[] { -45, 1 });
+        pitches.put("shaft_foot", new double[] { 60, 0 });
+        pitches.put("bay", new double[] { 5, 0 });
+        pitches.put("loft", new double[] { -28, 1 });
+        pitches.put("scala", new double[] { 14, 0 });
+        pitches.put("rift", new double[] { -38, 1 });
+        pitches.put("arcade", new double[] { -12, 0 });
+        pitches.put("pier", new double[] { -15, 1 });
+        pitches.put("terrace", new double[] { -10, 1 });
+        int inner = SIZE / 2 - 64;
+        for (var entry : pitches.entrySet())
         {
-            var node = new NodePos(i % 5, i / 5 + 4);
-            if (NodeKind.at(node) == kind)
-                return node;
+            var candidates = spots.stream().filter(spot -> spot.kindOf().equals(entry.getKey()))
+                    .filter(spot -> Math.abs(spot.x()) < inner && Math.abs(spot.z()) < inner && volumes.canStand(spot.x(), spot.y(), spot.z()))
+                    .sorted(Comparator.comparingDouble(spot -> Math.hypot(spot.x(), spot.z()))).limit(2).toList();
+            for (int n = 0; n < candidates.size(); n++)
+            {
+                var spot = candidates.get(n);
+                double pitch = entry.getValue()[0];
+                double yaw = openest(volumes, spot, pitch);
+                double[] eye = eye(volumes, spot, yaw, entry.getValue()[1] > 0);
+                String name = entry.getKey() + "_" + n;
+                render(volumes, FOLDER, name, eye[0], eye[1], eye[2], yaw, Math.toRadians(pitch));
+                System.out.println("vista " + name + " from " + Math.round(eye[0]) + " " + spot.y() + " " + Math.round(eye[2]) + " yaw " + Math.round(Math.toDegrees(yaw)) + " pitch " + pitch);
+            }
         }
-    }
-
-    private static double yawTo(CellPlan.Spot spot, int x, int z)
-    {
-        return Math.atan2(z - spot.z(), x - spot.x());
-    }
-
-    /** Along the gallery the spot stands in: down x when it lies in a row's band, else down z. */
-    private static double yawAlong(CellPlan plan, CellPlan.Spot spot)
-    {
-        return Math.abs(spot.z() - plan.node.centreZ()) <= Palatine.BAND ? 0 : Math.PI / 2;
-    }
-
-    /** Out of the arcade the spot stands in, away from its gallery's middle. */
-    private static double yawOut(CellPlan plan, CellPlan.Spot spot)
-    {
-        if (Math.abs(spot.z() - plan.node.centreZ()) <= Palatine.BAND && Math.abs(spot.x() - plan.node.centreX()) > Palatine.BAND)
+        // The two shafts nearest the middle, seen from the air inside them: up from near the foot, down from near the top, and across from a wall
+        var shafts = volumeList.stream().filter(volume -> volume.kind() == PalatineVolumes.Kind.SHAFT).sorted(Comparator.comparingDouble(volume -> volume.distanceTo(0, 0))).limit(2).toList();
+        for (int n = 0; n < shafts.size(); n++)
         {
-            int middle = Lanes.of(SEED, Lane.Axis.X, plan.node.j()).stream().min(Comparator.comparingInt(lane -> Math.abs(lane.middle() - spot.z()))).orElseThrow().middle();
-            return spot.z() > middle ? Math.PI / 2 : -Math.PI / 2;
+            var shaft = shafts.get(n);
+            double cx = (shaft.x0() + shaft.x1() + 1) / 2.0;
+            double cz = (shaft.z0() + shaft.z1() + 1) / 2.0;
+            int mid = Palatine.STOREY / 2;
+            render(volumes, FOLDER, "shaft_up_" + n, cx, PalatineVolumes.LOWEST_FLOOR * Palatine.STOREY + mid, cz, 0.4, Math.toRadians(78));
+            render(volumes, FOLDER, "shaft_down_" + n, cx, (PalatineVolumes.HIGHEST_ROOF - 2) * Palatine.STOREY + mid, cz, 0.4, Math.toRadians(-78));
+            render(volumes, FOLDER, "shaft_across_" + n, shaft.x0() + 2.5, 2 * Palatine.STOREY + mid, cz, 0, Math.toRadians(-20));
+            System.out.println("shaft vistas " + n + " at " + Math.round(cx) + " " + Math.round(cz) + ", " + (shaft.x1() - shaft.x0() + 1) + " by " + (shaft.z1() - shaft.z0() + 1));
         }
-        int middle = Lanes.of(SEED, Lane.Axis.Z, plan.node.i()).stream().min(Comparator.comparingInt(lane -> Math.abs(lane.middle() - spot.x()))).orElseThrow().middle();
-        return spot.x() > middle ? 0 : Math.PI;
-    }
-
-    private void vista(String name, CellPlan.Spot spot, double yaw, double pitchDegrees) throws IOException
-    {
-        vista(name, spot, yaw, pitchDegrees, false);
+        // The two sealed doors nearest the middle: from the gallery's far wall, and from down the gallery toward the door's middle
+        var nearest = doors.stream().sorted(Comparator.comparingDouble(door -> door.gallery().distanceTo(0, 0))).limit(2).toList();
+        for (int n = 0; n < nearest.size(); n++)
+        {
+            var door = nearest.get(n);
+            var g = door.gallery();
+            int axis = door.axis();
+            double across = door.into() < 0 ? g.across1(axis) - 1.5 : g.across0(axis) + 2.5;
+            double ahead = door.into() < 0 ? -1 : 1;
+            double eyeY = door.floor() + 1.62;
+            double nearU = door.middle() - 3.5;
+            double yaw = axis == PalatineVolumes.X ? Math.atan2(ahead, 0) : Math.atan2(0, ahead);
+            render("door_" + n, axis, nearU, eyeY, across, yaw, Math.toRadians(28));
+            double back = Math.min(72, g.along1(axis) - door.middle() - 4);
+            double dAcross = door.face() + 0.5 - across;
+            double run = Math.hypot(back, dAcross);
+            double farYaw = axis == PalatineVolumes.X ? Math.atan2(dAcross, -back) : Math.atan2(-back, dAcross);
+            render("door_far_" + n, axis, door.middle() + back, eyeY, across, farYaw, Math.atan2(SealedDoor.HEIGHT / 2.0 - 1.62, run));
+            System.out.println("door vistas " + n + " at " + (axis == PalatineVolumes.X ? door.middle() + " " + door.face() : door.face() + " " + door.middle()) + ", floor " + door.floor());
+        }
+        // The armillary nearest the middle, from inside its well beside it
+        spots.stream().filter(spot -> spot.kindOf().equals("armillary")).min(Comparator.comparingDouble(spot -> Math.hypot(spot.x(), spot.z()))).ifPresent(spot ->
+        {
+            var well = volumeList.stream().filter(volume -> volume.kind() == PalatineVolumes.Kind.WELL && volume.holds(spot.x(), spot.z())).findFirst().orElseThrow();
+            double x = well.x0() + 3.5;
+            try
+            {
+                render(volumes, FOLDER, "armillary", x, spot.y() - 12, spot.z() + 0.5, 0, Math.toRadians(14));
+            }
+            catch (IOException e)
+            {
+                throw new RuntimeException(e);
+            }
+            System.out.println("armillary vista at " + spot.x() + " " + spot.y() + " " + spot.z());
+        });
     }
 
     /**
-     * @param toEdge whether to walk from the spot along the gaze to where its floor ends first, to look over the edge
+     * Walls seen straight on, each block the first one met marching from inside the space toward the wall, darker the deeper it lies behind the wall's
+     * face: the sealed door's wall, a gallery's arcades, and a hall's walls up through its tiers.
      */
-    private void vista(String name, CellPlan.Spot spot, double yaw, double pitchDegrees, boolean toEdge) throws IOException
+    @Test
+    void drawWalls() throws IOException
     {
-        var region = new PalatineRegion(SEED);
-        double pitch = Math.toRadians(pitchDegrees);
+        if (!doors.isEmpty())
+        {
+            var door = doors.getFirst();
+            var g = door.gallery();
+            int axis = door.axis();
+            int inside = (g.across0(axis) + g.across1(axis)) / 2;
+            elevation("wall_door", axis, Math.max(g.along0(axis), door.middle() - 160), Math.min(g.along1(axis), door.middle() + 160), g.y0() - 8, g.roof() + 4, inside, door.into(), door.face(), 2);
+        }
+        var gallery = volumeList.stream().filter(v -> v.kind() == PalatineVolumes.Kind.GALLERY && v.storeys() == 3 && !VolumePlan.hasLoggia(SEED, v) && v.along1(VolumeOrnament.longAxis(v)) - v.along0(VolumeOrnament.longAxis(v)) > 240)
+                .min(Comparator.comparingDouble(v -> v.distanceTo(0, 0))).orElseThrow();
+        int axis = VolumeOrnament.longAxis(gallery);
+        elevation("wall_gallery", axis, gallery.along0(axis), gallery.along1(axis), gallery.y0() - 8, gallery.roof() + 4, (gallery.across0(axis) + gallery.across1(axis)) / 2, -1, gallery.across0(axis) - 1, 2);
+        var hall = volumeList.stream().filter(v -> v.kind() == PalatineVolumes.Kind.HALL && v.floored() && settled.levels().getOrDefault(v, List.of()).size() >= 3)
+                .min(Comparator.comparingDouble(v -> v.distanceTo(0, 0))).orElseThrow();
+        elevation("wall_hall", PalatineVolumes.X, hall.x0() - 8, hall.x1() + 8, hall.y0() - 8, hall.roof() + 4, (hall.z0() + hall.z1()) / 2, -1, hall.z0() - 1, 2);
+        System.out.println("walls: gallery at " + gallery.x0() + " " + gallery.y0() + " " + gallery.z0() + ", hall at " + hall.x0() + " " + hall.y0() + " " + hall.z0() + " with levels " + settled.levels().getOrDefault(hall, List.of()));
+    }
+
+    /** An elevation of the wall whose face lies at {@code face} across the axis, marched to from {@code from} the way {@code sense} says. */
+    private static void elevation(String name, int axis, int u0, int u1, int y0, int y1, int from, int sense, int face, int scale) throws IOException
+    {
+        int width = u1 - u0 + 1;
+        int height = y1 - y0 + 1;
+        var image = new BufferedImage(width * scale, height * scale + LABEL, BufferedImage.TYPE_INT_RGB);
+        for (int y = y0; y <= y1; y++)
+        {
+            for (int u = u0; u <= u1; u++)
+            {
+                int colour = 0x0A0C10;
+                for (int d = 0; d < 64; d++)
+                {
+                    int c = from + sense * d;
+                    var material = axis == PalatineVolumes.X ? volumes.get(u, y, c) : volumes.get(c, y, u);
+                    if (material.isAir())
+                        continue;
+                    int behind = (c - face) * sense;
+                    double shade = Math.clamp(1 - 0.16 * behind, 0.35, 1.15);
+                    int rgb = materialColour(material);
+                    colour = (int) Math.min(255, (rgb >> 16 & 0xFF) * shade) << 16 | (int) Math.min(255, (rgb >> 8 & 0xFF) * shade) << 8 | (int) Math.min(255, (rgb & 0xFF) * shade);
+                    break;
+                }
+                for (int py = 0; py < scale; py++)
+                {
+                    for (int px = 0; px < scale; px++)
+                        image.setRGB((u - u0) * scale + px, LABEL + (y1 - y) * scale + py, colour);
+                }
+            }
+        }
+        label(image, 4, LABEL - 4, name + ": " + (axis == PalatineVolumes.X ? "x " + u0 + " to " + u1 + ", face z " + face : "z " + u0 + " to " + u1 + ", face x " + face) + ", y " + y0 + " to " + y1);
+        ImageIO.write(image, "png", new File(FOLDER, name + ".png"));
+    }
+
+    /** A vista from a point given along an axis and across it. */
+    private static void render(String name, int axis, double along, double y, double across, double yaw, double pitch) throws IOException
+    {
+        render(volumes, FOLDER, name, axis == PalatineVolumes.X ? along : across, y, axis == PalatineVolumes.X ? across : along, yaw, pitch);
+    }
+
+    /** Which way from the spot, looking at this pitch, the gaze runs farthest before meeting anything. */
+    private static double openest(PalatineRegion region, CellPlan.Spot spot, double pitchDegrees)
+    {
+        double best = 0;
+        double bestYaw = 0;
+        double pitch = Math.toRadians(Math.clamp(pitchDegrees, -10, 10));
+        for (int azimuth = 0; azimuth < 32; azimuth++)
+        {
+            double yaw = Math.PI * 2 * azimuth / 32;
+            var hit = PalatineRays.cast(region, spot.x() + 0.5, spot.y() + 1.62, spot.z() + 0.5, Math.cos(yaw) * Math.cos(pitch), Math.sin(pitch), Math.sin(yaw) * Math.cos(pitch), 480);
+            if (hit.distance() > best)
+            {
+                best = hit.distance();
+                bestYaw = yaw;
+            }
+        }
+        return bestYaw;
+    }
+
+    /** A deck's top, bare or laid in mosaic. */
+    private static boolean floor(PalatineMaterial material)
+    {
+        return material == PalatineMaterial.DECK || material == PalatineMaterial.MOSAIC_SLATE || material == PalatineMaterial.MOSAIC_GREEN;
+    }
+
+    private static int floorsOver(PalatineRegion region, int x, int z)
+    {
+        int count = 0;
+        for (int y = Palatine.ABYSS_TOP; y < Palatine.MAX_Y; y++)
+        {
+            if (floor(region.get(x, y - 1, z)) && region.isAir(x, y, z) && region.isAir(x, y + 1, z))
+                count++;
+        }
+        return count;
+    }
+
+    private static int stackColour(int floors)
+    {
+        if (floors == 0)
+            return 0x08090C;
+        int[] ramp = { 0x1E3A34, 0x2F6150, 0x46876A, 0x6BAF86, 0x9AD3A4, 0xCDEFC8 };
+        return ramp[Math.min(ramp.length, floors) - 1];
+    }
+
+    private static void label(BufferedImage image, int x, int y, String text)
+    {
+        var graphics = image.createGraphics();
+        graphics.setColor(new Color(0xE0E6E0));
+        graphics.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 13));
+        graphics.drawString(text, x, y);
+        graphics.dispose();
+    }
+
+    /**
+     * Where the eyes are standing at the spot, or, to the edge, walked from it along the gaze to where its floor ends first, to look over the edge.
+     */
+    static double[] eye(PalatineRegion region, CellPlan.Spot spot, double yaw, boolean toEdge)
+    {
         double ox = spot.x() + 0.5;
-        double oy = spot.y() + 1.62;
         double oz = spot.z() + 0.5;
         if (toEdge)
         {
@@ -204,14 +445,18 @@ class PalatinePreview
             {
                 double nx = ox + Math.cos(yaw);
                 double nz = oz + Math.sin(yaw);
-                int bx = (int) Math.floor(nx);
-                int bz = (int) Math.floor(nz);
-                if (!region.canStand(bx, spot.y(), bz))
+                if (!region.canStand((int) Math.floor(nx), spot.y(), (int) Math.floor(nz)))
                     break;
                 ox = nx;
                 oz = nz;
             }
         }
+        return new double[] { ox, spot.y() + 1.62, oz };
+    }
+
+    /** Draws what the eyes see looking along yaw and pitch, in radians, as grey clay and in the dark, into the folder. */
+    static void render(PalatineRegion region, File folder, String name, double ox, double oy, double oz, double yaw, double pitch) throws IOException
+    {
         double[] forward = { Math.cos(yaw) * Math.cos(pitch), Math.sin(pitch), Math.sin(yaw) * Math.cos(pitch) };
         double[] right = { -Math.sin(yaw), 0, Math.cos(yaw) };
         double[] up = cross(right, forward);
@@ -236,9 +481,8 @@ class PalatinePreview
                 night.setRGB(px, py, nightColour(hit, dy, oy));
             }
         }
-        ImageIO.write(clay, "png", new File(FOLDER, "vista_" + name + "_clay.png"));
-        ImageIO.write(night, "png", new File(FOLDER, "vista_" + name + "_night.png"));
-        System.out.println("vista " + name + " from " + Math.round(ox) + " " + spot.y() + " " + Math.round(oz) + " (" + spot.kindOf() + ") yaw " + Math.round(Math.toDegrees(yaw)) + " pitch " + pitchDegrees);
+        ImageIO.write(clay, "png", new File(folder, "vista_" + name + "_clay.png"));
+        ImageIO.write(night, "png", new File(folder, "vista_" + name + "_night.png"));
     }
 
     private static double[] cross(double[] a, double[] b)
@@ -354,7 +598,7 @@ class PalatinePreview
 
     // Plans and cuts
 
-    private static int planColour(PalatineRegion region, int x, int y, int z)
+    static int planColour(PalatineRegion region, int x, int y, int z)
     {
         var at = region.get(x, y, z);
         if (!at.isAir())
@@ -365,13 +609,13 @@ class PalatinePreview
         return 0x08090C;
     }
 
-    private static int cutColour(PalatineRegion region, int x, int y, int z)
+    static int cutColour(PalatineRegion region, int x, int y, int z)
     {
         var at = region.get(x, y, z);
         return at.isAir() ? (y < Palatine.ABYSS_TOP ? 0x061410 : 0x0A0C10) : materialColour(at);
     }
 
-    private static int materialColour(PalatineMaterial material)
+    static int materialColour(PalatineMaterial material)
     {
         return switch (material)
         {

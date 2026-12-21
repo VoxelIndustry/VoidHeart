@@ -1,7 +1,7 @@
 package net.voxelindustry.voidheart.common.world.palatine;
 
 /**
- * A node of the lattice where a row of lanes along x meets a column of lanes along z. Its cell is the square of columns nearest it.
+ * A node of the lattice the halls are laid in, {@link Palatine#PITCH} apart on both axes. Its cell is the square of columns nearest it.
  */
 public record NodePos(int i, int j)
 {

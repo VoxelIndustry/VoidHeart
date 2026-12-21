@@ -26,13 +26,15 @@ public final class PalatinePlans
     public static void clear()
     {
         PLANS.invalidateAll();
+        PalatineReach.clear();
+        HallInterior.clear();
     }
 
     public static CellPlan get(long key, NodePos node)
     {
         try
         {
-            return PLANS.get(new Key(key, node), () -> CellPlanner.plan(key, node));
+            return PLANS.get(new Key(key, node), () -> VolumePlan.cell(key, node));
         }
         catch (ExecutionException e)
         {

@@ -1,7 +1,9 @@
 package net.voxelindustry.voidheart.common.world.palatine;
 
 /**
- * The measures of the palatine dimension. Galleries run as endless lanes along both axes, one band of them per row and per column of nodes, and cross at each node, which is either a nave crossing or a well. Everything is drawn from the seed and positions alone, so any block can be worked out without its neighbours.
+ * The measures of the palatine dimension. Its spaces are scattered over an endless plane and cut through one another (see {@link PalatineVolumes});
+ * the plane is laid in cells round nodes {@link #PITCH} apart. Everything is drawn from the key and positions alone, so any block can be worked out
+ * without its neighbours.
  */
 public final class Palatine
 {
@@ -14,13 +16,8 @@ public final class Palatine
     public static final int HALF = PITCH / 2;
     public static final int CHUNKS_PER_CELL = PITCH / 16;
 
-    /** Lanes keep their walls within this many blocks of their row or column's line. */
-    public static final int BAND = 64;
-
-    /** A gallery is a whole number of storeys tall, its floor on a storey line, so stacked and crossing galleries share decks cleanly. */
+    /** Every space is a whole number of storeys tall, its floor on a storey line, so stacked and crossing spaces share decks cleanly. */
     public static final int STOREY = 32;
-    public static final int MIN_STOREY = -6;
-    public static final int MAX_STOREY = 8;
     public static final int DECK = 3;
     public static final int WALL = 4;
 

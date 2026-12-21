@@ -3,14 +3,21 @@ package net.voxelindustry.voidheart.common.world.palatine;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 
 /**
- * The halls painted chunk by chunk as they are read, sections of nothing but air left out, for walking and sighting through without a game.
+ * The halls, or a prototype of them, painted chunk by chunk as they are read, sections of nothing but air left out, for walking and sighting through without a game.
  */
 final class PalatineRegion
 {
     private static final int SECTIONS = Palatine.HEIGHT / 16;
     private static final byte AIR = (byte) PalatineMaterial.AIR.ordinal();
 
+    /** Writes the chunk whose lowest corner is at blockX, blockZ into a buffer laid out by {@link CellPlan#index}. */
+    interface Painter
+    {
+        void paint(int blockX, int blockZ, byte[] column);
+    }
+
     private final long seed;
+    private final Painter painter;
     private final Long2ObjectOpenHashMap<byte[][]> chunks = new Long2ObjectOpenHashMap<>();
     private final byte[] column = new byte[16 * 16 * Palatine.HEIGHT];
     private long lastKey = Long.MIN_VALUE;
@@ -18,7 +25,13 @@ final class PalatineRegion
 
     PalatineRegion(long seed)
     {
+        this(seed, (blockX, blockZ, column) -> PalatinePlans.paintChunk(seed, blockX, blockZ, column));
+    }
+
+    PalatineRegion(long seed, Painter painter)
+    {
         this.seed = seed;
+        this.painter = painter;
     }
 
     long seed()
@@ -73,7 +86,7 @@ final class PalatineRegion
 
     private byte[][] paint(int chunkX, int chunkZ)
     {
-        PalatinePlans.paintChunk(seed, chunkX << 4, chunkZ << 4, column);
+        painter.paint(chunkX << 4, chunkZ << 4, column);
         var sections = new byte[SECTIONS][];
         for (int section = 0; section < SECTIONS; section++)
         {
