@@ -14,6 +14,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationContent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
 
@@ -84,13 +85,20 @@ public class EntityTypeTagsProvider extends FabricTagsProvider.EntityTypeTagsPro
 
         builder(VoidHeartTags.SALT_BURNED)
                 .addTag(VoidHeartTags.MOBS_FALLEN);
-        builder(VoidHeartTags.TORMENTER_REFUSES)
-                .add(vanilla("ender_dragon"))
-                .add(vanilla("wither"));
+        // A tormenter only takes the souls of common mobs with plain drops: no boss, no mob whose loot is a rare reward or bound to a structure
+        // that runs out, such as the evoker's totem, no golem or villager, and none of the mod's own mobs
+        tag(VoidHeartTags.TORMENTER_TAKES, EntityTypes.ZOMBIE, EntityTypes.HUSK, EntityTypes.DROWNED, EntityTypes.ZOMBIE_VILLAGER, EntityTypes.SKELETON,
+                EntityTypes.STRAY, EntityTypes.BOGGED, EntityTypes.PARCHED, EntityTypes.CREEPER, EntityTypes.SPIDER, EntityTypes.CAVE_SPIDER,
+                EntityTypes.ENDERMAN, EntityTypes.ENDERMITE, EntityTypes.SILVERFISH, EntityTypes.SLIME, EntityTypes.MAGMA_CUBE, EntityTypes.WITCH,
+                EntityTypes.PHANTOM, EntityTypes.GUARDIAN, EntityTypes.PILLAGER, EntityTypes.BLAZE, EntityTypes.GHAST, EntityTypes.ZOMBIFIED_PIGLIN,
+                EntityTypes.HOGLIN, EntityTypes.ZOGLIN, EntityTypes.COW, EntityTypes.MOOSHROOM, EntityTypes.PIG, EntityTypes.SHEEP, EntityTypes.CHICKEN,
+                EntityTypes.RABBIT, EntityTypes.HORSE, EntityTypes.DONKEY, EntityTypes.MULE, EntityTypes.LLAMA, EntityTypes.POLAR_BEAR,
+                EntityTypes.PANDA, EntityTypes.STRIDER, EntityTypes.TURTLE, EntityTypes.SQUID, EntityTypes.GLOW_SQUID, EntityTypes.COD,
+                EntityTypes.SALMON, EntityTypes.PUFFERFISH, EntityTypes.TROPICAL_FISH);
 
         // A Contravoid field sickens monsters, but no boss, warden, head mob or head unit, pilgrim or player's creature, so it never stands in for a fight
         tag(VoidHeartTags.RESISTS_VOID_SICKNESS, ARMORED_CONVOY, STOKER, MARSHAL, GUNLAYER, TREANT, CANTOR, FOREMAN, SENESCHAL, UNDERTOW, CAP_MOTHER, COLONY_BELL,
-                AUROCHS, SANDCLAD, PENITENT, PEACOCK, UNDERSTUDY, LAMMERGEIER, WEEPER, FERRYMAN, LAMPLIGHTER, TALLYMAN, ALMONER, THURIFER, PRECENTOR,
+                AUROCHS, SANDCLAD, PENITENT, PEACOCK, UNDERSTUDY, LAMMERGEIER, WEEPER, FERRYMAN, LAMPLIGHTER, TALLYMAN, ALMONER, THURIFER, PRECENTOR, GLUTTON, GYRE, VOTARY, USHER,
                 AbominationContent.SMALL_ABOMINATION, AbominationContent.MEDIUM_ABOMINATION, AbominationContent.LARGE_ABOMINATION)
                 .addTag(VoidHeartTags.SHRUGS_OFF_CREATURES)
                 .addTag(VoidHeartTags.RUNE_BOSSES);
@@ -115,7 +123,7 @@ public class EntityTypeTagsProvider extends FabricTagsProvider.EntityTypeTagsPro
         tag(VoidHeartTags.BLOODLESS, VOID_SKELETON, MALEFICENT_WISP, KERNACIAN_DRAGOON, KERNACIAN_MESS, CONDUCTOR, CRIER, DIVER, REGISTRAR, PENDULUM,
                 ARMORED_CONVOY, SENTINEL_EYE, TURRET_CUPOLA, EMBRASURE_GUN, AUTOMATON, TRIPWIRE, TURRET_WELL, SEARCHLIGHT, MANTLET, RAM_CART, SAPPER,
                 FITTER, STOKER, MARSHAL, GUNLAYER, SENTINEL_STATUE, FOREMAN, SANDCLAD, UNDERSTUDY, UNDERTOW, PEACOCK, WRECK_ENGINE, WRECKBOUND, BACKWASH,
-                KEEP_BALLISTA, KEEP_TURRET, KEEP_SIEGE_RAM, WYVERN, SENESCHAL, TREANT, HARVEST_WRAITH)
+                UNRAISED_HUSK, KEEP_BALLISTA, KEEP_TURRET, KEEP_SIEGE_RAM, WYVERN, SENESCHAL, TREANT, HARVEST_WRAITH)
                 .addTag(VoidHeartTags.MOBS_CONSTRUCTS)
                 .addTag(VoidHeartTags.MOBS_WRAITHS)
                 .addOptionalTag(EntityTypeTags.SKELETONS)

@@ -50,6 +50,9 @@ public final class ShoresMobRenderers
                 SealedApparatusRender::new);
         net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.shores.ShoresContent.TIDE_WINDOW_TILE,
                 TideWindowRender::new);
+        ModelLayerRegistry.registerModelLayer(GreatBellRender.LAYER, GreatBellRender::createLayer);
+        net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.shores.ShoresContent.GREAT_BELL_TILE,
+                GreatBellRender::new);
         for (var weapon : TakenOrigin.Weapon.values())
             ModelLayerRegistry.registerModelLayer(TakenModel.LAYERS[weapon.ordinal()], () -> TakenModel.createLayer(weapon));
         EntityRenderers.register(VoidHeartEntities.TAKEN, TakenRender::new);
@@ -62,6 +65,7 @@ public final class ShoresMobRenderers
         ModelLayerRegistry.registerModelLayer(RuneBannerModel.LAYER, RuneBannerModel::createLayer);
         EntityRenderers.register(VoidHeartEntities.RUNE_BANNER, RuneBannerRender::new);
         EntityRenderers.register(VoidHeartEntities.COVENANT_BANNER, CovenantBannerRender::new);
+        EntityRenderers.register(VoidHeartEntities.GRAPNEL, GrapnelRender::new);
         ModelLayerRegistry.registerModelLayer(NoviceModel.LAYER, NoviceModel::createLayer);
         EntityRenderers.register(VoidHeartEntities.NOVICE, NoviceRender::new);
         EntityRenderers.register(VoidHeartEntities.NOVICE_RUNE, NoviceRuneRender::new);
@@ -74,6 +78,9 @@ public final class ShoresMobRenderers
         EntityRenderers.register(VoidHeartEntities.BACKWASH, BackwashRender::new);
         ModelLayerRegistry.registerModelLayer(WreckboundModel.LAYER, WreckboundModel::createLayer);
         EntityRenderers.register(VoidHeartEntities.WRECKBOUND, WreckboundRender::new);
+        ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.model.mob.UnraisedHuskModel.LAYER,
+                net.voxelindustry.voidheart.client.model.mob.UnraisedHuskModel::createLayer);
+        EntityRenderers.register(VoidHeartEntities.UNRAISED_HUSK, UnraisedHuskRender::new);
         EntityRenderers.register(VoidHeartEntities.WEEPER, PilgrimRender::new);
         EntityRenderers.register(VoidHeartEntities.WEEPER_TEAR, WeeperTearRender::new);
         EntityRenderers.register(VoidHeartEntities.WEEPER_SWEEP, WeeperSweepRender::new);

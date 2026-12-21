@@ -1,0 +1,574 @@
+{
+  "variants": {
+    "facing=east,shape=bar_high": [
+      {
+        "model": "voidheart:block/mooring_chain_bar_high",
+        "weight": 4,
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/mooring_chain_bar_high_1",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/mooring_chain_bar_high_2",
+        "y": 90
+      }
+    ],
+    "facing=east,shape=bar_low": [
+      {
+        "model": "voidheart:block/mooring_chain_bar_low",
+        "weight": 4,
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/mooring_chain_bar_low_1",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/mooring_chain_bar_low_2",
+        "y": 90
+      }
+    ],
+    "facing=east,shape=corner_high": [
+      {
+        "model": "voidheart:block/mooring_chain_corner_high",
+        "weight": 4,
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/mooring_chain_corner_high_1",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/mooring_chain_corner_high_2",
+        "y": 90
+      }
+    ],
+    "facing=east,shape=corner_low": [
+      {
+        "model": "voidheart:block/mooring_chain_corner_low",
+        "weight": 4,
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/mooring_chain_corner_low_1",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/mooring_chain_corner_low_2",
+        "y": 90
+      }
+    ],
+    "facing=east,shape=eye_high": [
+      {
+        "model": "voidheart:block/mooring_chain_eye_high",
+        "weight": 4,
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/mooring_chain_eye_high_1",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/mooring_chain_eye_high_2",
+        "y": 90
+      }
+    ],
+    "facing=east,shape=eye_low": [
+      {
+        "model": "voidheart:block/mooring_chain_eye_low",
+        "weight": 4,
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/mooring_chain_eye_low_1",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/mooring_chain_eye_low_2",
+        "y": 90
+      }
+    ],
+    "facing=east,shape=joint": [
+      {
+        "model": "voidheart:block/mooring_chain_joint",
+        "weight": 4,
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/mooring_chain_joint_1",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/mooring_chain_joint_2",
+        "y": 90
+      }
+    ],
+    "facing=east,shape=post": [
+      {
+        "model": "voidheart:block/mooring_chain_post",
+        "weight": 4,
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/mooring_chain_post_1",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/mooring_chain_post_2",
+        "y": 90
+      }
+    ],
+    "facing=east,shape=rim_high": [
+      {
+        "model": "voidheart:block/mooring_chain_rim_high",
+        "weight": 4,
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/mooring_chain_rim_high_1",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/mooring_chain_rim_high_2",
+        "y": 90
+      }
+    ],
+    "facing=east,shape=rim_low": [
+      {
+        "model": "voidheart:block/mooring_chain_rim_low",
+        "weight": 4,
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/mooring_chain_rim_low_1",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/mooring_chain_rim_low_2",
+        "y": 90
+      }
+    ],
+    "facing=north,shape=bar_high": [
+      {
+        "model": "voidheart:block/mooring_chain_bar_high",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/mooring_chain_bar_high_1"
+      },
+      {
+        "model": "voidheart:block/mooring_chain_bar_high_2"
+      }
+    ],
+    "facing=north,shape=bar_low": [
+      {
+        "model": "voidheart:block/mooring_chain_bar_low",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/mooring_chain_bar_low_1"
+      },
+      {
+        "model": "voidheart:block/mooring_chain_bar_low_2"
+      }
+    ],
+    "facing=north,shape=corner_high": [
+      {
+        "model": "voidheart:block/mooring_chain_corner_high",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/mooring_chain_corner_high_1"
+      },
+      {
+        "model": "voidheart:block/mooring_chain_corner_high_2"
+      }
+    ],
+    "facing=north,shape=corner_low": [
+      {
+        "model": "voidheart:block/mooring_chain_corner_low",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/mooring_chain_corner_low_1"
+      },
+      {
+        "model": "voidheart:block/mooring_chain_corner_low_2"
+      }
+    ],
+    "facing=north,shape=eye_high": [
+      {
+        "model": "voidheart:block/mooring_chain_eye_high",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/mooring_chain_eye_high_1"
+      },
+      {
+        "model": "voidheart:block/mooring_chain_eye_high_2"
+      }
+    ],
+    "facing=north,shape=eye_low": [
+      {
+        "model": "voidheart:block/mooring_chain_eye_low",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/mooring_chain_eye_low_1"
+      },
+      {
+        "model": "voidheart:block/mooring_chain_eye_low_2"
+      }
+    ],
+    "facing=north,shape=joint": [
+      {
+        "model": "voidheart:block/mooring_chain_joint",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/mooring_chain_joint_1"
+      },
+      {
+        "model": "voidheart:block/mooring_chain_joint_2"
+      }
+    ],
+    "facing=north,shape=post": [
+      {
+        "model": "voidheart:block/mooring_chain_post",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/mooring_chain_post_1"
+      },
+      {
+        "model": "voidheart:block/mooring_chain_post_2"
+      }
+    ],
+    "facing=north,shape=rim_high": [
+      {
+        "model": "voidheart:block/mooring_chain_rim_high",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/mooring_chain_rim_high_1"
+      },
+      {
+        "model": "voidheart:block/mooring_chain_rim_high_2"
+      }
+    ],
+    "facing=north,shape=rim_low": [
+      {
+        "model": "voidheart:block/mooring_chain_rim_low",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/mooring_chain_rim_low_1"
+      },
+      {
+        "model": "voidheart:block/mooring_chain_rim_low_2"
+      }
+    ],
+    "facing=south,shape=bar_high": [
+      {
+        "model": "voidheart:block/mooring_chain_bar_high",
+        "weight": 4,
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/mooring_chain_bar_high_1",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/mooring_chain_bar_high_2",
+        "y": 180
+      }
+    ],
+    "facing=south,shape=bar_low": [
+      {
+        "model": "voidheart:block/mooring_chain_bar_low",
+        "weight": 4,
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/mooring_chain_bar_low_1",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/mooring_chain_bar_low_2",
+        "y": 180
+      }
+    ],
+    "facing=south,shape=corner_high": [
+      {
+        "model": "voidheart:block/mooring_chain_corner_high",
+        "weight": 4,
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/mooring_chain_corner_high_1",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/mooring_chain_corner_high_2",
+        "y": 180
+      }
+    ],
+    "facing=south,shape=corner_low": [
+      {
+        "model": "voidheart:block/mooring_chain_corner_low",
+        "weight": 4,
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/mooring_chain_corner_low_1",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/mooring_chain_corner_low_2",
+        "y": 180
+      }
+    ],
+    "facing=south,shape=eye_high": [
+      {
+        "model": "voidheart:block/mooring_chain_eye_high",
+        "weight": 4,
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/mooring_chain_eye_high_1",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/mooring_chain_eye_high_2",
+        "y": 180
+      }
+    ],
+    "facing=south,shape=eye_low": [
+      {
+        "model": "voidheart:block/mooring_chain_eye_low",
+        "weight": 4,
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/mooring_chain_eye_low_1",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/mooring_chain_eye_low_2",
+        "y": 180
+      }
+    ],
+    "facing=south,shape=joint": [
+      {
+        "model": "voidheart:block/mooring_chain_joint",
+        "weight": 4,
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/mooring_chain_joint_1",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/mooring_chain_joint_2",
+        "y": 180
+      }
+    ],
+    "facing=south,shape=post": [
+      {
+        "model": "voidheart:block/mooring_chain_post",
+        "weight": 4,
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/mooring_chain_post_1",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/mooring_chain_post_2",
+        "y": 180
+      }
+    ],
+    "facing=south,shape=rim_high": [
+      {
+        "model": "voidheart:block/mooring_chain_rim_high",
+        "weight": 4,
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/mooring_chain_rim_high_1",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/mooring_chain_rim_high_2",
+        "y": 180
+      }
+    ],
+    "facing=south,shape=rim_low": [
+      {
+        "model": "voidheart:block/mooring_chain_rim_low",
+        "weight": 4,
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/mooring_chain_rim_low_1",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/mooring_chain_rim_low_2",
+        "y": 180
+      }
+    ],
+    "facing=west,shape=bar_high": [
+      {
+        "model": "voidheart:block/mooring_chain_bar_high",
+        "weight": 4,
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/mooring_chain_bar_high_1",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/mooring_chain_bar_high_2",
+        "y": 270
+      }
+    ],
+    "facing=west,shape=bar_low": [
+      {
+        "model": "voidheart:block/mooring_chain_bar_low",
+        "weight": 4,
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/mooring_chain_bar_low_1",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/mooring_chain_bar_low_2",
+        "y": 270
+      }
+    ],
+    "facing=west,shape=corner_high": [
+      {
+        "model": "voidheart:block/mooring_chain_corner_high",
+        "weight": 4,
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/mooring_chain_corner_high_1",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/mooring_chain_corner_high_2",
+        "y": 270
+      }
+    ],
+    "facing=west,shape=corner_low": [
+      {
+        "model": "voidheart:block/mooring_chain_corner_low",
+        "weight": 4,
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/mooring_chain_corner_low_1",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/mooring_chain_corner_low_2",
+        "y": 270
+      }
+    ],
+    "facing=west,shape=eye_high": [
+      {
+        "model": "voidheart:block/mooring_chain_eye_high",
+        "weight": 4,
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/mooring_chain_eye_high_1",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/mooring_chain_eye_high_2",
+        "y": 270
+      }
+    ],
+    "facing=west,shape=eye_low": [
+      {
+        "model": "voidheart:block/mooring_chain_eye_low",
+        "weight": 4,
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/mooring_chain_eye_low_1",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/mooring_chain_eye_low_2",
+        "y": 270
+      }
+    ],
+    "facing=west,shape=joint": [
+      {
+        "model": "voidheart:block/mooring_chain_joint",
+        "weight": 4,
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/mooring_chain_joint_1",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/mooring_chain_joint_2",
+        "y": 270
+      }
+    ],
+    "facing=west,shape=post": [
+      {
+        "model": "voidheart:block/mooring_chain_post",
+        "weight": 4,
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/mooring_chain_post_1",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/mooring_chain_post_2",
+        "y": 270
+      }
+    ],
+    "facing=west,shape=rim_high": [
+      {
+        "model": "voidheart:block/mooring_chain_rim_high",
+        "weight": 4,
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/mooring_chain_rim_high_1",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/mooring_chain_rim_high_2",
+        "y": 270
+      }
+    ],
+    "facing=west,shape=rim_low": [
+      {
+        "model": "voidheart:block/mooring_chain_rim_low",
+        "weight": 4,
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/mooring_chain_rim_low_1",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/mooring_chain_rim_low_2",
+        "y": 270
+      }
+    ]
+  }
+}

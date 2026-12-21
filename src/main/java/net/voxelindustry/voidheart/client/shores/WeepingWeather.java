@@ -54,6 +54,8 @@ public final class WeepingWeather
     {
         ParticleProviderRegistry.getInstance().register(ShoresEnvironment.WEEPING_SPLASH,
                 spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) -> new WeepingSplashParticle(level, x, y, z, spriteSet.get(random)));
+        ParticleProviderRegistry.getInstance().register(ShoresEnvironment.WEEPING_TEAR,
+                spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) -> new WeepingTearParticle(level, x, y, z, spriteSet));
     }
 
     public static boolean onShores(ClientLevel level)

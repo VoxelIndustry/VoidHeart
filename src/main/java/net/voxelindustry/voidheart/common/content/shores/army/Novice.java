@@ -1,6 +1,8 @@
 package net.voxelindustry.voidheart.common.content.shores.army;
 
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -18,7 +20,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds.MobSounds;
+import net.voxelindustry.voidheart.common.world.shores.ShoresArmy;
 import net.voxelindustry.voidheart.common.world.shores.ShoresMarch;
+import net.voxelindustry.voidheart.common.world.shores.ShoresMuster;
 import org.jspecify.annotations.Nullable;
 
 import java.util.EnumSet;
@@ -26,13 +30,17 @@ import java.util.EnumSet;
 /**
  * A pilgrim in the making: small, under a tall empty hood and a pale robe over nothing, black blood running from it. It never strikes. From behind the army
  * it bleeds black blood into whichever of the army near is worst hurt, mending it ({@link MendGoal}), and lays runes under whoever it fights, which erupt
- * a moment later ({@link NoviceRune}). Anyone coming close, it backs away from.
+ * a moment later ({@link NoviceRune}). Anyone coming close, it backs away from. One posted before a kiln's mouth stokes it while its crucible stands,
+ * heaving black blood into the fire, which flares out of the mouth at each heave.
  */
 public class Novice extends ArmyMob
 {
     private static final EntityDataAccessor<Byte> DATA_ACT = SynchedEntityData.defineId(Novice.class, EntityDataSerializers.BYTE);
 
-    public static final byte IDLE = 0, MENDING = 1, CASTING = 2;
+    public static final byte IDLE = 0, MENDING = 1, CASTING = 2, STOKING = 3;
+    /** How long one heave of stoking takes, and how far into it the fire flares out of the mouth. */
+    public static final int STOKE_EVERY = 36;
+    public static final int STOKE_FLARE = 22;
 
     private static final int    EXPERIENCE = 12;
     private static final double HEALTH     = 30;
@@ -92,7 +100,48 @@ public class Novice extends ArmyMob
         addPlayerTarget(true);
     }
 
-    /** What it is doing with its hands: {@link #IDLE}, {@link #MENDING} or {@link #CASTING}. */
+    @Override
+    protected void customServerAiStep(ServerLevel level)
+    {
+        super.customServerAiStep(level);
+        boolean stoking = chore() == Chore.STOKE && isAtPost() && getNavigation().isDone() && kilnStands(level);
+        byte act = act();
+        if (stoking && act == IDLE)
+            act(STOKING);
+        else if (!stoking && act == STOKING)
+            act(IDLE);
+    }
+
+    /** Whether the crucible of the kiln it stokes still stands on its hearth. */
+    private boolean kilnStands(ServerLevel level)
+    {
+        var post = post();
+        if (post == null)
+            return false;
+        var hearth = post.relative(Direction.fromYRot(postYaw()), ShoresArmy.STOKER_BEFORE + ShoresMuster.KILN_MOUTH);
+        return level.getBlockState(hearth).getBlock() instanceof KilnCrucibleBlock;
+    }
+
+    @Override
+    public void tick()
+    {
+        super.tick();
+        // Stoking, the fire flares out of the kiln's mouth at each heave
+        if (!level().isClientSide() || act() != STOKING || tickCount % STOKE_EVERY != STOKE_FLARE)
+            return;
+        double radians = Math.toRadians(getYRot());
+        double[] ahead = { -Math.sin(radians), Math.cos(radians) };
+        for (int each = 0; each < 6; each++)
+        {
+            double out = 1.6 + random.nextDouble() * 0.8;
+            level().addParticle(each < 4 ? ParticleTypes.FLAME : ParticleTypes.LARGE_SMOKE, getX() + ahead[0] * out + (random.nextDouble() - 0.5) * 0.6,
+                    getY() + 0.6 + random.nextDouble() * 0.9, getZ() + ahead[1] * out + (random.nextDouble() - 0.5) * 0.6, -ahead[0] * 0.04,
+                    0.03 + random.nextDouble() * 0.03, -ahead[1] * 0.04);
+        }
+        level().addParticle(ParticleTypes.GLOW, getX() + ahead[0] * 2.2, getY() + 1.2, getZ() + ahead[1] * 2.2, 0, 0.05, 0);
+    }
+
+    /** What it is doing with its hands: {@link #IDLE}, {@link #MENDING}, {@link #CASTING} or {@link #STOKING}. */
     public byte act()
     {
         return entityData.get(DATA_ACT);

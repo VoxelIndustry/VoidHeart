@@ -1,0 +1,80 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "cullface": "down",
+          "texture": "#top",
+          "uv": [
+            0.0,
+            4.0,
+            16.0,
+            12.0
+          ]
+        },
+        "east": {
+          "texture": "#stone",
+          "uv": [
+            4.0,
+            0.0,
+            12.0,
+            16.0
+          ]
+        },
+        "north": {
+          "texture": "#face",
+          "uv": [
+            0.0,
+            0.0,
+            16.0,
+            16.0
+          ]
+        },
+        "south": {
+          "texture": "#stone",
+          "uv": [
+            0.0,
+            0.0,
+            16.0,
+            16.0
+          ]
+        },
+        "up": {
+          "texture": "#top",
+          "uv": [
+            0.0,
+            4.0,
+            16.0,
+            12.0
+          ]
+        },
+        "west": {
+          "texture": "#stone",
+          "uv": [
+            4.0,
+            0.0,
+            12.0,
+            16.0
+          ]
+        }
+      },
+      "from": [
+        0.0,
+        0.0,
+        4.0
+      ],
+      "to": [
+        16.0,
+        16.0,
+        12.0
+      ]
+    }
+  ],
+  "textures": {
+    "face": "voidheart:block/shores/tally_stela_notches_2",
+    "particle": "voidheart:block/shores/tally_stela_0",
+    "stone": "voidheart:block/shores/tally_stela_0",
+    "top": "voidheart:block/shores/tally_stela_top"
+  }
+}

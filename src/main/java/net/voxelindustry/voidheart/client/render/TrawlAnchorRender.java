@@ -175,7 +175,8 @@ public class TrawlAnchorRender extends EntityRenderer<TrawlAnchorEntity, TrawlAn
         state.anyRib = false;
         for (int rib = 0; rib < AnchorDefence.RIBS; rib++)
         {
-            state.ribs[rib] = (entity.ribs() & 1 << rib) != 0 ? 1 : regrowth;
+            // A swallowed rib doesn't grow back until it is retched up
+            state.ribs[rib] = (entity.ribs() & 1 << rib) != 0 ? 1 : (entity.eatenRibs() & 1 << rib) != 0 ? 0 : regrowth;
             state.anyRib |= state.ribs[rib] >= 1;
         }
 

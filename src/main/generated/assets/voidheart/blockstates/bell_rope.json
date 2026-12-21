@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "knot=false": {
+      "model": "voidheart:block/bell_rope"
+    },
+    "knot=true": {
+      "model": "voidheart:block/bell_rope_knot"
+    }
+  }
+}

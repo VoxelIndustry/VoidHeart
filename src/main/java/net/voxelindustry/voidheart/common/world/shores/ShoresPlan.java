@@ -39,7 +39,43 @@ public final class ShoresPlan
     private final ShoresWrecks[] wrecks = new ShoresWrecks[DOMINIONS];
     private final ShoresArmy[] armies = new ShoresArmy[DOMINIONS];
     private final ShoresNatives[] natives = new ShoresNatives[DOMINIONS];
+    private final ShoresFlocks[]  flocks  = new ShoresFlocks[DOMINIONS];
+    private final ShoresMoorings[] moorings = new ShoresMoorings[DOMINIONS];
+    private final ShoresDroves[]   droves   = new ShoresDroves[DOMINIONS];
+    private final ShoresTombs[]    tombs    = new ShoresTombs[DOMINIONS];
+    private final ShoresMarks[]    marks    = new ShoresMarks[DOMINIONS];
+    /** What crosses each border, by the dominion east of it: a hold on a ridge's pass, a span over a ravine, or {@link #NOTHING} where it found no room. */
+    private final ShoresStructure[] crossings = new ShoresStructure[DOMINIONS];
+    private static final ShoresStructure NOTHING = new ShoresStructure()
+    {
+        @Override
+        public int groundTop(int x, int z, int top)
+        {
+            return top;
+        }
+
+        @Override
+        public ShoresBuild at(int x, int y, int z, int land)
+        {
+            return ShoresBuild.EMPTY;
+        }
+
+        @Override
+        public int[] builtSpan(int x, int z)
+        {
+            return null;
+        }
+
+        @Override
+        public boolean sealed(int x, int z)
+        {
+            return false;
+        }
+    };
     private volatile ShoresCamp camp;
+    /** The snapped towers on the last islets off the west and east ends, or {@link #NOTHING} where none fitted. */
+    private final ShoresStructure[] isletTowers = new ShoresStructure[2];
+    private volatile ShoresSurvey survey;
     @SuppressWarnings("unchecked")
     private final List<ShoresStructure>[] levelling = new List[DOMINIONS];
     @SuppressWarnings("unchecked")
@@ -254,22 +290,256 @@ public final class ShoresPlan
         return laid;
     }
 
-    /** What levels a dominion's land, in order: its muster or the sealed dominion's camp, then its way and citadel. */
+    /** Where a dominion's gulls settle and the flocks it keeps, worked out on first use. */
+    public ShoresFlocks flocks(int dominion)
+    {
+        var laid = flocks[dominion];
+        if (laid == null)
+        {
+            structures(dominion);
+            natives(dominion);
+            synchronized (flocks)
+            {
+                laid = flocks[dominion];
+                if (laid == null)
+                {
+                    laid = new ShoresFlocks(this, dominion);
+                    flocks[dominion] = laid;
+                }
+            }
+        }
+        return laid;
+    }
+
+    /** The moorings along a dominion's strand, laid out on first use, clear of its wrecks. */
+    public ShoresMoorings moorings(int dominion)
+    {
+        var laid = moorings[dominion];
+        if (laid == null)
+        {
+            wrecks(dominion);
+            synchronized (moorings)
+            {
+                laid = moorings[dominion];
+                if (laid == null)
+                {
+                    laid = new ShoresMoorings(this, dominion);
+                    moorings[dominion] = laid;
+                }
+            }
+        }
+        return laid;
+    }
+
+    /** The drove roads from a dominion's moorings to its muster, laid out on first use over the land its muster, way and moorings levelled. */
+    public ShoresDroves droves(int dominion)
+    {
+        var laid = droves[dominion];
+        if (laid == null)
+        {
+            var before = levellingBeforeDroves(dominion);
+            wrecks(dominion);
+            synchronized (droves)
+            {
+                laid = droves[dominion];
+                if (laid == null)
+                {
+                    laid = new ShoresDroves(this, dominion, before);
+                    droves[dominion] = laid;
+                }
+            }
+        }
+        return laid;
+    }
+
+    /** The Unraised's tombs in a dominion's escarpment, laid out on first use. */
+    public ShoresTombs tombs(int dominion)
+    {
+        var laid = tombs[dominion];
+        if (laid == null)
+        {
+            synchronized (tombs)
+            {
+                laid = tombs[dominion];
+                if (laid == null)
+                {
+                    laid = new ShoresTombs(this, dominion);
+                    tombs[dominion] = laid;
+                }
+            }
+        }
+        return laid;
+    }
+
+    /** A pilgrim's marks on its dominion's open land, laid out on first use over the land every other work has levelled. */
+    public ShoresMarks marks(int dominion)
+    {
+        var laid = marks[dominion];
+        if (laid == null)
+        {
+            var before = new ArrayList<>(levellingBeforeDroves(dominion));
+            before.add(droves(dominion));
+            before.add(tombs(dominion));
+            var others = List.<ShoresStructure>of(wrecks(dominion));
+            synchronized (marks)
+            {
+                laid = marks[dominion];
+                if (laid == null)
+                {
+                    laid = new ShoresMarks(this, dominion, before, others);
+                    marks[dominion] = laid;
+                }
+            }
+        }
+        return laid;
+    }
+
+    /**
+     * What crosses the border west of a dominion, for dominions 1 to 7: the hold on a ridge's pass or the span over a ravine, laid out on first use clear
+     * of everything else on both dominions; or null where it found no room, or for dominion 0.
+     */
+    public ShoresStructure crossing(int dominion)
+    {
+        if (dominion < 1 || dominion >= DOMINIONS)
+            return null;
+        var laid = crossings[dominion];
+        if (laid == null)
+        {
+            var west = beforeCrossings(dominion - 1);
+            var east = beforeCrossings(dominion);
+            var clear = new ShoresClear(this, near -> near == dominion - 1 ? west : near == dominion ? east : List.of());
+            synchronized (crossings)
+            {
+                laid = crossings[dominion];
+                if (laid == null)
+                {
+                    laid = borders[dominion] == Border.RIDGE ? ShoresHold.lay(clear, dominion) : ShoresBridge.lay(clear, dominion);
+                    if (laid == null)
+                        laid = NOTHING;
+                    crossings[dominion] = laid;
+                }
+            }
+        }
+        return laid == NOTHING ? null : laid;
+    }
+
+    /** The hold on the pass west of a dominion, or null where that border is a ravine or the hold found no room. */
+    public ShoresHold hold(int dominion)
+    {
+        return crossing(dominion) instanceof ShoresHold hold ? hold : null;
+    }
+
+    /** The span over the ravine west of a dominion, or null where that border is a ridge or the span found no room. */
+    public ShoresBridge bridge(int dominion)
+    {
+        return crossing(dominion) instanceof ShoresBridge bridge ? bridge : null;
+    }
+
+    /** Everything on a dominion laid before the border crossings, the wrecks included, which a crossing keeps clear of. */
+    private List<ShoresStructure> beforeCrossings(int dominion)
+    {
+        var all = new ArrayList<>(levellingBeforeDroves(dominion));
+        all.add(droves(dominion));
+        all.add(tombs(dominion));
+        all.add(marks(dominion));
+        all.add(wrecks(dominion));
+        return all;
+    }
+
+    private List<ShoresStructure> levellingBeforeDroves(int dominion)
+    {
+        ShoresStructure first = dominion == ShoresLanding.SEALED ? camp(dominion) : muster(dominion);
+        return first == null ? List.of(citadel(dominion), moorings(dominion)) : List.of(first, citadel(dominion), moorings(dominion));
+    }
+
+    /**
+     * What levels a dominion's land, in order: its muster or the sealed dominion's camp, then its way and citadel, then its moorings' towers, then its
+     * drove roads, then the rock of its tombs, then its pilgrim's marks, then what crosses its borders, west and east, then at either end of the coast the
+     * snapped tower on the last islet past it.
+     */
     public List<ShoresStructure> levelling(int dominion)
     {
         var levels = levelling[dominion];
         if (levels == null)
         {
-            ShoresStructure first = dominion == ShoresLanding.SEALED ? camp(dominion) : muster(dominion);
-            levels = first == null ? List.of(citadel(dominion)) : List.of(first, citadel(dominion));
+            var all = new ArrayList<>(levellingBeforeIslets(dominion));
+            var islet = dominion == 0 ? isletTower(true) : dominion == DOMINIONS - 1 ? isletTower(false) : null;
+            if (islet != null)
+                all.add(islet);
+            levels = List.copyOf(all);
             levelling[dominion] = levels;
         }
         return levels;
     }
 
+    private List<ShoresStructure> levellingBeforeIslets(int dominion)
+    {
+        var all = new ArrayList<>(levellingBeforeDroves(dominion));
+        all.add(droves(dominion));
+        all.add(tombs(dominion));
+        all.add(marks(dominion));
+        var west = crossing(dominion);
+        if (west != null)
+            all.add(west);
+        var east = crossing(dominion + 1);
+        if (east != null)
+            all.add(east);
+        return all;
+    }
+
+    /** The snapped tower on the last islet off the coast's west or east end it fits on, laid out on first use clear of everything else, or null. */
+    public ShoresIsletTower isletTower(boolean west)
+    {
+        int end = west ? 0 : 1;
+        var laid = isletTowers[end];
+        if (laid == null)
+        {
+            int dominion = west ? 0 : DOMINIONS - 1;
+            var before = new ArrayList<>(levellingBeforeIslets(dominion));
+            before.add(wrecks(dominion));
+            var clear = new ShoresClear(this, near -> near == dominion ? before : List.of());
+            synchronized (isletTowers)
+            {
+                laid = isletTowers[end];
+                if (laid == null)
+                {
+                    laid = ShoresIsletTower.lay(clear, west);
+                    if (laid == null)
+                        laid = NOTHING;
+                    isletTowers[end] = laid;
+                }
+            }
+        }
+        return laid == NOTHING ? null : (ShoresIsletTower) laid;
+    }
+
+    /** The atelier's maker's survey from the sealed dominion's landing to his camp, laid out on first use over everything else there. */
+    public ShoresSurvey survey()
+    {
+        var laid = survey;
+        if (laid == null)
+        {
+            int dominion = ShoresLanding.SEALED;
+            var before = new ArrayList<>(levelling(dominion));
+            before.add(wrecks(dominion));
+            var clear = new ShoresClear(this, near -> near == dominion ? before : List.of());
+            synchronized (this)
+            {
+                laid = survey;
+                if (laid == null)
+                {
+                    laid = ShoresSurvey.lay(clear, camp(dominion));
+                    survey = laid;
+                }
+            }
+        }
+        return laid;
+    }
+
     /**
-     * What stands on a dominion, in the order it levels the land: its muster or the sealed dominion's camp, then its way and citadel, then the wrecks on
-     * its strand, which level nothing.
+     * What stands on a dominion, in the order it levels the land: its muster or the sealed dominion's camp, then its way and citadel, then its moorings,
+     * then its drove roads, then its tombs, then its marks, then what crosses its borders, then a snapped tower on the last islet at either end, then the
+     * wrecks on its strand, which level nothing, and last in the sealed dominion the atelier's maker's survey.
      */
     public List<ShoresStructure> structures(int dominion)
     {
@@ -278,6 +548,8 @@ public final class ShoresPlan
         {
             var all = new ArrayList<>(levelling(dominion));
             all.add(wrecks(dominion));
+            if (dominion == ShoresLanding.SEALED)
+                all.add(survey());
             built = List.copyOf(all);
             structures[dominion] = built;
         }

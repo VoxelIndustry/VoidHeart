@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "voidheart:block/trodden_ash_0",
+        "weight": 10
+      },
+      {
+        "model": "voidheart:block/trodden_ash_1",
+        "weight": 8
+      },
+      {
+        "model": "voidheart:block/trodden_ash_2",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/trodden_ash_3",
+        "weight": 2
+      }
+    ]
+  }
+}

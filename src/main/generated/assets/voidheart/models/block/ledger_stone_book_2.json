@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "voidheart:block/shores/ledger_book_2",
+    "side": "voidheart:block/shores/tally_stela_0",
+    "top": "voidheart:block/shores/tally_stela_top"
+  }
+}

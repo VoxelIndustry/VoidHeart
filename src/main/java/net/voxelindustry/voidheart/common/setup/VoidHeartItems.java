@@ -138,6 +138,7 @@ public class VoidHeartItems
     public static Item BLACK_BLOOD;
     public static Item PILGRIM_CLOTH;
     public static Item COVENANT_BANNER;
+    public static Item GRAPNEL;
     public static Item TIDE_LENS;
     public static Item SALT;
     public static Item QUICKSILVER;
@@ -221,6 +222,7 @@ public class VoidHeartItems
         ASCENDED_ORICHALCUM_INGOT = registerItem("ascended_orichalcum_ingot", properties -> new LoreItem(properties.rarity(net.minecraft.world.item.Rarity.EPIC),
                 "voidheart.ascended_orichalcum_ingot.lore"));
         net.voxelindustry.voidheart.common.content.chthonian.ChthonianContent.registerItems();
+        net.voxelindustry.voidheart.common.content.backportal.BackPortalContent.registerItems();
         net.voxelindustry.voidheart.common.content.underway.UnderwayTools.registerItems();
         WRIGGLING_BRAIN = registerItem("wriggling_brain", Item::new);
         HEARTWOOD_KNOT = registerItem("heartwood_knot", Item::new);
@@ -263,6 +265,7 @@ public class VoidHeartItems
         PILGRIM_CLOTH = registerItem("pilgrim_cloth", Item::new);
         COVENANT_BANNER = registerItem("covenant_banner", properties -> new net.voxelindustry.voidheart.common.content.shores.banner.CovenantBannerItem(properties.stacksTo(1)
                 .rarity(net.minecraft.world.item.Rarity.RARE)));
+        GRAPNEL = registerItem("grapnel", properties -> new net.voxelindustry.voidheart.common.content.shores.dredge.GrapnelItem(properties.durability(64)));
         TIDE_LENS = registerItem("tide_lens", properties -> new LoreItem(properties.stacksTo(1).rarity(net.minecraft.world.item.Rarity.RARE),
                 "voidheart.tide_lens.lore", "voidheart.tide_lens.use"));
 
@@ -332,6 +335,10 @@ public class VoidHeartItems
         registerSpawnEgg("pendulum", VoidHeartEntities.PENDULUM);
         registerSpawnEgg("lesser_shoggoth", VoidHeartEntities.LESSER_SHOGGOTH);
         registerSpawnEgg("vile_flesh_mass", VoidHeartEntities.VILE_FLESH_MASS);
+        registerSpawnEgg("glutton", VoidHeartEntities.GLUTTON);
+        registerSpawnEgg("gyre", VoidHeartEntities.GYRE);
+        registerSpawnEgg("votary", VoidHeartEntities.VOTARY);
+        registerSpawnEgg("usher", VoidHeartEntities.USHER);
         registerSpawnEgg("treant", VoidHeartEntities.TREANT);
         registerSpawnEgg("marionette_soldier", VoidHeartEntities.MARIONETTE_SOLDIER);
         registerSpawnEgg("marionette_dancer", VoidHeartEntities.MARIONETTE_DANCER);
@@ -358,6 +365,7 @@ public class VoidHeartItems
         registerSpawnEgg("gleaner", VoidHeartEntities.GLEANER);
         registerSpawnEgg("backwash", VoidHeartEntities.BACKWASH);
         registerSpawnEgg("wreckbound", VoidHeartEntities.WRECKBOUND);
+        registerSpawnEgg("unraised_husk", VoidHeartEntities.UNRAISED_HUSK);
     }
 
     private static void registerSpawnEgg(String mob, EntityType<?> type)

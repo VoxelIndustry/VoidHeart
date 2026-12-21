@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "C": "voidheart:pilgrim_cloth",
+    "I": "minecraft:iron_ingot",
+    "L": "minecraft:lead"
+  },
+  "pattern": [
+    "I I",
+    " C ",
+    " L "
+  ],
+  "result": {
+    "id": "voidheart:grapnel"
+  }
+}

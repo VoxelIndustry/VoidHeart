@@ -71,6 +71,10 @@ import net.voxelindustry.voidheart.common.content.mob.VoidSkeleton;
 import net.voxelindustry.voidheart.common.content.mob.Wraith;
 import net.voxelindustry.voidheart.common.content.mob.WraithStain;
 import net.voxelindustry.voidheart.common.content.shouldereye.ShoulderEyeEntity;
+import net.voxelindustry.voidheart.common.content.trawler.visitation.Glutton;
+import net.voxelindustry.voidheart.common.content.trawler.visitation.Gyre;
+import net.voxelindustry.voidheart.common.content.trawler.visitation.Usher;
+import net.voxelindustry.voidheart.common.content.trawler.visitation.Votary;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
@@ -110,6 +114,10 @@ public class VoidHeartEntities
     public static EntityType<ArcaneEye> ARCANE_EYE;
     public static EntityType<ArcaneBolt> ARCANE_BOLT;
     public static EntityType<LesserShoggoth> LESSER_SHOGGOTH;
+    public static EntityType<Glutton> GLUTTON;
+    public static EntityType<Gyre> GYRE;
+    public static EntityType<Votary> VOTARY;
+    public static EntityType<Usher> USHER;
     public static EntityType<VileFleshMass> VILE_FLESH_MASS;
     public static EntityType<Dullahan> DULLAHAN;
     public static EntityType<MaleficentWisp> MALEFICENT_WISP;
@@ -182,6 +190,7 @@ public class VoidHeartEntities
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.Standard> STANDARD;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.RuneBanner> RUNE_BANNER;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.banner.CovenantBanner> COVENANT_BANNER;
+    public static EntityType<net.voxelindustry.voidheart.common.content.shores.dredge.Grapnel> GRAPNEL;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.Novice> NOVICE;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.NoviceRune> NOVICE_RUNE;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.WreckEngine> WRECK_ENGINE;
@@ -189,6 +198,7 @@ public class VoidHeartEntities
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.natives.Gleaner> GLEANER;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.natives.Backwash> BACKWASH;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.natives.Wreckbound> WRECKBOUND;
+    public static EntityType<net.voxelindustry.voidheart.common.content.shores.tomb.UnraisedHusk> UNRAISED_HUSK;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.Weeper> WEEPER;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.WeeperTear> WEEPER_TEAR;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.WeeperSweep> WEEPER_SWEEP;
@@ -377,6 +387,13 @@ public class VoidHeartEntities
                 .clientTrackingRange(10)
                 .noLootTable());
         FabricDefaultAttributeRegistry.register(COVENANT_BANNER, net.voxelindustry.voidheart.common.content.shores.banner.CovenantBanner.createAttributes());
+        GRAPNEL = register("grapnel", EntityType.Builder.<net.voxelindustry.voidheart.common.content.shores.dredge.Grapnel>of(
+                        net.voxelindustry.voidheart.common.content.shores.dredge.Grapnel::new, MobCategory.MISC)
+                .sized(0.25F, 0.25F)
+                .clientTrackingRange(4)
+                .updateInterval(5)
+                .noSave()
+                .noSummon());
         NOVICE = register("novice", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.shores.army.Novice::new, MobCategory.MONSTER)
                 .sized(0.5F, 1.6F)
                 .eyeHeight(1.3F)
@@ -413,6 +430,11 @@ public class VoidHeartEntities
                 .eyeHeight(1.9F)
                 .clientTrackingRange(10));
         FabricDefaultAttributeRegistry.register(WRECKBOUND, net.voxelindustry.voidheart.common.content.shores.natives.Wreckbound.createAttributes());
+        UNRAISED_HUSK = register("unraised_husk", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.shores.tomb.UnraisedHusk::new, MobCategory.MONSTER)
+                .sized(0.6F, 1.95F)
+                .eyeHeight(1.62F)
+                .clientTrackingRange(10));
+        FabricDefaultAttributeRegistry.register(UNRAISED_HUSK, net.voxelindustry.voidheart.common.content.shores.tomb.UnraisedHusk.createAttributes());
         WEEPER = register("weeper", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.shores.pilgrim.Weeper::new, MobCategory.MONSTER)
                 .sized(1.2F, 3.5F)
                 .eyeHeight(3.0F)
@@ -702,7 +724,32 @@ public class VoidHeartEntities
         registerEyes();
         registerDaedalusMobs();
         registerSanctum();
+        registerVisitations();
         registerMarionettes();
+    }
+
+    private static void registerVisitations()
+    {
+        GLUTTON = register("glutton", EntityType.Builder.of(Glutton::new, MobCategory.MONSTER)
+                .sized(Glutton.WIDTH, Glutton.HEIGHT)
+                .eyeHeight(1.9F)
+                .clientTrackingRange(10));
+        FabricDefaultAttributeRegistry.register(GLUTTON, Glutton.createAttributes());
+        GYRE = register("gyre", EntityType.Builder.of(Gyre::new, MobCategory.MONSTER)
+                .sized(Gyre.WIDTH, Gyre.HEIGHT)
+                .eyeHeight(Gyre.HEIGHT / 2)
+                .clientTrackingRange(10));
+        FabricDefaultAttributeRegistry.register(GYRE, Gyre.createAttributes());
+        VOTARY = register("votary", EntityType.Builder.of(Votary::new, MobCategory.MONSTER)
+                .sized(Votary.WIDTH, Votary.HEIGHT)
+                .eyeHeight(2.0F)
+                .clientTrackingRange(10));
+        FabricDefaultAttributeRegistry.register(VOTARY, Votary.createAttributes());
+        USHER = register("usher", EntityType.Builder.of(Usher::new, MobCategory.MONSTER)
+                .sized(Usher.WIDTH, Usher.HEIGHT)
+                .eyeHeight(2.55F)
+                .clientTrackingRange(10));
+        FabricDefaultAttributeRegistry.register(USHER, Usher.createAttributes());
     }
 
     private static void registerSanctum()

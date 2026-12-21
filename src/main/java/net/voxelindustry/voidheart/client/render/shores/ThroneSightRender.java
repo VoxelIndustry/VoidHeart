@@ -81,6 +81,8 @@ public final class ThroneSightRender
     private static final double BAND_FAR        = 0.75;
     /** How much brighter everything burns while the light halts on someone. */
     private static final double HALT_BOOST      = 1.8;
+    /** How much of the shaft and band the sea-fret takes away round an eye deep in it; the eye itself is lost all the way. */
+    private static final double FRET_DIMS       = 0.85;
     private static final int    FLARE_TICKS     = 30;
     /** How wide the flare's glow and its two rays stand round whoever it lights, in blocks, and how bright its glow and rays burn, out of 255. */
     private static final double FLARE_SIZE      = 1.4;
@@ -142,6 +144,8 @@ public final class ThroneSightRender
         var times = ShoresClient.times();
         var poseStack = context.poseStack();
         var collector = context.submitNodeCollector();
+        // Deep in the sea-fret or a censer court's smoke the eye is lost and its light comes through only as a soft glow
+        double veil = Math.max(FretRender.veil(level, camera), CenserSmokeRender.veil(level, camera));
 
         for (int dominion = 0; dominion < VoidShores.DOMINIONS; dominion++)
         {
@@ -152,9 +156,9 @@ public final class ThroneSightRender
             if (Math.abs(eye.x - camera.x) > VIEW_REACH || Math.abs(eye.z - camera.z) > VIEW_REACH)
                 continue;
             double bearing = ThroneSight.bearing(times.sight(dominion, time));
-            double boost = times.sightHalted(dominion, time) ? HALT_BOOST : 1;
+            double boost = (times.sightHalted(dominion, time) ? HALT_BOOST : 1) * (1 - FRET_DIMS * veil);
             int d = dominion;
-            double lit = Double.isNaN(bearing) ? EYE_IDLE : boost;
+            double lit = (Double.isNaN(bearing) ? EYE_IDLE : boost) * (1 - veil);
             collector.submitCustomGeometry(poseStack, VoidHeartRenderTypes.THRONE_LIGHT, (pose, buffer) ->
             {
                 double core = Math.max(EYE_SIZE, eye.distanceTo(camera) * EYE_LEAST);

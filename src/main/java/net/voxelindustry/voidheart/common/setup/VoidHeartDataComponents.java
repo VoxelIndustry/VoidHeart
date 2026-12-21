@@ -141,6 +141,8 @@ public class VoidHeartDataComponents
     /** On a Portolan whose holder has read the Shores mosaic, so its rings show they have found the way. */
     public static DataComponentType<Unit>            PORTOLAN_WAY;
     public static DataComponentType<ShoresFolio>     FOLIO;
+    /** On an Emergency Back Portal a death handed back, where it opens. */
+    public static DataComponentType<net.voxelindustry.voidheart.common.content.backportal.BackPortalMark> BACK_PORTAL_MARK;
 
     public static void registerComponents()
     {
@@ -185,6 +187,7 @@ public class VoidHeartDataComponents
         PERENNIAL_SEED = register("perennial_seed", net.voxelindustry.voidheart.common.content.abomination.perennial.PerennialSeed.CODEC);
         PORTOLAN_WAY = register("portolan_way", Unit.CODEC);
         FOLIO = register("folio", ShoresFolio.CODEC);
+        BACK_PORTAL_MARK = register("back_portal_mark", net.voxelindustry.voidheart.common.content.backportal.BackPortalMark.CODEC);
     }
 
     private static <T> DataComponentType<T> register(String name, Codec<T> codec)

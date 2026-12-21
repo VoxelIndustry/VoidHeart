@@ -1,0 +1,120 @@
+{
+  "type": "minecraft:chest",
+  "random_sequence": "voidheart:chests/shores_flotsam_temple",
+  "pools": [
+    {
+      "rolls": {
+        "type": "minecraft:uniform",
+        "min": 1,
+        "max": 2
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "voidheart:listless_lead_ingot",
+          "weight": 3
+        },
+        {
+          "type": "minecraft:item",
+          "name": "voidheart:azurium_shard",
+          "weight": 6,
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 1,
+              "max": 2
+            },
+            "add": false
+          }
+        },
+        {
+          "type": "minecraft:item",
+          "name": "voidheart:rubrum_shard",
+          "weight": 6,
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 1,
+              "max": 2
+            },
+            "add": false
+          }
+        },
+        {
+          "type": "minecraft:item",
+          "name": "voidheart:memoriam_shard",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "voidheart:void_pearl",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:ender_pearl",
+          "weight": 3
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:experience_bottle",
+          "weight": 5,
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 1,
+              "max": 2
+            },
+            "add": false
+          }
+        },
+        {
+          "type": "minecraft:item",
+          "name": "voidheart:wriggling_brain",
+          "weight": 4
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "condition": {
+        "type": "minecraft:random_chance",
+        "chance": 0.25
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "voidheart:pilgrim_cloth",
+          "weight": 3
+        },
+        {
+          "type": "minecraft:item",
+          "name": "voidheart:black_blood",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "voidheart:tide_glass",
+          "weight": 4
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "condition": {
+        "type": "minecraft:random_chance",
+        "chance": 0.15
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "voidheart:spark_of_understanding",
+          "weight": 1
+        }
+      ]
+    }
+  ]
+}

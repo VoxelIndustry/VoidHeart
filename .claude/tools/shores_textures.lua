@@ -185,6 +185,33 @@ local function ashSoil(variant)
   return img
 end
 
+-- Trodden ash: the ash packed darker and smoother by the droves' feet, pressed into shallow smudges, a pale scuff at a rim and a charred crumb
+-- ground into it here and there
+local function troddenAsh(variant)
+  reseed(503 + variant * 37)
+  local img = grains(ASH, 2.6, 1.1, 0.08)
+  local presses = 2 + (variant >= 2 and 1 or 0)
+  for _ = 1, presses do
+    local cx, cy = math.floor(rand() * 16), math.floor(rand() * 16)
+    local w = 2 + math.floor(rand() * 2)
+    for dy = 0, 1 do
+      for dx = 0, w - 1 do
+        local corner = (dx == 0 or dx == w - 1) and rand() < 0.5
+        if not corner then put(img, cx + dx, cy + dy, col(ASH, 1.4 + rand() * 0.7)) end
+      end
+    end
+    if rand() < 0.6 then put(img, cx + w, cy + (rand() < 0.5 and 0 or 1), col(ASH, 4.4)) end
+  end
+  for _ = 1, 1 + variant do
+    put(img, math.floor(rand() * 16), math.floor(rand() * 16), CHAR)
+  end
+  if variant == 3 then
+    local x, y = math.floor(rand() * 15), math.floor(rand() * 16)
+    put(img, x, y, DUST)
+  end
+  return img
+end
+
 -- Shore rock: level strata, each band its own shade, grained along its length, parted by dark seams; the bands sit on the same rows in every variant,
 -- so a cliff reads as one run of strata
 local BANDS = { { 0, 3, 4.3 }, { 4, 8, 3.8 }, { 9, 11, 4.6 }, { 12, 15, 3.7 } }
@@ -221,6 +248,7 @@ local SURFACES = {
   { name = "tide_glass", draw = tideGlass, weights = { 6, 6, 4, 2 } },
   { name = "ash_soil", draw = ashSoil, weights = { 10, 8, 4, 2 } },
   { name = "shore_rock", draw = shoreRock, weights = { 8, 8, 5, 3 } },
+  { name = "trodden_ash", draw = troddenAsh, weights = { 10, 8, 4, 2 } },
 }
 
 local drawn = {}

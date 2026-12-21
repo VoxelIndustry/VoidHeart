@@ -65,7 +65,8 @@ public class MalignantTormenterTile extends TileBase implements net.voxelindustr
 
     void tickServer(ServerLevel level)
     {
-        if (!isSated())
+        // A tormenter holding souls the tag no longer takes draws nothing, asked again each tick so that a reload is followed
+        if (!isSated() || !TormenterSouls.takes(soulType))
             return;
 
         if (credit < TormenterBalance.TORMENT_COST)

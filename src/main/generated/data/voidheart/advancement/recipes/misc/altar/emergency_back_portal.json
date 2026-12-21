@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_allicium_shard": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:allicium_shard"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "voidheart:altar/emergency_back_portal"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_allicium_shard"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "voidheart:altar/emergency_back_portal"
+    ]
+  }
+}

@@ -71,7 +71,9 @@ public final class ShoresChunkGenerator extends EmptyChunkGenerator
     public void spawnOriginalMobs(WorldGenRegion region)
     {
         ShoresArmySpawner.spawn(region);
+        ShoresArmySpawner.spawnHold(region);
         ShoresNativesSpawner.spawn(region);
+        ShoresMooringsSpawner.spawn(region);
     }
 
     @Override

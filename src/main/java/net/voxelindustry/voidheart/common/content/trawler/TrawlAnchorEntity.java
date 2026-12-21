@@ -22,6 +22,7 @@ import net.minecraft.world.BossEvent;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
@@ -35,6 +36,13 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryConnections;
+import net.voxelindustry.voidheart.common.content.trawler.visitation.Glutton;
+import net.voxelindustry.voidheart.common.content.trawler.visitation.Visitation;
+import net.voxelindustry.voidheart.common.content.trawler.visitation.VisitationLedger;
+import net.voxelindustry.voidheart.common.content.trawler.visitation.Visitations;
+import net.voxelindustry.voidheart.common.content.trawler.visitation.Visitor;
+import net.voxelindustry.voidheart.common.content.trawler.visitation.UsherSeats;
+import net.voxelindustry.voidheart.common.content.trawler.visitation.VotaryUnwinding;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonAddress;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonMob;
@@ -55,7 +63,8 @@ import java.util.UUID;
  * stays near, holding the bubble's connection still meanwhile, until its opener severs it. Four ribs arch over it, see {@link AnchorDefence}: while
  * one stands the anchor is as wide as they are, so mobs strike them from outside. It draws waves of the bubble's own mobs, see {@link AnchorWaves},
  * and keeps turning them back to itself. Only mobs can harm it. Broken, it is lost, and the bubble carries on as before. Charged full, it locks and
- * calls the trawler's grapple down, see {@link TrawlHauls}, holding the connection until the grapple bites.
+ * calls the trawler's grapple down, see {@link TrawlHauls}, holding the connection until the grapple bites. With the wave nearest half its charge
+ * comes the visitation of its theme's power, see {@link Visitation}: its head slain, the haul's harvest gives more.
  */
 public class TrawlAnchorEntity extends Mob
 {
@@ -75,6 +84,8 @@ public class TrawlAnchorEntity extends Mob
     private static final int PLACE_INTERVAL_TICKS = 10;
     private static final int SPOT_TRIES = 12;
     private static final int FLAKES = 14;
+    /** Steers without finding its visitation's head before it is counted gone. */
+    private static final int HEAD_LOST_STEERS = 20;
 
     private static final Codec<DungeonMob> MOB_CODEC = Codec.STRING.comapFlatMap(name -> Arrays.stream(DungeonMob.values())
             .filter(mob -> mob.name().equals(name)).findFirst().map(DataResult::success)
@@ -83,6 +94,10 @@ public class TrawlAnchorEntity extends Mob
             MOB_CODEC.fieldOf("mob").forGetter(AnchorWaves.Arrival::mob),
             EliteAffix.CODEC.optionalFieldOf("elite").forGetter(arrival -> Optional.ofNullable(arrival.elite()))
     ).apply(instance, (mob, elite) -> new AnchorWaves.Arrival(mob, elite.orElse(null))));
+    private static final Codec<Visitation.Arrival> VISITOR_CODEC = RecordCodecBuilder.create(instance -> instance.group(
+            Visitor.CODEC.fieldOf("visitor").forGetter(Visitation.Arrival::visitor),
+            EliteAffix.CODEC.optionalFieldOf("elite").forGetter(arrival -> Optional.ofNullable(arrival.elite()))
+    ).apply(instance, (visitor, elite) -> new Visitation.Arrival(visitor, elite.orElse(null))));
 
     private static final EntityDataAccessor<Integer> DATA_CHARGE = SynchedEntityData.defineId(TrawlAnchorEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_TOTAL = SynchedEntityData.defineId(TrawlAnchorEntity.class, EntityDataSerializers.INT);
@@ -105,6 +120,14 @@ public class TrawlAnchorEntity extends Mob
     private final List<UUID> breakers = new ArrayList<>();
     // Mobs of a wave still to take shape, waiting for a spot no one watches
     private final List<AnchorWaves.Arrival> pending = new ArrayList<>();
+    // The visitation's creatures still to take shape, its head first
+    private final List<Visitation.Arrival> visitors = new ArrayList<>();
+    private @Nullable UUID visitHead;
+    // Steers since the head was last found, so one taken out of the world without dying still gives back what it swallowed
+    private int headMissing;
+    private boolean visited;
+    // The charge when its visitation came, which no unwinding goes back past, or -1 before one came
+    private int visitedAt = -1;
     private @Nullable List<int[]> spots;
 
     /** Kept by the client for show: ticks since a rib or the anchor was last hit while a rib is down. */
@@ -194,7 +217,13 @@ public class TrawlAnchorEntity extends Mob
     /** @return a bit for each rib still standing */
     public int ribs()
     {
-        return entityData.get(DATA_RIBS);
+        return entityData.get(DATA_RIBS) & AnchorDefence.ALL_RIBS;
+    }
+
+    /** @return a bit for each rib a glutton swallowed, which doesn't grow back */
+    public int eatenRibs()
+    {
+        return entityData.get(DATA_RIBS) >> AnchorDefence.RIBS & AnchorDefence.ALL_RIBS;
     }
 
     public boolean isShielded()
@@ -244,11 +273,39 @@ public class TrawlAnchorEntity extends Mob
         return wavesSent;
     }
 
+    /** @return whether the head of its visitation was slain, so its haul's harvest gives more */
+    public boolean visited()
+    {
+        return visited;
+    }
+
+    /** @return the head of its visitation while it stands, or null */
+    public @Nullable UUID visitHead()
+    {
+        return visitHead;
+    }
+
     /** Sets the charge and passes over the waves due before it, for commands and tests that skip the wait. */
     public void skipTo(int charge)
     {
         setCharge(charge);
         wavesSent = Math.max(wavesSent, AnchorWaves.due(charge(), bubbleDepth()));
+    }
+
+    /**
+     * A visitation's head turns the charge back as long as its threads hold that many ticks, never past where it stood when the visitation came.
+     *
+     * @return whether the charge went back
+     */
+    public boolean unwind(int ticks)
+    {
+        if (isLocked())
+            return false;
+        int next = VotaryUnwinding.unwound(charge(), ticks, visitedAt >= 0 ? visitedAt : VotaryUnwinding.floor(bubbleDepth()));
+        if (next == charge())
+            return false;
+        setCharge(next);
+        return true;
     }
 
     private int bubbleDepth()
@@ -310,6 +367,9 @@ public class TrawlAnchorEntity extends Mob
             discard();
             return;
         }
+        // Its visitation's head was slain while it lay unloaded
+        if (VisitationLedger.get(level).takeSlain(getUUID()))
+            headSlain(level);
         var haul = TrawlHauls.get(level.getServer()).haul(address);
         if (haul == null && anchor != null && !AnchorSerials.get(level.getServer()).isCurrent(anchor))
         {
@@ -335,7 +395,9 @@ public class TrawlAnchorEntity extends Mob
             syncDefence();
             level.playSound(null, getX(), getY(), getZ(), SoundEvents.DRIPSTONE_BLOCK_PLACE, getSoundSource(), 1.2F, 0.6F);
         }
-        if (severed || level.getNearestPlayer(this, TrawlBalance.SET_PLAYER_RANGE) == null)
+        // A defender the dark's head has seated is out of the fight, and the anchor counts them gone
+        if (severed || level.getNearestPlayer(getX(), getY(), getZ(), TrawlBalance.SET_PLAYER_RANGE,
+                EntitySelector.NO_SPECTATORS.and(player -> !UsherSeats.isSeated(player))) == null)
             return;
         setCharge(charge() + 1);
         if (wavesSent < AnchorWaves.due(charge(), address.difficulty()))
@@ -371,13 +433,49 @@ public class TrawlAnchorEntity extends Mob
         int wave = wavesSent++;
         if (level.getDifficulty() == Difficulty.PEACEFUL)
             return;
-        int defenders = (int) level.players().stream()
-                .filter(player -> player.isAlive() && !player.isCreative() && !player.isSpectator()
-                                  && player.distanceToSqr(this) < TrawlBalance.SET_PLAYER_RANGE * TrawlBalance.SET_PLAYER_RANGE)
-                .count();
-        pending.addAll(AnchorWaves.compose(address.theme(), address.difficulty(), wave, Math.max(1, defenders), RandomSource.create(level.getRandom().nextLong())));
+        int defenders = defenders(level);
+        pending.addAll(AnchorWaves.compose(address.theme(), address.difficulty(), wave, defenders, RandomSource.create(level.getRandom().nextLong())));
+        if (wave == Visitation.wave(address.difficulty()))
+            callVisitation(level, address, Visitation.of(address.theme()), defenders);
         placePending(level, address);
         level.playSound(null, getX(), getY(), getZ(), SoundEvents.RAID_HORN.value(), getSoundSource(), 6, 0.5F);
+    }
+
+    /**
+     * The players standing by it, at least one. Those the dark's head has seated count too: they rise within seconds and face the wave as the others do,
+     * though the charge waits on the others alone.
+     */
+    private int defenders(ServerLevel level)
+    {
+        return Math.max(1, (int) level.players().stream()
+                .filter(player -> player.isAlive() && !player.isCreative() && !player.isSpectator()
+                                  && player.distanceToSqr(this) < TrawlBalance.SET_PLAYER_RANGE * TrawlBalance.SET_PLAYER_RANGE)
+                .count());
+    }
+
+    /**
+     * Brings a power's visitation now, whatever the charge, for commands.
+     *
+     * @return whether the power sends one
+     */
+    public boolean callVisitation(Visitation power)
+    {
+        var address = address();
+        if (!(level() instanceof ServerLevel level) || address == null || !power.comes())
+            return false;
+        callVisitation(level, address, power, defenders(level));
+        placePending(level, address);
+        return true;
+    }
+
+    private void callVisitation(ServerLevel level, DungeonAddress address, Visitation power, int defenders)
+    {
+        if (!power.comes())
+            return;
+        visitors.addAll(power.compose(address.difficulty(), defenders, RandomSource.create(level.getRandom().nextLong())));
+        if (visitedAt < 0)
+            visitedAt = charge();
+        Visitations.announce(level, this, address, power);
     }
 
     /**
@@ -385,7 +483,7 @@ public class TrawlAnchorEntity extends Mob
      */
     private void placePending(ServerLevel level, DungeonAddress address)
     {
-        if (pending.isEmpty())
+        if (pending.isEmpty() && visitors.isEmpty())
             return;
         if (spots == null)
         {
@@ -422,11 +520,79 @@ public class TrawlAnchorEntity extends Mob
                 break;
             }
         }
+        for (var iterator = visitors.iterator(); iterator.hasNext(); )
+        {
+            var arrival = iterator.next();
+            for (int attempt = 0; attempt < SPOT_TRIES; attempt++)
+            {
+                var spot = spots.get(level.getRandom().nextInt(spots.size()));
+                var pos = origin.offset(spot[0], spot[1], spot[2]);
+                if (!level.isPositionEntityTicking(pos) || DungeonReinforcements.isWatched(level, players, pos) || !Visitations.canStand(level, pos, arrival.visitor()))
+                    continue;
+                var mob = Visitations.summon(level, arrival, pos, address.difficulty(), this);
+                if (mob != null)
+                {
+                    var range = mob.getAttribute(Attributes.FOLLOW_RANGE);
+                    if (range != null && range.getBaseValue() < TrawlBalance.WAVE_FOLLOW_RANGE)
+                        range.setBaseValue(TrawlBalance.WAVE_FOLLOW_RANGE);
+                    breakers.add(mob.getUUID());
+                    mob.setTarget(this);
+                    if (arrival.visitor().head)
+                        visitHead = mob.getUUID();
+                }
+                iterator.remove();
+                break;
+            }
+        }
+    }
+
+    /**
+     * Its visitation's head was slain by those who fought it: the haul's harvest will give more, and whatever it swallowed comes back.
+     */
+    public void headSlain(ServerLevel level)
+    {
+        visitHead = null;
+        visited = true;
+        retch(level);
+        // Slain after the anchor locked, the haul already on its way still swells
+        var address = address();
+        if (isLocked() && address != null)
+            TrawlHauls.get(level.getServer()).visit(address);
+    }
+
+    /** Its visitation's head went without being slain, as by falling out of the bubble: whatever it swallowed comes back all the same. */
+    public void headGone(ServerLevel level)
+    {
+        visitHead = null;
+        headMissing = 0;
+        retch(level);
+    }
+
+    private void retch(ServerLevel level)
+    {
+        int eaten = defence.eaten();
+        if (defence.retch())
+        {
+            syncDefence();
+            level.playSound(null, getX(), getY(), getZ(), SoundEvents.DRIPSTONE_BLOCK_PLACE, getSoundSource(), 1.2F, 0.6F);
+            for (int rib = 0; rib < AnchorDefence.RIBS; rib++)
+            {
+                if ((eaten & 1 << rib) != 0)
+                    crack(level, rib);
+            }
+        }
     }
 
     /** Turns back to the anchor the mobs sent at it, unless a player has just hurt them: a defender can draw one off for a while by striking it. */
     private void steer(ServerLevel level)
     {
+        if (visitHead != null)
+        {
+            if (level.getEntity(visitHead) instanceof Mob head && head.isAlive())
+                headMissing = 0;
+            else if (++headMissing >= HEAD_LOST_STEERS)
+                headGone(level);
+        }
         for (var iterator = breakers.iterator(); iterator.hasNext(); )
         {
             if (!(level.getEntity(iterator.next()) instanceof Mob mob) || !mob.isAlive())
@@ -457,13 +623,14 @@ public class TrawlAnchorEntity extends Mob
         syncDefence();
         entityData.set(DATA_LINE, (float) (TrawlHauls.shaftTop(address) + 1 - getY() + LINE_PAST_TOP));
         var trawler = anchor == null ? GlobalPos.of(Level.OVERWORLD, BlockPos.ZERO) : anchor.trawler();
-        TrawlHauls.get(level.getServer()).start(level.getServer(), address, blockPosition(), trawler);
+        TrawlHauls.get(level.getServer()).start(level.getServer(), address, blockPosition(), trawler, visited);
     }
 
     private void lock(ServerLevel level)
     {
         entityData.set(DATA_LOCKED, true);
         pending.clear();
+        visitors.clear();
         bossEvent.setProgress(1);
         level.playSound(null, getX(), getY(), getZ(), SoundEvents.BEACON_POWER_SELECT, getSoundSource(), 1.5F, 0.5F);
         level.playSound(null, getX(), getY(), getZ(), SoundEvents.CHAIN_PLACE, getSoundSource(), 1.5F, 0.4F);
@@ -475,7 +642,7 @@ public class TrawlAnchorEntity extends Mob
 
     private void syncDefence()
     {
-        entityData.set(DATA_RIBS, defence.ribs());
+        entityData.set(DATA_RIBS, defence.ribs() | defence.eaten() << AnchorDefence.RIBS);
         entityData.set(DATA_ANCHOR_HITS, defence.anchorHits());
     }
 
@@ -488,14 +655,23 @@ public class TrawlAnchorEntity extends Mob
         if (isLocked() || !(source.getEntity() instanceof Enemy) || tickCount - lastHitTick < TrawlBalance.HIT_INTERVAL_TICKS)
             return false;
         var from = source.getEntity().position();
-        strike(level, from.x - getX(), from.z - getZ());
+        int rib = strike(level, from.x - getX(), from.z - getZ());
+        // Only this anchor's own head swallows, since only its fall is told to this anchor and brings the ribs back
+        if (rib >= 0 && source.getEntity() instanceof Glutton glutton && glutton.isAlive() && getUUID().equals(glutton.getAttached(Visitations.ANCHOR)))
+        {
+            defence.eat(rib);
+            syncDefence();
+            glutton.gorge(level, this);
+        }
         return true;
     }
 
     /**
      * A blow from that side, as a mob's would land.
+     *
+     * @return the rib it broke, or -1 when it struck the anchor itself
      */
-    public void strike(ServerLevel level, double dx, double dz)
+    public int strike(ServerLevel level, double dx, double dz)
     {
         lastHitTick = tickCount;
         int rib = defence.ribFor(dx, dz);
@@ -514,6 +690,7 @@ public class TrawlAnchorEntity extends Mob
             case ANCHOR_HIT -> level.playSound(null, getX(), getY(), getZ(), SoundEvents.ANVIL_LAND, getSoundSource(), 0.8F, 1.4F);
             case ANCHOR_BROKEN -> shatter(level, "voidheart.trawl_anchor.lost");
         }
+        return rib;
     }
 
     /** The rib falls apart into flakes of its stone along its arch. */
@@ -591,9 +768,15 @@ public class TrawlAnchorEntity extends Mob
         output.putInt("Ribs", defence.ribs());
         output.putInt("AnchorHits", defence.anchorHits());
         output.putInt("Lull", defence.lull());
+        output.putInt("Eaten", defence.eaten());
         output.putInt("Waves", wavesSent);
         output.store("Breakers", UUIDUtil.CODEC.listOf(), breakers);
         output.store("Pending", ARRIVAL_CODEC.listOf(), pending);
+        output.store("Visitors", VISITOR_CODEC.listOf(), visitors);
+        if (visitHead != null)
+            output.store("VisitHead", UUIDUtil.CODEC, visitHead);
+        output.putBoolean("Visited", visited);
+        output.putInt("VisitedAt", visitedAt);
     }
 
     @Override
@@ -608,13 +791,18 @@ public class TrawlAnchorEntity extends Mob
         entityData.set(DATA_LOCKED, input.getBooleanOr("Locked", false));
         entityData.set(DATA_LINE, input.getFloatOr("Line", (float) MAX_ROOF));
         defence = new AnchorDefence(input.getIntOr("Ribs", AnchorDefence.ALL_RIBS), Math.max(1, input.getIntOr("AnchorHits", TrawlBalance.ANCHOR_HITS)),
-                input.getIntOr("Lull", 0));
+                input.getIntOr("Lull", 0), input.getIntOr("Eaten", 0));
         syncDefence();
         wavesSent = input.getIntOr("Waves", 0);
         breakers.clear();
         breakers.addAll(input.read("Breakers", UUIDUtil.CODEC.listOf()).orElse(List.of()));
         pending.clear();
         pending.addAll(input.read("Pending", ARRIVAL_CODEC.listOf()).orElse(List.of()));
+        visitors.clear();
+        visitors.addAll(input.read("Visitors", VISITOR_CODEC.listOf()).orElse(List.of()));
+        visitHead = input.read("VisitHead", UUIDUtil.CODEC).orElse(null);
+        visited = input.getBooleanOr("Visited", false);
+        visitedAt = input.getIntOr("VisitedAt", -1);
     }
 
     @Override

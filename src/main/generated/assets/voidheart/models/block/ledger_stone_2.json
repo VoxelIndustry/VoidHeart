@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "voidheart:block/shores/tally_stela_top",
+    "side": "voidheart:block/shores/tally_stela_2"
+  }
+}

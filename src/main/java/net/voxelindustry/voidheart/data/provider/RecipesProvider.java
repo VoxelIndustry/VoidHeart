@@ -244,6 +244,14 @@ public class RecipesProvider extends FabricRecipeProvider
                     .define('S', Items.STICK)
                     .unlockedBy(getHasName(VoidHeartItems.PILGRIM_CLOTH), has(VoidHeartItems.PILGRIM_CLOTH))
                     .save(output);
+            // The grapnel: two iron prongs on a shank bound in pilgrim cloth, on a lead for its line
+            shaped(RecipeCategory.TOOLS, VoidHeartItems.GRAPNEL)
+                    .pattern("I I").pattern(" C ").pattern(" L ")
+                    .define('I', Items.IRON_INGOT)
+                    .define('C', VoidHeartItems.PILGRIM_CLOTH)
+                    .define('L', Items.LEAD)
+                    .unlockedBy(getHasName(VoidHeartItems.PILGRIM_CLOTH), has(VoidHeartItems.PILGRIM_CLOTH))
+                    .save(output);
             shaped(RecipeCategory.DECORATIONS, ShoresContent.TIDE_GLASS_PANE, 16)
                     .pattern("GGG").pattern("GGG")
                     .define('G', ShoresContent.TIDE_GLASS)
@@ -385,6 +393,12 @@ public class RecipesProvider extends FabricRecipeProvider
                     VoidHeartItems.AZURIUM_SHARD, VoidHeartItems.AZURIUM_SHARD, VoidHeartItems.AZURIUM_SHARD,
                     VoidHeartItems.VOID_PEARL, VoidHeartItems.VOID_PEARL,
                     VoidHeartItems.ENDER_SHARD);
+            // A tear kept folded, all of it Daedalus matter: allicium's dark to hold it shut, memoriam to remember where it fell, wraith ink to pass
+            offerAltarRecipe("emergency_back_portal", new ItemStack(net.voxelindustry.voidheart.common.content.backportal.BackPortalContent.EMERGENCY_BACK_PORTAL, 2),
+                    net.voxelindustry.voidheart.common.content.allicium.AlliciumContent.ALLICIUM_SHARD,
+                    VoidHeartItems.MEMORIAM_SHARD, VoidHeartItems.MEMORIAM_SHARD,
+                    VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD,
+                    VoidHeartItems.WRAITH_INK, VoidHeartItems.VOID_PEARL);
             // Cut in steel to the pattern a Kernacian Core remembers, notched with the shards a Dragoon leaves, and rubrum to carry the hatch's charge
             offerAltarRecipe("underway_key", VoidHeartItems.UNDERWAY_KEY, VoidHeartItems.SEETHING_STEEL_INGOT,
                     VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD,

@@ -2,7 +2,16 @@
   "attributes": {
     "minecraft:visual/fog_color": "#20242a",
     "minecraft:visual/fog_start_distance": 64.0,
-    "minecraft:visual/fog_end_distance": 192.0
+    "minecraft:visual/fog_end_distance": 192.0,
+    "minecraft:audio/ambient_sounds": {
+      "loop": "voidheart:ambient.shores.wind",
+      "additions": [
+        {
+          "sound": "voidheart:ambient.shores.gust",
+          "tick_chance": 0.006
+        }
+      ]
+    }
   },
   "carvers": [],
   "downfall": 0.0,
