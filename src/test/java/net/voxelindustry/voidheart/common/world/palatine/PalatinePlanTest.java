@@ -36,9 +36,11 @@ class PalatinePlanTest
             for (int j = -20; j < 20; j++)
                 counts.merge(NodeKind.at(new NodePos(i, j)), 1, Integer::sum);
         }
-        assertTrue(counts.getOrDefault(NodeKind.WELL, 0) > 1600 * 0.32 && counts.get(NodeKind.WELL) < 1600 * 0.48, "wells " + counts);
-        assertTrue(counts.getOrDefault(NodeKind.NAVE, 0) > 1600 * 0.32 && counts.get(NodeKind.NAVE) < 1600 * 0.48, "naves " + counts);
-        assertTrue(counts.getOrDefault(NodeKind.CARCERI, 0) > 1600 * 0.14 && counts.get(NodeKind.CARCERI) < 1600 * 0.26, "carceri " + counts);
+        assertTrue(counts.getOrDefault(NodeKind.WELL, 0) > 1600 * 0.28 && counts.get(NodeKind.WELL) < 1600 * 0.40, "wells " + counts);
+        assertTrue(counts.getOrDefault(NodeKind.NAVE, 0) > 1600 * 0.26 && counts.get(NodeKind.NAVE) < 1600 * 0.38, "naves " + counts);
+        assertTrue(counts.getOrDefault(NodeKind.CARCERI, 0) > 1600 * 0.12 && counts.get(NodeKind.CARCERI) < 1600 * 0.22, "carceri " + counts);
+        assertTrue(counts.getOrDefault(NodeKind.HYPOSTYLE, 0) > 1600 * 0.12 && counts.get(NodeKind.HYPOSTYLE) < 1600 * 0.22, "hypostyles " + counts);
+        assertTrue(counts.getOrDefault(NodeKind.AUDIENCE, 0) > 1600 * 0.02 && counts.get(NodeKind.AUDIENCE) < 1600 * 0.07, "audiences " + counts);
     }
 
     @Test
@@ -214,6 +216,91 @@ class PalatinePlanTest
     private static boolean inVault(NodePos node, CellPlan.Flight flight)
     {
         return Math.abs(flight.x() - node.centreX()) <= Carceri.RADIUS && Math.abs(flight.z() - node.centreZ()) <= Carceri.RADIUS;
+    }
+
+    @Test
+    void hypostylesJoinEveryMouthAndDeck()
+    {
+        for (long seed : SEEDS)
+        {
+            var region = new PalatineRegion(seed);
+            for (var node : nodes(NodeKind.HYPOSTYLE, NODES))
+            {
+                var plan = PalatinePlans.get(seed, node);
+                var start = plan.spots.stream().filter(spot -> spot.kindOf().equals("mouth")).findFirst().orElseThrow();
+                var walker = new PalatineWalker(region, node.minX(), node.minZ(), node.maxX(), node.maxZ()).walkFrom(start.x(), start.y(), start.z());
+                for (var spot : plan.spots)
+                {
+                    if (spot.kindOf().equals("mouth") || spot.kindOf().equals("deck"))
+                        assertTrue(walker.reached(spot.x(), spot.y(), spot.z()), "from " + start + " never reached " + spot + " in " + node + " of seed " + seed);
+                }
+            }
+        }
+    }
+
+    @Test
+    void audiencesJoinEveryMouthTierAndTheSeat()
+    {
+        for (long seed : SEEDS)
+        {
+            var region = new PalatineRegion(seed);
+            for (var node : nodes(NodeKind.AUDIENCE, NODES / 2))
+            {
+                var plan = PalatinePlans.get(seed, node);
+                var start = plan.spots.stream().filter(spot -> spot.kindOf().equals("mouth")).findFirst().orElseThrow();
+                var walker = new PalatineWalker(region, node.minX(), node.minZ(), node.maxX(), node.maxZ()).walkFrom(start.x(), start.y(), start.z());
+                assertTrue(plan.spots.stream().anyMatch(spot -> spot.kindOf().equals("seat")), "no seat in " + node + " of seed " + seed);
+                for (var spot : plan.spots)
+                {
+                    if (spot.kindOf().equals("mouth") || spot.kindOf().equals("tier") || spot.kindOf().equals("floor") || spot.kindOf().equals("seat"))
+                        assertTrue(walker.reached(spot.x(), spot.y(), spot.z()), "from " + start + " never reached " + spot + " in " + node + " of seed " + seed);
+                }
+            }
+        }
+    }
+
+    @Test
+    void anAudienceIsTheLargestVolume()
+    {
+        for (var kind : List.of(NodeKind.WELL, NodeKind.CARCERI, NodeKind.HYPOSTYLE))
+        {
+            for (var node : nodes(kind, NODES))
+            {
+                var plan = PalatinePlans.get(SEEDS[0], node);
+                long air = plan.boxes.stream().filter(box -> box.material() == PalatineMaterial.AIR && box.mode() == PlanBox.SET).mapToLong(PalatinePlanTest::volume).max().orElse(0);
+                var audience = PalatinePlans.get(SEEDS[0], nodes(NodeKind.AUDIENCE, 1).getFirst());
+                long hall = audience.boxes.stream().filter(box -> box.material() == PalatineMaterial.AIR && box.mode() == PlanBox.SET).mapToLong(PalatinePlanTest::volume).max().orElse(0);
+                assertTrue(hall > air, "a " + kind + " at " + node + " holds " + air + " blocks of air in one box, the Audience " + hall);
+            }
+        }
+    }
+
+    @Test
+    void hypostyleDecksStepBetweenTheColumns()
+    {
+        for (long seed : SEEDS)
+        {
+            for (var node : nodes(NodeKind.HYPOSTYLE, NODES))
+            {
+                var plan = PalatinePlans.get(seed, node);
+                long levels = plan.spots.stream().filter(spot -> spot.kindOf().equals("deck")).mapToInt(CellPlan.Spot::y).distinct().count();
+                boolean alongX = plan.flights.stream().anyMatch(flight -> flight.dx() != 0 && inHall(node, flight));
+                boolean alongZ = plan.flights.stream().anyMatch(flight -> flight.dz() != 0 && inHall(node, flight));
+                long flights = plan.flights.stream().filter(flight -> inHall(node, flight)).count();
+                assertTrue(levels >= 4, "decks on only " + levels + " levels at " + node + " of seed " + seed);
+                assertTrue(alongX && alongZ && flights >= 8, "only " + flights + " flights in the hall at " + node + " of seed " + seed);
+            }
+        }
+    }
+
+    private static long volume(PlanBox box)
+    {
+        return (long) (box.maxX() - box.minX() + 1) * (box.maxY() - box.minY() + 1) * (box.maxZ() - box.minZ() + 1);
+    }
+
+    private static boolean inHall(NodePos node, CellPlan.Flight flight)
+    {
+        return Math.abs(flight.x() - node.centreX()) <= Hypostyle.RADIUS && Math.abs(flight.z() - node.centreZ()) <= Hypostyle.RADIUS;
     }
 
     @Test

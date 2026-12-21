@@ -74,6 +74,8 @@ final class CellPlanner
     private CellPlan.WellShape well;
     /** The Carceri's lattice, or null at another kind of node. */
     private Carceri carceri;
+    private Hypostyle hypostyle;
+    private Audience audience;
     /** What is flown across the well, its lanes' bridges first, so nothing else is flown into them. */
     private final List<Walk> flown = new ArrayList<>();
     /** Bridges across the voids round this node, so no girder is set across them. */
@@ -102,6 +104,10 @@ final class CellPlanner
             well();
         if (kind == NodeKind.CARCERI)
             carceri();
+        if (kind == NodeKind.HYPOSTYLE)
+            hypostyle();
+        if (kind == NodeKind.AUDIENCE)
+            audience();
         for (var lane : rows)
             gallery(lane);
         for (var lane : columns)
@@ -245,7 +251,7 @@ final class CellPlanner
         int keepClear = atWell ? hollow + RING + 4 : -1;
         arcades(lane, u0, u1, floor, height, nodeU, keepClear, loggia);
         if (loggia != Integer.MIN_VALUE)
-            loggia(lane, u0, u1, floor, height, loggia);
+            loggia(lane, u0, u1, floor, height, loggia, nodeU, keepClear);
         if (atWell)
         {
             dressWalls(lane, u0, voidMin - 1, floor, height);
@@ -304,12 +310,16 @@ final class CellPlanner
         }
     }
 
-    /** Half the clear width of the well's shaft or the Carceri's vault, which the galleries meeting it open into, or -1 at a nave. */
+    /** Half the clear width of the well's shaft or the hall a Carceri, Hypostyle or Audience holds, which the galleries meeting it open into, or -1 at a nave. */
     private int hollow()
     {
         if (well != null)
             return well.radius();
-        return carceri != null ? Carceri.RADIUS : -1;
+        if (carceri != null)
+            return Carceri.RADIUS;
+        if (audience != null)
+            return Audience.RADIUS;
+        return hypostyle != null ? Hypostyle.RADIUS : -1;
     }
 
     /** Two lines down the floor, one along the vault's crown and one along each wall's foot outside, all inlaid. */
@@ -537,7 +547,7 @@ final class CellPlanner
     /**
      * The middle of a span opened into a loggia: both walls cut away between columns from the floor to the cornice, leaving a stylobate the gallery's floor runs out onto and an architrave carrying the vault, so the gallery opens onto the void or into the gallery beside it. Each column is reeded over a ring of glyphs. A ring stands round the gallery at its middle.
      */
-    private void loggia(Lane lane, int u0, int u1, int floor, int height, int middle)
+    private void loggia(Lane lane, int u0, int u1, int floor, int height, int middle, int nodeU, int keepClear)
     {
         var axis = lane.axis();
         int l0 = Math.max(u0, loggiaStart(middle));
@@ -547,6 +557,9 @@ final class CellPlanner
         int top = floor + springOf(lane, height) - 7;
         for (int b0 = Math.ceilDiv(l0, BAY) * BAY; b0 + BAY - 1 <= l1; b0 += BAY)
         {
+            // Clear of the walls of a hall the gallery ends in, as its arcades are
+            if (keepClear >= 0 && b0 + BAY - 1 >= nodeU - keepClear && b0 <= nodeU + keepClear)
+                continue;
             for (int side = 0; side < 2; side++)
             {
                 int wall0 = side == 0 ? lane.outerMin() : lane.innerMax() + 1;
@@ -1602,10 +1615,18 @@ final class CellPlanner
     /** Pilasters up the walls where the lines meet them, some with a line of light at their heart, a frieze of glyphs at every mouth's height and a line up each inner corner. */
     private void vaultWalls(int cx, int cz, int floor, int spring)
     {
-        int radius = Carceri.RADIUS;
+        var heights = new IntRBTreeSet();
+        for (var mouth : carceri.mouths)
+            heights.add(carceri.levelY(mouth.level()) + 3);
+        hallWalls(cx, cz, Carceri.RADIUS, floor, spring, carceri.xs, carceri.zs, heights, CARCERI_SALT);
+    }
+
+    /** A square hall's walls dressed: reeded pilasters where its lines meet them, half with light at their heart, glyph friezes at the heights given and a line of light up each inner corner. */
+    private void hallWalls(int cx, int cz, int radius, int floor, int spring, int[] xs, int[] zs, IntRBTreeSet friezes, long salt)
+    {
         for (var axis : Lane.Axis.values())
         {
-            int[] lines = axis == Lane.Axis.X ? carceri.zs : carceri.xs;
+            int[] lines = axis == Lane.Axis.X ? zs : xs;
             int nodeU = axis == Lane.Axis.X ? cx : cz;
             for (int side : new int[] { -1, 1 })
             {
@@ -1613,15 +1634,12 @@ final class CellPlanner
                 for (int line : lines)
                 {
                     box(DETAIL, axis, face, face, floor, spring - 1, line - 3, line + 2, REEDED, PlanBox.DRESS_STONE);
-                    if (PalatineRandom.unit(PalatineRandom.hash(seed, CARCERI_SALT, axis.ordinal(), side, line)) < LIT_PILASTER_SHARE)
+                    if (PalatineRandom.unit(PalatineRandom.hash(seed, salt, axis.ordinal(), side, line)) < LIT_PILASTER_SHARE)
                         box(DETAIL, axis, face, face, floor, spring - 1, line, line, LIGHT, true);
                 }
             }
         }
-        var heights = new IntRBTreeSet();
-        for (var mouth : carceri.mouths)
-            heights.add(carceri.levelY(mouth.level()) + 3);
-        for (int y : heights)
+        for (int y : friezes)
         {
             for (var edge : squareEdges(cx, cz, radius + 1, y))
                 add(DETAIL, PlanBox.of(edge.minX(), y, edge.minZ(), edge.maxX(), y, edge.maxZ(), GLYPH, PlanBox.DRESS_STONE));
@@ -1657,6 +1675,633 @@ final class CellPlanner
         }
     }
 
+    // The Hypostyle
+
+    private static final long HYPOSTYLE_SALT = 0x6879706F7374796CL;
+    /** How deep the ceiling's beams hang under its coffers. */
+    private static final int COFFER = 8;
+    private static final int PLINTH = Hypostyle.COLUMN + 2;
+    private static final double CLERESTORY_CHANCE = 0.45;
+
+    /**
+     * A square hall the lanes end in, walled 8 thick as the Carceri is, and filled with a forest of columns, one to each of its cells, from the floor to beams under a coffered ceiling, each on a plinth and under a flared capital wherever it meets a deck, banded with glyphs and lit at the neck. Its decks stand or hang in stacks over the cells as {@link Hypostyle} lays them, their open edges lit and green lines inlaid along the lines between the cells, where the flights climb between them. High in its walls clerestory windows open onto the void.
+     */
+    private void hypostyle()
+    {
+        hypostyle = new Hypostyle(seed, node, rows, columns, random);
+        var hall = hypostyle;
+        int cx = node.centreX();
+        int cz = node.centreZ();
+        int radius = Hypostyle.RADIUS;
+        int outer = radius + RING;
+        int floor = hall.levels[0];
+        int spring = hall.spring;
+        int crown = spring + COFFER;
+        int base = floor - Palatine.DECK - FOOTING;
+        int roof = crown + ROOF;
+
+        for (var box : Octagon.solid(cx, cz, outer, 0, base, roof, STONE))
+            add(SHELL, box);
+        vaultSteps(cx, cz, outer, base, roof);
+        cornice(cx, cz, outer, roof);
+        for (int line = 1; line < Hypostyle.CELLS; line++)
+        {
+            int x = hall.lineAt(line, Lane.Axis.X);
+            int z = hall.lineAt(line, Lane.Axis.Z);
+            for (int side : new int[] { -1, 1 })
+            {
+                add(DETAIL, PlanBox.of(x, base, cz + side * outer, x, roof - 7, cz + side * outer, LIGHT, true));
+                add(DETAIL, PlanBox.of(cx + side * outer, base, z, cx + side * outer, roof - 7, z, LIGHT, true));
+            }
+        }
+        clerestory(cx, cz, spring);
+        for (var box : Octagon.solid(cx, cz, radius, 0, floor, crown - 1, AIR))
+            add(VOID, box);
+        for (var box : Octagon.solid(cx, cz, radius, 0, floor - Palatine.DECK, floor - 1, DECK))
+            add(TERRACES, box);
+
+        coffers(cx, cz, spring, crown);
+        hallDecks();
+        for (int a = 0; a < Hypostyle.CELLS; a++)
+        {
+            for (int b = 0; b < Hypostyle.CELLS; b++)
+            {
+                if (hall.hasColumn(hall.cell(a, b)))
+                    column(hall.cell(a, b), hall.columnX(a), hall.columnZ(b));
+            }
+        }
+        for (var walk : hall.flights)
+            layWalk(walk);
+
+        var xs = new int[Hypostyle.CELLS - 1];
+        var zs = new int[Hypostyle.CELLS - 1];
+        for (int line = 1; line < Hypostyle.CELLS; line++)
+        {
+            xs[line - 1] = hall.lineAt(line, Lane.Axis.X);
+            zs[line - 1] = hall.lineAt(line, Lane.Axis.Z);
+        }
+        var friezes = new IntRBTreeSet();
+        for (var mouth : hall.mouths)
+            friezes.add(hall.levels[mouth.level()] + 3);
+        hallWalls(cx, cz, radius, floor, spring, xs, zs, friezes, HYPOSTYLE_SALT);
+        deckSpots();
+        mouthSockets();
+    }
+
+    /** A gorge flaring out round the top of the hall's walls, two steps of it, a line of light under the lip. */
+    private void cornice(int cx, int cz, int outer, int roof)
+    {
+        for (int step = 1; step <= 2; step++)
+        {
+            int y0 = roof - 6 + step * 2;
+            for (var box : Octagon.ring(cx, cz, outer + step, 0, outer + step - 1, 0, y0, y0 + 1, STONE, false))
+                add(SHELL, box);
+        }
+        for (var edge : squareEdges(cx, cz, outer + 1, roof - 4))
+            add(DETAIL, edge);
+    }
+
+    /** Battered windows high in the walls between the columns' lines, onto the void, clear of every gallery meeting the wall, over the highest deck. */
+    private void clerestory(int cx, int cz, int spring)
+    {
+        var hall = hypostyle;
+        int radius = Hypostyle.RADIUS;
+        int y0 = hall.levels[hall.top] + Palatine.STOREY / 2;
+        for (var axis : Lane.Axis.values())
+        {
+            var lanes = axis == Lane.Axis.X ? rows : columns;
+            var across = axis == Lane.Axis.X ? Lane.Axis.Z : Lane.Axis.X;
+            int nodeU = axis == Lane.Axis.X ? cx : cz;
+            for (int side : new int[] { -1, 1 })
+            {
+                int wall0 = side < 0 ? nodeU - radius - RING : nodeU + radius + 1;
+                int wall1 = wall0 + RING - 1;
+                for (int index = 0; index < Hypostyle.CELLS; index++)
+                {
+                    int site = across == Lane.Axis.X ? hall.columnX(index) : hall.columnZ(index);
+                    if (nearLane(lanes, site))
+                        continue;
+                    for (int y = y0; y + WINDOW_HEIGHT <= spring - 4; y += Palatine.STOREY)
+                    {
+                        if (PalatineRandom.unit(PalatineRandom.hash(seed, HYPOSTYLE_SALT, axis.ordinal(), side, site, y)) >= CLERESTORY_CHANCE)
+                            continue;
+                        battered(across, site - WINDOW_HALF, site + WINDOW_HALF, y, y + WINDOW_HEIGHT - 1, wall0, wall1, false);
+                    }
+                }
+            }
+        }
+    }
+
+    /** Beams along every row of columns under the ceiling, so its coffers lie over the lines between, each with a lamp of light set in its top. */
+    private void coffers(int cx, int cz, int spring, int crown)
+    {
+        var hall = hypostyle;
+        int radius = Hypostyle.RADIUS;
+        for (int index = 0; index < Hypostyle.CELLS; index++)
+        {
+            int x = hall.columnX(index);
+            int z = hall.columnZ(index);
+            add(DECKS, PlanBox.of(x - 3, spring, cz - radius, x + 2, crown, cz + radius, STONE));
+            add(DECKS, PlanBox.of(cx - radius, spring, z - 3, cx + radius, crown, z + 2, STONE));
+            add(DETAIL, PlanBox.of(x - 1, spring, cz - radius, x, spring, cz + radius, LIGHT, true));
+            add(DETAIL, PlanBox.of(cx - radius, spring, z - 1, cx + radius, spring, z, LIGHT, true));
+        }
+        for (int a = 1; a < Hypostyle.CELLS; a++)
+        {
+            for (int b = 1; b < Hypostyle.CELLS; b++)
+            {
+                int x = hall.lineAt(a, Lane.Axis.X);
+                int z = hall.lineAt(b, Lane.Axis.Z);
+                add(DETAIL, PlanBox.of(x - 1, crown, z - 1, x, crown, z, LIGHT, true));
+            }
+        }
+    }
+
+    /** Every deck over the cells, merged along rows, its open edges lit and green lines inlaid along the lines between the cells. */
+    private void hallDecks()
+    {
+        var hall = hypostyle;
+        int cells = Hypostyle.CELLS;
+        for (int level = 1; level <= hall.top; level++)
+        {
+            int y = hall.levels[level];
+            for (int b = 0; b < cells; b++)
+            {
+                int z0 = hall.minZ + hall.cellStart(b);
+                int z1 = hall.minZ + hall.cellEnd(b);
+                for (int a = 0; a < cells; )
+                {
+                    if (!hall.deck(hall.cell(a, b), level))
+                    {
+                        a++;
+                        continue;
+                    }
+                    int end = a;
+                    while (end + 1 < cells && hall.deck(hall.cell(end + 1, b), level))
+                        end++;
+                    add(TERRACES, PlanBox.of(hall.minX + hall.cellStart(a), y - Palatine.DECK, z0, hall.minX + hall.cellEnd(end), y - 1, z1, DECK));
+                    a = end + 1;
+                }
+            }
+            for (int a = 0; a < cells; a++)
+            {
+                for (int b = 0; b < cells; b++)
+                {
+                    if (hall.deck(hall.cell(a, b), level))
+                        deckEdges(a, b, level, y - 2);
+                }
+            }
+        }
+        for (int level = 0; level <= hall.top; level++)
+        {
+            int y = hall.levels[level] - 1;
+            for (int line = 1; line < cells; line++)
+            {
+                int x = hall.lineAt(line, Lane.Axis.X);
+                int z = hall.lineAt(line, Lane.Axis.Z);
+                add(DETAIL, PlanBox.of(x, y, hall.minZ, x, y, hall.minZ + 2 * Hypostyle.RADIUS, MOSAIC_GREEN, PlanBox.DRESS_DECK));
+                add(DETAIL, PlanBox.of(hall.minX, y, z, hall.minX + 2 * Hypostyle.RADIUS, y, z, MOSAIC_GREEN, PlanBox.DRESS_DECK));
+            }
+        }
+    }
+
+    /** A line of light along each side of a deck's cell that no deck of its level meets, wall sides aside. */
+    private void deckEdges(int a, int b, int level, int y)
+    {
+        var hall = hypostyle;
+        int cells = Hypostyle.CELLS;
+        int x0 = hall.minX + hall.cellStart(a);
+        int x1 = hall.minX + hall.cellEnd(a);
+        int z0 = hall.minZ + hall.cellStart(b);
+        int z1 = hall.minZ + hall.cellEnd(b);
+        if (a > 0 && !hall.deck(hall.cell(a - 1, b), level))
+            add(DETAIL, PlanBox.of(x0, y, z0, x0, y, z1, LIGHT, true));
+        if (a < cells - 1 && !hall.deck(hall.cell(a + 1, b), level))
+            add(DETAIL, PlanBox.of(x1, y, z0, x1, y, z1, LIGHT, true));
+        if (b > 0 && !hall.deck(hall.cell(a, b - 1), level))
+            add(DETAIL, PlanBox.of(x0, y, z0, x1, y, z0, LIGHT, true));
+        if (b < cells - 1 && !hall.deck(hall.cell(a, b + 1), level))
+            add(DETAIL, PlanBox.of(x0, y, z1, x1, y, z1, LIGHT, true));
+    }
+
+    /**
+     * One column from the floor into the ceiling's beams: a plinth on every deck it stands through, a band of glyphs over it at every level, a flared capital under every deck it holds and under the ceiling, and a ring of light at the neck below each.
+     */
+    private void column(int cell, int x, int z)
+    {
+        var hall = hypostyle;
+        int shaft = Hypostyle.COLUMN;
+        int floor = hall.levels[0];
+        for (var box : Octagon.solid(x, z, shaft, 1, floor, hall.spring - 1, STONE))
+            add(FLIGHTS, box);
+        for (int level = 0; level <= hall.top; level++)
+        {
+            int y = hall.levels[level];
+            if (hall.deck(cell, level))
+            {
+                for (var box : Octagon.solid(x, z, PLINTH, 2, y, y, STONE))
+                    add(FLIGHTS, box);
+                for (var box : Octagon.solid(x, z, PLINTH - 1, 2, y + 1, y + 1, STONE))
+                    add(FLIGHTS, box);
+            }
+            shaftFaces(x, z, y + 5, y + 5, GLYPH, PlanBox.DRESS_STONE);
+            if (level > 0 && hall.deck(cell, level))
+                capital(x, z, y - Palatine.DECK - 1);
+        }
+        capital(x, z, hall.spring - 1);
+    }
+
+    /** A capital flaring to its widest at {@code top}, with a ring of light round the neck under it. */
+    private void capital(int x, int z, int top)
+    {
+        for (var box : Octagon.solid(x, z, PLINTH, 2, top, top, STONE))
+            add(FLIGHTS, box);
+        for (var box : Octagon.solid(x, z, PLINTH - 1, 2, top - 2, top - 1, STONE))
+            add(FLIGHTS, box);
+        shaftFaces(x, z, top - 4, top - 4, LIGHT, PlanBox.INLAY);
+    }
+
+    /** The four straight faces of a column's shaft, between two heights. */
+    private void shaftFaces(int x, int z, int y0, int y1, PalatineMaterial material, int mode)
+    {
+        int shaft = Hypostyle.COLUMN;
+        add(DETAIL, PlanBox.of(x - shaft, y0, z - shaft + 1, x - shaft, y1, z + shaft - 1, material, mode));
+        add(DETAIL, PlanBox.of(x + shaft, y0, z - shaft + 1, x + shaft, y1, z + shaft - 1, material, mode));
+        add(DETAIL, PlanBox.of(x - shaft + 1, y0, z - shaft, x + shaft - 1, y1, z - shaft, material, mode));
+        add(DETAIL, PlanBox.of(x - shaft + 1, y0, z + shaft, x + shaft - 1, y1, z + shaft, material, mode));
+    }
+
+    /** A spot on every deck joined as one, on its cell nearest the hall's middle, in that cell's corner toward it, clear of the column and of the flights along the lines. */
+    private void deckSpots()
+    {
+        var hall = hypostyle;
+        int cells = Hypostyle.CELLS;
+        int middle = cells - 1;
+        for (int level = 0; level <= hall.top; level++)
+        {
+            var nearest = new it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap();
+            for (int a = 0; a < cells; a++)
+            {
+                for (int b = 0; b < cells; b++)
+                {
+                    int id = hall.componentOf(hall.cell(a, b), level);
+                    if (id < 0)
+                        continue;
+                    int cell = hall.cell(a, b);
+                    int best = nearest.getOrDefault(id, -1);
+                    if (best < 0 || offCentre(cell, middle) < offCentre(best, middle))
+                        nearest.put(id, cell);
+                }
+            }
+            var ids = nearest.keySet().toIntArray();
+            java.util.Arrays.sort(ids);
+            for (int id : ids)
+            {
+                int cell = nearest.get(id);
+                int a = cell / cells;
+                int b = cell % cells;
+                int x = 2 * a < middle ? hall.cellEnd(a) - 3 : hall.cellStart(a) + 3;
+                int z = 2 * b < middle ? hall.cellEnd(b) - 3 : hall.cellStart(b) + 3;
+                spots.add(new CellPlan.Spot(hall.minX + x, hall.levels[level], hall.minZ + z, "deck"));
+            }
+        }
+    }
+
+    /** How far a cell lies from the hall's middle, twice over, as the sum of its steps along each axis. */
+    private static int offCentre(int cell, int middle)
+    {
+        return Math.abs(2 * (cell / Hypostyle.CELLS) - middle) + Math.abs(2 * (cell % Hypostyle.CELLS) - middle);
+    }
+
+    // The Audience
+
+    private static final long AUDIENCE_SALT = 0x61756469656E6365L;
+    /** Between the columns along a tier's front. */
+    private static final int COLONNADE = 18;
+    private static final int TIER_COLUMN = 2;
+    /** The local height of the far Seat's dais foot and the middle of its depth, which the empty seat stands on and about. */
+    private static final int DAIS_FOOT = -70;
+    private static final int SEAT_MIDDLE = 67;
+    /** The local depth of the front of the dais's top step. */
+    private static final int DAIS_TOP_FRONT = 8;
+    private static final int DAIS_TOP = -20;
+    private static final double AUDIENCE_WINDOW_CHANCE = 0.35;
+    /** How far each quarter's lozenge and lamp lie from the middle along both axes. */
+    private static final int COURT_QUARTER = 66;
+
+    /**
+     * The largest single volume of the halls, walled 8 thick and empty but for the seat at its middle, from a court on the abyss's top to a vault corbelled in under the world's top. Tiers ring its walls where {@link Audience} lays them, each colonnaded along its lit front under the one above and banded with glyphs on the wall behind, and flights hang along the walls before them. The seat repeats the far Seat in small, turned the same way, on a dais climbed by one flight up its front; sockets line its piers, its dais and the walls between the tiers, for the shards that sat in them. Windows open onto the void over the highest tier, and lamps hang over the court on chains from the vault.
+     */
+    private void audience()
+    {
+        audience = new Audience(seed, node, rows, columns, random);
+        var hall = audience;
+        int cx = node.centreX();
+        int cz = node.centreZ();
+        int radius = Audience.RADIUS;
+        int outer = radius + RING;
+        int floor = Audience.FLOOR;
+        int spring = Audience.SPRING;
+        int crown = spring + CORBELS * 2;
+        int base = floor - Palatine.DECK - FOOTING;
+        int roof = crown + ROOF;
+
+        for (var box : Octagon.solid(cx, cz, outer, 0, base, roof, STONE))
+            add(SHELL, box);
+        vaultSteps(cx, cz, outer, base, roof);
+        cornice(cx, cz, outer, roof);
+        for (int offset = -4 * COLONNADE; offset <= 4 * COLONNADE; offset += 2 * COLONNADE)
+        {
+            for (int side : new int[] { -1, 1 })
+            {
+                add(DETAIL, PlanBox.of(cx + offset, base, cz + side * outer, cx + offset, roof - 7, cz + side * outer, LIGHT, true));
+                add(DETAIL, PlanBox.of(cx + side * outer, base, cz + offset, cx + side * outer, roof - 7, cz + offset, LIGHT, true));
+            }
+        }
+        audienceWindows(cx, cz, spring);
+        for (var box : Octagon.solid(cx, cz, radius, 0, floor, spring - 1, AIR))
+            add(VOID, box);
+        for (int step = 1; step <= CORBELS; step++)
+        {
+            for (var box : Octagon.solid(cx, cz, radius - step * CORBEL_INSET, 0, spring + (step - 1) * 2, spring + step * 2 - 1, AIR))
+                add(VOID, box);
+            for (var edge : squareEdges(cx, cz, radius - step * CORBEL_INSET + 1, spring + (step - 1) * 2))
+                add(DETAIL, edge);
+        }
+        add(DETAIL, PlanBox.of(cx - 6, crown - 1, cz - 6, cx + 5, crown - 1, cz + 5, LIGHT, true));
+        for (var box : Octagon.solid(cx, cz, radius, 0, floor - Palatine.DECK, floor - 1, DECK))
+            add(TERRACES, box);
+
+        tiers();
+        colonnades();
+        seat(cx, cz, floor);
+        for (var walk : hall.flights)
+            layWalk(walk);
+        court(cx, cz, floor);
+        var lines = new int[5];
+        for (int index = 0; index < lines.length; index++)
+            lines[index] = (index - 2) * 2 * COLONNADE;
+        var xs = java.util.Arrays.stream(lines).map(offset -> cx + offset).toArray();
+        var zs = java.util.Arrays.stream(lines).map(offset -> cz + offset).toArray();
+        var friezes = new IntRBTreeSet();
+        for (int level = 1; level <= hall.top; level++)
+            friezes.add(hall.levels[level] + 3);
+        hallWalls(cx, cz, radius, floor, spring, xs, zs, friezes, AUDIENCE_SALT);
+        wallSockets();
+        audienceLamps(cx, cz, floor, crown);
+        mouthSockets();
+    }
+
+    /** Every stretch of every tier against its wall, its front and cut ends lit, and a spot in a corner of each tier joined to the court. */
+    private void tiers()
+    {
+        var hall = audience;
+        for (int index = 0; index < hall.stretches.size(); index++)
+        {
+            var stretch = hall.stretches.get(index);
+            var wall = stretch.wall();
+            int y = hall.levels[stretch.level()];
+            int face = hall.face(wall);
+            int front = hall.front(wall);
+            var along = wall.along();
+            box(TERRACES, along, stretch.u0(), stretch.u1(), y - Palatine.DECK, y - 1, Math.min(face, front), Math.max(face, front), DECK);
+            box(DETAIL, along, stretch.u0(), stretch.u1(), y - 2, y - 2, front, front, LIGHT, true);
+            int min = hall.alongMiddle(wall) - Audience.RADIUS;
+            int max = hall.alongMiddle(wall) + Audience.RADIUS;
+            for (int end : new int[] { stretch.u0(), stretch.u1() })
+            {
+                if (end != min && end != max)
+                    box(DETAIL, along, end, end, y - 2, y - 2, Math.min(face, front), Math.max(face, front), LIGHT, true);
+            }
+        }
+        for (int level = 1; level <= hall.top; level++)
+            tierSpot(level);
+    }
+
+    /** A spot at a tier's lit front, between two columns, on the first wall from one turned by the level where a stretch joined to the court holds one. */
+    private void tierSpot(int level)
+    {
+        var hall = audience;
+        int reach = Audience.RADIUS - Audience.TIER - 4;
+        for (int turn = 0; turn < Audience.WALLS.size(); turn++)
+        {
+            var wall = Audience.WALLS.get((level + turn) % Audience.WALLS.size());
+            int middle = hall.alongMiddle(wall);
+            for (int offset = COLONNADE / 2; offset <= reach; offset += COLONNADE)
+            {
+                for (int sign : new int[] { -1, 1 })
+                {
+                    int u = middle + sign * offset;
+                    for (int index = 0; index < hall.stretches.size(); index++)
+                    {
+                        var stretch = hall.stretches.get(index);
+                        if (stretch.level() == level && stretch.wall().equals(wall) && hall.reached[index] && stretch.u0() + 3 <= u && stretch.u1() - 3 >= u)
+                        {
+                            spot(wall.along(), u, hall.levels[level], hall.front(wall), "tier");
+                            return;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /** Columns along each tier's front, holding up the tier over it, from the court for the lowest; none where a tier is cut or a flight lands. */
+    private void colonnades()
+    {
+        var hall = audience;
+        int reach = Audience.RADIUS - Audience.TIER - 4;
+        for (int level = 0; level < hall.top; level++)
+        {
+            int y0 = hall.levels[level];
+            int y1 = hall.levels[level + 1] - Palatine.DECK - 1;
+            for (var wall : Audience.WALLS)
+            {
+                int middle = hall.alongMiddle(wall);
+                int v = hall.front(wall) + wall.side() * (TIER_COLUMN + 1);
+                for (int offset = -(reach / COLONNADE) * COLONNADE; offset <= reach; offset += COLONNADE)
+                {
+                    int u = middle + offset;
+                    int u0 = u - TIER_COLUMN - 3;
+                    int u1 = u + TIER_COLUMN + 3;
+                    if (hall.cutAt(level, wall, u0, u1) || hall.cutAt(level + 1, wall, u0, u1) || hall.landsAt(level, wall, u0, u1) || hall.landsAt(level + 1, wall, u0, u1))
+                        continue;
+                    int x = wall.normal() == Lane.Axis.X ? v : u;
+                    int z = wall.normal() == Lane.Axis.X ? u : v;
+                    for (var box : Octagon.solid(x, z, TIER_COLUMN, 1, y0, y1, STONE))
+                        add(FLIGHTS, box);
+                    for (var box : Octagon.solid(x, z, TIER_COLUMN + 1, 1, y1 - 1, y1, STONE))
+                        add(FLIGHTS, box);
+                    for (var box : Octagon.solid(x, z, TIER_COLUMN + 1, 1, y0, y0, STONE))
+                        add(FLIGHTS, box);
+                    add(DETAIL, PlanBox.of(x - TIER_COLUMN, y1 - 3, z - TIER_COLUMN, x + TIER_COLUMN, y1 - 3, z + TIER_COLUMN, LIGHT, PlanBox.INLAY));
+                    add(DETAIL, PlanBox.of(x - TIER_COLUMN, y0 + 4, z - TIER_COLUMN, x + TIER_COLUMN, y0 + 4, z + TIER_COLUMN, GLYPH, PlanBox.DRESS_STONE));
+                }
+            }
+        }
+    }
+
+    /**
+     * The far Seat's shape in small at the hall's middle, from its dais up, its back toward the far Seat's bearing; its light as lines, its socket ringed with sockets, and one flight cut up the dais's front to its top, with a spot there before the seat.
+     */
+    private void seat(int cx, int cz, int floor)
+    {
+        var hall = audience;
+        double scale = Audience.SEAT_SCALE;
+        for (int[] box : PalatineSeat.shape())
+        {
+            if (box[4] <= DAIS_FOOT)
+                continue;
+            int y0 = floor + (int) Math.round((Math.max(box[1], DAIS_FOOT) - DAIS_FOOT) * scale);
+            int y1 = Math.max(y0, floor + (int) Math.round((box[4] - DAIS_FOOT) * scale) - 1);
+            int p0 = (int) Math.round(box[0] * scale);
+            int p1 = Math.max(p0, (int) Math.round(box[3] * scale) - 1);
+            int f0 = (int) Math.round((box[2] - SEAT_MIDDLE) * scale);
+            int f1 = Math.max(f0, (int) Math.round((box[5] - SEAT_MIDDLE) * scale) - 1);
+            boolean lit = box[6] > 0;
+            seatBox(lit ? DETAIL : DECKS, f0, f1, y0, y1, p0, p1, lit ? LIGHT : STONE, PlanBox.SET);
+        }
+        // Sockets up the faces of the back's piers and along the dais's steps
+        int pier = (int) Math.round(69 * scale);
+        int back = (int) Math.round((100 - SEAT_MIDDLE) * scale);
+        for (int y = floor + 24; y < floor + (int) Math.round((215 - DAIS_FOOT) * scale) - 4; y += SOCKET_STEP)
+        {
+            seatBox(DETAIL, back, back, y, y, -pier, -pier, SOCKET, PlanBox.DRESS_STONE);
+            seatBox(DETAIL, back, back, y, y, pier, pier, SOCKET, PlanBox.DRESS_STONE);
+        }
+        int[][] steps = { { -16, -70, -50, 112 }, { -4, -50, -34, 96 }, { 8, -34, -20, 82 } };
+        for (int[] step : steps)
+        {
+            int f = (int) Math.round((step[0] - SEAT_MIDDLE) * scale);
+            int y = floor + (int) Math.round(((step[1] + step[2]) / 2.0 - DAIS_FOOT) * scale);
+            int reach = (int) Math.round(step[3] * scale) - 2;
+            for (int p = -reach; p <= reach; p += SOCKET_STEP)
+            {
+                if (Math.abs(p) > Audience.WALK_HALF + 1)
+                    seatBox(DETAIL, f, f, y, y, p, p, SOCKET, PlanBox.DRESS_STONE);
+            }
+        }
+
+        int rise = (int) Math.round((DAIS_TOP - DAIS_FOOT) * scale);
+        int frontTop = (int) Math.round((DAIS_TOP_FRONT - SEAT_MIDDLE) * scale);
+        int high = frontTop + Audience.FLAT - 1;
+        int low = high - (rise + 2 * Audience.FLAT) + 1;
+        int middle = hall.facing == Lane.Axis.X ? cx : cz;
+        int across = hall.facing == Lane.Axis.X ? cz : cx;
+        int u0 = middle + hall.facingSide * low;
+        int u1 = middle + hall.facingSide * high;
+        var stair = new Walk(hall.facing, Math.min(u0, u1), Math.max(u0, u1), across, Audience.WALK_HALF, floor, floor + rise, hall.facingSide > 0);
+        // Stone under the treads down to the court, so the flight is cut into the dais rather than laid over it
+        for (int tread = 0; tread < rise; tread++)
+        {
+            int f = low + Audience.FLAT + tread;
+            seatBox(DECKS, f, f, floor, floor + tread - 1, -Audience.WALK_HALF, Audience.WALK_HALF, STONE, PlanBox.SET);
+        }
+        layWalk(stair);
+        int spotF = frontTop + Audience.FLAT + 1;
+        int spotU = middle + hall.facingSide * spotF;
+        spot(hall.facing, spotU, floor + rise, across, "seat");
+    }
+
+    /** A box of the seat in its own terms: {@code f} along its facing toward its back, {@code p} across it. */
+    private void seatBox(int pass, int f0, int f1, int y0, int y1, int p0, int p1, PalatineMaterial material, int mode)
+    {
+        var hall = audience;
+        int middle = hall.facing == Lane.Axis.X ? node.centreX() : node.centreZ();
+        int across = hall.facing == Lane.Axis.X ? node.centreZ() : node.centreX();
+        int a = middle + hall.facingSide * f0;
+        int b = middle + hall.facingSide * f1;
+        box(pass, hall.facing, Math.min(a, b), Math.max(a, b), y0, y1, across + p0, across + p1, material, mode);
+    }
+
+    /** The court's mosaic: a slate border inside the lowest columns, green lines from the dais to each wall's middle and a lozenge in each quarter round the seat; a spot in each quarter. */
+    private void court(int cx, int cz, int floor)
+    {
+        int y = floor - 1;
+        int border = Audience.RADIUS - Audience.TIER - 6;
+        for (var box : Octagon.ring(cx, cz, border, 0, border - 2, 0, y, y, MOSAIC_SLATE, false))
+            add(DETAIL, PlanBox.of(box.minX(), y, box.minZ(), box.maxX(), y, box.maxZ(), MOSAIC_SLATE, PlanBox.DRESS_DECK));
+        add(DETAIL, PlanBox.of(cx - border, y, cz, cx + border, y, cz, MOSAIC_GREEN, PlanBox.DRESS_DECK));
+        add(DETAIL, PlanBox.of(cx, y, cz - border, cx, y, cz + border, MOSAIC_GREEN, PlanBox.DRESS_DECK));
+        var list = passes.get(DETAIL);
+        for (int sx : new int[] { -1, 1 })
+        {
+            for (int sz : new int[] { -1, 1 })
+            {
+                int x = cx + sx * COURT_QUARTER;
+                int z = cz + sz * COURT_QUARTER;
+                PalatineForms.lozenge(list, Lane.Axis.X, x, z, y, 18, 18, MOSAIC_SLATE, PlanBox.DRESS_DECK);
+                PalatineForms.lozenge(list, Lane.Axis.X, x, z, y, 6, 6, MOSAIC_GREEN, PlanBox.DRESS_DECK);
+                spots.add(new CellPlan.Spot(x + sx * 8, floor, z, "floor"));
+            }
+        }
+    }
+
+    /** Battered windows onto the void over the highest tier, between the pilasters and clear of every gallery meeting the wall. */
+    private void audienceWindows(int cx, int cz, int spring)
+    {
+        var hall = audience;
+        int radius = Audience.RADIUS;
+        int y0 = Math.max(hall.levels[hall.top], hall.laneTop) + Palatine.STOREY / 2;
+        for (var wall : Audience.WALLS)
+        {
+            var lanes = wall.normal() == Lane.Axis.X ? rows : columns;
+            int nodeU = hall.acrossMiddle(wall);
+            int middle = hall.alongMiddle(wall);
+            int wall0 = wall.side() < 0 ? nodeU - radius - RING : nodeU + radius + 1;
+            int wall1 = wall0 + RING - 1;
+            for (int offset = -3 * COLONNADE; offset <= 3 * COLONNADE; offset += 2 * COLONNADE)
+            {
+                int site = middle + offset;
+                if (nearLane(lanes, site))
+                    continue;
+                for (int y = y0; y + WINDOW_HEIGHT <= spring - 8; y += Palatine.STOREY)
+                {
+                    if (PalatineRandom.unit(PalatineRandom.hash(seed, AUDIENCE_SALT, wall.normal().ordinal(), wall.side(), site, y)) >= AUDIENCE_WINDOW_CHANCE)
+                        continue;
+                    battered(wall.along(), site - WINDOW_HALF, site + WINDOW_HALF, y, y + WINDOW_HEIGHT - 1, wall0, wall1, false);
+                }
+            }
+        }
+    }
+
+    /** A course of sockets on the walls halfway between every two tiers, between the columns. */
+    private void wallSockets()
+    {
+        var hall = audience;
+        for (int level = 0; level < hall.top; level++)
+        {
+            int y = (hall.levels[level] + hall.levels[level + 1]) / 2;
+            for (var wall : Audience.WALLS)
+            {
+                int face = hall.face(wall) + wall.side();
+                int middle = hall.alongMiddle(wall);
+                for (int offset = -Audience.RADIUS + COLONNADE / 2; offset <= Audience.RADIUS - COLONNADE / 2; offset += COLONNADE)
+                    box(DETAIL, wall.along(), middle + offset, middle + offset, y, y, face, face, SOCKET, PlanBox.DRESS_STONE);
+            }
+        }
+    }
+
+    /** A lamp over each quarter of the court, hung on a chain from the vault above the seat's head. */
+    private void audienceLamps(int cx, int cz, int floor, int crown)
+    {
+        int seatTop = floor + (int) Math.round((330 - DAIS_FOOT) * Audience.SEAT_SCALE);
+        for (int sx : new int[] { -1, 1 })
+        {
+            for (int sz : new int[] { -1, 1 })
+            {
+                int x = cx + sx * COURT_QUARTER;
+                int z = cz + sz * COURT_QUARTER;
+                var hash = new PalatineRandom(seed, AUDIENCE_SALT, x, z);
+                int lamp = hash.between(seatTop + 16, seatTop + 64);
+                add(DETAIL, PlanBox.of(x, lamp + 1, z, x, crown - 1, z, METAL));
+                add(DETAIL, PlanBox.of(x - 2, lamp, z - 2, x + 2, lamp, z + 2, METAL));
+                add(DETAIL, PlanBox.of(x - 2, lamp - 5, z - 2, x + 2, lamp - 1, z + 2, LIGHT));
+                add(DETAIL, PlanBox.of(x - 1, lamp - 6, z - 1, x + 1, lamp - 6, z + 1, METAL));
+            }
+        }
+    }
+
     // The voids between the bands
 
     private static final long QUADRANT_SALT = 0x7175616442726467L;
@@ -1686,7 +2331,7 @@ final class CellPlanner
                     continue;
                 int u = along * Palatine.PITCH + place;
                 int node = place < Palatine.HALF ? along : along + 1;
-                if (inStairHall(a, along, u) || inStairHall(b, along, u))
+                if (inStairHall(a, along, u) || inStairHall(b, along, u) || besideAudience(axis, node, nearLine, place))
                     continue;
                 int floorA = a.floorAt(seed, node);
                 int floorB = b.floorAt(seed, node);
@@ -1716,6 +2361,21 @@ final class CellPlanner
                 nearest.add(lane);
         }
         return nearest.get(random.nextInt(nearest.size()));
+    }
+
+    /** Whether a bridge at this place would run into the walls of an Audience at either end of its span, which stand further out than any other hall's. */
+    private static boolean besideAudience(Lane.Axis axis, int node, int nearLine, int place)
+    {
+        int fromNode = Math.min(place, Palatine.PITCH - place);
+        if (fromNode > Audience.RADIUS + RING + 4)
+            return false;
+        for (int line : new int[] { nearLine, nearLine + 1 })
+        {
+            var pos = axis == Lane.Axis.Z ? new NodePos(node, line) : new NodePos(line, node);
+            if (NodeKind.at(pos) == NodeKind.AUDIENCE)
+                return true;
+        }
+        return false;
     }
 
     private boolean inStairHall(Lane lane, int span, int u)
@@ -1807,9 +2467,9 @@ final class CellPlanner
             if (Octagon.contains(reach, well.chamfer(), x - home.centreX(), z - home.centreZ()))
                 return 0;
         }
-        if (home.equals(node) && carceri != null)
+        if (home.equals(node) && (carceri != null || hypostyle != null || audience != null))
         {
-            int reach = Carceri.RADIUS + RING + size / 2 + 4;
+            int reach = hollow() + RING + size / 2 + 4;
             if (Math.abs(x - home.centreX()) <= reach && Math.abs(z - home.centreZ()) <= reach)
                 return 0;
         }

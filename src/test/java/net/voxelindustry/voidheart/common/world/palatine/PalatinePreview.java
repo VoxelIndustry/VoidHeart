@@ -117,6 +117,35 @@ class PalatinePreview
         var bay = carceri.spots.stream().filter(spot -> spot.kindOf().equals("floor")).findFirst().orElseThrow();
         vista("carceri_up", bay, yawTo(bay, vaultX + 40, vaultZ + 40), 55, true);
 
+        var hypostyle = PalatinePlans.get(SEED, firstOf(NodeKind.HYPOSTYLE));
+        int hallX = hypostyle.node.centreX();
+        int hallZ = hypostyle.node.centreZ();
+        var entry = hypostyle.spots.stream().filter(spot -> spot.kindOf().equals("mouth")).max(Comparator.comparingInt(CellPlan.Spot::y)).orElseThrow();
+        vista("hypostyle_mouth", entry, yawTo(entry, hallX, hallZ), -10, true);
+        var decks = hypostyle.spots.stream().filter(spot -> spot.kindOf().equals("deck")).sorted(Comparator.comparingInt(CellPlan.Spot::y)).toList();
+        // A deck's spot is in its cell's corner, with the column on the diagonal to the middle, so look down the aisle beside it
+        var deck = decks.get(decks.size() / 2);
+        vista("hypostyle_deck", deck, deck.x() < hallX ? 0 : Math.PI, 0, true);
+        vista("hypostyle_down", decks.getLast(), decks.getLast().x() < hallX ? 0 : Math.PI, -40, true);
+        vista("hypostyle_up", decks.getFirst(), decks.getFirst().x() < hallX ? 0 : Math.PI, 40, true);
+
+        var audience = PalatinePlans.get(SEED, firstOf(NodeKind.AUDIENCE));
+        int courtX = audience.node.centreX();
+        int courtZ = audience.node.centreZ();
+        var gate = audience.spots.stream().filter(spot -> spot.kindOf().equals("mouth")).max(Comparator.comparingInt(CellPlan.Spot::y)).orElseThrow();
+        vista("audience_mouth", gate, yawTo(gate, courtX, courtZ), -12, true);
+        var tiers = audience.spots.stream().filter(spot -> spot.kindOf().equals("tier")).sorted(Comparator.comparingInt(CellPlan.Spot::y)).toList();
+        var tier = tiers.get(tiers.size() / 2);
+        vista("audience_tier", tier, yawTo(tier, courtX, courtZ), -15, true);
+        // Before the seat on the court, back along the flight up its dais, and from a corner of the court
+        var seat = audience.spots.stream().filter(spot -> spot.kindOf().equals("seat")).findFirst().orElseThrow();
+        double frontX = Integer.signum(seat.x() - courtX);
+        double frontZ = Integer.signum(seat.z() - courtZ);
+        var before = new CellPlan.Spot(courtX + (int) frontX * 88, Audience.FLOOR, courtZ + (int) frontZ * 88, "floor");
+        vista("audience_seat", before, yawTo(before, courtX, courtZ), 22);
+        var corner = new CellPlan.Spot(courtX - 84, Audience.FLOOR, courtZ - 84, "floor");
+        vista("audience_up", corner, yawTo(corner, courtX, courtZ), 45);
+
         var crossing = nave.spots.stream().filter(spot -> spot.kindOf().equals("gallery")).min(Comparator.comparingDouble(spot -> Math.hypot(spot.x() - nave.node.centreX(), spot.z() - nave.node.centreZ()))).orElseThrow();
         vista("crossing_up", crossing, yawAlong(nave, crossing) + 0.3, 30);
     }

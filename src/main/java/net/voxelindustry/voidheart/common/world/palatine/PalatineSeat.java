@@ -23,6 +23,54 @@ public final class PalatineSeat
     private static final int STEP_BANDS = 5;
     private static final int PLINTH_BANDS = 3;
 
+    /** The seat's boxes in units, {x0, y0, z0, x1, y1, z1, light}, high corners exclusive: x across it, y up, z back from its front, which faces the halls. */
+    private static final int[][] SHAPE = {
+            // Plinth, falling far into the abyss, then three dais steps
+            { -130, -220, -30, 130, -70, 160, 0 },
+            { -112, -70, -16, 112, -50, 150, 0 },
+            { -96, -50, -4, 96, -34, 140, 0 },
+            { -82, -34, 8, 82, -20, 130, 0 },
+            { -126, -102, -32, 126, -100, -30, PLINTH_BANDS },
+            { -126, -142, -32, 126, -140, -30, PLINTH_BANDS },
+            { -126, -182, -32, 126, -180, -30, PLINTH_BANDS },
+            { -112, -62, -18, 112, -60, -16, STEP_BANDS },
+            { -96, -44, -6, 96, -42, -4, STEP_BANDS },
+            { -82, -29, 6, 82, -27, 8, STEP_BANDS },
+            // Seat and arms
+            { -52, -20, 30, 52, 22, 118, 0 },
+            { -80, -20, 24, -52, 52, 118, 0 },
+            { 52, -20, 24, 80, 52, 118, 0 },
+            { -72, 30, 22, -60, 40, 24, STEP_BANDS },
+            { 60, 30, 22, 72, 40, 24, STEP_BANDS },
+            // The tall back between its piers, stepping in at the top
+            { -58, 22, 96, 58, 250, 122, 0 },
+            { -80, -20, 100, -58, 215, 124, 0 },
+            { 58, -20, 100, 80, 215, 124, 0 },
+            { -46, 250, 98, 46, 284, 120, 0 },
+            { -30, 284, 100, 30, 310, 118, 0 },
+            { -14, 310, 102, 14, 330, 116, 0 },
+            { -56, 24, 94, -53, 246, 96, BACK_LINES },
+            { 53, 24, 94, 56, 246, 96, BACK_LINES },
+            { -53, 100, 94, 53, 104, 96, PLINTH_BANDS },
+            // Its outline drawn in light, so its shape reads against the black above the horizon
+            { -80, -20, 98, -77, 211, 100, EDGES },
+            { 77, -20, 98, 80, 211, 100, EDGES },
+            { -80, 211, 98, -58, 215, 100, EDGES },
+            { 58, 211, 98, 80, 215, 100, EDGES },
+            { -58, 246, 94, 58, 250, 96, EDGES },
+            { -46, 280, 96, 46, 284, 98, EDGES },
+            { -30, 306, 98, 30, 310, 100, EDGES },
+            { -14, 326, 100, 14, 330, 102, BACK_LINES },
+            { -80, 48, 22, -52, 52, 24, STEP_BANDS },
+            { 52, 48, 22, 80, 52, 24, STEP_BANDS },
+            { -52, 18, 28, 52, 22, 30, STEP_BANDS },
+            // The empty socket: a ring of light with the dark back showing through it
+            { -22, 186, 92, 22, 191, 96, SOCKET },
+            { -22, 148, 92, 22, 153, 96, SOCKET },
+            { -22, 153, 92, -17, 186, 96, SOCKET },
+            { 17, 153, 92, 22, 186, 96, SOCKET },
+    };
+
     private static final int[] QUADS = build();
 
     private PalatineSeat()
@@ -40,52 +88,20 @@ public final class PalatineSeat
         return QUADS.clone();
     }
 
+    /** A copy of the seat's boxes, as {@link #SHAPE} holds them. */
+    public static int[][] shape()
+    {
+        var shape = new int[SHAPE.length][];
+        for (int index = 0; index < SHAPE.length; index++)
+            shape[index] = SHAPE[index].clone();
+        return shape;
+    }
+
     private static int[] build()
     {
         var quads = new IntArrayList();
-        // Plinth, falling far into the abyss, then three dais steps
-        box(quads, -130, -220, -30, 130, -70, 160, 0);
-        box(quads, -112, -70, -16, 112, -50, 150, 0);
-        box(quads, -96, -50, -4, 96, -34, 140, 0);
-        box(quads, -82, -34, 8, 82, -20, 130, 0);
-        for (int band : new int[] { -100, -140, -180 })
-            box(quads, -126, band - 2, -32, 126, band, -30, PLINTH_BANDS);
-        box(quads, -112, -62, -18, 112, -60, -16, STEP_BANDS);
-        box(quads, -96, -44, -6, 96, -42, -4, STEP_BANDS);
-        box(quads, -82, -29, 6, 82, -27, 8, STEP_BANDS);
-        // Seat and arms
-        box(quads, -52, -20, 30, 52, 22, 118, 0);
-        box(quads, -80, -20, 24, -52, 52, 118, 0);
-        box(quads, 52, -20, 24, 80, 52, 118, 0);
-        box(quads, -72, 30, 22, -60, 40, 24, STEP_BANDS);
-        box(quads, 60, 30, 22, 72, 40, 24, STEP_BANDS);
-        // The tall back between its piers, stepping in at the top
-        box(quads, -58, 22, 96, 58, 250, 122, 0);
-        box(quads, -80, -20, 100, -58, 215, 124, 0);
-        box(quads, 58, -20, 100, 80, 215, 124, 0);
-        box(quads, -46, 250, 98, 46, 284, 120, 0);
-        box(quads, -30, 284, 100, 30, 310, 118, 0);
-        box(quads, -14, 310, 102, 14, 330, 116, 0);
-        box(quads, -56, 24, 94, -53, 246, 96, BACK_LINES);
-        box(quads, 53, 24, 94, 56, 246, 96, BACK_LINES);
-        box(quads, -53, 100, 94, 53, 104, 96, PLINTH_BANDS);
-        // Its outline drawn in light, so its shape reads against the black above the horizon
-        box(quads, -80, -20, 98, -77, 211, 100, EDGES);
-        box(quads, 77, -20, 98, 80, 211, 100, EDGES);
-        box(quads, -80, 211, 98, -58, 215, 100, EDGES);
-        box(quads, 58, 211, 98, 80, 215, 100, EDGES);
-        box(quads, -58, 246, 94, 58, 250, 96, EDGES);
-        box(quads, -46, 280, 96, 46, 284, 98, EDGES);
-        box(quads, -30, 306, 98, 30, 310, 100, EDGES);
-        box(quads, -14, 326, 100, 14, 330, 102, BACK_LINES);
-        box(quads, -80, 48, 22, -52, 52, 24, STEP_BANDS);
-        box(quads, 52, 48, 22, 80, 52, 24, STEP_BANDS);
-        box(quads, -52, 18, 28, 52, 22, 30, STEP_BANDS);
-        // The empty socket: a ring of light with the dark back showing through it
-        box(quads, -22, 186, 92, 22, 191, 96, SOCKET);
-        box(quads, -22, 148, 92, 22, 153, 96, SOCKET);
-        box(quads, -22, 153, 92, -17, 186, 96, SOCKET);
-        box(quads, 17, 153, 92, 22, 186, 96, SOCKET);
+        for (int[] box : SHAPE)
+            box(quads, box[0], box[1], box[2], box[3], box[4], box[5], box[6]);
         return quads.toIntArray();
     }
 

@@ -86,7 +86,7 @@ public final class VoidPalatine
     }
 
     /**
-     * At a well or a Carceri, on the highest mouth, looking across the shaft or into the vault; at a nave, in a gallery short of the crossing, looking down it toward the crossing.
+     * At a well, a Carceri, a Hypostyle or an Audience, on the highest mouth, looking across the shaft or into the hall; at a nave, in a gallery short of the crossing, looking down it toward the crossing.
      */
     public static void arrive(ServerPlayer player, ServerLevel level, NodePos node)
     {

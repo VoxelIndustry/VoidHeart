@@ -18,13 +18,15 @@ class PalatineSightTest
 {
     private static final long[] SEEDS = { 1234L, 77L, -9001L, 4242L };
     private static final int CELLS = 8;
+    /** Fewer of the rarest kind, each far from the next, so the survey holds no more of the halls at once. */
+    private static final int RARE_CELLS = 3;
     private static final int SPOTS_PER_KIND = 3;
     private static final int AZIMUTHS = 24;
     private static final int LOW_ELEVATION = 15;
     private static final int ELEVATION_STEP = 3;
     private static final int MAX_ELEVATION = 60;
     /** Where a player stops to look out, rather than walks through. */
-    private static final java.util.Set<String> LOOKOUTS = java.util.Set.of("arcade", "mouth", "terrace", "crossing", "bridge", "landing");
+    private static final java.util.Set<String> LOOKOUTS = java.util.Set.of("arcade", "mouth", "terrace", "crossing", "bridge", "landing", "deck", "tier", "seat");
     private static final double REACH = 320;
     private static final double EYE = 1.62;
     private static final int NEAR = 32;
@@ -42,9 +44,10 @@ class PalatineSightTest
         var random = new Random(3);
         for (long seed : SEEDS)
         {
-            var region = new PalatineRegion(seed);
             for (var kind : NodeKind.values())
             {
+                // A region of its own for each kind, so what one painted is let go before the next: Audiences lie far apart
+                var region = new PalatineRegion(seed);
                 for (var node : nodes(kind))
                 {
                     var spots = new ArrayList<>(PalatinePlans.get(seed, node).spots);
@@ -71,7 +74,8 @@ class PalatineSightTest
     private static List<NodePos> nodes(NodeKind kind)
     {
         var nodes = new ArrayList<NodePos>();
-        for (int i = 0; nodes.size() < CELLS; i++)
+        int count = kind == NodeKind.AUDIENCE ? RARE_CELLS : CELLS;
+        for (int i = 0; nodes.size() < count; i++)
         {
             var node = new NodePos(i % 5 - 2, i / 5 + 4);
             if (NodeKind.at(node) == kind)

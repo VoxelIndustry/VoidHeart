@@ -34,6 +34,8 @@ final class Carceri
     private static final int SPACING = 52;
     /** The closest a line laid out toward a wall may stand to the one before it. */
     private static final int CLOSEST = 40;
+    /** The closest two lines may stand and still fly a flight of one level between their piers' ledges. */
+    private static final int TIGHTEST = LIFT + 2 + 2 * (PIER_HALF + LEDGE);
     /** Bridges are drawn less often than flights while the ways are first joined, so the vault is mostly stairs. */
     private static final double BRIDGE_WEIGHT = 1.6;
     private static final double EXTRA_SHARE = 0.6;
@@ -170,7 +172,7 @@ final class Carceri
     }
 
     /**
-     * The lines across the vault along one axis, as offsets from its middle: one through each lane's middle, others laid out toward the walls and between lines too far apart, none closer to a wall than {@link #EDGE}.
+     * The lines across the vault along one axis, as offsets from its middle: one through each lane's middle, others laid out toward the walls and between lines too far apart, or between the only two, none closer to a wall than {@link #EDGE}.
      */
     private static int[] lines(List<Lane> lanes, int centre)
     {
@@ -189,7 +191,9 @@ final class Carceri
             int[] sorted = lines.toIntArray();
             for (int index = 1; index < sorted.length && !split; index++)
             {
-                if (sorted[index] - sorted[index - 1] > SPACING * 8 / 5)
+                // Two lines alone are split whenever they can be, since a lattice that narrow fills its few stretches before its ways can climb
+                int widest = sorted.length < 3 ? TIGHTEST * 2 : SPACING * 8 / 5 + 1;
+                if (sorted[index] - sorted[index - 1] >= widest)
                 {
                     lines.add(Math.floorDiv(sorted[index - 1] + sorted[index], 2));
                     split = true;
@@ -325,18 +329,36 @@ final class Carceri
                 order.add(new Drawn(candidate, candidate.walk().low() == candidate.walk().high() ? weight * BRIDGE_WEIGHT : weight));
             }
             order.sort(Comparator.comparingDouble(Drawn::weight));
-            for (var drawn : order)
+            // The ways grow only out of what a mouth or the floor already reaches, so no walk is spent joining piers to each other far from any way, which in a lattice of few piers fills its stretches before the mouths meet
+            var live = new boolean[vertices];
+            live[FLOOR] = true;
+            for (int index = 0; index < mouths.size(); index++)
+                live[find(mouthVertex(index))] = true;
+            var waiting = new ArrayList<>(order);
+            for (boolean grew = true; grew && !joined; )
             {
-                var candidate = drawn.candidate();
-                if (find(candidate.va()) == find(candidate.vb()) || !fits(candidate.segment(), candidate.walk()))
-                    continue;
-                placed.get(candidate.segment()).add(candidate.walk());
-                chosen.add(candidate);
-                union(candidate.va(), candidate.vb());
-                if (allJoined())
+                grew = false;
+                for (var iterator = waiting.iterator(); iterator.hasNext() && !joined; )
                 {
-                    joined = true;
-                    break;
+                    var candidate = iterator.next().candidate();
+                    int a = find(candidate.va());
+                    int b = find(candidate.vb());
+                    if (a == b)
+                    {
+                        iterator.remove();
+                        continue;
+                    }
+                    if (!live[a] && !live[b])
+                        continue;
+                    iterator.remove();
+                    if (!fits(candidate.segment(), candidate.walk()))
+                        continue;
+                    placed.get(candidate.segment()).add(candidate.walk());
+                    chosen.add(candidate);
+                    union(a, b);
+                    live[find(a)] = true;
+                    grew = true;
+                    joined = allJoined();
                 }
             }
         }

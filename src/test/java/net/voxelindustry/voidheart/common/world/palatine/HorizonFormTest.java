@@ -10,10 +10,29 @@ import static org.assertj.core.api.Assertions.assertThat;
 class HorizonFormTest
 {
     private static final long KEY = Palatine.key(1234L);
-    private static final List<NodePos> NODES = List.of(new NodePos(0, 0), new NodePos(1, 0), new NodePos(2, -1), new NodePos(-1, 3));
+    private static final List<NodePos> NODES = nodes();
     private static final int[] SCALES = { 4, 8, 16 };
     /** Quads a cell may take at each scale, so the horizon stays cheap to hold and draw. */
     private static final int[] MOST_QUADS = { 60_000, 24_000, 9_000 };
+
+    /** A few nodes near the middle, and the first of every kind beside them. */
+    private static List<NodePos> nodes()
+    {
+        var nodes = new java.util.ArrayList<>(List.of(new NodePos(0, 0), new NodePos(1, 0), new NodePos(2, -1), new NodePos(-1, 3)));
+        for (var kind : NodeKind.values())
+        {
+            for (int i = 0; ; i++)
+            {
+                var node = new NodePos(i % 7 - 3, i / 7);
+                if (NodeKind.at(node) != kind)
+                    continue;
+                if (!nodes.contains(node))
+                    nodes.add(node);
+                break;
+            }
+        }
+        return nodes;
+    }
 
     @Test
     void voxelsAgreeWithThePlanWhereTheyAreWhole()
