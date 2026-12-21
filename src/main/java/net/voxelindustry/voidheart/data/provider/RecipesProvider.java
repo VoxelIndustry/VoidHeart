@@ -393,6 +393,12 @@ public class RecipesProvider extends FabricRecipeProvider
                     VoidHeartItems.AZURIUM_SHARD, VoidHeartItems.AZURIUM_SHARD, VoidHeartItems.AZURIUM_SHARD,
                     VoidHeartItems.VOID_PEARL, VoidHeartItems.VOID_PEARL,
                     VoidHeartItems.ENDER_SHARD);
+            // A tear kept folded, all of it Daedalus matter: allicium's dark to hold it shut, memoriam to remember where it fell, wraith ink to pass
+            offerAltarRecipe("emergency_back_portal", new ItemStack(net.voxelindustry.voidheart.common.content.backportal.BackPortalContent.EMERGENCY_BACK_PORTAL, 2),
+                    net.voxelindustry.voidheart.common.content.allicium.AlliciumContent.ALLICIUM_SHARD,
+                    VoidHeartItems.MEMORIAM_SHARD, VoidHeartItems.MEMORIAM_SHARD,
+                    VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD,
+                    VoidHeartItems.WRAITH_INK, VoidHeartItems.VOID_PEARL);
             // Cut in steel to the pattern a Kernacian Core remembers, notched with the shards a Dragoon leaves, and rubrum to carry the hatch's charge
             offerAltarRecipe("underway_key", VoidHeartItems.UNDERWAY_KEY, VoidHeartItems.SEETHING_STEEL_INGOT,
                     VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD,

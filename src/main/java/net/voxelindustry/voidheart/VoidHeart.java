@@ -199,6 +199,7 @@ public class VoidHeart implements ModInitializer
         ShieldingApparatus.register();
         net.voxelindustry.voidheart.common.content.oil.Clots.register();
         net.voxelindustry.voidheart.common.content.chthonian.Firmament.register();
+        net.voxelindustry.voidheart.common.content.backportal.BackPortals.register();
         FuneraryFire.register();
         LevitationBelts.register();
         ShieldPayloads.register();
