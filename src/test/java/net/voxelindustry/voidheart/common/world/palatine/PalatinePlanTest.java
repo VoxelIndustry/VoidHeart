@@ -154,6 +154,11 @@ class PalatinePlanTest
                 for (int above = 1; above <= clear; above++)
                     assertTrue(region.isAir(x, y + above, z), "tread " + tread + " of " + flight + " has " + region.get(x, y + above, z) + " " + above + " over it");
             }
+            // Straight on from the top tread, level with it, stands a floor: the deck it climbs to, or a landing beside that deck
+            int pastX = flight.treadX(flight.rise(), across);
+            int pastZ = flight.treadZ(flight.rise(), across);
+            assertTrue(region.canStand(pastX, flight.y() + flight.rise(), pastZ), "no floor past the top of " + flight + " in " + node + ": "
+                    + region.get(pastX, flight.y() + flight.rise() - 1, pastZ));
         }
     }
 

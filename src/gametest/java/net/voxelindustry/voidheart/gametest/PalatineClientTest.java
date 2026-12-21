@@ -35,6 +35,7 @@ import net.voxelindustry.voidheart.common.content.palatine.GlyphBlock;
 import net.voxelindustry.voidheart.common.content.palatine.ModuleBlock;
 import net.voxelindustry.voidheart.common.world.daedalus.WallKnit;
 import net.voxelindustry.voidheart.common.world.palatine.ConduitLight;
+import net.voxelindustry.voidheart.common.world.palatine.CellPlan;
 import net.voxelindustry.voidheart.common.world.palatine.NodePos;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import net.voxelindustry.voidheart.common.world.palatine.Palatine;
@@ -163,6 +164,7 @@ public class PalatineClientTest implements FabricClientGameTest
                 server.runOnServer(PalatineClientTest::checkChunkMatchesThePlan);
                 knitting(context, server);
                 liquids(context, world, server);
+                landing(context, world, server);
                 horizon(context, world, server);
                 hall(context, world, server);
                 interiors(context, world, server);
@@ -383,6 +385,69 @@ public class PalatineClientTest implements FabricClientGameTest
         });
         server.runCommand("gamemode creative @a");
         aimInHalls(context, server, start, start[0], start[1], start[2] + 10);
+    }
+
+    /** How far down a flight the look up it to its landing stands, in treads. */
+    private static final int LANDING_BACK = 6;
+
+    /**
+     * The nearest flight climbing alongside a deck's edge, with night vision: from a few treads down it, up to the landing its top tread leads straight
+     * onto, and from that top tread across the landing and the deck beside it. The player is put back where they stood after.
+     */
+    private static void landing(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server)
+    {
+        var start = feet(server);
+        var flight = server.computeOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            long key = Palatine.key(VoidPalatine.level(minecraft).getSeed());
+            var node = NodePos.containing(player.getBlockX(), player.getBlockZ());
+            CellPlan.Flight nearest = null;
+            double best = Double.MAX_VALUE;
+            for (int di = -1; di <= 1; di++)
+            {
+                for (int dj = -1; dj <= 1; dj++)
+                {
+                    for (var f : PalatinePlans.get(key, node.offset(di, dj)).flights)
+                    {
+                        int y = f.y() + f.rise();
+                        int topX = f.treadX(f.rise() - 1, f.width() / 2);
+                        int topZ = f.treadZ(f.rise() - 1, f.width() / 2);
+                        boolean beside = standsInPlan(key, f.treadX(f.rise() - 1, -1), y, f.treadZ(f.rise() - 1, -1))
+                                || standsInPlan(key, f.treadX(f.rise() - 1, f.width()), y, f.treadZ(f.rise() - 1, f.width()));
+                        if (!beside || !standsInPlan(key, f.treadX(f.rise(), f.width() / 2), y, f.treadZ(f.rise(), f.width() / 2)) || f.rise() <= LANDING_BACK)
+                            continue;
+                        double distance = Math.hypot(topX - player.getX(), topZ - player.getZ());
+                        if (distance < best)
+                        {
+                            best = distance;
+                            nearest = f;
+                        }
+                    }
+                }
+            }
+            expect(nearest != null, "The halls round " + node + " should hold a flight climbing alongside a deck");
+            return nearest;
+        });
+        System.out.println("Palatine landing: " + flight);
+        server.runCommand("effect give @a minecraft:night_vision 600 0 true");
+        int mid = flight.width() / 2;
+        int back = flight.rise() - LANDING_BACK;
+        double[] below = { flight.treadX(back, mid) + 0.5, flight.y() + back + 1, flight.treadZ(back, mid) + 0.5 };
+        aimInHalls(context, server, below, flight.treadX(flight.rise() + 1, mid) + 0.5, flight.y() + flight.rise(), flight.treadZ(flight.rise() + 1, mid) + 0.5);
+        waitForLand(context, world);
+        context.takeScreenshot("palatine-flight-landing-up");
+        double[] top = { flight.treadX(flight.rise() - 1, mid) + 0.5, flight.y() + flight.rise(), flight.treadZ(flight.rise() - 1, mid) + 0.5 };
+        look(context, server, top, flight.treadX(flight.rise() + 3, mid) + 0.5, flight.y() + flight.rise() - 1, flight.treadZ(flight.rise() + 3, mid) + 0.5,
+                "palatine-flight-landing-top");
+        server.runCommand("effect clear @a");
+        aimInHalls(context, server, start, start[0], start[1], start[2] + 10);
+    }
+
+    /** Whether one can stand at a place as the halls' plan lays it. */
+    private static boolean standsInPlan(long key, int x, int y, int z)
+    {
+        return PalatinePlans.materialAt(key, x, y - 1, z).isGround() && PalatinePlans.materialAt(key, x, y, z).isAir() && PalatinePlans.materialAt(key, x, y + 1, z).isAir();
     }
 
     private static Block sampleBlock(int x, int y)

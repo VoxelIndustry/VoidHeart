@@ -44,6 +44,8 @@ final class VolumePlan
     static final int BRIDGE_MAX = 48;
     static final int RIM = 14;
     static final int FLIGHT_WIDTH = 5;
+    /** The steps of landing past the top tread of a flight alongside a deck's edge: to the edge's end, the top tread standing two in from it. */
+    static final int ALONGSIDE_LANDING = 2;
     /** Piers under the decks, on one grid for the world. */
     static final int PIER_GRID = 48;
     static final int PIER = 6;
@@ -86,33 +88,58 @@ final class VolumePlan
 
     /**
      * A flight as planned, climbing {@code rise} from {@code y0} along its way from one floor to another: from the floor of {@code low} at the step
-     * before its foot to the deck of {@code high} at its landing. Late flights join floors nothing else reached.
+     * before its foot to the deck of {@code high} at its landing. Late flights join floors nothing else reached. One climbing alongside a deck's edge
+     * carries its strip on past its top tread as a landing level with the deck, to the edge's end, so whoever climbs it steps straight off onto a floor.
      */
     record Stair(Way way, int y0, int rise, String kind, Volume low, Volume high, int beforeX, int beforeZ, int landX, int landZ, boolean late)
     {
         int x0()
         {
-            return way.axis() == X ? Math.min(way.foot(), top()) : way.strip();
+            return way.axis() == X ? Math.min(way.foot(), end()) : way.strip();
         }
 
         int x1()
         {
-            return way.axis() == X ? Math.max(way.foot(), top()) : way.strip() + FLIGHT_WIDTH - 1;
+            return way.axis() == X ? Math.max(way.foot(), end()) : way.strip() + FLIGHT_WIDTH - 1;
         }
 
         int z0()
         {
-            return way.axis() == X ? way.strip() : Math.min(way.foot(), top());
+            return way.axis() == X ? way.strip() : Math.min(way.foot(), end());
         }
 
         int z1()
         {
-            return way.axis() == X ? way.strip() + FLIGHT_WIDTH - 1 : Math.max(way.foot(), top());
+            return way.axis() == X ? way.strip() + FLIGHT_WIDTH - 1 : Math.max(way.foot(), end());
         }
 
         int top()
         {
             return way.foot() + way.sense() * (rise - 1);
+        }
+
+        /** Whether it lands beside its top tread, climbing alongside the deck's edge, rather than on the deck ahead of it. */
+        boolean alongside()
+        {
+            return (way.axis() == X ? landX : landZ) == top();
+        }
+
+        /** How many steps of landing it lays past its top tread. */
+        int landing()
+        {
+            return alongside() ? ALONGSIDE_LANDING : 0;
+        }
+
+        /** The last step it lays along its way: its top tread, or its landing's far end. */
+        int end()
+        {
+            return top() + way.sense() * landing();
+        }
+
+        /** The last step its room counts: the one past its top tread or its landing. */
+        int past()
+        {
+            return rise + landing();
         }
 
         Stair on(Volume low, Volume high)
@@ -594,8 +621,8 @@ final class VolumePlan
         var low = stair.low();
         int top = stair.top();
         int before = way.foot() - way.sense();
-        int from = Math.min(top, before);
-        int to = Math.max(top, before);
+        int from = Math.min(stair.end(), before);
+        int to = Math.max(stair.end(), before);
         int axis = way.axis();
         if (from < low.along0(axis) || to > low.along1(axis) || way.strip() < low.across0(axis) || way.strip() + FLIGHT_WIDTH - 1 > low.across1(axis))
             return false;
@@ -610,7 +637,7 @@ final class VolumePlan
         }
         if (!headOn && !floorAt(stair.high(), stair.landX(), stair.landZ()))
             return false;
-        for (int t = -1; t <= stair.rise(); t++)
+        for (int t = -1; t <= stair.past(); t++)
         {
             if (inInterior(step(stair, t, 0), step(stair, t, 1), step(stair, t, 2), step(stair, t, 3), step(stair, t, 4), step(stair, t, 5)))
                 return false;
@@ -685,9 +712,9 @@ final class VolumePlan
         if (a.x0() - 1 > b.x1() + 1 || b.x0() - 1 > a.x1() + 1 || a.z0() - 1 > b.z1() + 1 || b.z0() - 1 > a.z1() + 1
                 || a.y0() - 1 > b.y0() + b.rise() + 2 || b.y0() - 1 > a.y0() + a.rise() + 2)
             return false;
-        for (int t = -1; t <= a.rise(); t++)
+        for (int t = -1; t <= a.past(); t++)
         {
-            for (int u = -1; u <= b.rise(); u++)
+            for (int u = -1; u <= b.past(); u++)
             {
                 if (step(a, t, 0) <= step(b, u, 3) && step(b, u, 0) <= step(a, t, 3)
                         && step(a, t, 1) <= step(b, u, 4) && step(b, u, 1) <= step(a, t, 4)
@@ -699,18 +726,19 @@ final class VolumePlan
     }
 
     /**
-     * One coordinate of the room a flight's step takes, the step before its foot and the one past its top counted: 0 to 2 its least x, y and z, 3 to 5
-     * its greatest, from the deck under the tread to the top of the headroom over it.
+     * One coordinate of the room a flight's step takes, the step before its foot and the one past its top or its landing counted: 0 to 2 its least x, y
+     * and z, 3 to 5 its greatest, from the deck under the tread or landing to the top of the headroom over it.
      */
     private static int step(Stair stair, int t, int which)
     {
         var way = stair.way();
         int along = way.foot() + way.sense() * t;
         int tread = stair.y0() + Math.clamp(t, 0, stair.rise() - 1);
+        boolean landing = t >= stair.rise() && t < stair.past();
         return switch (which)
         {
             case 0 -> way.axis() == X ? along : way.strip();
-            case 1 -> tread - 1;
+            case 1 -> landing ? stair.y0() + stair.rise() - DECK : tread - 1;
             case 2 -> way.axis() == X ? way.strip() : along;
             case 3 -> way.axis() == X ? along : way.strip() + FLIGHT_WIDTH - 1;
             case 4 -> tread + 3;
@@ -1059,7 +1087,7 @@ final class VolumePlan
         out.add(PlanBox.of(x1, y, z0, x1, y, z1, material, mode));
     }
 
-    /** A flight's treads, each with headroom over it and a deck under it, a spot at its top. */
+    /** A flight's treads, each with headroom over it and a deck under it, and its landing, lit along both sides as its treads are; a spot at its top. */
     private void layFlight(Stair stair)
     {
         var way = stair.way();
@@ -1087,9 +1115,18 @@ final class VolumePlan
                 treads.add(PlanBox.of(at, y, way.strip(), at, y, strip1, stairMaterial));
             }
         }
+        if (stair.landing() > 0)
+        {
+            int near = stair.top() + way.sense();
+            int y = y0 + rise;
+            treads.add(slab(way.axis(), near, y, way.strip(), stair.end(), y + 2, strip1, AIR, PlanBox.SET));
+            treads.add(slab(way.axis(), near, y - DECK, way.strip(), stair.end(), y - 1, strip1, PalatineMaterial.DECK, PlanBox.SET));
+            treads.add(slab(way.axis(), near, y - 2, way.strip(), stair.end(), y - 2, way.strip(), LIGHT, PlanBox.INLAY));
+            treads.add(slab(way.axis(), near, y - 2, strip1, stair.end(), y - 2, strip1, LIGHT, PlanBox.INLAY));
+        }
         // A spot the flight passes through or just over has no room left to stand in
-        int low = Math.min(way.foot(), stair.top());
-        int high = Math.max(way.foot(), stair.top());
+        int low = Math.min(way.foot(), stair.end());
+        int high = Math.max(way.foot(), stair.end());
         spots.removeIf(spot ->
         {
             int along = way.axis() == X ? spot.x() : spot.z();
@@ -1143,7 +1180,7 @@ final class VolumePlan
     {
         for (var stair : laid)
         {
-            for (int t = -1; t <= stair.rise(); t++)
+            for (int t = -1; t <= stair.past(); t++)
             {
                 if (step(stair, t, 0) <= x1 && x0 <= step(stair, t, 3) && step(stair, t, 1) <= y1 && y0 <= step(stair, t, 4)
                         && step(stair, t, 2) <= z1 && z0 <= step(stair, t, 5))
