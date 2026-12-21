@@ -736,7 +736,7 @@ final class FortBuilder
     }
 
     /**
-     * A steel bulkhead with one armoured door, where the gallery passes from a cell to the next. A tripwire crosses the gallery two steps past it.
+     * A steel bulkhead with a double armoured door, where the gallery passes from a cell to the next: two leaves, so a Void Armor's frame fits between them open. A tripwire crosses the gallery two steps past it.
      *
      * @param inside the cell of the two that lies deeper in the gallery
      */
@@ -746,7 +746,7 @@ final class FortBuilder
         int c = Math.min(from % GRID, to % GRID) * CELL;
         boolean along = from / GRID != to / GRID;
         turned(!along, null, UnderwayMaterial.STEEL, (along ? a : c) + CELL_END, ENTRY_FLOOR + 1, (along ? c : a) + PASSAGE_LOW, (along ? a : c) + CELL_END, ENTRY_FLOOR + ENTRY_HEIGHT, (along ? c : a) + PASSAGE_HIGH);
-        turned(!along, null, UnderwayMaterial.DOOR, (along ? a : c) + CELL_END, ENTRY_FLOOR + 1, (along ? c : a) + PASSAGE_MIDDLE, (along ? a : c) + CELL_END, ENTRY_FLOOR + 2, (along ? c : a) + PASSAGE_MIDDLE);
+        turned(!along, null, UnderwayMaterial.DOOR, (along ? a : c) + CELL_END, ENTRY_FLOOR + 1, (along ? c : a) + PASSAGE_MIDDLE, (along ? a : c) + CELL_END, ENTRY_FLOOR + 2, (along ? c : a) + PASSAGE_HIGH);
         int wire = (along ? a : c) + CELL_END + (inside == Math.max(from, to) ? TRIPWIRE_PAST_DOOR : -TRIPWIRE_PAST_DOOR);
         if (along)
             fixtures.add(new UnderwayPropSpot(UnderwayProp.TRIPWIRE_EMITTER, wire, ENTRY_FLOOR + 1, c + PASSAGE_LOW, 0, 1));
@@ -754,7 +754,7 @@ final class FortBuilder
             fixtures.add(new UnderwayPropSpot(UnderwayProp.TRIPWIRE_EMITTER, a + PASSAGE_LOW, ENTRY_FLOOR + 1, wire, 1, 0));
     }
 
-    /** Where the gallery bends, a guard room straight ahead watches whoever comes through a slit, with its own door beside it. */
+    /** Where the gallery bends, a guard room straight ahead watches whoever comes through a slit, with its own double door beside it. */
     private void guard(int cell, int in, boolean[] taken)
     {
         boolean along = Math.abs(in) == GRID;
@@ -774,7 +774,7 @@ final class FortBuilder
             room(UnderwayRoomKind.GUARD_ROOM, near, side + 1, far, side + CELL_END - 1, ENTRY_FLOOR, ENTRY_HEIGHT);
         else
             room(UnderwayRoomKind.GUARD_ROOM, side + 1, near, side + CELL_END - 1, far, ENTRY_FLOOR, ENTRY_HEIGHT);
-        turned(!along, null, UnderwayMaterial.DOOR, wall, ENTRY_FLOOR + 1, side + PASSAGE_LOW, wall, ENTRY_FLOOR + 2, side + PASSAGE_LOW);
+        turned(!along, null, UnderwayMaterial.DOOR, wall, ENTRY_FLOOR + 1, side + PASSAGE_LOW, wall, ENTRY_FLOOR + 2, side + PASSAGE_MIDDLE);
         turned(!along, null, UnderwayMaterial.EMBRASURE, wall, ENTRY_FLOOR + 2, side + PASSAGE_HIGH, wall, ENTRY_FLOOR + 2, side + PASSAGE_HIGH);
         // The gun stands inside the room, right behind its slit, and looks back down the gallery
         if (along)

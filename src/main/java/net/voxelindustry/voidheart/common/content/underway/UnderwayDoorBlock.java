@@ -15,6 +15,8 @@ import net.minecraft.world.level.redstone.Orientation;
 import org.jspecify.annotations.Nullable;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockSetType;
+import net.minecraft.world.level.block.state.properties.DoorHingeSide;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
@@ -38,12 +40,47 @@ public class UnderwayDoorBlock extends DoorBlock
             {
                 visitor.sendOverlayMessage(Component.translatable("voidheart.underway_door.locked"));
                 level.playSound(null, pos, SoundEvents.IRON_DOOR_CLOSE, SoundSource.BLOCKS, 0.8F, 0.5F);
-                // The client already swung it: this puts it back
-                level.sendBlockUpdated(pos, state, state, 3);
+                // The client already swung it and its partner: this puts both leaves back, each half
+                resync(level, pos);
+                var partner = partner(level, pos, state);
+                if (partner != null)
+                    resync(level, partner);
                 return InteractionResult.SUCCESS;
             }
         }
-        return super.useWithoutItem(state, level, pos, player, hit);
+        var result = super.useWithoutItem(state, level, pos, player, hit);
+        // One leaf open leaves less room than a Void Armor's frame takes, so the other swings with it
+        var swung = level.getBlockState(pos);
+        var partner = partner(level, pos, swung);
+        if (partner != null)
+            setOpen(player, level, level.getBlockState(partner), partner, isOpen(swung));
+        return result;
+    }
+
+    /** @return the other leaf of the double door this leaf belongs to, beside it on the side away from its hinge, or null for a single door */
+    private @Nullable BlockPos partner(Level level, BlockPos pos, BlockState state)
+    {
+        if (!state.is(this))
+            return null;
+        var facing = state.getValue(FACING);
+        var side = state.getValue(HINGE) == DoorHingeSide.LEFT ? facing.getClockWise() : facing.getCounterClockWise();
+        var beside = pos.relative(side);
+        var other = level.getBlockState(beside);
+        if (other.is(this) && other.getValue(FACING) == facing && other.getValue(HALF) == state.getValue(HALF) && other.getValue(HINGE) != state.getValue(HINGE))
+            return beside;
+        return null;
+    }
+
+    private static void resync(Level level, BlockPos pos)
+    {
+        var state = level.getBlockState(pos);
+        level.sendBlockUpdated(pos, state, state, 3);
+        if (state.hasProperty(HALF))
+        {
+            var half = state.getValue(HALF) == DoubleBlockHalf.LOWER ? pos.above() : pos.below();
+            var halfState = level.getBlockState(half);
+            level.sendBlockUpdated(half, halfState, halfState, 3);
+        }
     }
 
     /** A lever or a button swings no leaf during a lockdown either. */
