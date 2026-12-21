@@ -23,12 +23,14 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.voxelindustry.voidheart.client.palatine.PalatineBreathClient;
 import net.voxelindustry.voidheart.client.render.palatine.BreathPass;
+import net.voxelindustry.voidheart.client.render.palatine.ConduitLightRender;
 import net.voxelindustry.voidheart.common.content.daedalus.KnittingWalls;
 import net.voxelindustry.voidheart.common.content.palatine.PalatineContent;
 import net.voxelindustry.voidheart.common.content.palatine.JoiningBlock;
 import net.voxelindustry.voidheart.common.content.palatine.GlyphBlock;
 import net.voxelindustry.voidheart.common.content.palatine.ModuleBlock;
 import net.voxelindustry.voidheart.common.world.daedalus.WallKnit;
+import net.voxelindustry.voidheart.common.world.palatine.ConduitLight;
 import net.voxelindustry.voidheart.common.world.palatine.NodeKind;
 import net.voxelindustry.voidheart.common.world.palatine.NodePos;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
@@ -55,7 +57,7 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
  * an Audience and seen from their lookouts in the dark and with night vision; every block of the chunk underfoot is what the plan says; and a wall broken
  * there drops its block, knits back as the plan has it, and broken again drops nothing. The halls breathe: a wave held in view brightens the lines of the
  * land and the horizon, held between two waves it leaves them still, and let go it sounds its swell as the next wave reaches the player, in the halls'
- * own air.
+ * own air. Drops of light fall down the conduits, caught passing the eyes and gone again.
  */
 public class PalatineClientTest implements FabricClientGameTest
 {
@@ -81,6 +83,11 @@ public class PalatineClientTest implements FabricClientGameTest
     private static final int BREATH_ON_LAND = 120;
     private static final int BREATH_ON_HORIZON = 700;
     private static final int LOOP_TIMEOUT_TICKS = 200;
+    /** A drop is caught with its head this far under the eyes, and the nearest tube is clear once no light lies within this far of them. */
+    private static final double CONDUIT_HEAD_BELOW = 4;
+    private static final double CONDUIT_CLEAR = 14;
+    /** Ticks for a drop to come down a tube, a spacing's fall, and some over. */
+    private static final int CONDUIT_TIMEOUT_TICKS = (int) Math.ceil(ConduitLight.SPACING / ConduitLight.FALL * 20) + 40;
     private static final int SOUND_DRAWS = 64;
 
     private static final Set<Identifier> HEARD = ConcurrentHashMap.newKeySet();
@@ -119,6 +126,7 @@ public class PalatineClientTest implements FabricClientGameTest
                 hypostyle(context, world, server);
                 audience(context, world, server);
                 breath(context, world, server);
+                conduits(context, world, server);
 
                 int fps = context.computeOnClient(minecraft -> minecraft.getFps());
                 double tickMillis = server.computeOnServer(minecraft -> minecraft.getAverageTickTimeNanos() / 1e6);
@@ -604,6 +612,50 @@ public class PalatineClientTest implements FabricClientGameTest
             context.runOnClient(minecraft -> minecraft.getSoundManager().removeListener(listener));
             server.runCommand("voidheart palatine breath free");
         }
+    }
+
+    /**
+     * Before a bundle of conduits at a gallery's height: a drop of light caught as it falls past the eyes down the nearest tube, then the same tube
+     * with no light near, and the land drawing the drops.
+     */
+    private static void conduits(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server)
+    {
+        arrive(context, world, server, NodeKind.NAVE);
+        server.runCommand("execute as @a run voidheart palatine conduit");
+        context.waitTicks(20);
+        world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+        waitForClient(context, CONDUIT_TIMEOUT_TICKS, "A drop should come down the nearest conduit tube to just under the eyes",
+                minecraft -> conduitLight(minecraft, -CONDUIT_HEAD_BELOW - 1.5, -CONDUIT_HEAD_BELOW + 1.5, true));
+        context.takeScreenshot("palatine-conduit-drop");
+        expect(context.computeOnClient(minecraft -> ConduitLightRender.drawn()) > 0, "Drops should be drawn down the conduits in reach");
+        waitForClient(context, CONDUIT_TIMEOUT_TICKS, "The nearest conduit tube should come clear of light round the eyes",
+                minecraft -> !conduitLight(minecraft, -CONDUIT_CLEAR, CONDUIT_CLEAR, false));
+        context.takeScreenshot("palatine-conduit-still");
+    }
+
+    /**
+     * Whether the conduit tube nearest the camera holds a drop's head between these heights from the eyes, or, not by the head, any of its light
+     * there.
+     */
+    private static boolean conduitLight(Minecraft minecraft, double from, double to, boolean head)
+    {
+        var camera = minecraft.player.getEyePosition();
+        ConduitLight.Tube nearest = null;
+        for (var tube : ConduitLight.tubesNear(PalatineHorizon.key(), camera.x, camera.z, 48))
+        {
+            if (nearest == null || Math.hypot(tube.x() - camera.x, tube.z() - camera.z) < Math.hypot(nearest.x() - camera.x, nearest.z() - camera.z))
+                nearest = tube;
+        }
+        if (nearest == null)
+            return false;
+        for (double drop : ConduitLight.heads(nearest, PalatineBreath.seconds(minecraft.level.getGameTime(), 0)))
+        {
+            double low = drop - camera.y + (head ? 0 : -ConduitLight.LEAD);
+            double high = drop - camera.y + (head ? 0 : ConduitLight.TAIL);
+            if (high >= from && low <= to)
+                return true;
+        }
+        return false;
     }
 
     private static void holdBreath(ClientGameTestContext context, TestServerContext server, double phase)

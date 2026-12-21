@@ -6,6 +6,12 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.util.TeleportUtil;
+import net.voxelindustry.voidheart.common.world.palatine.ConduitLight;
+import net.voxelindustry.voidheart.common.world.palatine.PalatineMaterial;
 import net.voxelindustry.voidheart.common.world.palatine.HorizonKey;
 import net.voxelindustry.voidheart.common.world.palatine.NodeKind;
 import net.voxelindustry.voidheart.common.world.palatine.NodePos;
@@ -14,15 +20,21 @@ import net.voxelindustry.voidheart.common.world.palatine.PalatineBreath;
 import net.voxelindustry.voidheart.common.world.palatine.PalatinePlans;
 import net.voxelindustry.voidheart.common.world.palatine.VoidPalatine;
 
+import java.util.Locale;
+
 import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
 /**
- * A way into the palatine halls and out of them for review, to a node of any kind, and where in them the player stands; and the halls' breath, where it
- * stands for the player, held at a phase on every client in the halls or let go.
+ * A way into the palatine halls and out of them for review, to a node of any kind or before a bundle of conduits, and where in them the player stands;
+ * and the halls' breath, where it stands for the player, held at a phase on every client in the halls or let go.
  */
 final class PalatineCommands
 {
+    /** How far round the player to look for conduits, and how far south of a bundle's site to stand them. */
+    private static final double CONDUIT_SEARCH = 640;
+    private static final double CONDUIT_STAND = 16;
+
     private PalatineCommands()
     {
     }
@@ -37,6 +49,7 @@ final class PalatineCommands
                 .then(literal("leave").executes(PalatineCommands::leave))
                 .then(literal("where").executes(PalatineCommands::where))
                 .then(node)
+                .then(literal("conduit").executes(PalatineCommands::conduit))
                 .then(literal("breath").executes(PalatineCommands::breath)
                         .then(literal("free").executes(context -> holdBreath(context, -1)))
                         .then(argument("percent", DoubleArgumentType.doubleArg(0, 100))
@@ -93,6 +106,60 @@ final class PalatineCommands
         }
         var reached = VoidPalatine.visit(player, kind);
         context.getSource().sendSuccess(() -> Component.literal("A " + kind.getSerializedName() + " at node " + reached.i() + ", " + reached.j()), false);
+        return 1;
+    }
+
+    /** Stands the player before the nearest bundle of conduits at their height, facing it, and tells when the next drop passes the nearest tube. */
+    private static int conduit(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        if (!(player.level() instanceof ServerLevel level) || level.dimension() != VoidPalatine.WORLD_KEY)
+        {
+            context.getSource().sendFailure(Component.literal("Not in the palatine halls"));
+            return 0;
+        }
+        long key = Palatine.key(level.getSeed());
+        int y = Mth.clamp(player.getBlockY(), Palatine.MIN_Y + 8, Palatine.MAX_Y - 8);
+        ConduitLight.Tube nearest = null;
+        double best = Double.MAX_VALUE;
+        for (var tube : ConduitLight.tubesNear(key, player.getX(), player.getZ(), CONDUIT_SEARCH))
+        {
+            double distance = Math.hypot(tube.x() - player.getX(), tube.z() - player.getZ());
+            if (distance < best && PalatinePlans.materialAt(key, ConduitLight.glassX(tube), y, ConduitLight.glassZ(tube)) == PalatineMaterial.CONDUIT)
+            {
+                best = distance;
+                nearest = tube;
+            }
+        }
+        if (nearest == null)
+        {
+            context.getSource().sendFailure(Component.literal("No conduits near"));
+            return 0;
+        }
+        if (player.getAbilities().mayfly)
+        {
+            player.getAbilities().flying = true;
+            player.onUpdateAbilities();
+        }
+        var stand = new Vec3(nearest.siteX(), y, nearest.siteZ() + CONDUIT_STAND);
+        TeleportUtil.teleport(player, level, stand, 180, 0);
+        ConduitLight.Tube front = null;
+        for (var tube : ConduitLight.tubesNear(key, stand.x, stand.z, CONDUIT_STAND * 2))
+        {
+            if (front == null || Math.hypot(tube.x() - stand.x, tube.z() - stand.z) < Math.hypot(front.x() - stand.x, front.z() - stand.z))
+                front = tube;
+        }
+        double seconds = PalatineBreath.seconds(level.getGameTime(), 0);
+        double next = Double.MAX_VALUE;
+        for (double head : ConduitLight.heads(front, seconds))
+        {
+            if (head >= y + 1.6)
+                next = Math.min(next, (head - y - 1.6) / ConduitLight.FALL);
+        }
+        double wait = next;
+        var tube = front;
+        context.getSource().sendSuccess(() -> Component.literal(String.format(Locale.ROOT, "Conduits at %d %d; the next drop passes your eyes in the nearest in %.0f s",
+                tube.siteX(), tube.siteZ(), wait)), false);
         return 1;
     }
 

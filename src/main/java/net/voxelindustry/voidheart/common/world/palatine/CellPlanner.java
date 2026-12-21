@@ -40,7 +40,11 @@ final class CellPlanner
     private static final int GIANT_STEP = 4;
     private static final int SERVANTS_STAIR = 3;
     private static final int KEEL = 32;
-    private static final int PIER_GRID = 64;
+    /** Piers stand on a lattice of this pitch for the world, one site in the middle of each square. */
+    public static final int PIER_GRID = 64;
+    /** A bundle's three conduit tubes, each four blocks square with a core of light two square, by their least corner from the site. */
+    public static final int[][] CONDUIT_TUBES = { { -5, -5 }, { 1, -5 }, { -2, 1 } };
+    public static final int CONDUIT_TUBE = 4;
     private static final int[] PIER_SIZES = { 8, 12, 12, 16 };
     private static final int[] GIRDER_LEVELS = { -224, -96, 32, 160, 288 };
     private static final int QUADRANT = Palatine.BAND + 8;
@@ -2444,13 +2448,27 @@ final class CellPlanner
 
     private boolean isConduit(int a, int b)
     {
+        return conduitDrawn(seed, a, b);
+    }
+
+    private static boolean conduitDrawn(long seed, int a, int b)
+    {
         var hash = new PalatineRandom(seed, PIER_SALT, a, b, 1);
         hash.nextLong();
         return hash.chance(0.2);
     }
 
-    /** The size of the pier at this lattice site, or 0 where none stands: in the band of galleries, against a well, or by chance. */
-    private int pierSize(int a, int b)
+    /**
+     * Whether the frame draws a bundle of conduits at a lattice site rather than a pier, from the key alone: a node's hollow may still take it, so
+     * what stands there is read from the plan or the world.
+     */
+    public static boolean conduitsDrawn(long seed, int a, int b)
+    {
+        return pierDrawn(seed, a, b) > 0 && conduitDrawn(seed, a, b);
+    }
+
+    /** The size of the pier the frame draws at a lattice site, or 0 where none is drawn: in the band of galleries, or by chance. */
+    private static int pierDrawn(long seed, int a, int b)
     {
         int x = a * PIER_GRID + PIER_GRID / 2;
         int z = b * PIER_GRID + PIER_GRID / 2;
@@ -2460,7 +2478,18 @@ final class CellPlanner
         var hash = new PalatineRandom(seed, PIER_SALT, a, b);
         if (!hash.chance(0.55))
             return 0;
-        int size = PIER_SIZES[hash.nextInt(PIER_SIZES.length)];
+        return PIER_SIZES[hash.nextInt(PIER_SIZES.length)];
+    }
+
+    /** The size of the pier at this lattice site, or 0 where none stands: in the band of galleries, against a well, or by chance. */
+    private int pierSize(int a, int b)
+    {
+        int size = pierDrawn(seed, a, b);
+        if (size == 0)
+            return 0;
+        int x = a * PIER_GRID + PIER_GRID / 2;
+        int z = b * PIER_GRID + PIER_GRID / 2;
+        var home = NodePos.containing(x, z);
         if (home.equals(node) && well != null)
         {
             int reach = well.radius() + RING + size / 2 + 4;
@@ -2503,12 +2532,11 @@ final class CellPlanner
 
     private void conduits(int x, int z)
     {
-        int[][] tubes = { { -5, -5 }, { 1, -5 }, { -2, 1 } };
-        for (int[] tube : tubes)
+        for (int[] tube : CONDUIT_TUBES)
         {
             int tx = x + tube[0];
             int tz = z + tube[1];
-            add(FRAME, PlanBox.of(tx, Palatine.MIN_Y, tz, tx + 3, Palatine.MAX_Y, tz + 3, CONDUIT));
+            add(FRAME, PlanBox.of(tx, Palatine.MIN_Y, tz, tx + CONDUIT_TUBE - 1, Palatine.MAX_Y, tz + CONDUIT_TUBE - 1, CONDUIT));
             add(DETAIL, PlanBox.of(tx + 1, Palatine.MIN_Y, tz + 1, tx + 2, Palatine.MAX_Y, tz + 2, LIGHT, true));
         }
     }
