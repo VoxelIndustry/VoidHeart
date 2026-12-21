@@ -17,10 +17,11 @@ import static net.voxelindustry.voidheart.common.world.palatine.PalatineVolumes.
 import static net.voxelindustry.voidheart.common.world.palatine.PalatineVolumes.STOREY;
 
 /**
- * What fills a hall, beside its tiers: nothing, the lattice of a {@link Carceri} or the column forest of a {@link Hypostyle}. Which a hall holds is
- * drawn from the key and the hall alone. Its tiers then shrink to ledges along its walls, and the interior joins its floor to them and to whatever
- * else hangs a floor in the hall; a tier its ways don't reach is climbed to up a wall, as a bare hall's are, and a hall where even that finds no
- * room is left bare, its tiers still ledges.
+ * What fills a hall or a court, beside its tiers: nothing, the lattice of a {@link Carceri} or the column forest of a {@link Hypostyle} in a hall,
+ * the empty seat of an {@link Audience} in a court. Which one holds is drawn from the key and the space alone. A hall's tiers then shrink to ledges
+ * along its walls, and the interior joins its floor to them and to whatever else hangs a floor in the hall; a tier its ways don't reach is climbed
+ * to up a wall, as a bare hall's are, and a hall where even that finds no room is left bare, its tiers still ledges. A court keeps its tiers and
+ * the flights up its walls as a bare one's, and one where the seat finds no room is left bare.
  * <p>
  * An interior is worked out from the hall as scattered, with nothing left out, so every plan, deciding or laying, wide or narrow, finds the same one;
  * its ways keep clear of every other space that meets the hall and of every cut. Floors it joins that the regions leave out after all are only ever ones
@@ -30,11 +31,25 @@ final class HallInterior
 {
     enum Kind
     {
-        PLAIN, CARCERI, HYPOSTYLE
+        PLAIN, CARCERI, HYPOSTYLE, AUDIENCE;
+
+        /** Whether the space's tiers shrink to ledges along its walls round it. */
+        boolean ledges()
+        {
+            return this == CARCERI || this == HYPOSTYLE;
+        }
+
+        /** Whether the space's tiers are still climbed up its walls as a bare one's, the interior joining none of them. */
+        boolean keepsTiers()
+        {
+            return this == AUDIENCE;
+        }
     }
 
     static final double CARCERI_ODDS = 0.3;
     static final double HYPOSTYLE_ODDS = 0.3;
+    /** Of the courts, the rarest of the spaces. */
+    static final double AUDIENCE_ODDS = 0.2;
     /** How far its tiers reach out from a hall's walls once an interior fills it. */
     static final int LEDGE_RIM = 7;
     /** How far round a hall what an interior depends on lies. */
@@ -72,12 +87,14 @@ final class HallInterior
         this.hall = hall;
     }
 
-    /** Which interior a hall holds, from the key and the hall alone; only a floored hall holds one. */
+    /** Which interior a hall or court holds, from the key and the space alone; only a floored one holds one. */
     static Kind kindOf(long key, Volume v)
     {
-        if (v.kind() != PalatineVolumes.Kind.HALL || !v.floored())
+        if (v.kind() != PalatineVolumes.Kind.HALL && v.kind() != PalatineVolumes.Kind.COURT || !v.floored())
             return Kind.PLAIN;
         double roll = PalatineRandom.unit(PalatineRandom.hash(key, KIND_SALT, v.hash()));
+        if (v.kind() == PalatineVolumes.Kind.COURT)
+            return roll < AUDIENCE_ODDS ? Kind.AUDIENCE : Kind.PLAIN;
         if (roll < CARCERI_ODDS)
             return Kind.CARCERI;
         return roll < CARCERI_ODDS + HYPOSTYLE_ODDS ? Kind.HYPOSTYLE : Kind.PLAIN;
@@ -109,13 +126,15 @@ final class HallInterior
     private static @Nullable HallInterior work(long key, Volume hall, @Nullable VolumePlan whole)
     {
         var plan = whole != null && whole.covers(hall, MARGIN) ? whole : around(key, hall);
-        var site = Site.of(plan, hall);
+        var kind = kindOf(key, hall);
+        var site = Site.of(plan, hall, kind.keepsTiers() ? 1 : 2);
         if (site == null)
             return null;
-        return switch (kindOf(key, hall))
+        return switch (kind)
         {
             case CARCERI -> Carceri.plan(site);
             case HYPOSTYLE -> Hypostyle.plan(site);
+            case AUDIENCE -> Audience.plan(site);
             case PLAIN -> null;
         };
     }
@@ -300,6 +319,12 @@ final class HallInterior
 
         static @Nullable Site of(VolumePlan plan, Volume hall)
         {
+            return of(plan, hall, 2);
+        }
+
+        /** What an interior knows of a space, or null if it isn't in the plan or has fewer than {@code least} levels to stand on. */
+        static @Nullable Site of(VolumePlan plan, Volume hall, int least)
+        {
             Volume found = null;
             for (var v : plan.volumes)
             {
@@ -309,7 +334,7 @@ final class HallInterior
             if (found == null)
                 return null;
             var standing = plan.levelsOf(found).stream().sorted().toList();
-            if (standing.size() < 2)
+            if (standing.size() < least)
                 return null;
             var site = new Site(plan, found, standing);
             for (var tier : plan.tiersOf(found))

@@ -76,13 +76,13 @@ public final class VoidPalatine
         return visit(player, (key, v) -> v.kind() == kind, kind.id());
     }
 
-    /** The interiors a hall may be filled with, as the review commands name them. */
+    /** The interiors a hall or court may be filled with, as the review commands name them. */
     public static java.util.List<String> interiors()
     {
         return java.util.Arrays.stream(HallInterior.Kind.values()).filter(kind -> kind != HallInterior.Kind.PLAIN).map(VoidPalatine::nameOf).toList();
     }
 
-    /** Stands the player in the nearest hall filled with the interior named, as {@link #visit(ServerPlayer, PalatineVolumes.Kind)} does. */
+    /** Stands the player in the nearest hall or court filled with the interior named, as {@link #visit(ServerPlayer, PalatineVolumes.Kind)} does. */
     public static PalatineVolumes.Volume visitInterior(ServerPlayer player, String interior)
     {
         var kind = HallInterior.Kind.valueOf(interior.toUpperCase(java.util.Locale.ROOT));
@@ -181,11 +181,14 @@ public final class VoidPalatine
         return describe(space, space.kind().id());
     }
 
-    /** A space as the review commands name it, a hall with the interior filling it. */
+    /** A space as the review commands name it, a hall or court with the interior filling it. */
     public static String describe(long key, PalatineVolumes.Volume space)
     {
         var interior = HallInterior.of(key, space, null);
-        return describe(space, interior == null ? space.kind().id() : space.kind().id() + " filled as a " + nameOf(interior.kind));
+        if (interior == null)
+            return describe(space, space.kind().id());
+        var name = nameOf(interior.kind);
+        return describe(space, space.kind().id() + " filled as " + ("aeiou".indexOf(name.charAt(0)) >= 0 ? "an " : "a ") + name);
     }
 
     private static String describe(PalatineVolumes.Volume space, String kind)

@@ -461,6 +461,11 @@ public class PalatineClientTest implements FabricClientGameTest
         context.waitTicks(10);
     }
 
+    /** How far the spot on the dais stands before the seat's middle, how high it stands over the court, and how far back the seat is seen from. */
+    private static final double SEAT_BEFORE = 21;
+    private static final double SEAT_RISE = 20;
+    private static final double SEAT_VIEW = 90;
+
     private static void look(ClientGameTestContext context, TestServerContext server, double[] feet, double x, double y, double z, String name)
     {
         aimInHalls(context, server, feet, x, y, z);
@@ -559,8 +564,9 @@ public class PalatineClientTest implements FabricClientGameTest
     }
 
     /**
-     * In a hall filled with each interior: from where the player arrives toward the hall's farthest corner, level and up, and from the highest floor inside
-     * it one stands on, across and down, with night vision. The chunk underfoot is checked against the plan.
+     * In a hall or court filled with each interior: from where the player arrives toward its farthest corner, level and up, and from the highest floor
+     * inside it one stands on, across and down, with night vision; before an Audience's seat, from the court's floor and from its dais. The chunk
+     * underfoot is checked against the plan.
      */
     private static void interiors(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server)
     {
@@ -578,8 +584,8 @@ public class PalatineClientTest implements FabricClientGameTest
                         "The player should stand on a floor of the " + interior + " at " + player.blockPosition().toShortString());
                 long key = Palatine.key(VoidPalatine.level(minecraft).getSeed());
                 return VoidPalatine.spacesAt(key, player.getBlockX(), player.getBlockY(), player.getBlockZ()).stream()
-                        .filter(space -> VoidPalatine.describe(key, space).contains("filled as a " + interior)).findFirst()
-                        .orElseThrow(() -> new AssertionError("The player should stand in a hall filled as a " + interior + " at " + player.blockPosition().toShortString()));
+                        .filter(space -> VoidPalatine.describe(key, space).matches(".* filled as an? " + interior + " .*")).findFirst()
+                        .orElseThrow(() -> new AssertionError("The player should stand in a space filled as " + interior + " at " + player.blockPosition().toShortString()));
             });
             server.runOnServer(PalatineClientTest::checkChunkMatchesThePlan);
             var arrival = feet(server);
@@ -592,8 +598,48 @@ public class PalatineClientTest implements FabricClientGameTest
             world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
             lookAcross(context, server, hall, highest, -10, "palatine-" + interior + "-across");
             lookAcross(context, server, hall, highest, -40, "palatine-" + interior + "-down");
+            if (interior.equals("audience"))
+                seat(context, world, server, hall);
         }
         server.runCommand("effect clear @a");
+    }
+
+    /** The empty seat, from the court's floor before it, as far back as the court allows, and from its dais up its back. */
+    private static void seat(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server, PalatineVolumes.Volume court)
+    {
+        var dais = server.computeOnServer(minecraft ->
+        {
+            long key = Palatine.key(VoidPalatine.level(minecraft).getSeed());
+            for (int j = Palatine.nodeOf(court.z0()); j <= Palatine.nodeOf(court.z1()); j++)
+            {
+                for (int i = Palatine.nodeOf(court.x0()); i <= Palatine.nodeOf(court.x1()); i++)
+                {
+                    for (var spot : PalatinePlans.get(key, new NodePos(i, j)).spots)
+                    {
+                        if (spot.kindOf().equals("seat") && court.holds(spot.x(), spot.z()))
+                            return new double[] { spot.x() + 0.5, spot.y(), spot.z() + 0.5, PalatineSeat.bearing(key) };
+                    }
+                }
+            }
+            return null;
+        });
+        expect(dais != null, "The court should hold a spot before its seat");
+        // The seat's back lies toward the far Seat's bearing, along the axis nearer it
+        double aheadX = Math.sin(dais[3]);
+        double aheadZ = -Math.cos(dais[3]);
+        double backX = Math.abs(aheadX) >= Math.abs(aheadZ) ? Math.signum(aheadX) : 0;
+        double backZ = backX == 0 ? Math.signum(aheadZ) : 0;
+        double middleX = dais[0] + backX * SEAT_BEFORE;
+        double middleZ = dais[2] + backZ * SEAT_BEFORE;
+        double floor = dais[1] - SEAT_RISE;
+        double room = backX < 0 ? court.x1() - middleX : backX > 0 ? middleX - court.x0() : backZ < 0 ? court.z1() - middleZ : middleZ - court.z0();
+        double back = Math.min(SEAT_VIEW, room - 24);
+        double[] before = { middleX - backX * back, floor, middleZ - backZ * back };
+        world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+        look(context, server, before, middleX, floor + 70, middleZ, "palatine-audience-seat");
+        double[] onDais = { dais[0], dais[1], dais[2] };
+        look(context, server, onDais, middleX, dais[1] + 40, middleZ, "palatine-audience-dais");
+        server.runOnServer(PalatineClientTest::checkChunkMatchesThePlan);
     }
 
     /** From where one stands toward the corner of a space farthest from them, pitched up or down by the degrees given. */

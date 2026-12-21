@@ -32,6 +32,8 @@ class PalatinePreview
     private static final double REACH = 480;
     /** The area drawn round the origin. */
     private static final int SIZE = 960;
+    /** How far each way the seated court shown is searched for, since courts are few. */
+    private static final int COURT_SEARCH = 1280;
     private static final int PLAN_SCALE = 2;
     private static final int[] STOREYS = { -4, -2, 0, 2, 4 };
     private static final int LABEL = 18;
@@ -137,21 +139,22 @@ class PalatinePreview
         var rift = rifts.stream().min(Comparator.comparingDouble(r -> Math.hypot((r.rect().x0() + r.rect().x1()) / 2.0, (r.rect().z0() + r.rect().z1()) / 2.0))).orElseThrow();
         var box = new PalatineVolumes.Volume(PalatineVolumes.Kind.HALL, rift.rect().x0(), 0, rift.rect().z0(), rift.rect().x1(), 0, rift.rect().z1(), true, 0);
         cutAcross("rift", box, 1 - rift.axis());
-        for (var kind : List.of(HallInterior.Kind.CARCERI, HallInterior.Kind.HYPOSTYLE))
+        for (var kind : List.of(HallInterior.Kind.CARCERI, HallInterior.Kind.HYPOSTYLE, HallInterior.Kind.AUDIENCE))
             interior(kind);
     }
 
     /**
-     * The hall in the area drawn filled with the fullest interior of this kind: cut along both axes through its middle, and seen from above a storey
-     * at a time.
+     * The hall in the area drawn filled with the fullest interior of this kind, or the court nearest the middle holding the seat, which are fewer: cut
+     * along both axes through its middle, and seen from above a storey at a time.
      */
     private static void interior(HallInterior.Kind kind) throws IOException
     {
         int inner = SIZE / 2 - 64;
-        var hall = volumeList.stream()
-                .filter(volume -> Math.abs(volume.centreX()) < inner && Math.abs(volume.centreZ()) < inner && HallInterior.kindOf(SEED, volume) == kind)
-                .filter(volume -> HallInterior.of(SEED, volume, null) != null)
-                .max(Comparator.comparingInt(volume -> HallInterior.of(SEED, volume, null).decks.size())).orElse(null);
+        var candidates = kind == HallInterior.Kind.AUDIENCE ? PalatineVolumes.scatter(SEED, -COURT_SEARCH, -COURT_SEARCH, COURT_SEARCH, COURT_SEARCH).volumes()
+                : volumeList.stream().filter(volume -> Math.abs(volume.centreX()) < inner && Math.abs(volume.centreZ()) < inner).toList();
+        var filled = candidates.stream().filter(volume -> HallInterior.kindOf(SEED, volume) == kind).filter(volume -> HallInterior.of(SEED, volume, null) != null);
+        var hall = (kind == HallInterior.Kind.AUDIENCE ? filled.min(Comparator.comparingDouble(volume -> volume.distanceTo(0, 0)))
+                : filled.max(Comparator.comparingInt(volume -> HallInterior.of(SEED, volume, null).decks.size()))).orElse(null);
         if (hall == null)
             return;
         String name = kind.name().toLowerCase(java.util.Locale.ROOT);
@@ -180,16 +183,51 @@ class PalatinePreview
         var inside = HallInterior.of(SEED, hall, null).spots.stream().filter(spot -> volumes.canStand(spot.x(), spot.y(), spot.z())).toList();
         var low = inside.stream().filter(spot -> spot.kindOf().equals("floor")).min(Comparator.comparingDouble(spot -> Math.hypot(spot.x() - hall.centreX(), spot.z() - hall.centreZ())));
         var high = inside.stream().filter(spot -> !spot.kindOf().equals("floor")).max(Comparator.comparingInt(CellPlan.Spot::y));
-        record View(CellPlan.Spot spot, double pitch, boolean toEdge)
+        record View(CellPlan.Spot spot, double pitch, boolean toEdge, @org.jspecify.annotations.Nullable Double yaw)
         {
         }
         var views = new ArrayList<View>();
-        low.ifPresent(spot -> views.add(new View(spot, 20, false)));
-        high.ifPresent(spot -> views.add(new View(spot, -25, true)));
+        if (kind == HallInterior.Kind.AUDIENCE)
+        {
+            // From the floor before the seat, looking at it, and from the lowest tier before it, under whatever crosses the court, looking across at it
+            var audience = HallInterior.of(SEED, hall, null);
+            double seatX = audience.solid.stream().mapToDouble(box -> box.minX() + box.maxX()).average().orElseThrow() / 2 + 0.5;
+            double seatZ = audience.solid.stream().mapToDouble(box -> box.minZ() + box.maxZ()).average().orElseThrow() / 2 + 0.5;
+            var dais = inside.stream().filter(spot -> spot.kindOf().equals("seat")).findFirst().orElseThrow();
+            double aheadX = dais.x() + 0.5 - seatX;
+            double aheadZ = dais.z() + 0.5 - seatZ;
+            var before = inside.stream().filter(spot -> spot.kindOf().equals("floor"))
+                    .max(Comparator.comparingDouble(spot -> (spot.x() - seatX) * aheadX + (spot.z() - seatZ) * aheadZ));
+            before.ifPresent(spot -> views.add(new View(spot, 18, false, Math.atan2(seatZ - spot.z() - 0.5, seatX - spot.x() - 0.5))));
+            var tiers = new ArrayList<CellPlan.Spot>();
+            for (int j = Palatine.nodeOf(hall.z0()); j <= Palatine.nodeOf(hall.z1()); j++)
+            {
+                for (int i = Palatine.nodeOf(hall.x0()); i <= Palatine.nodeOf(hall.x1()); i++)
+                {
+                    for (var spot : PalatinePlans.get(SEED, new NodePos(i, j)).spots)
+                    {
+                        if (spot.kindOf().equals("tier") && hall.holds(spot.x(), spot.z()) && volumes.canStand(spot.x(), spot.y(), spot.z())
+                                && (spot.x() - seatX) * aheadX + (spot.z() - seatZ) * aheadZ > 0)
+                            tiers.add(spot);
+                    }
+                }
+            }
+            tiers.stream().min(Comparator.comparingInt(CellPlan.Spot::y)).ifPresent(spot ->
+            {
+                double run = Math.hypot(seatX - spot.x() - 0.5, seatZ - spot.z() - 0.5);
+                double pitch = Math.toDegrees(Math.atan2(dais.y() + 60 - spot.y() - 1.62, run));
+                views.add(new View(spot, pitch, true, Math.atan2(seatZ - spot.z() - 0.5, seatX - spot.x() - 0.5)));
+            });
+        }
+        else
+        {
+            low.ifPresent(spot -> views.add(new View(spot, 20, false, null)));
+            high.ifPresent(spot -> views.add(new View(spot, -25, true, null)));
+        }
         for (var view : views)
         {
             var spot = view.spot();
-            double yaw = openest(volumes, spot, view.pitch());
+            double yaw = view.yaw() != null ? view.yaw() : openest(volumes, spot, view.pitch());
             double[] eye = eye(volumes, spot, yaw, view.toEdge());
             String vista = name + "_" + spot.kindOf();
             render(volumes, FOLDER, vista, eye[0], eye[1], eye[2], yaw, Math.toRadians(view.pitch()));

@@ -18,7 +18,7 @@ class PalatinePlanTest
     /** The flights' tops, which nothing is ever laid over. */
     private static final Set<String> FLIGHT_TOPS = Set.of("landing", "climb");
     /** Floors a player arriving is stood on, most of which must be clear to stand on. */
-    private static final Set<String> FLOORS = Set.of("floor", "gallery", "bay", "tier", "ring", "bridge", "loft", "step", "span", "rift", "window", "loggia", "pier", "terrace");
+    private static final Set<String> FLOORS = Set.of("floor", "gallery", "bay", "tier", "ring", "bridge", "loft", "step", "span", "rift", "window", "loggia", "pier", "terrace", "seat");
     /** The walk runs this far past the area sampled, so floors joined just outside it aren't counted as cut off. */
     private static final int WALK_SIZE = 640;
     private static final int WALK_MARGIN = 320;

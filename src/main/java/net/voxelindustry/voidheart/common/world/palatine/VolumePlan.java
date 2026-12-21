@@ -357,7 +357,7 @@ final class VolumePlan
                         joins.add(new Volume[] { v, other });
                 }
             }
-            else if (levels.containsKey(v))
+            if (keepsTiers(interior) && levels.containsKey(v))
             {
                 for (var stair : tierStairs(v, levels.get(v)))
                     joins.add(new Volume[] { stair.low(), stair.high() });
@@ -378,6 +378,12 @@ final class VolumePlan
             interiors.put(v, interior);
         }
         return interior;
+    }
+
+    /** Whether a space's tiers are climbed up its walls as a bare one's, with what fills it. */
+    private static boolean keepsTiers(@Nullable HallInterior interior)
+    {
+        return interior == null || interior.kind.keepsTiers();
     }
 
     /** What fills a hall, if this plan worked it out. */
@@ -751,7 +757,7 @@ final class VolumePlan
         hangings();
         for (var volume : volumes)
         {
-            if (volume.kind() == Kind.HALL && near(volume, CROSSING_REACH))
+            if (near(volume, CROSSING_REACH))
                 interior(volume, null);
         }
         for (var volume : volumes)
@@ -790,7 +796,7 @@ final class VolumePlan
         }
         for (var v : volumes)
         {
-            if (interiors.get(v) == null && levels.containsKey(v) && near(v, CROSSING_REACH))
+            if (keepsTiers(interiors.get(v)) && levels.containsKey(v) && near(v, CROSSING_REACH))
                 candidates.addAll(tierStairs(v, levels.get(v)));
         }
         int tiers = candidates.size();
@@ -940,7 +946,7 @@ final class VolumePlan
                     continue;
                 boolean ring = Math.min(overlap.width(), overlap.depth()) > BRIDGE_MAX;
                 // A hall drawn to hold an interior keeps its tiers as ledges along its walls, even one whose interior finds no room
-                int rim = high.kind() == Kind.TIER && sameRect(low, high) && HallInterior.kindOf(seed, low) != HallInterior.Kind.PLAIN ? HallInterior.LEDGE_RIM : RIM;
+                int rim = high.kind() == Kind.TIER && sameRect(low, high) && HallInterior.kindOf(seed, low).ledges() ? HallInterior.LEDGE_RIM : RIM;
                 var hanging = new Hanging(low, high, overlap, ring, rim);
                 hangings.add(hanging);
                 if (ring)
