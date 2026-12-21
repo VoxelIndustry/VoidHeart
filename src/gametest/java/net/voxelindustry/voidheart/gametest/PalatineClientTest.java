@@ -22,6 +22,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.voxelindustry.voidheart.client.palatine.PalatineBreathClient;
+import net.voxelindustry.voidheart.client.particle.PalatineMoteParticle;
 import net.voxelindustry.voidheart.client.render.palatine.BreathPass;
 import net.voxelindustry.voidheart.client.render.palatine.ConduitLightRender;
 import net.voxelindustry.voidheart.common.content.daedalus.KnittingWalls;
@@ -57,7 +58,7 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
  * an Audience and seen from their lookouts in the dark and with night vision; every block of the chunk underfoot is what the plan says; and a wall broken
  * there drops its block, knits back as the plan has it, and broken again drops nothing. The halls breathe: a wave held in view brightens the lines of the
  * land and the horizon, held between two waves it leaves them still, and let go it sounds its swell as the next wave reaches the player, in the halls'
- * own air. Drops of light fall down the conduits, caught passing the eyes and gone again.
+ * own air. Drops of light fall down the conduits, caught passing the eyes and gone again, and motes gather over the abyss, brighter at the breath's crest.
  */
 public class PalatineClientTest implements FabricClientGameTest
 {
@@ -87,6 +88,10 @@ public class PalatineClientTest implements FabricClientGameTest
     private static final double CONDUIT_HEAD_BELOW = 4;
     private static final double CONDUIT_CLEAR = 14;
     /** Ticks for a drop to come down a tube, a spacing's fall, and some over. */
+    /** Where the motes are looked at, under the abyss's top, how many must have gathered first, and how long they may take. */
+    private static final double MOTES_HEIGHT = Palatine.ABYSS_TOP - 14;
+    private static final int MOTES_GATHERED = 300;
+    private static final int MOTES_TIMEOUT_TICKS = 600;
     private static final int CONDUIT_TIMEOUT_TICKS = (int) Math.ceil(ConduitLight.SPACING / ConduitLight.FALL * 20) + 40;
     private static final int SOUND_DRAWS = 64;
 
@@ -631,6 +636,27 @@ public class PalatineClientTest implements FabricClientGameTest
         waitForClient(context, CONDUIT_TIMEOUT_TICKS, "The nearest conduit tube should come clear of light round the eyes",
                 minecraft -> !conduitLight(minecraft, -CONDUIT_CLEAR, CONDUIT_CLEAR, false));
         context.takeScreenshot("palatine-conduit-still");
+        motes(context, server);
+    }
+
+    /**
+     * Hovering over the abyss beside the conduits: the motes gather in their numbers, seen along the void and down into it, then held at the
+     * breath's crest, brighter.
+     */
+    private static void motes(ClientGameTestContext context, TestServerContext server)
+    {
+        var feet = feet(server);
+        double[] over = { feet[0], MOTES_HEIGHT, feet[2] };
+        aimInHalls(context, server, over, feet[0], MOTES_HEIGHT - 6, feet[2] - 30);
+        waitForClient(context, MOTES_TIMEOUT_TICKS, "Motes should gather over the abyss", minecraft -> PalatineMoteParticle.alive() >= MOTES_GATHERED);
+        int over0 = context.computeOnClient(minecraft -> PalatineMoteParticle.alive());
+        context.takeScreenshot("palatine-motes");
+        look(context, server, over, feet[0] + 4, MOTES_HEIGHT - 40, feet[2] - 14, "palatine-motes-down");
+        holdBreath(context, server, 0);
+        context.waitTicks(4);
+        context.takeScreenshot("palatine-motes-breath");
+        server.runCommand("voidheart palatine breath free");
+        System.out.printf("Palatine motes: %d over the abyss%n", over0);
     }
 
     /**

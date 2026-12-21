@@ -13,6 +13,17 @@
         "tick_delay": 6000
       }
     },
+    "minecraft:visual/ambient_particles": {
+      "argument": [
+        {
+          "particle": {
+            "type": "voidheart:palatine_mote"
+          },
+          "probability": 0.01
+        }
+      ],
+      "modifier": "append"
+    },
     "minecraft:visual/fog_color": "#020605",
     "minecraft:visual/fog_start_distance": 48.0,
     "minecraft:visual/fog_end_distance": 640.0
