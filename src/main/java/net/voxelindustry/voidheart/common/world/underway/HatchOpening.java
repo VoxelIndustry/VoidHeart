@@ -5,7 +5,8 @@ import java.util.List;
 
 /**
  * What changes in the world when a district's hatch opens: its two leaves draw back from the line where they meet, a column of plates at a time, then the shaft's stairs are carried up through the gap to the district's floor.
- * The coaming stays, so only the stairs' inner lane comes up. The dead lift's well is covered, so nobody steps into it from above.
+ * The coaming stays over the stairs' outer lane, so their last flight is laid again a lane further in, over the side of the lift's cage, and stays two
+ * blocks wide for a Void Armor's frame. The dead lift's well is covered, so nobody steps into it from above.
  */
 public final class HatchOpening
 {
@@ -77,6 +78,8 @@ public final class HatchOpening
                     changes.add(change(frame, shaft, u, v, y, landing ? Part.LANDING : Part.STEP, landing ? 0 : climb));
                 }
             }
+            if (flight < flights)
+                inwardLane(changes, frame, shaft, side, base, climb);
         }
         if (shaft.lift())
         {
@@ -87,6 +90,20 @@ public final class HatchOpening
             }
         }
         return changes;
+    }
+
+    /** The last flight's steps over the cage's side, each with the cage's grating cleared over it up to where the plates were. */
+    private static void inwardLane(List<Change> changes, UnderwayFrame frame, UnderwayShaft shaft, int side, int base, int climb)
+    {
+        for (int run = StairShaft.LANES; run < StairShaft.LANES + StairShaft.RISE; run++)
+        {
+            int y = base + 1 + run - StairShaft.LANES;
+            int u = StairShaft.u(side, run, StairShaft.LANES);
+            int v = StairShaft.v(side, run, StairShaft.LANES);
+            changes.add(change(frame, shaft, u, v, y, Part.STEP, climb));
+            for (int over = y + 1; over < BOTTOM; over++)
+                changes.add(change(frame, shaft, u, v, over, Part.AIR, 0));
+        }
     }
 
     private static boolean isUnderCoaming(int local)

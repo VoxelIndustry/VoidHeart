@@ -71,12 +71,14 @@ class UnderwayFortTest
         var frame = fort.frame();
         var canvas = paint(seed, pos, 1, 1);
         var walker = new UnderwayWalker(canvas, frame.x(fort.footAlong(), fort.footAcross()), UnderwayLevels.ENTRY_FLOOR + 1, frame.z(fort.footAlong(), fort.footAcross()));
+        var armour = new FrameWalker(canvas, frame.x(fort.footAlong(), fort.footAcross()), UnderwayLevels.ENTRY_FLOOR + 1, frame.z(fort.footAlong(), fort.footAcross()));
         for (var room : fort.rooms())
         {
             if (room.kind().isCutOff())
                 continue;
             int floor = 0;
             int walked = 0;
+            int framed = 0;
             for (int along = room.a0(); along <= room.a1(); along++)
             {
                 for (int across = room.c0(); across <= room.c1(); across++)
@@ -88,10 +90,15 @@ class UnderwayFortTest
                     floor++;
                     if (walker.reaches(x, room.floorY() + 1, z) || walker.reaches(x, room.floorY() + 2, z))
                         walked++;
+                    if (armour.reaches(x, room.floorY() + 1, z) || armour.reaches(x, room.floorY() + 2, z))
+                        framed++;
                 }
             }
             assertThat(walked * 10)
                     .as("%s at %d %d of the %s %s under %s, seed %d: %d of %d free blocks walked", room.kind(), room.centreAlong(), room.centreAcross(), fort.ruin(), fort.node(), pos, seed, walked, floor)
+                    .isGreaterThanOrEqualTo(floor * 8);
+            assertThat(framed * 10)
+                    .as("%s at %d %d of the %s %s under %s, seed %d: %d of %d free blocks walked in a Void Armor", room.kind(), room.centreAlong(), room.centreAcross(), fort.ruin(), fort.node(), pos, seed, framed, floor)
                     .isGreaterThanOrEqualTo(floor * 8);
         }
         for (boolean alongX : new boolean[] { true, false })
@@ -100,7 +107,10 @@ class UnderwayFortTest
                 continue;
             var line = UnderwayFrame.ofLine(pos, alongX);
             for (int along : new int[] { 1, DistrictPos.SIZE - 2 })
+            {
                 assertThat(walker.reaches(line.x(along, TrunkPainter.CENTRE), TRACK_Y, line.z(along, TrunkPainter.CENTRE))).as("trunk at %d under %s, seed %d", along, pos, seed).isTrue();
+                assertThat(armour.reaches(line.x(along, TrunkPainter.CENTRE), TRACK_Y, line.z(along, TrunkPainter.CENTRE))).as("trunk at %d under %s in a Void Armor, seed %d", along, pos, seed).isTrue();
+            }
         }
     }
 
@@ -174,17 +184,21 @@ class UnderwayFortTest
                 var canvas = paint(SEEDS[0], from, Math.abs(pos.x() - station.x()) + 1, Math.abs(pos.z() - station.z()) + 1);
                 var post = UnderwayPlans.fort(SEEDS[0], pos);
                 var walker = new UnderwayWalker(canvas, post.frame().x(post.footAlong(), post.footAcross()), UnderwayLevels.ENTRY_FLOOR + 1, post.frame().z(post.footAlong(), post.footAcross()));
+                var armour = new FrameWalker(canvas, post.frame().x(post.footAlong(), post.footAcross()), UnderwayLevels.ENTRY_FLOOR + 1, post.frame().z(post.footAlong(), post.footAcross()));
 
                 var fort = UnderwayPlans.fort(SEEDS[0], station);
                 var gallery = fort.rooms().stream().filter(room -> room.kind() == UnderwayRoomKind.GALLERY).findFirst().orElseThrow();
                 boolean arrived = false;
-                for (int along = gallery.a0(); along <= gallery.a1() && !arrived; along++)
+                boolean framed = false;
+                for (int along = gallery.a0(); along <= gallery.a1(); along++)
                 {
                     int targetX = fort.frame().x(along, gallery.c0() + 1);
                     int targetZ = fort.frame().z(along, gallery.c0() + 1);
-                    arrived = walker.reaches(targetX, UnderwayLevels.LIVING_FLOOR + 1, targetZ) || walker.reaches(targetX, UnderwayLevels.LIVING_FLOOR + 2, targetZ);
+                    arrived |= walker.reaches(targetX, UnderwayLevels.LIVING_FLOOR + 1, targetZ) || walker.reaches(targetX, UnderwayLevels.LIVING_FLOOR + 2, targetZ);
+                    framed |= armour.reaches(targetX, UnderwayLevels.LIVING_FLOOR + 1, targetZ) || armour.reaches(targetX, UnderwayLevels.LIVING_FLOOR + 2, targetZ);
                 }
                 assertThat(arrived).as("the post under %s to the station under %s", pos, station).isTrue();
+                assertThat(framed).as("the post under %s to the station under %s in a Void Armor", pos, station).isTrue();
                 walked++;
             }
         }

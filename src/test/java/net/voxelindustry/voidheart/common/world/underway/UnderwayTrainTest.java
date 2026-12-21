@@ -43,12 +43,16 @@ class UnderwayTrainTest
                         int free = train.innerWall() + train.inner() * 3;
                         int start = tunnel ? DistrictPos.SIZE - 2 : 2;
                         var walker = new UnderwayWalker(canvas, line.x(start, free), TRACK_Y, line.z(start, free));
+                        var armour = new FrameWalker(canvas, line.x(start, free), TRACK_Y, line.z(start, free));
                         for (var car : train.cars())
                         {
                             kinds.add(car.kind());
                             int along = car.along() + UnderwayTrain.CAR_LENGTH / 2;
                             assertThat(walker.reaches(line.x(along, train.aisle()), CAR_FLOOR + 1, line.z(along, train.aisle())))
                                     .as("the %s car at %d of the train under %s, along x %s", car.kind(), car.along(), pos, alongX)
+                                    .isTrue();
+                            assertThat(armour.reaches(line.x(along, train.aisle()), CAR_FLOOR + 1, line.z(along, train.aisle())))
+                                    .as("the %s car at %d of the train under %s, along x %s, in a Void Armor", car.kind(), car.along(), pos, alongX)
                                     .isTrue();
                             assertThat(car.along() + UnderwayTrain.CAR_LENGTH).isLessThanOrEqualTo(DistrictPos.PITCH);
                         }

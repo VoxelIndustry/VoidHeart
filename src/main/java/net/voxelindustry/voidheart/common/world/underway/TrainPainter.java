@@ -43,7 +43,7 @@ final class TrainPainter
             {
                 car(brush, train, cars.get(index), DaedalusHash.mix(seed, pos.x() * 31L + index, pos.z(), cars.get(index).along()));
                 if (index + 1 < cars.size())
-                    brush.set(cars.get(index).along() + CAR_LENGTH, FLOOR, train.aisle(), UnderwayMaterial.GRATING);
+                    brush.fill(cars.get(index).along() + CAR_LENGTH, FLOOR, train.aisle(), cars.get(index).along() + CAR_LENGTH, FLOOR, train.aisle() + 1, UnderwayMaterial.GRATING);
             }
         }
     }
@@ -64,8 +64,10 @@ final class TrainPainter
             brush.set(a0 + slit, EYE, c0, UnderwayMaterial.EMBRASURE);
             brush.set(a0 + slit, EYE, c1, UnderwayMaterial.EMBRASURE);
         }
-        brush.fill(a0 + DOOR, FLOOR + 1, c0, a0 + DOOR, FLOOR + 2, c1, UnderwayMaterial.AIR);
+        // Two blocks wide, so a Void Armor's frame boards too
+        brush.fill(a0 + DOOR, FLOOR + 1, c0, a0 + DOOR + 1, FLOOR + 2, c1, UnderwayMaterial.AIR);
         boardingSteps(brush, train, a0 + DOOR);
+        boardingSteps(brush, train, a0 + DOOR + 1);
         if (car.torn())
             brush.fill(a0 + TEAR_START, FLOOR + 1, train.innerWall(), a0 + TEAR_START + 1, FLOOR + 2, train.innerWall(), UnderwayMaterial.AIR);
         if (car.hatch())
@@ -81,7 +83,7 @@ final class TrainPainter
                 brush.fill(along, EYE, c0 + 1, along, EYE, c1 - 1, UnderwayMaterial.EMBRASURE);
             }
             else
-                brush.fill(along, FLOOR + 1, train.aisle(), along, FLOOR + 2, train.aisle(), UnderwayMaterial.DOOR);
+                brush.fill(along, FLOOR + 1, train.aisle(), along, FLOOR + 2, train.aisle() + 1, UnderwayMaterial.DOOR);
         }
         if (locomotive)
             cab(brush, train, car);
@@ -130,7 +132,7 @@ final class TrainPainter
         int next = 0;
         for (int offset = 1; offset < LAST; offset++)
         {
-            if (offset == DOOR)
+            if (offset == DOOR || offset == DOOR + 1)
                 continue;
             for (int side = 0; side < 2; side++)
             {

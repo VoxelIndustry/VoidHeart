@@ -51,18 +51,28 @@ class HatchOpeningTest
                 UnderwayPlans.paint(SEED, canvas);
                 var changes = HatchOpening.stairs(fort);
 
-                var lower = only(changes, Part.STEP, 0);
-                var upper = only(changes, Part.STEP, UnderwayLevels.HATCH_FLOOR);
+                // The flight comes up two lanes wide, the inner one over the cage's side, and leads onto the landing in the outer
+                var lowers = steps(changes, 0);
+                var uppers = steps(changes, UnderwayLevels.HATCH_FLOOR);
+                assertThat(lowers).hasSize(2);
+                assertThat(uppers).hasSize(2);
                 var landing = only(changes, Part.LANDING, UnderwayLevels.HATCH_FLOOR);
-                int dx = Compass.dx(lower.climb());
-                int dz = Compass.dz(lower.climb());
-                assertThat(canvas.get(lower.x() - dx, UnderwayLevels.TOP_Y, lower.z() - dz)).isEqualTo(UnderwayMaterial.stairs(lower.climb()));
-                assertThat(upper).isEqualTo(new Change(lower.x() + dx, UnderwayLevels.HATCH_FLOOR, lower.z() + dz, Part.STEP, lower.climb()));
-                assertThat(landing).isEqualTo(new Change(upper.x() + dx, UnderwayLevels.HATCH_FLOOR, upper.z() + dz, Part.LANDING, 0));
+                int climb = lowers.get(0).climb();
+                int dx = Compass.dx(climb);
+                int dz = Compass.dz(climb);
+                assertThat(Math.abs(lowers.get(0).x() - lowers.get(1).x()) + Math.abs(lowers.get(0).z() - lowers.get(1).z())).isEqualTo(1);
+                for (var lower : lowers)
+                {
+                    assertThat(lower.climb()).isEqualTo(climb);
+                    var behind = new Change(lower.x() - dx, UnderwayLevels.TOP_Y, lower.z() - dz, Part.STEP, climb);
+                    assertThat(changes.contains(behind) || canvas.get(behind.x(), behind.y(), behind.z()) == UnderwayMaterial.stairs(climb)).as("the step under %s", lower).isTrue();
+                    assertThat(uppers).contains(new Change(lower.x() + dx, UnderwayLevels.HATCH_FLOOR, lower.z() + dz, Part.STEP, climb));
+                }
+                assertThat(uppers.stream().filter(upper -> landing.equals(new Change(upper.x() + dx, UnderwayLevels.HATCH_FLOOR, upper.z() + dz, Part.LANDING, 0)))).hasSize(1);
 
                 var caps = changes.stream().filter(change -> change.part() == Part.CAP).toList();
                 assertThat(caps).hasSize(4).allSatisfy(cap -> assertThat(canvas.get(cap.x(), cap.y(), cap.z())).isEqualTo(UnderwayMaterial.AIR));
-                assertThat(changes).hasSize(7).allSatisfy(change ->
+                assertThat(changes).allSatisfy(change ->
                 {
                     assertThat(change.x() - fort.hatchX()).isBetween(1, LEAVES);
                     assertThat(change.z() - fort.hatchZ()).isBetween(1, LEAVES);
@@ -116,6 +126,77 @@ class HatchOpeningTest
                 }
             }
         }
+    }
+
+    /** A Void Armor's frame, two blocks wide and crouching under two, climbs from the shaft's foot out onto the district's floor once the hatch is open. */
+    @Test
+    void aFrameClimbsOutOfTheOpenHatch()
+    {
+        for (int z = -RANGE; z <= RANGE; z++)
+        {
+            for (int x = -RANGE; x <= RANGE; x++)
+            {
+                var pos = new DistrictPos(x, z);
+                if (Ateliers.at(SEED, pos) != null)
+                    continue;
+                var fort = UnderwayPlans.fort(SEED, pos);
+                var canvas = new UnderwayCanvas(DistrictPos.PITCH, DistrictPos.PITCH);
+                canvas.reset(pos.originX(), pos.originZ());
+                UnderwayPlans.paint(SEED, canvas);
+                var opened = new java.util.HashMap<java.util.List<Integer>, UnderwayMaterial>();
+                for (int stage = 0; stage < HatchOpening.STAGES; stage++)
+                {
+                    for (var change : HatchOpening.retreat(fort, stage))
+                        opened.put(java.util.List.of(change.x(), change.y(), change.z()), UnderwayMaterial.AIR);
+                }
+                for (var change : HatchOpening.stairs(fort))
+                {
+                    var material = switch (change.part())
+                    {
+                        case AIR -> UnderwayMaterial.AIR;
+                        case STEP -> UnderwayMaterial.stairs(change.climb());
+                        case LANDING, CAP -> UnderwayMaterial.GRATING;
+                    };
+                    opened.put(java.util.List.of(change.x(), change.y(), change.z()), material);
+                }
+                var space = new FrameWalker.Space()
+                {
+                    @Override
+                    public UnderwayMaterial get(int sx, int sy, int sz)
+                    {
+                        var laid = opened.get(java.util.List.of(sx, sy, sz));
+                        if (laid != null)
+                            return laid;
+                        if (sy <= UnderwayLevels.TOP_Y)
+                            return canvas.get(sx, sy, sz);
+                        boolean inside = sx >= pos.originX() && sx < pos.originX() + DistrictPos.PITCH && sz >= pos.originZ() && sz < pos.originZ() + DistrictPos.PITCH;
+                        return sy > UnderwayLevels.HATCH_FLOOR && inside ? UnderwayMaterial.AIR : UnderwayMaterial.ROCK;
+                    }
+
+                    @Override
+                    public UnderwayProp propAt(int sx, int sy, int sz)
+                    {
+                        return opened.containsKey(java.util.List.of(sx, sy, sz)) ? null : canvas.propAt(sx, sy, sz);
+                    }
+                };
+                var frame = fort.frame();
+                var armour = new FrameWalker(space, frame.x(fort.footAlong(), fort.footAcross()), UnderwayLevels.ENTRY_FLOOR + 1, frame.z(fort.footAlong(), fort.footAcross()));
+                boolean out = false;
+                for (int side = 0; side < StairShaft.SIZE && !out; side++)
+                {
+                    out = armour.reaches(fort.hatchX() - 1, UnderwayLevels.HATCH_FLOOR + 1, fort.hatchZ() + side)
+                          || armour.reaches(fort.hatchX() + StairShaft.SIZE, UnderwayLevels.HATCH_FLOOR + 1, fort.hatchZ() + side)
+                          || armour.reaches(fort.hatchX() + side, UnderwayLevels.HATCH_FLOOR + 1, fort.hatchZ() - 1)
+                          || armour.reaches(fort.hatchX() + side, UnderwayLevels.HATCH_FLOOR + 1, fort.hatchZ() + StairShaft.SIZE);
+                }
+                assertThat(out).as("a frame out of the hatch over %s", pos).isTrue();
+            }
+        }
+    }
+
+    private static java.util.List<Change> steps(java.util.List<Change> changes, int y)
+    {
+        return changes.stream().filter(change -> change.part() == Part.STEP && change.y() == y).toList();
     }
 
     private static Change only(java.util.List<Change> changes, Part part, int y)
