@@ -18,7 +18,7 @@ import static net.voxelindustry.voidheart.common.world.palatine.PalatineVolumes.
 
 /**
  * What fills a hall or a court, beside its tiers: nothing, the lattice of a {@link Carceri} or the column forest of a {@link Hypostyle} in a hall,
- * the empty seat of an {@link Audience} in a court. Which one holds is drawn from the key and the space alone. A hall's tiers then shrink to ledges
+ * the balance of a {@link WeighingHall}, or the lamps of a {@link Lampadarium} where the balance finds no room, the alcoves of a {@link SleepersCourt}, in a hall, the empty seat of an {@link Audience} or the steles of a {@link SteleField} in a court. Which one holds is drawn from the key and the space alone. A hall's tiers then shrink to ledges
  * along its walls, and the interior joins its floor to them and to whatever else hangs a floor in the hall; a tier its ways don't reach is climbed
  * to up a wall, as a bare hall's are, and a hall where even that finds no room is left bare, its tiers still ledges. A court keeps its tiers and
  * the flights up its walls as a bare one's, and one where the seat finds no room is left bare.
@@ -31,7 +31,7 @@ final class HallInterior
 {
     enum Kind
     {
-        PLAIN, CARCERI, HYPOSTYLE, AUDIENCE;
+        PLAIN, CARCERI, HYPOSTYLE, AUDIENCE, WEIGHING, LAMPADARIUM, SLEEPERS, STELES;
 
         /** Whether the space's tiers shrink to ledges along its walls round it. */
         boolean ledges()
@@ -42,14 +42,25 @@ final class HallInterior
         /** Whether the space's tiers are still climbed up its walls as a bare one's, the interior joining none of them. */
         boolean keepsTiers()
         {
-            return this == AUDIENCE;
+            return this == AUDIENCE || this == WEIGHING || this == LAMPADARIUM || this == SLEEPERS || this == STELES;
+        }
+
+        /** How many levels the space must have to stand on, its floor counted, to hold it. */
+        int leastLevels()
+        {
+            return this == AUDIENCE || this == LAMPADARIUM || this == STELES ? 1 : 2;
         }
     }
 
-    static final double CARCERI_ODDS = 0.3;
-    static final double HYPOSTYLE_ODDS = 0.3;
+    static final double CARCERI_ODDS = 0.25;
+    static final double HYPOSTYLE_ODDS = 0.25;
+    /** Few halls have room for the balance among the spaces crossing them, so it is drawn often, the rest hung with lamps instead. */
+    static final double WEIGHING_ODDS = 0.15;
+    static final double LAMPADARIUM_ODDS = 0.12;
+    static final double SLEEPERS_ODDS = 0.12;
     /** Of the courts, the rarest of the spaces. */
     static final double AUDIENCE_ODDS = 0.2;
+    static final double STELES_ODDS = 0.25;
     /** How far its tiers reach out from a hall's walls once an interior fills it. */
     static final int LEDGE_RIM = 7;
     /** How far round a hall what an interior depends on lies. */
@@ -94,10 +105,20 @@ final class HallInterior
             return Kind.PLAIN;
         double roll = PalatineRandom.unit(PalatineRandom.hash(key, KIND_SALT, v.hash()));
         if (v.kind() == PalatineVolumes.Kind.COURT)
-            return roll < AUDIENCE_ODDS ? Kind.AUDIENCE : Kind.PLAIN;
+        {
+            if (roll < AUDIENCE_ODDS)
+                return Kind.AUDIENCE;
+            return roll < AUDIENCE_ODDS + STELES_ODDS ? Kind.STELES : Kind.PLAIN;
+        }
         if (roll < CARCERI_ODDS)
             return Kind.CARCERI;
-        return roll < CARCERI_ODDS + HYPOSTYLE_ODDS ? Kind.HYPOSTYLE : Kind.PLAIN;
+        if (roll < CARCERI_ODDS + HYPOSTYLE_ODDS)
+            return Kind.HYPOSTYLE;
+        if (roll < CARCERI_ODDS + HYPOSTYLE_ODDS + WEIGHING_ODDS)
+            return Kind.WEIGHING;
+        if (roll < CARCERI_ODDS + HYPOSTYLE_ODDS + WEIGHING_ODDS + LAMPADARIUM_ODDS)
+            return Kind.LAMPADARIUM;
+        return roll < CARCERI_ODDS + HYPOSTYLE_ODDS + WEIGHING_ODDS + LAMPADARIUM_ODDS + SLEEPERS_ODDS ? Kind.SLEEPERS : Kind.PLAIN;
     }
 
     static void clear()
@@ -127,7 +148,7 @@ final class HallInterior
     {
         var plan = whole != null && whole.covers(hall, MARGIN) ? whole : around(key, hall);
         var kind = kindOf(key, hall);
-        var site = Site.of(plan, hall, kind.keepsTiers() ? 1 : 2);
+        var site = Site.of(plan, hall, kind.leastLevels());
         if (site == null)
             return null;
         return switch (kind)
@@ -135,6 +156,14 @@ final class HallInterior
             case CARCERI -> Carceri.plan(site);
             case HYPOSTYLE -> Hypostyle.plan(site);
             case AUDIENCE -> Audience.plan(site);
+            case WEIGHING ->
+            {
+                var balance = WeighingHall.plan(site);
+                yield balance != null ? balance : Lampadarium.plan(site);
+            }
+            case LAMPADARIUM -> Lampadarium.plan(site);
+            case SLEEPERS -> SleepersCourt.plan(site);
+            case STELES -> SteleField.plan(site);
             case PLAIN -> null;
         };
     }
@@ -155,7 +184,9 @@ final class HallInterior
     /** Whether any of a box lies in the room it takes. */
     boolean takes(int x0, int y0, int z0, int x1, int y1, int z1)
     {
-        if (x1 < hall.x0() || x0 > hall.x1() || z1 < hall.z0() || z0 > hall.z1())
+        // Its rooms may reach into the hall's own walls, as a sleepers' court's alcoves do
+        int wall = PalatineVolumes.WALL;
+        if (x1 < hall.x0() - wall || x0 > hall.x1() + wall || z1 < hall.z0() - wall || z0 > hall.z1() + wall)
             return false;
         int[] box = { x0, y0, z0, x1, y1, z1 };
         for (int[] room : rooms)
@@ -368,6 +399,29 @@ final class HallInterior
             for (int[] b : blocked)
             {
                 if (HallWays.meets(box, b))
+                    return true;
+            }
+            return false;
+        }
+
+        /**
+         * Whether a box meets any space but the hall and its tiers, walls and all, or any cut, wherever it lies: for what is cut into the hall's own
+         * walls, behind which another space may stand without crossing the hall, and through which one may pass out of it.
+         */
+        boolean meetsBeyond(int x0, int y0, int z0, int x1, int y1, int z1)
+        {
+            int[] box = { x0, y0, z0, x1, y1, z1 };
+            int wall = PalatineVolumes.WALL;
+            for (var v : plan.volumesNear(x0 - wall, z0 - wall, x1 + wall, z1 + wall))
+            {
+                if (v != hall && !tiers.containsValue(v)
+                        && HallWays.meets(box, new int[] { v.x0() - wall, v.shellBottom(), v.z0() - wall, v.x1() + wall, v.roof(), v.z1() + wall }))
+                    return true;
+            }
+            for (var cut : plan.cutsNear(x0, z0, x1, z1))
+            {
+                var r = cut.rect();
+                if (HallWays.meets(box, new int[] { r.x0(), cut.bottom(), r.z0(), r.x1(), cut.top(), r.z1() }))
                     return true;
             }
             return false;

@@ -778,8 +778,125 @@ public class PalatineClientTest implements FabricClientGameTest
             lookAcross(context, server, hall, highest, -40, "palatine-" + interior + "-down");
             if (interior.equals("audience"))
                 seat(context, world, server, hall);
+            else
+                rooms(context, world, server, hall, interior);
         }
         server.runCommand("effect clear @a");
+    }
+
+    /**
+     * A room's own views: the balance from its low pan to its high one and back; a sleeper from before its alcove; the tallest stele from before it;
+     * the lamps from a bridge without night vision. Each spot is stood on.
+     */
+    private static void rooms(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server, PalatineVolumes.Volume hall, String interior)
+    {
+        switch (interior)
+        {
+            case "weighing" ->
+            {
+                var low = spotIn(server, hall, "weighing");
+                var high = spotIn(server, hall, "pan");
+                expect(low != null && high != null, "The weighing hall should hold spots on both pans");
+                stoodOn(context, world, server, low, "the low pan");
+                look(context, server, low, high[0], high[1] + 8, high[2], "palatine-weighing-balance");
+                stoodOn(context, world, server, high, "the high pan");
+                look(context, server, high, low[0], high[1] - 6, low[2], "palatine-weighing-from-high");
+            }
+            case "sleepers" ->
+            {
+                var before = spotIn(server, hall, "sleeper");
+                expect(before != null, "The sleepers' court should hold a spot before a sleeper");
+                stoodOn(context, world, server, before, "before a sleeper");
+                var figure = nearest(server, before, 4, 8, PalatineContent.METAL);
+                expect(figure != null, "A sleeper should stand before " + before[0] + " " + before[2]);
+                look(context, server, before, figure[0], figure[1], figure[2], "palatine-sleepers-sleeper");
+            }
+            case "steles" ->
+            {
+                var before = spotIn(server, hall, "stele");
+                expect(before != null, "The stele field should hold a spot before its tallest stele");
+                stoodOn(context, world, server, before, "before the tallest stele");
+                var glyph = nearest(server, before, 3, 8, PalatineContent.GLYPH);
+                expect(glyph != null, "Glyphs should be written on the stele before " + before[0] + " " + before[2]);
+                look(context, server, before, glyph[0], glyph[1] + 6, glyph[2], "palatine-steles-stele");
+            }
+            case "lampadarium" ->
+            {
+                var bridge = spotIn(server, hall, "bridge");
+                expect(bridge != null, "The lampadarium should be crossed by a bridge");
+                stoodOn(context, world, server, bridge, "a bridge");
+                server.runCommand("effect clear @a");
+                double[] middle = { hall.centreX() + 0.5, bridge[1], hall.centreZ() + 0.5 };
+                look(context, server, bridge, middle[0] + (middle[0] - bridge[0]) * 2, bridge[1] + 6, middle[2] + (middle[2] - bridge[2]) * 2, "palatine-lampadarium-dark");
+                server.runCommand("effect give @a minecraft:night_vision 600 0 true");
+            }
+            default ->
+            {
+            }
+        }
+    }
+
+    /** A spot of a kind the plans hold in a space, as feet {x, y, z}, or null. */
+    private static double @org.jspecify.annotations.Nullable [] spotIn(TestServerContext server, PalatineVolumes.Volume space, String kind)
+    {
+        return server.computeOnServer(minecraft ->
+        {
+            long key = Palatine.key(VoidPalatine.level(minecraft).getSeed());
+            for (int j = Palatine.nodeOf(space.z0()); j <= Palatine.nodeOf(space.z1()); j++)
+            {
+                for (int i = Palatine.nodeOf(space.x0()); i <= Palatine.nodeOf(space.x1()); i++)
+                {
+                    for (var spot : PalatinePlans.get(key, new NodePos(i, j)).spots)
+                    {
+                        if (spot.kindOf().equals(kind) && space.holds(spot.x(), spot.z()))
+                            return new double[] { spot.x() + 0.5, spot.y(), spot.z() + 0.5 };
+                    }
+                }
+            }
+            return null;
+        });
+    }
+
+    /** Stands the player on a spot and checks there is a floor under them. */
+    private static void stoodOn(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server, double[] feet, String where)
+    {
+        aimInHalls(context, server, feet, feet[0] + 1, feet[1] + 1.6, feet[2]);
+        world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+        boolean floored = server.computeOnServer(minecraft ->
+        {
+            var level = VoidPalatine.level(minecraft);
+            var under = net.minecraft.core.BlockPos.containing(feet[0], feet[1] - 1, feet[2]);
+            return !level.getBlockState(under).isAir() && level.getBlockState(under.above()).isAir() && level.getBlockState(under.above(2)).isAir();
+        });
+        expect(floored, "There should be a floor to stand on " + where + " at " + feet[0] + " " + feet[1] + " " + feet[2]);
+    }
+
+    /** The middle of the nearest block of a kind round a place, within a reach across and a height up from its feet, or null. */
+    private static double @org.jspecify.annotations.Nullable [] nearest(TestServerContext server, double[] feet, int up, int reach,
+            net.minecraft.world.level.block.Block block)
+    {
+        return server.computeOnServer(minecraft ->
+        {
+            var level = VoidPalatine.level(minecraft);
+            double[] best = null;
+            double bestDistance = Double.MAX_VALUE;
+            for (int dx = -reach; dx <= reach; dx++)
+            {
+                for (int dz = -reach; dz <= reach; dz++)
+                {
+                    var at = net.minecraft.core.BlockPos.containing(feet[0] + dx, feet[1] + up, feet[2] + dz);
+                    if (!level.getBlockState(at).is(block))
+                        continue;
+                    double distance = dx * dx + dz * dz;
+                    if (distance < bestDistance)
+                    {
+                        bestDistance = distance;
+                        best = new double[] { at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5 };
+                    }
+                }
+            }
+            return best;
+        });
     }
 
     /** The empty seat, from the court's floor before it, as far back as the court allows, and from its dais up its back. */

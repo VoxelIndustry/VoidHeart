@@ -116,7 +116,11 @@ public final class VoidPalatine
     public static PalatineVolumes.Volume visitInterior(ServerPlayer player, String interior)
     {
         var kind = HallInterior.Kind.valueOf(interior.toUpperCase(java.util.Locale.ROOT));
-        return visit(player, (key, v) -> HallInterior.kindOf(key, v) == kind && HallInterior.of(key, v, null) != null, interior);
+        return visit(player, (key, v) ->
+        {
+            var filling = HallInterior.kindOf(key, v) == HallInterior.Kind.PLAIN ? null : HallInterior.of(key, v, null);
+            return filling != null && filling.kind == kind;
+        }, interior);
     }
 
     private static String nameOf(HallInterior.Kind kind)

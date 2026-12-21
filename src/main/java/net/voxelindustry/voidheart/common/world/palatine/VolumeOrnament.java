@@ -511,6 +511,8 @@ final class VolumeOrnament
         if (panelTop - floor < 20)
             return;
         int back = face + into * RECESS;
+        // What fills the space may cut into its own walls, as a sleepers' court's alcoves do, and the bays there give way to it
+        var filling = plan.fillingOf(v);
         int first = Math.max(Math.ceilDiv(u0, BAY), Math.floorDiv(cellFrom(axis, BAY), BAY));
         int last = Math.min(Math.floorDiv(u1, BAY), Math.floorDiv(cellTo(axis, BAY), BAY));
         for (int bay = first; bay <= last && bay * BAY + BAY - 1 <= u1; bay++)
@@ -519,6 +521,9 @@ final class VolumeOrnament
             if (door != null && door.holdsBay(b0, side) || hidden(v, side, b0))
                 continue;
             if (takenAlong(v, axis, b0 - 2, b0 + BAY + 1, floor - DECK, top, wall0, wall1))
+                continue;
+            if (filling != null && (axis == X ? filling.takes(b0 - 2, floor - DECK, wall0, b0 + BAY + 1, top, wall1)
+                    : filling.takes(wall0, floor - DECK, b0 - 2, wall1, top, b0 + BAY + 1)))
                 continue;
             add(walls, axis, b0 + 2, b0 + 13, floor + DADO, panelTop, Math.min(face, back - into), Math.max(face, back - into), AIR, PlanBox.SET);
             add(detail, axis, b0 - 2, b0 + 1, floor + DADO, panelTop, face, face, REEDED, PlanBox.DRESS_STONE);

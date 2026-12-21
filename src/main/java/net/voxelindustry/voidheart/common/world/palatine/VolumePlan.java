@@ -417,6 +417,12 @@ final class VolumePlan
         return interior;
     }
 
+    /** The interior filling a hall of this plan, worked out now if it wasn't yet, or null if it holds none. */
+    @Nullable HallInterior fillingOf(Volume v)
+    {
+        return interior(v, null);
+    }
+
     /** Whether a space's tiers are climbed up its walls as a bare one's, with what fills it. */
     private static boolean keepsTiers(@Nullable HallInterior interior)
     {
