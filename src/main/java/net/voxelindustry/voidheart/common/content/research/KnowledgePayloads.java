@@ -128,10 +128,12 @@ public class KnowledgePayloads
      *
      * @param mateKnown what covenant mates have finished, which costs less to reveal and to finish
      * @param progress  knowledge already poured into the next insight
+     * @param astras    the astras of the star's face the player has fed, by constellation id, where insights go to become breakthroughs
      */
-    public record InsightInfo(double nextCost, double increment, double resonancePerResearch, double resonanceFloor, List<Identifier> mateKnown, double progress)
+    public record InsightInfo(double nextCost, double increment, double resonancePerResearch, double resonanceFloor, List<Identifier> mateKnown, double progress,
+                              Map<Identifier, Astra> astras)
     {
-        public static final InsightInfo NONE = new InsightInfo(0, 0, 0, 1, List.of(), 0);
+        public static final InsightInfo NONE = new InsightInfo(0, 0, 0, 1, List.of(), 0, Map.of());
 
         public static final StreamCodec<RegistryFriendlyByteBuf, InsightInfo> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.DOUBLE, InsightInfo::nextCost,
@@ -140,6 +142,7 @@ public class KnowledgePayloads
                 ByteBufCodecs.DOUBLE, InsightInfo::resonanceFloor,
                 Identifier.STREAM_CODEC.apply(ByteBufCodecs.list()), InsightInfo::mateKnown,
                 ByteBufCodecs.DOUBLE, InsightInfo::progress,
+                ByteBufCodecs.<RegistryFriendlyByteBuf, Identifier, Astra, Map<Identifier, Astra>>map(HashMap::new, Identifier.STREAM_CODEC, Astra.STREAM_CODEC), InsightInfo::astras,
                 InsightInfo::new);
     }
 
@@ -222,6 +225,18 @@ public class KnowledgePayloads
         {
             return KnowledgeMath.resonantPrice(research.insightCost(), KnowledgeMath.finishedIn(research.constellation(), completed, tree),
                     insight.resonancePerResearch(), insight.resonanceFloor());
+        }
+
+        /** The astra of a constellation as last told, cold until first fed. */
+        public Astra astra(Identifier constellation)
+        {
+            return insight.astras().getOrDefault(constellation, Astra.COLD);
+        }
+
+        /** Breakthroughs of its constellation revealing a research of the star's face costs this player, as the server works it out. */
+        public int breakthroughPrice(Identifier id, Research research)
+        {
+            return KnowledgeMath.mateInsightPrice(research.breakthroughCost(), mateKnows(id));
         }
 
         /** Whether a covenant mate has finished this research, making it cheaper. */
@@ -396,7 +411,37 @@ public class KnowledgePayloads
         {
             BUY_INSIGHT,
             REVEAL,
-            TOGGLE
+            TOGGLE,
+            /** Feeds one insight to the astra of the constellation named in place of a research. */
+            FEED_ASTRA,
+            /** Takes back one insight waiting on the orbit of the astra of the constellation named in place of a research. */
+            WITHDRAW_ASTRA
+        }
+
+        @Override
+        public Type<? extends CustomPacketPayload> type()
+        {
+            return TYPE;
+        }
+    }
+
+    /**
+     * Sent once an astra was fed or an insight taken back, after the snapshot showing it, whether or not it took. Snapshots also come of themselves, so
+     * the screen could not tell from them which of its presses they already count.
+     */
+    public record AstraAnswered(Action.Kind kind, Identifier constellation) implements CustomPacketPayload
+    {
+        public static final Type<AstraAnswered> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "astra_answered"));
+
+        public static final StreamCodec<RegistryFriendlyByteBuf, AstraAnswered> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.idMapper(index -> Action.Kind.values()[index], Action.Kind::ordinal), AstraAnswered::kind,
+                Identifier.STREAM_CODEC, AstraAnswered::constellation,
+                AstraAnswered::new);
+
+        private static void send(ServerPlayer player, Action action)
+        {
+            if (action.kind() == Action.Kind.FEED_ASTRA || action.kind() == Action.Kind.WITHDRAW_ASTRA)
+                action.research().ifPresent(constellation -> ServerPlayNetworking.send(player, new AstraAnswered(action.kind(), constellation)));
         }
 
         @Override
@@ -433,6 +478,13 @@ public class KnowledgePayloads
         return research != null && (data.getActive().filter(id::equals).isPresent() || data.canBear(research, Knowledge.rules()));
     }
 
+    /** Only a constellation of the star's face has an astra, and only once one of its researches is in the player's sight. */
+    static boolean hasAstra(PlayerKnowledge data, Map<Identifier, Research> tree, Identifier constellation)
+    {
+        return tree.values().stream().anyMatch(research -> research.revealedByBreakthroughs() && research.constellation().id().equals(constellation)
+                                                           && research.isInSight(data.getCompleted(), data.getBlueprints()));
+    }
+
     public static void register()
     {
         PayloadTypeRegistry.clientboundPlay().register(Snapshot.TYPE, Snapshot.STREAM_CODEC);
@@ -442,6 +494,7 @@ public class KnowledgePayloads
         PayloadTypeRegistry.clientboundPlay().register(Visit.TYPE, Visit.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Finished.TYPE, Finished.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(GlyphsGained.TYPE, GlyphsGained.STREAM_CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(AstraAnswered.TYPE, AstraAnswered.STREAM_CODEC);
         PayloadTypeRegistry.serverboundPlay().register(Action.TYPE, Action.STREAM_CODEC);
         ServerPlayNetworking.registerGlobalReceiver(Action.TYPE, KnowledgePayloads::handle);
         PayloadTypeRegistry.serverboundPlay().register(Reading.TYPE, Reading.STREAM_CODEC);
@@ -463,7 +516,10 @@ public class KnowledgePayloads
         var player = context.player();
         // A mate reading someone else's repository can do nothing in it
         if (!(player.containerMenu instanceof KnowledgeRepositoryMenu menu) || menu.getVisiting() != null)
+        {
+            AstraAnswered.send(player, action);
             return;
+        }
 
         var server = player.level().getServer();
         var data = Knowledge.of(server, player.getUUID());
@@ -474,10 +530,13 @@ public class KnowledgePayloads
             case BUY_INSIGHT -> data.pourInsight(Knowledge.rules(), data.cap(Knowledge.rules(), tree));
             case REVEAL -> action.research().filter(id -> reveal(player, data, tree, id)).isPresent();
             case TOGGLE -> action.research().filter(id -> mayToggle(data, tree, id) && (action.confirmed() || !losesMomentum(data, id)) && data.toggleActive(id)).isPresent();
+            case FEED_ASTRA -> action.research().filter(constellation -> hasAstra(data, tree, constellation) && data.feedAstra(constellation, 1) > 0).isPresent();
+            case WITHDRAW_ASTRA -> action.research().filter(constellation -> data.withdrawAstra(constellation, 1) > 0).isPresent();
         };
 
         if (changed)
             KnowledgeState.get(server).setDirty();
         Knowledge.sendSnapshot(player);
+        AstraAnswered.send(player, action);
     }
 }

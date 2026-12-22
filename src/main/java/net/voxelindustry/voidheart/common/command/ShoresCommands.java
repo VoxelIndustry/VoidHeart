@@ -10,6 +10,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.armillary.ShoresConnections;
 import net.voxelindustry.voidheart.common.content.carving.CarvingKind;
@@ -70,6 +71,7 @@ import net.voxelindustry.voidheart.common.world.shores.GullFlight;
 import net.voxelindustry.voidheart.common.content.shores.mark.GreatBellTile;
 import net.voxelindustry.voidheart.common.content.shores.mark.WeepingTarns;
 import net.voxelindustry.voidheart.common.content.shores.ShoresWeepingEffects;
+import net.voxelindustry.voidheart.common.world.daedalus.Compass;
 import net.voxelindustry.voidheart.common.world.shores.ShoresTomb;
 import net.voxelindustry.voidheart.common.world.shores.ShoresRelief;
 import net.voxelindustry.voidheart.common.world.shores.ShoresTerrain;
@@ -151,6 +153,7 @@ final class ShoresCommands
                 .then(flotsam())
                 .then(border())
                 .then(survey())
+                .then(felled())
                 .then(islet())
                 .then(dredge())
                 .then(coffle())
@@ -1251,6 +1254,47 @@ final class ShoresCommands
         TeleportUtil.teleport(player, level, new Vec3(x + 0.5, top + 1, mark.z() + 0.5), 90, 10);
         context.getSource().sendSuccess(() -> Component.literal("Beside the survey's " + (mark.cairn() ? "cairn" : "stake") + " " + index + " of " + marks.size()
                                                                  + " at " + mark.x() + " " + mark.y() + " " + mark.z()), true);
+        return 1;
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> felled()
+    {
+        return literal("felled").executes(context -> toFelled(context, 0))
+                .then(argument("index", IntegerArgumentType.integer(0)).executes(context -> toFelled(context, IntegerArgumentType.getInteger(context, "index"))));
+    }
+
+    /** Before one of the automatons felled about the sealed throne, facing it: the hulks in its walls first, those along its way last. */
+    private static int toFelled(CommandContext<CommandSourceStack> context, int index) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var level = VoidShores.level(context.getSource().getServer());
+        if (level == null)
+        {
+            context.getSource().sendFailure(Component.literal("The Shores are not loaded"));
+            return 0;
+        }
+        var plan = ShoresPlan.of(level.getSeed());
+        var citadel = plan.citadel(ShoresLanding.SEALED);
+        var felled = citadel.felled();
+        if (index >= felled.size())
+        {
+            context.getSource().sendFailure(Component.literal("Only " + felled.size() + " lie about the sealed throne"));
+            return 0;
+        }
+        var mess = felled.get(index);
+        level.getChunk(mess.x() >> 4, mess.z() >> 4);
+        double x = mess.x() + 0.5;
+        double z = mess.z() + 0.5;
+        // From the way's axis for one beside it, and out on the forecourt for one in a wall facing it
+        double fromX = mess.facing() == Compass.SOUTH ? x : citadel.axis() + 0.5;
+        double fromZ = mess.facing() == Compass.SOUTH ? z + 6 : z;
+        int floor = citadel.floorAt(-Mth.floor(fromZ));
+        float yaw = (float) (Mth.atan2(-(x - fromX), z - fromZ) * Mth.RAD_TO_DEG);
+        double up = mess.y() + (mess.pose().hulk() ? 3.5 : 0.5) - floor - player.getEyeHeight();
+        float pitch = (float) (-Mth.atan2(up, Math.hypot(x - fromX, z - fromZ)) * Mth.RAD_TO_DEG);
+        TeleportUtil.teleport(player, level, new Vec3(fromX, floor, fromZ), yaw, pitch);
+        context.getSource().sendSuccess(() -> Component.literal("Before the " + mess.pose().getSerializedName() + " one, " + index + " of " + felled.size() + ", at "
+                                                                 + mess.x() + " " + mess.y() + " " + mess.z()), true);
         return 1;
     }
 

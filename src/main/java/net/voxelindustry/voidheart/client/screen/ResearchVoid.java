@@ -20,6 +20,20 @@ final class ResearchVoid
     {
     }
 
+    /**
+     * The colours of the dark behind one face of the research.
+     *
+     * @param deep       the unlit dark
+     * @param mid        the smoke at its thickest
+     * @param smoke      how much of the way to mid the smoke goes
+     * @param star       a star's colour, and how often a pixel is one
+     * @param rays       how strongly streaks reach out from the middle of the map, 0 for none
+     * @param rayRgb     the streaks' colour
+     */
+    record Tone(int deep, int mid, float smoke, int star, float starChance, float rays, int rayRgb)
+    {
+    }
+
     private static final Identifier STONE = Identifier.fromNamespaceAndPath(MODID, "textures/block/voidstone.png");
 
     /** How much darker the unlit void is at a point, from 0 to 1. */
@@ -51,6 +65,15 @@ final class ResearchVoid
     /** How far flesh can eat into the stone and spill into the hole once it crusts the edge. */
     private static final float CRUST_STONE     = 9;
     private static final float CRUST_HOLE      = 7;
+
+    /** The eye's face: smoke in the dark, stars here and there. */
+    static final Tone EYE_TONE  = new Tone(DEEP_COLOR, MID_COLOR, 0.45F, STAR_COLOR, STAR_CHANCE, 0, 0);
+    /** The star's face: a blacker dark with bruised smoke, few and colder stars, and streaks drawn in toward the star in the middle. */
+    static final Tone STAR_TONE = new Tone(0xFF020104, 0xFF1C0722, 0.6F, 0xFFD6B0F0, 0.0011F, 0.5F, 0x4A1C78);
+    /** How many streaks reach round the middle, how quickly they fade going out, and how far from the middle they start. */
+    private static final float RAY_COUNT   = 9;
+    private static final float RAY_FADE    = 260;
+    private static final float RAY_HOLLOW  = 30;
 
     static final float[][] BAYER = {
             { 0 / 16F, 8 / 16F, 2 / 16F, 10 / 16F },
@@ -105,8 +128,13 @@ final class ResearchVoid
      */
     static void bakeDepths(Minecraft minecraft, Identifier target, int minX, int minY, int width, int height, List<Light> lights, long seed)
     {
+        bakeDepths(minecraft, target, minX, minY, width, height, lights, seed, EYE_TONE);
+    }
+
+    static void bakeDepths(Minecraft minecraft, Identifier target, int minX, int minY, int width, int height, List<Light> lights, long seed, Tone tone)
+    {
         var image = new NativeImage(Math.max(1, width), Math.max(1, height), false);
-        var pixels = depths(minX, minY, width, height, lights, seed);
+        var pixels = depths(minX, minY, width, height, lights, seed, tone);
         for (int y = 0; y < height; y++)
         {
             for (int x = 0; x < width; x++)
@@ -120,6 +148,11 @@ final class ResearchVoid
      * can pan to and a research reached lights it: summing every light at every pixel grew with the player's progress until opening the screen stalled.
      */
     static int[] depths(int minX, int minY, int width, int height, List<Light> lights, long seed)
+    {
+        return depths(minX, minY, width, height, lights, seed, EYE_TONE);
+    }
+
+    static int[] depths(int minX, int minY, int width, int height, List<Light> lights, long seed, Tone tone)
     {
         int size = Math.max(0, width) * Math.max(0, height);
         var light = new float[size];
@@ -173,7 +206,7 @@ final class ResearchVoid
             for (int x = 0; x < width; x++)
             {
                 int at = y * width + x;
-                pixels[at] = voidAt(minX + x, minY + y, INNER_SHADOW, 0, light[at], red[at], green[at], blue[at], seed);
+                pixels[at] = voidAt(minX + x, minY + y, INNER_SHADOW, 0, light[at], red[at], green[at], blue[at], seed, tone);
             }
         }
         return pixels;
@@ -312,11 +345,17 @@ final class ResearchVoid
      */
     static int voidAt(int x, int y, float wall, float dark, float light, float red, float green, float blue, long seed)
     {
+        return voidAt(x, y, wall, dark, light, red, green, blue, seed, EYE_TONE);
+    }
+
+    static int voidAt(int x, int y, float wall, float dark, float light, float red, float green, float blue, long seed, Tone tone)
+    {
         // A dither cell keyed to the map rather than the texture, so the light's steps do not shimmer as the map pans
         int cellX = Math.floorMod(x, 4);
         int cellY = Math.floorMod(y, 4);
         // Each island lights the dark in its own hue, and they mix where they meet
         int litColor = light > 0 ? ARGB.color(255, (int) (red / light), (int) (green / light), (int) (blue / light)) : 0xFF000000 | LIT_RGB;
+        float streak = tone.rays() > 0 ? rayAt(x, y, seed) * tone.rays() : 0;
         // Stepped and dithered, so the light stops at an edge rather than fading into everything
         light = light < LIGHT_EDGE ? 0 : (float) Math.floor(Math.min(1, light) * LIGHT_LEVELS + BAYER[cellY][cellX]) / LIGHT_LEVELS;
 
@@ -324,17 +363,39 @@ final class ResearchVoid
         float smoke = smooth(x * SMOKE_SCALE * 1.7F + warpX, y * SMOKE_SCALE * 1.7F, seed + 17) * 0.65F
                 + smooth(x * SMOKE_SCALE * 4.1F, y * SMOKE_SCALE * 4.1F + warpX, seed + 43) * 0.35F;
 
-        int color = ARGB.srgbLerp(0.45F * smoke + 0.1F, DEEP_COLOR, MID_COLOR);
+        int color = ARGB.srgbLerp(tone.smoke() * smoke + 0.1F, tone.deep(), tone.mid());
         if (dark > 0)
-            color = ARGB.srgbLerp(dark, color, DEEP_COLOR);
+            color = ARGB.srgbLerp(dark, color, tone.deep());
+        // Streaks are stepped like the light, so they read as lines of it rather than a haze
+        if (streak > 0)
+            color = ARGB.srgbLerp((float) Math.floor(streak * LIGHT_LEVELS + BAYER[cellY][cellX]) / LIGHT_LEVELS * (0.4F + 0.6F * smoke), color, 0xFF000000 | tone.rayRgb());
         color = ARGB.srgbLerp(light * (0.5F + 0.5F * smoke), color, litColor);
 
-        if (hash(x, y, seed) < STAR_CHANCE)
-            color = ARGB.srgbLerp((light > 0 ? 0.55F : 0.14F) * (0.4F + hash(y, x, seed) * 0.6F), color, STAR_COLOR);
+        if (hash(x, y, seed) < tone.starChance())
+            color = ARGB.srgbLerp((light > 0 ? 0.55F : 0.14F) * (0.4F + hash(y, x, seed) * 0.6F), color, tone.star());
 
         if (wall < INNER_SHADOW)
-            color = ARGB.srgbLerp((1 - wall / INNER_SHADOW) * 0.85F, color, DEEP_COLOR);
+            color = ARGB.srgbLerp((1 - wall / INNER_SHADOW) * 0.85F, color, tone.deep());
         return color;
+    }
+
+    /**
+     * How strongly a streak reaching out from the middle of the map, at 0, 0, passes this point, from 0 to 1: thin wavering lines round the middle, fading
+     * as they go out, none in a hollow round the middle itself.
+     */
+    static float rayAt(int x, int y, long seed)
+    {
+        double distance = Math.hypot(x, y);
+        if (distance < RAY_HOLLOW)
+            return 0;
+        // Round the middle in turns, with a slow waver so no streak is ruled straight
+        double turn = (Math.atan2(y, x) / (Math.PI * 2) + 0.5) * RAY_COUNT + smooth((float) (distance * 0.012), 5.3F, seed + 101) * 0.6F;
+        float across = (float) Math.abs(turn - Math.floor(turn) - 0.5) * 2;
+        float width = 0.05F + 0.08F * smooth((float) Math.floor(turn), 2.9F, seed + 103);
+        float line = Math.max(0, 1 - (1 - across) / width);
+        float fade = (float) Math.exp(-(distance - RAY_HOLLOW) / RAY_FADE);
+        float rise = (float) Math.min(1, (distance - RAY_HOLLOW) / RAY_HOLLOW);
+        return line * fade * rise;
     }
 
     static float hash(int x, int y, long seed)

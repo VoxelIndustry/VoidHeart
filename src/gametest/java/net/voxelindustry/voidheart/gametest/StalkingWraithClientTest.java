@@ -28,8 +28,8 @@ public class StalkingWraithClientTest implements FabricClientGameTest
     private static final int FEET = FLAT_FEET;
     private static final double X = 0.5;
     private static final double Z = 0.5;
-    // Plain diamond: 22 * (1 - (20 - 22 / 4) / 25) on normal difficulty
-    private static final float RUSH_ON_DIAMOND = 9.24F;
+    // Plain diamond: 28 * (1 - (20 - 28 / 4) / 25) on normal difficulty
+    private static final float RUSH_ON_DIAMOND = 13.44F;
 
     @Override
     public void runTest(ClientGameTestContext context)

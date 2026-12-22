@@ -14,17 +14,48 @@ permissions:
   contents: read
   packages: read
 
+env:
+  # steamlayer is pulled from the private Gitea maven
+  ORG_GRADLE_PROJECT_gitea_token: ${{ secrets.GITEA_TOKEN }}
+  # steamlayer 2.1 onward is on GitHub Packages
+  GITHUB_ACTOR: ${{ github.actor }}
+  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
 jobs:
-  build:
+  package:
     # The playtest PR comes from master, whose push already runs this build. A fork's master is not ours, so it still builds
     if: ${{ !(github.event_name == 'pull_request' && github.head_ref == 'master' && github.base_ref == 'playtest' && github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: ubuntu-latest
-    env:
-      # steamlayer is pulled from the private Gitea maven
-      ORG_GRADLE_PROJECT_gitea_token: ${{ secrets.GITEA_TOKEN }}
-      # steamlayer 2.1 onward is on GitHub Packages
-      GITHUB_ACTOR: ${{ github.actor }}
-      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 25
+
+      # The only job that saves the Gradle cache, which the test jobs read too
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/master' }}
+
+      # The last two fetch what compiling and running the tests need, so the saved cache holds it
+      - name: Build
+        run: ./gradlew build testClasses resolveTestRuntime -x test --stacktrace
+
+      - name: Upload mod jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: voidheart-${{ github.sha }}
+          path: build/libs/*.jar
+
+  test:
+    if: ${{ !(github.event_name == 'pull_request' && github.head_ref == 'master' && github.base_ref == 'playtest' && github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [ 1, 2, 3, 4 ]
     steps:
       - uses: actions/checkout@v5
 
@@ -35,20 +66,26 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v5
         with:
-          cache-read-only: ${{ github.ref != 'refs/heads/master' }}
+          cache-read-only: true
 
-      - name: Build and test
-        run: ./gradlew build --stacktrace
+      - name: Test
+        run: ./gradlew test -PtestShard=${{ matrix.shard }}/${{ strategy.job-total }} --stacktrace
 
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: test-reports
+          name: test-reports-${{ matrix.shard }}
           path: build/reports/tests/
 
-      - name: Upload mod jar
-        uses: actions/upload-artifact@v4
-        with:
-          name: voidheart-${{ github.sha }}
-          path: build/libs/*.jar
+  # The check master's ruleset requires. It runs even when a job above failed, since a skipped check would count as passed, and is skipped only along with
+  # both of them, for the playtest PR
+  build:
+    if: ${{ always() && !(needs.package.result == 'skipped' && needs.test.result == 'skipped') }}
+    needs: [ package, test ]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check that every job passed
+        env:
+          FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+        run: test "$FAILED" = false

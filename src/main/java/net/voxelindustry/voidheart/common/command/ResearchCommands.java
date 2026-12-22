@@ -39,6 +39,13 @@ public class ResearchCommands
                         .then(argument("research", IdentifierArgument.id())
                                 .suggests((context, suggestions) -> SharedSuggestionProvider.suggestResource(Knowledge.tree(context.getSource().registryAccess()).keySet(), suggestions))
                                 .executes(context -> apply(context, data -> data.grant(IdentifierArgument.getId(context, "research"))))))
+                .then(literal("astra").then(argument("constellation", IdentifierArgument.id())
+                        .then(literal("work").then(argument("seconds", DoubleArgumentType.doubleArg(0))
+                                .executes(context -> apply(context, data -> data.workAstra(IdentifierArgument.getId(context, "constellation"),
+                                        DoubleArgumentType.getDouble(context, "seconds"))))))
+                        .then(literal("hold").then(argument("breakthroughs", IntegerArgumentType.integer(0))
+                                .executes(context -> apply(context, data -> data.holdBreakthroughs(IdentifierArgument.getId(context, "constellation"),
+                                        IntegerArgumentType.getInteger(context, "breakthroughs"))))))))
                 .then(literal("discoveries").then(literal("forget").executes(context -> apply(context, PlayerKnowledge::forgetDiscoveries)))));
     }
 

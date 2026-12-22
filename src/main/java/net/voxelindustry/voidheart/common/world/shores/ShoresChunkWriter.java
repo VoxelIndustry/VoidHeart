@@ -12,6 +12,8 @@ import net.voxelindustry.voidheart.common.content.atelier.AtelierContent;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierPropBlock;
 import net.voxelindustry.voidheart.common.content.shores.BledAshlarBlock;
 import net.voxelindustry.voidheart.common.content.shores.CoursedBlock;
+import net.voxelindustry.voidheart.common.content.shores.FelledMessBlock;
+import net.voxelindustry.voidheart.common.content.shores.ImpactAshlarBlock;
 import net.voxelindustry.voidheart.common.content.shores.PaleNicheBlock;
 import net.voxelindustry.voidheart.common.content.shores.PaleReliefBlock;
 import net.voxelindustry.voidheart.common.content.shores.ShoresContent;
@@ -216,7 +218,9 @@ final class ShoresChunkWriter
                             ShoresCampBlocks.write(chunk, (ShoresCamp) structure, x, y, z);
                             continue;
                         }
-                        var state = state(build, y, sealed);
+                        var state = build == ShoresBuild.FELLED ? FelledMessBlock.of(((ShoresCitadel) structure).felledAt(x, y, z))
+                                    : build == ShoresBuild.CRACKED ? ImpactAshlarBlock.of(((ShoresCitadel) structure).crackAt(x, y, z))
+                                    : state(build, y, sealed);
                         sections[chunk.getSectionIndex(y)].setBlockState(dx, y & (SECTION - 1), dz, state, false);
                         if (state.getBlock() instanceof EntityBlock block)
                         {
@@ -241,7 +245,8 @@ final class ShoresChunkWriter
         var niche = sealed ? ShoresContent.CITADEL_NICHE : ShoresContent.PALE_NICHE;
         return switch (build)
         {
-            case EMPTY, AIR, WRECK, CAMP, RELIEF, CHAIN, MOORED, SARCOPHAGUS, MENHIR, URN, BARQUE, AVENUE, STELA, ALMS, CENSER, BELL, HOLD, SURVEY -> Blocks.AIR.defaultBlockState();
+            case EMPTY, AIR, WRECK, CAMP, RELIEF, CHAIN, MOORED, SARCOPHAGUS, MENHIR, URN, BARQUE, AVENUE, STELA, ALMS, CENSER, BELL, HOLD, SURVEY, FELLED, CRACKED
+                    -> Blocks.AIR.defaultBlockState();
             case CRUST -> ShoresContent.TARN_CRUST.defaultBlockState();
             case FILL -> ShoresContent.SHORE_ROCK.defaultBlockState();
             case ASHLAR -> CoursedBlock.at(ashlar.defaultBlockState(), y);
@@ -256,6 +261,7 @@ final class ShoresChunkWriter
             case NICHE_BASE -> niche.defaultBlockState().setValue(PaleNicheBlock.PART, PaleNicheBlock.Part.BASE);
             case NICHE_SHAFT -> niche.defaultBlockState().setValue(PaleNicheBlock.PART, PaleNicheBlock.Part.SHAFT);
             case NICHE_ARCH -> niche.defaultBlockState().setValue(PaleNicheBlock.PART, PaleNicheBlock.Part.ARCH);
+            case GLASS -> ShoresContent.CITADEL_GLASS.defaultBlockState();
             case KILN -> ShoresContent.KILN_CRUCIBLE.defaultBlockState();
             case TRACK -> ShoresContent.TRODDEN_ASH.defaultBlockState();
             case LAMP -> ShoresContent.NAVE_LAMP.defaultBlockState();

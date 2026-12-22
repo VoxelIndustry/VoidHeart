@@ -119,9 +119,15 @@ public class TrawlerCrownTile extends TileBase implements WorldlyContainer, IEss
     private int     globeTheme = -1;
     private int     globeDone;
     private boolean globeWaiting;
+    /** The hauled dungeon in small, breaking up in the bubble, or null without a harvest or once it has come apart. */
+    private @Nullable HarvestMiniature globeMiniature;
+    /** Client only: the server's game time as it sent {@link #globeDone}. */
+    private long globeSyncedAt;
 
     // Server only
     private boolean checkRequested = true;
+    /** The game time the harvest was last worked at, or -1 before the first since the crown loaded. */
+    private long    harvestedAt    = -1;
 
     private final ContainerData data = new ContainerData()
     {
@@ -211,10 +217,18 @@ public class TrawlerCrownTile extends TileBase implements WorldlyContainer, IEss
         return globeTheme;
     }
 
-    /** @return ticks the bubble in the rings has been coming apart for, as last synced */
+    /** @return ticks the bubble in the rings has been coming apart for, counted on by the client from the last sync */
     public int globeDone()
     {
-        return globeDone;
+        if (level == null || !level.isClientSide() || globeTheme < 0 || globeWaiting)
+            return globeDone;
+        return (int) Math.clamp(globeDone + Math.max(0, level.getGameTime() - globeSyncedAt), 0, TrawlBalance.HARVEST_TICKS);
+    }
+
+    /** @return the hauled dungeon in small, or null without a harvest or once it has come apart */
+    public @Nullable HarvestMiniature globeMiniature()
+    {
+        return globeMiniature;
     }
 
     /** Whether the bubble in the rings has come apart and waits for room in the hold. */
@@ -383,23 +397,39 @@ public class TrawlerCrownTile extends TileBase implements WorldlyContainer, IEss
 
     // The harvest
 
-    private static final int GLOBE_SYNC_TICKS = 20;
+    private static final int GLOBE_SAVE_TICKS = 20;
 
-    /** Takes the harvest of a bubble this trawler hauled, as its globe comes apart in the rings, into the hold. */
+    /**
+     * Takes the harvest of a bubble this trawler hauled, as it comes apart in the rings, into the hold. Clients count its ticks themselves, so it is only
+     * synced, miniature and all, when it starts, ends, waits or jumps, or when the crown stood unticked a while, as
+     * clients still in sight of it counted on.
+     */
     private void harvest(ServerLevel level)
     {
         var harvest = TrawlHauls.tickHarvest(this, level);
         int theme = harvest == null ? -1 : harvest.address().theme().id();
         int done = harvest == null ? 0 : harvest.done();
         boolean waiting = harvest != null && harvest.isWaiting();
-        boolean changed = theme != globeTheme || waiting != globeWaiting;
+        boolean changed = theme != globeTheme || waiting != globeWaiting || harvest != null && !waiting && done != globeDone + 1;
+        long now = level.getGameTime();
+        changed |= harvest != null && !waiting && (harvestedAt < 0 || now > harvestedAt + 1);
+        harvestedAt = now;
         // A bubble hauled home took its anchor with it
         if (harvest != null && globeTheme < 0)
             spentSerial = serial;
+        if (harvest == null || waiting)
+            globeMiniature = null;
+        else if (globeMiniature == null || theme != globeTheme || done < globeDone)
+        {
+            globeMiniature = HarvestMiniature.of(VoidDungeons.plan(VoidDungeons.level(level.getServer()).getSeed(), harvest.address()));
+            changed = true;
+        }
         globeTheme = theme;
         globeDone = done;
         globeWaiting = waiting;
-        if (changed || (harvest != null && level.getGameTime() % GLOBE_SYNC_TICKS == 0))
+        if (harvest != null && now % GLOBE_SAVE_TICKS == 0)
+            setChanged();
+        if (changed)
         {
             setChanged();
             sync();
@@ -696,6 +726,11 @@ public class TrawlerCrownTile extends TileBase implements WorldlyContainer, IEss
         globeTheme = tag.getIntOr("globe_theme", -1);
         globeDone = tag.getIntOr("globe_done", 0);
         globeWaiting = tag.getBooleanOr("globe_waiting", false);
+        var miniature = tag.read("globe_miniature", HarvestMiniature.CODEC).orElse(null);
+        // The same dungeon sent again keeps its instance, which the mesh built from it is kept by
+        if (miniature == null || globeMiniature == null || !miniature.matches(globeMiniature))
+            globeMiniature = miniature;
+        globeSyncedAt = tag.getLongOr("globe_synced_at", 0);
         checkRequested = true;
     }
 
@@ -715,5 +750,8 @@ public class TrawlerCrownTile extends TileBase implements WorldlyContainer, IEss
         tag.putInt("globe_theme", globeTheme);
         tag.putInt("globe_done", globeDone);
         tag.putBoolean("globe_waiting", globeWaiting);
+        tag.storeNullable("globe_miniature", HarvestMiniature.CODEC, globeMiniature);
+        if (level != null)
+            tag.putLong("globe_synced_at", level.getGameTime());
     }
 }

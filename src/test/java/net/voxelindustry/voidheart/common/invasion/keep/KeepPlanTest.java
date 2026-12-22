@@ -140,7 +140,7 @@ class KeepPlanTest
             {
                 int place = piece.places()[at];
                 if (piece.codes()[at] == KeepBlock.AIR.code())
-                    assertThat(placed).doesNotContain(place);
+                    assertThat(placed.contains(place)).as("%s takes a place already held at %d %d %d", piece.name(), piece.x(at), piece.y(at), piece.z(at)).isFalse();
                 else
                     assertThat(KeepBlock.of(plan.code(piece.x(at), piece.y(at), piece.z(at)))).isEqualTo(KeepBlock.of(piece.codes()[at]));
                 placed.add(place);

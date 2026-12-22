@@ -44,6 +44,7 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
 public abstract class VoidMonster extends Monster
 {
     public static final double NOTICE_RANGE = 24;
+    public static final double THROUGH_WALLS_RANGE = 16;
 
     private static final EntityDataAccessor<Boolean> DATA_DORMANT = SynchedEntityData.defineId(VoidMonster.class, EntityDataSerializers.BOOLEAN);
 
@@ -85,6 +86,26 @@ public abstract class VoidMonster extends Monster
     protected void addPlayerTarget(boolean mustSee)
     {
         targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, mustSee));
+    }
+
+    /**
+     * A wraith's senses: it notices a player it could see from far off, but one behind a wall only when close, so those loaded round an arrival don't all come at once.
+     */
+    protected final class SenseThroughWallsGoal extends NearestAttackableTargetGoal<Player>
+    {
+        protected SenseThroughWallsGoal()
+        {
+            super(VoidMonster.this, Player.class, 10, false, false, (player, level) -> VoidMonster.this.sensesPastWalls(player));
+            targetConditions.ignoreLineOfSight();
+        }
+    }
+
+    // A selector runs ahead of its goal's own range check, so sight is only traced to players within follow range
+    private boolean sensesPastWalls(LivingEntity player)
+    {
+        double distance = distanceToSqr(player);
+        double range = getAttributeValue(Attributes.FOLLOW_RANGE);
+        return distance <= THROUGH_WALLS_RANGE * THROUGH_WALLS_RANGE || distance <= range * range && hasLineOfSight(player);
     }
 
     public boolean isDormant()

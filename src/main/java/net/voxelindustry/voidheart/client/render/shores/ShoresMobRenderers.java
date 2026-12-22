@@ -48,6 +48,10 @@ public final class ShoresMobRenderers
         ModelLayerRegistry.registerModelLayer(SealedApparatusModel.LAYER, SealedApparatusModel::createLayer);
         net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.shores.ShoresContent.SEALED_APPARATUS_TILE,
                 SealedApparatusRender::new);
+        ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.render.atelier.FelledMessModel.HULK,
+                net.voxelindustry.voidheart.client.render.atelier.FelledMessModel::createHulkLayer);
+        net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.shores.ShoresContent.FELLED_MESS_TILE,
+                net.voxelindustry.voidheart.client.render.atelier.FelledMessRender::new);
         net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.shores.ShoresContent.TIDE_WINDOW_TILE,
                 TideWindowRender::new);
         ModelLayerRegistry.registerModelLayer(GreatBellRender.LAYER, GreatBellRender::createLayer);
@@ -71,7 +75,7 @@ public final class ShoresMobRenderers
         EntityRenderers.register(VoidHeartEntities.NOVICE_RUNE, NoviceRuneRender::new);
         ModelLayerRegistry.registerModelLayer(WreckEngineModel.LAYER, WreckEngineModel::createLayer);
         EntityRenderers.register(VoidHeartEntities.WRECK_ENGINE, WreckEngineRender::new);
-        EntityRenderers.register(VoidHeartEntities.WRECK_DEBRIS, WreckDebrisRender::new);
+        EntityRenderers.register(VoidHeartEntities.WRECK_DEBRIS, context -> new net.voxelindustry.voidheart.client.render.TumblingBlockRender<>(context, net.voxelindustry.voidheart.common.content.shores.army.WreckDebris::state));
         ModelLayerRegistry.registerModelLayer(GleanerModel.LAYER, GleanerModel::createLayer);
         EntityRenderers.register(VoidHeartEntities.GLEANER, GleanerRender::new);
         ModelLayerRegistry.registerModelLayer(BackwashModel.LAYER, BackwashModel::createLayer);

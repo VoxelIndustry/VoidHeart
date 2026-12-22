@@ -71,10 +71,12 @@ public class PlayerKnowledge
             Codec.LONG.optionalFieldOf("momentum_since", -1L).forGetter(data -> data.momentumSince),
             Codec.LONG.optionalFieldOf("idle_since", -1L).forGetter(data -> data.idleSince),
             Codec.LONG.optionalFieldOf("held_momentum", 0L).forGetter(data -> data.heldMomentum),
-            Codec.STRING.listOf().optionalFieldOf("carvings", List.of()).forGetter(data -> List.copyOf(data.carvings))
+            Codec.STRING.listOf().optionalFieldOf("carvings", List.of()).forGetter(data -> List.copyOf(data.carvings)),
+            Codec.unboundedMap(Identifier.CODEC, Astra.CODEC).optionalFieldOf("astras", Map.of()).forGetter(data -> data.astras)
     ).apply(instance, (data, blueprints, discovered, boundless, glyphs, litanies, migrations, insightProgress, noticed, fedAt, momentumSince, idleSince, heldMomentum,
-                       carvings) ->
+                       carvings, astras) ->
     {
+        data.astras.putAll(astras);
         data.carvings.addAll(carvings);
         data.momentumSince = momentumSince;
         data.idleSince = idleSince;
@@ -165,6 +167,8 @@ public class PlayerKnowledge
     private final Set<Identifier>          litanies   = new HashSet<>();
     /** The carvings this player has read whole, by kind, each opening the way to its place. */
     private final Set<String>              carvings   = new HashSet<>();
+    /** The astras of the star's face this player has fed, by constellation id, each working its insights into breakthroughs of that constellation alone. */
+    private final Map<Identifier, Astra>   astras     = new HashMap<>();
     /** One-time changes to saved research already made to this player's, see {@link ResearchMigration#grantMoved}. */
     private final Set<Identifier>          migrations = new HashSet<>();
 
@@ -347,6 +351,9 @@ public class PlayerKnowledge
             lastSettled = gameTime;
             return Optional.empty();
         }
+        // The astras work apart from the rest, at their own heat, so they are played forward over the whole time at once
+        double astraSeconds = (gameTime - lastSettled) / 20D;
+        astras.replaceAll((constellation, astra) -> astra.advance(astraSeconds));
         // What is gathered and how fast research runs change when something fed falls out of the variety window or momentum takes a step, so the time is
         // settled in pieces between those moments, each at its own pace, and any split of it comes out the same
         Optional<Identifier> finished = Optional.empty();
@@ -705,6 +712,67 @@ public class PlayerKnowledge
         return KnowledgeMath.mateInsightPrice(rules.insightPrice(research, completed, tree), id.filter(mateKnown::contains).isPresent());
     }
 
+    /** Breakthroughs of its constellation revealing a research of the star's face costs, lowered as insights are when a mate already knows it. */
+    public int breakthroughPriceOf(Identifier id, Research research)
+    {
+        return KnowledgeMath.mateInsightPrice(research.breakthroughCost(), mateKnown.contains(id));
+    }
+
+    /** The astra of a constellation, cold until first fed. */
+    public Astra astraOf(Identifier constellation)
+    {
+        return astras.getOrDefault(constellation, Astra.COLD);
+    }
+
+    public Map<Identifier, Astra> getAstras()
+    {
+        return Collections.unmodifiableMap(astras);
+    }
+
+    /**
+     * Feeds a constellation's astra up to this many insights, as many as are held.
+     *
+     * @return how many were fed
+     */
+    public int feedAstra(Identifier constellation, int insights)
+    {
+        int fed = Math.min(insights, this.insights);
+        if (fed <= 0)
+            return 0;
+        this.insights -= fed;
+        astras.put(constellation, astraOf(constellation).fed(fed));
+        return fed;
+    }
+
+    /**
+     * Takes back up to this many insights waiting whole on a constellation's astra.
+     *
+     * @return how many came back
+     */
+    public int withdrawAstra(Identifier constellation, int insights)
+    {
+        var astra = astraOf(constellation);
+        int back = Math.min(Math.max(0, insights), astra.waiting());
+        if (back <= 0)
+            return 0;
+        astras.put(constellation, astra.withdrawn(back));
+        this.insights += back;
+        return back;
+    }
+
+    /** Plays a constellation's astra forward, for review. */
+    public void workAstra(Identifier constellation, double seconds)
+    {
+        astras.put(constellation, astraOf(constellation).advance(seconds));
+    }
+
+    /** Sets how many breakthroughs a constellation's astra holds, for review. */
+    public void holdBreakthroughs(Identifier constellation, int held)
+    {
+        var astra = astraOf(constellation);
+        astras.put(constellation, new Astra(astra.fed(), astra.poured(), astra.made(), Math.max(0, held), astra.heat()));
+    }
+
     /** What finishing it takes, lowered when a mate already knows it. */
     public double knowledgeCostOf(Identifier id, Research research)
     {
@@ -726,6 +794,17 @@ public class PlayerKnowledge
         var research = tree.get(id);
         if (research == null || revealed.contains(id) || !isDiscoverable(research))
             return false;
+        if (research.revealedByBreakthroughs())
+        {
+            var constellation = research.constellation().id();
+            int breakthroughs = breakthroughPriceOf(id, research);
+            var astra = astraOf(constellation);
+            if (astra.held() < breakthroughs)
+                return false;
+            astras.put(constellation, astra.spend(breakthroughs));
+            revealed.add(id);
+            return true;
+        }
         int price = insightPriceOf(research, rules, tree);
         if (insights < price)
             return false;

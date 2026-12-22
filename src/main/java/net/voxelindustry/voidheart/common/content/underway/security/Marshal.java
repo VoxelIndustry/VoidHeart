@@ -132,7 +132,8 @@ public class Marshal extends SecurityMob implements PartyBoss
     @Override
     protected void registerGoals()
     {
-        goalSelector.addGoal(3, new MeleeAttackGoal(this, 1.0, true));
+        goalSelector.addGoal(3, new KickGoal(this, false));
+        goalSelector.addGoal(4, new MeleeAttackGoal(this, 1.0, true));
         goalSelector.addGoal(5, new ReturnToPostGoal());
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 12));
         targetSelector.addGoal(1, new HurtByTargetGoal(this));

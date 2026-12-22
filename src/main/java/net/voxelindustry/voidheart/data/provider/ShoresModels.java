@@ -23,6 +23,7 @@ import net.minecraft.world.level.block.Block;
 import net.voxelindustry.voidheart.common.content.shores.BlackBloodPoolBlock;
 import net.voxelindustry.voidheart.common.content.shores.BledAshlarBlock;
 import net.voxelindustry.voidheart.common.content.shores.CoursedBlock;
+import net.voxelindustry.voidheart.common.content.shores.ImpactAshlarBlock;
 import net.voxelindustry.voidheart.common.content.shores.MooringChainBlock;
 import net.voxelindustry.voidheart.common.content.shores.mark.AlmsBowlBlock;
 import net.voxelindustry.voidheart.common.content.shores.mark.AlmsTableBlock;
@@ -35,6 +36,7 @@ import net.voxelindustry.voidheart.common.content.shores.mark.LedgerStoneBlock;
 import net.voxelindustry.voidheart.common.content.shores.mark.TallyStelaBlock;
 import net.voxelindustry.voidheart.common.world.shores.TallyField;
 import net.voxelindustry.voidheart.common.world.shores.AvenueLight;
+import net.voxelindustry.voidheart.common.world.shores.MessImpact;
 import net.voxelindustry.voidheart.common.world.shores.MooringChain;
 import net.voxelindustry.voidheart.common.content.shores.PaleNicheBlock;
 import net.voxelindustry.voidheart.common.content.shores.PaleReliefBlock;
@@ -84,6 +86,7 @@ final class ShoresModels
     {
         varied(generator, ShoresContent.BONE_SAND, "bone_sand", 10, 10, 3, 1);
         varied(generator, ShoresContent.BLACK_GLASS, "black_glass", 6, 6, 4, 2);
+        varied(generator, ShoresContent.CITADEL_GLASS, "citadel_glass", 6, 6, 4, 2);
         varied(generator, ShoresContent.TIDE_GLASS, "tide_glass", 6, 6, 4, 2);
         tidePane(generator);
         varied(generator, ShoresContent.ASH_SOIL, "ash_soil", 10, 8, 4, 2);
@@ -106,6 +109,8 @@ final class ShoresModels
         tallyStone(generator);
         coinDrift(generator);
         sealedApparatus(generator);
+        felledMess(generator);
+        crackedAshlar(generator);
         fieldCanvas(generator);
         sarcophagus(generator);
         weepingMenhir(generator);
@@ -1126,6 +1131,66 @@ final class ShoresModels
         var particles = ModelTemplates.PARTICLE_ONLY.create(block, TextureMapping.particle(texture("sealed_apparatus")), generator.modelOutput);
         generator.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(block, BlockModelGenerators.plainVariant(particles)));
         generator.registerSimpleItemModel(block, generator.createFlatItemModel(block.asItem(), texture("sealed_apparatus")));
+    }
+
+    /** The automatons felled about the sealed throne draw themselves from one block entity each, so their blocks only need dust and an icon. */
+    private static void felledMess(BlockModelGenerators generator)
+    {
+        for (var block : List.of(ShoresContent.FELLED_MESS, ShoresContent.FELLED_HULK))
+        {
+            var particles = ModelTemplates.PARTICLE_ONLY.create(block, TextureMapping.particle(texture("felled_mess")), generator.modelOutput);
+            generator.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(block, BlockModelGenerators.plainVariant(particles)));
+            generator.registerSimpleItemModel(block, generator.createFlatItemModel(block.asItem(), texture("felled_mess")));
+        }
+    }
+
+    /**
+     * Every tile of the cracks a hulk broke round itself, turned the way its wall faces. The wall's far face shows the tile mirrored, so the cracks run on
+     * across it too. The tiles come from {@code .claude/tools/shores_felled_mess.lua}.
+     */
+    private static void crackedAshlar(BlockModelGenerators generator)
+    {
+        var block = ShoresContent.CITADEL_CRACKED_ASHLAR;
+        var models = new Identifier[MessImpact.COLUMNS][MessImpact.ROWS];
+        for (int column = 0; column < MessImpact.COLUMNS; column++)
+            for (int row = 0; row < MessImpact.ROWS; row++)
+            {
+                var tile = "impact/" + column + "_" + row;
+                models[column][row] = ModelLocationUtils.getModelLocation(block, "_" + column + "_" + row);
+                generator.modelOutput.accept(models[column][row], () -> tileModel(tile));
+            }
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(block).with(
+                PropertyDispatch.initial(ImpactAshlarBlock.FACING, ImpactAshlarBlock.COLUMN, ImpactAshlarBlock.ROW)
+                        .generate((facing, column, row) -> turned(models[column][row], facing))));
+        generator.registerSimpleItemModel(block, models[MessImpact.MIDDLE - 2][MessImpact.FOOT_ROW]);
+    }
+
+    /** A whole block showing one tile on every side, mirrored on its south one. */
+    private static JsonObject tileModel(String tile)
+    {
+        var faces = new JsonObject();
+        for (var face : Direction.values())
+        {
+            var json = new JsonObject();
+            json.add("uv", face == Direction.SOUTH ? decimals(16, 0, 0, 16) : decimals(0, 0, 16, 16));
+            json.addProperty("texture", "#tile");
+            json.addProperty("cullface", face.getSerializedName());
+            faces.add(face.getSerializedName(), json);
+        }
+        var element = new JsonObject();
+        element.add("from", decimals(0, 0, 0));
+        element.add("to", decimals(16, 16, 16));
+        element.add("faces", faces);
+        var elements = new JsonArray();
+        elements.add(element);
+        var textures = new JsonObject();
+        textures.addProperty("particle", "#tile");
+        textures.addProperty("tile", MODID + ":block/shores/" + tile);
+        var model = new JsonObject();
+        model.addProperty("parent", "minecraft:block/block");
+        model.add("textures", textures);
+        model.add("elements", elements);
+        return model;
     }
 
     /**

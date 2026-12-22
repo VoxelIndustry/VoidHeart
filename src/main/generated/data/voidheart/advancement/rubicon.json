@@ -1,0 +1,29 @@
+{
+  "parent": "voidheart:kernacian_mess",
+  "criteria": {
+    "rubicon": {
+      "conditions": {
+        "milestone": "rubicon"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.rubicon.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "id": "voidheart:precentors_baton"
+    },
+    "title": {
+      "translate": "advancements.voidheart.rubicon.title"
+    }
+  },
+  "requirements": [
+    [
+      "rubicon"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

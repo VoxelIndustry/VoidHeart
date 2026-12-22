@@ -61,6 +61,8 @@ public final class AtelierPlan
     private static final int GALLERY_STAND = GALLERY_FLOOR + 1;
     /** How high over the balcony's railing its grilles reach at lockdown, enough that nothing is shot down past them. */
     private static final int GRILLE_HEIGHT = 3;
+    /** How far along the two ways off the balcony's north side their grilles stand, just inside from the balcony. */
+    private static final int SIDE_WAY_Z = 36;
     private static final int FOUNDRY_STAND = FOUNDRY_FLOOR + 1;
     private static final int OBSERVATORY_STAND = OBSERVATORY_FLOOR + 1;
     private static final int UPPER_HALL_TOP = 29;
@@ -133,6 +135,30 @@ public final class AtelierPlan
         }
     }
 
+    /**
+     * A way out of the hall off its balcony, shut during the fight by grilles standing one block thick across it.
+     *
+     * @param front the way into the hall
+     */
+    public record Way(int x0, int y0, int z0, int x1, int y1, int z1, int front)
+    {
+    }
+
+    /**
+     * A place a grille stands in at lockdown.
+     *
+     * @param step  when it shuts, from 0 to {@link #GRILLE_STEPS} - 1, all ending together: each way out from its head down, and over the open
+     *              railing, where nothing would hold a grille up, from the rail up
+     * @param front the way into the hall for one across a way out, or {@link #ON_RAILING}
+     */
+    public record Grille(int x, int y, int z, int step, int front)
+    {
+    }
+
+    public static final int ON_RAILING = -1;
+    /** How many steps the grilles come down in: a row each in the tallest way out, the mouth of the Hall of Instruments. */
+    public static final int GRILLE_STEPS = 9;
+
     /** What {@link #prop} gives where no prop stands. */
     public static final int NO_PROP = -1;
 
@@ -143,7 +169,8 @@ public final class AtelierPlan
     private final Int2IntOpenHashMap props = new Int2IntOpenHashMap();
     private final List<AtelierRoom> rooms = new ArrayList<>();
     private final List<Gate> gates = new ArrayList<>();
-    private @Nullable List<int[]> grilles;
+    private final List<Way> ways = new ArrayList<>();
+    private @Nullable List<Grille> grilles;
 
     private AtelierPlan()
     {
@@ -318,21 +345,46 @@ public final class AtelierPlan
         return y == GALLERY_STAND && material(x, y, z) == RAILING && fromCentre(x, z) <= ARENA_RADIUS + 1;
     }
 
-    /** @return the places a grille drops into at lockdown, as {x, y, z}: the open air over the balcony's railing, up to a reach over it */
-    public List<int[]> grilles()
+    /** @return the ways out of the hall off its balcony, which its grilles shut; those off its floor have tube gates */
+    public List<Way> ways()
+    {
+        return Collections.unmodifiableList(ways);
+    }
+
+    /**
+     * @return the places a grille drops into at lockdown: the open air over the balcony's railing, up to a reach over it, every way out off the
+     * balcony, and as teeth the heads of the hall's tube gates, which show from the floor that they are about to shut
+     */
+    public List<Grille> grilles()
     {
         if (grilles == null)
         {
-            var found = new ArrayList<int[]>();
+            var found = new ArrayList<Grille>();
             for (int z = 0; z < LENGTH; z++)
                 for (int x = 0; x < WIDTH; x++)
                     if (onGrilleLine(x, GALLERY_STAND, z))
                         for (int y = GALLERY_STAND + 1; y <= GALLERY_STAND + GRILLE_HEIGHT; y++)
                             if (material(x, y, z) == AIR && prop(x, y, z) == NO_PROP)
-                                found.add(new int[] { x, y, z });
+                                found.add(new Grille(x, y, z, step(y - GALLERY_STAND - 1, GRILLE_HEIGHT), ON_RAILING));
+            for (var way : ways)
+                for (int y = way.y0(); y <= way.y1(); y++)
+                    for (int z = way.z0(); z <= way.z1(); z++)
+                        for (int x = way.x0(); x <= way.x1(); x++)
+                            found.add(new Grille(x, y, z, step(way.y1() - y, way.y1() - way.y0() + 1), way.front()));
+            for (var gate : gates)
+                if (gate.lockdown())
+                    for (int z = gate.z0(); z <= gate.z1(); z++)
+                        for (int x = gate.x0(); x <= gate.x1(); x++)
+                            found.add(new Grille(x, gate.y1(), z, 0, gate.front()));
             grilles = List.copyOf(found);
         }
         return grilles;
+    }
+
+    /** @return the step a row shuts at, so many rows after the first of so many */
+    private static int step(int row, int rows)
+    {
+        return rows == 1 ? 0 : Math.round(row * (GRILLE_STEPS - 1) / (float) (rows - 1));
     }
 
     private static int index(int x, int y, int z)
@@ -584,6 +636,8 @@ public final class AtelierPlan
         passage(26, CENTRE_Z - 2, 28, CENTRE_Z + 2, GALLERY_FLOOR, 6);
         passage(mirror(28), CENTRE_Z - 2, mirror(26), CENTRE_Z + 2, GALLERY_FLOOR, 6);
         fillBoth(26, GALLERY_STAND, CENTRE_Z - 2, 26, GALLERY_STAND, CENTRE_Z + 2, RAILING);
+        ways.add(new Way(26, GALLERY_STAND + 1, CENTRE_Z - 2, 26, GALLERY_FLOOR + 6, CENTRE_Z + 2, Compass.EAST));
+        ways.add(new Way(mirror(26), GALLERY_STAND + 1, CENTRE_Z - 2, mirror(26), GALLERY_FLOOR + 6, CENTRE_Z + 2, Compass.WEST));
     }
 
     /**
@@ -604,6 +658,7 @@ public final class AtelierPlan
         passage(mirror(49), 97, mirror(47), 99, GALLERY_FLOOR, TUBE_GATE_HEIGHT);
         fill(52, GALLERY_FLOOR, 86, 60, GALLERY_FLOOR, 88, FLAGS);
         fillBoth(47, GALLERY_FLOOR, 97, 49, GALLERY_FLOOR, 99, FLAGS);
+        ways.add(new Way(52, GALLERY_STAND, 87, 60, GALLERY_FLOOR + 9, 87, Compass.NORTH));
 
         for (int z = 28; ; z++)
         {
@@ -614,6 +669,8 @@ public final class AtelierPlan
             fillBoth(76, GALLERY_FLOOR, z, 78, GALLERY_FLOOR, z, FLAGS);
         }
         fill(mirror(78), GALLERY_STAND, 28, mirror(76), GALLERY_STAND, 28, RAILING);
+        ways.add(new Way(76, GALLERY_STAND, SIDE_WAY_Z, 78, GALLERY_FLOOR + TUBE_GATE_HEIGHT, SIDE_WAY_Z, Compass.SOUTH));
+        ways.add(new Way(mirror(78), GALLERY_STAND, SIDE_WAY_Z, mirror(76), GALLERY_FLOOR + TUBE_GATE_HEIGHT, SIDE_WAY_Z, Compass.SOUTH));
     }
 
     /** The observatory tier over the south bays: the calculating engine and the star chart room, joined behind the Hall of Instruments. */
@@ -678,6 +735,8 @@ public final class AtelierPlan
             int near = west ? x0 + SPIRAL : x0 - 1;
             passage(near, middle, west ? 41 : mirror(41), middle, GALLERY_FLOOR, PASSAGE_HEIGHT);
             fill(near, GALLERY_FLOOR, middle, west ? 41 : mirror(41), GALLERY_FLOOR, middle, FLAGS);
+            int door = west ? 41 : mirror(41);
+            ways.add(new Way(door, GALLERY_STAND, middle, door, GALLERY_FLOOR + PASSAGE_HEIGHT, middle, west ? Compass.EAST : Compass.WEST));
             int branch = west ? 38 : mirror(39);
             passage(branch, middle + 1, branch + 1, 88, GALLERY_FLOOR, PASSAGE_HEIGHT);
             fill(branch, GALLERY_FLOOR, middle + 1, branch + 1, GALLERY_FLOOR, 88, FLAGS);

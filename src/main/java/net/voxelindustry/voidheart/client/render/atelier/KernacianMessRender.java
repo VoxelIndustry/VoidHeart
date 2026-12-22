@@ -86,6 +86,8 @@ public class KernacianMessRender extends MobRenderer<KernacianMess, KernacianMes
     private static final float PULSE_TICKS = 14, PULSE_WIDTH = 1.2F, PULSE_ALPHA = 0.6F;
     private static final int PULSE_COLOR = 0xC8B0FF;
     private static final float EYE_FADE_TICKS = 10;
+    /** What still glows of the core past the edges of its shut iris. */
+    private static final float SHUT_GLOW = 0.2F;
     /** Falling: where each arm's weapon starts from, ahead being -z and its right +x, and where it lies once down, with how it lies turned. */
     /** Which of its drops each arm's weapon is, sword, sword, arbalest, hammer, by arm: upper right, upper left, lower right, lower left. */
     private static final int[] DROP_RANK = { 0, 1, 3, 2 };
@@ -162,18 +164,19 @@ public class KernacianMessRender extends MobRenderer<KernacianMess, KernacianMes
         // Before its first shot there is no tracer to fade
         float sinceLoose = mess.loosedSeenAt == Integer.MIN_VALUE ? TRACER_TICKS : mess.tickCount - mess.loosedSeenAt + partialTicks;
         state.tracer = sinceLoose < TRACER_TICKS ? 1 - sinceLoose / TRACER_TICKS : 0;
-        state.eyeLit = state.action != Action.DORMANT && (state.action != Action.WAKING || state.actionTicks >= EYE_LIGHTS) && state.deathTime < DEATH_KNEELS;
+        state.eyeLit = !asleep(state.action) && (state.action != Action.WAKING || state.actionTicks >= EYE_LIGHTS) && state.deathTime < DEATH_KNEELS;
         // Falling it doesn't flash red as the hurt do
         if (state.deathTime > 0)
             state.hasRedOverlay = false;
         state.coreOpen = mess.coreOpen();
+        state.iris = mess.iris(partialTicks);
         state.venting = mess.venting() / (float) VENTING_TICKS;
         state.cutWindup = MessTactics.windup(Action.TWIN_CUT, state.coreOpen);
         state.hammerWindup = MessTactics.windup(Action.HAMMER, state.coreOpen);
         state.crouchTicks = MessTactics.windup(Action.CROUCH, state.coreOpen);
         state.heat = heat(state, mess.tickCount - mess.cooledSeenAt + partialTicks);
         state.swish = state.action == Action.TWIN_CUT ? swish(state) : new float[0][][];
-        float open = state.action == Action.OPENING ? eased((state.actionTicks - FIRST_LEAF) / (CORE_FULL - FIRST_LEAF)) : state.coreOpen ? 1 : 0;
+        float open = state.action == Action.OPENING ? eased((state.actionTicks - FIRST_LEAF) / (CORE_FULL - FIRST_LEAF)) : state.coreOpen ? Mth.lerp(eased(state.iris), SHUT_GLOW, 1) : 0;
         state.coreGlow = open * (state.venting > 0 ? Mth.lerp(state.venting, 1, VENTING_GLOW) : 1);
         if (state.deathTime > 0)
             state.coreGlow *= flicker(state.deathTime);
@@ -196,10 +199,15 @@ public class KernacianMessRender extends MobRenderer<KernacianMess, KernacianMes
         }
     }
 
+    private static boolean asleep(Action action)
+    {
+        return action == Action.DORMANT || action == Action.STIRRING;
+    }
+
     /** Dark at rest; waking it flickers twice before it holds lit, and falling it fades out as it kneels. */
     private static float eyeGlow(KernacianMessRenderState state)
     {
-        if (state.action == Action.DORMANT)
+        if (asleep(state.action))
             return 0;
         if (state.deathTime > 0)
             return Mth.clamp(1 - (state.deathTime - DEATH_KNEELS) / EYE_FADE_TICKS, 0, 1);

@@ -77,7 +77,8 @@ class ConstellationTest
         }
         var expected = new ArrayList<>(Constellation.BUILT_IN);
         expected.remove(Constellation.DEITIES);
-        assertThat(styled).containsExactlyInAnyOrderElementsOf(expected);
+        // The star's constellations have looks too, checked against the tree by ResearchTreeDataTest
+        assertThat(styled).containsAll(expected).doesNotContain(Constellation.DEITIES);
         assertThat(Constellations.style(Constellation.DEITIES)).isPresent();
     }
 

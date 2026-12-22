@@ -1,6 +1,7 @@
 package net.voxelindustry.voidheart.common.content.rune;
 
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
@@ -82,6 +83,17 @@ public class RuneStaffItem extends Item
         stack.set(VoidHeartDataComponents.RUNE_REST, level.getGameTime() + ticks);
     }
 
+    /**
+     * A staff holding a litany its holder knows goes by the litany's name.
+     */
+    @Override
+    public Component getName(ItemStack stack)
+    {
+        var rune = rune(stack);
+        var litany = rune == null ? null : Litanies.shownName(rune, RuneCarrier.STAFF);
+        return litany != null ? litany : super.getName(stack);
+    }
+
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flag)
     {
@@ -91,9 +103,10 @@ public class RuneStaffItem extends Item
             tooltip.accept(Component.translatable(MODID + ".rune_staff.empty").withStyle(ChatFormatting.DARK_GRAY));
             return;
         }
-        var litany = Litanies.shown(context.registries(), rune, RuneCarrier.STAFF);
+        // A given name hides the litany's, so the tooltip says it instead
+        var litany = stack.has(DataComponents.CUSTOM_NAME) ? Litanies.shownName(rune, RuneCarrier.STAFF) : null;
         if (litany != null)
-            tooltip.accept(Component.translatable(MODID + ".rune.litany", Litanies.name(litany.id())).withStyle(ChatFormatting.GOLD));
+            tooltip.accept(Component.translatable(MODID + ".rune.litany", litany).withStyle(ChatFormatting.GOLD));
         RuneText.tooltip(rune, RuneCarrier.STAFF, tooltip);
         tooltip.accept(Component.translatable(MODID + ".rune_staff.charge." + RuneHolders.fillWord(stack)).withStyle(ChatFormatting.DARK_AQUA));
     }

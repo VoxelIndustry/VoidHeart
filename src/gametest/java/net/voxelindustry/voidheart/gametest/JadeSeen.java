@@ -15,6 +15,8 @@ public final class JadeSeen
     /** The Shatter Forge Jade last drew a tooltip for from the server's data, and the fault lines that tooltip told. */
     public static volatile @Nullable BlockPos forge;
     public static volatile java.util.List<String> forgeErrors = java.util.List.of();
+    /** The provider of the held items Jade last drew. */
+    public static volatile net.minecraft.resources.@Nullable Identifier heldItems;
 
     private JadeSeen()
     {

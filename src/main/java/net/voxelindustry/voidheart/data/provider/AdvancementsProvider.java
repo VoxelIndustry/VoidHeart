@@ -162,6 +162,7 @@ public class AdvancementsProvider extends FabricAdvancementProvider
         var door = task(atelier, "atelier_door", VoidHeartItems.KERNACIAN_CORE, TASK, reached(Milestone.ATELIER_DOOR));
         var mess = task(door, "kernacian_mess", VoidHeartItems.PORTOLAN, CHALLENGE, killed(VoidHeartEntities.KERNACIAN_MESS));
         task(mess, "atelier_diary", VoidHeartItems.STUDY_LEAF, TASK, reached(Milestone.ATELIER_DIARY));
+        task(mess, "rubicon", item("precentors_baton"), CHALLENGE, reached(Milestone.RUBICON));
     }
 
     private void artificesTab()

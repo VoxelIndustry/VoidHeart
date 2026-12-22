@@ -100,6 +100,7 @@ public class VoidHeartJadePlugin implements IWailaPlugin
         registration.registerBlockDataProvider(runePedestalProvider, net.voxelindustry.voidheart.common.content.rune.RunePedestalTile.class);
         registration.registerEntityDataProvider(abominationProvider, Abomination.class);
         EnergyJade.register(registration);
+        HeldItems.register(registration);
     }
 
     @Override
@@ -147,5 +148,6 @@ public class VoidHeartJadePlugin implements IWailaPlugin
         registration.registerBlockComponent(new RunePedestalProvider.Client(), net.voxelindustry.voidheart.common.content.rune.RunePedestalBlock.class);
         registration.registerBlockComponent(new MendingAltarProvider(), net.voxelindustry.voidheart.common.content.repair.MendingAltarBlock.class);
         EnergyJade.registerClient(registration);
+        HeldItems.registerClient(registration);
     }
 }
