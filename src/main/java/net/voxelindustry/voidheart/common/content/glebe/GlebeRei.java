@@ -30,7 +30,10 @@ public final class GlebeRei
                 line("glebe.spread", GlebeBalance.SPORE_RADIUS, GlebeBalance.RHIZOME_RADIUS, Math.round(GlebeBalance.CONTEST_ODDS * 100)),
                 line("glebe.sports", number(GlebeBalance.DRIFT_SPORT_ODDS * 100), number(GlebeBalance.WILD_SPORT_ODDS * 100), GlebeBalance.SPORT_RIPE_CELLS),
                 line("glebe.genes", GlebeBalance.SESSILE_CELLS, GlebeBalance.SESSILE_HOLD, Math.round(GlebeBalance.RHIZOME_REGROW_ODDS * 100),
-                        GlebeBalance.SYMBIONT_HOLD, Math.round(GlebeBalance.PARASITE_ODDS * 100)));
+                        GlebeBalance.SYMBIONT_HOLD, Math.round(GlebeBalance.PARASITE_ODDS * 100)),
+                line("glebe.touch", number(GlebeBalance.THORN_PRICK), number(GlebeBalance.THORN_PRICK_RIPE), number(20.0 / GlebeBalance.PRICK_EVERY),
+                        number(GlebeBalance.GNAW), GlebeBalance.GNAW_EVERY / 20, number(GlebeBalance.DROWSY_SIGHT)),
+                line("glebe.touched", Math.round(GlebeBalance.STRIKE_BOSS_SHARE * 100)));
 
         page(GlebeContent.SCION, "thorns_and_thistles",
                 line("glebe.armed.heads", GlebeBalance.ARMED_SPACING + 1,

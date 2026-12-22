@@ -1,19 +1,29 @@
 package net.voxelindustry.voidheart.common.content.glebe;
 
+import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.voxelindustry.voidheart.common.content.rune.RuneAllies;
+import net.voxelindustry.voidheart.common.content.fight.TerrainFire;
+import net.voxelindustry.voidheart.common.setup.VoidHeartEffects;
+import net.voxelindustry.voidheart.mixin.LivingEntityLastHurtAccessor;
 import org.jspecify.annotations.Nullable;
 
 import java.util.HashSet;
@@ -22,14 +32,32 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.WeakHashMap;
 
+import static net.voxelindustry.voidheart.VoidHeart.MODID;
+
 /**
- * How a glebe treats what touches it, by its temper, once a cell is past sprouting. Snaring slows, Thorned pricks, Soporific dulls, all sparing the
- * planter's side as runes count allies: the planter, their covenant and the pets and creatures of either. Nourishing mends that side alone. Hungry eats
- * items left lying on it a while, which feeds it as a death would a Carrion strain, and the drops of a creature dying on it at once. A ripe Spores
+ * How a glebe treats what touches it, by its temper ({@link TemperTouch}), once a cell is past sprouting and more once it is ripe. Snaring slows, Thorned
+ * pricks what moves, Soporific dulls, all sparing the planter's side as runes count allies: the planter, their covenant and the pets and creatures of
+ * either. Nourishing mends that side alone. Hungry gnaws whatever stands in it and eats items left lying on it a while, which feeds it as a death would a Carrion strain, and the drops of a creature dying on it at once. A ripe Spores
  * cell now and then puffs its temper over the creatures round it.
  */
 public final class GlebeTempers
 {
+    /** The harm of thorns and hunger, naming no player. */
+    static final ResourceKey<DamageType> TOUCH = ResourceKey.create(Registries.DAMAGE_TYPE, Identifier.fromNamespaceAndPath(MODID, "glebe_touch"));
+
+    /** How little a creature moves in a tick to be standing still. */
+    private static final double STILL = 0.003;
+
+    /** When thorns and hunger next take from a creature, by game time, and how much of it was gnawed since that last fed a glebe. Never saved. */
+    private static final class Worn
+    {
+        private long  nextPrick;
+        private long  nextGnaw;
+        private float gnawed;
+    }
+
+    private static final AttachmentType<Worn> WORN = AttachmentRegistry.create(Identifier.fromNamespaceAndPath(MODID, "glebe_worn"));
+
     private GlebeTempers()
     {
     }
@@ -59,7 +87,11 @@ public final class GlebeTempers
             return;
         }
         if (entity instanceof LivingEntity living)
-            affect(level, owner, temper, living, true);
+        {
+            var touch = new TemperTouch(temper, cell.stage() == Glebe.Stage.RIPE, TerrainFire.shrugsOff(living));
+            lay(level, owner, touch, living);
+            hurt(level, owner, touch, living, pos);
+        }
     }
 
     /** What already lay round a creature over a Hungry cell as it was about to die, so only what it drops is eaten. */
@@ -119,46 +151,91 @@ public final class GlebeTempers
         return null;
     }
 
-    /** Lays a temper's touch on a creature, sparing or mending the planter's side. */
-    public static void affect(ServerLevel level, @Nullable UUID owner, Allele temper, LivingEntity living, boolean pricks)
+    /** Lays a temper's touch on a creature, all but its thorns and teeth, sparing or mending the planter's side. */
+    public static void lay(ServerLevel level, @Nullable UUID owner, TemperTouch touch, LivingEntity living)
     {
-        if (living instanceof Player player && (player.isCreative() || player.isSpectator()))
-            return;
-        boolean ally = owner != null && RuneAllies.allied(level, owner, living);
-        switch (temper)
+        if (touch.mends())
         {
-            case SNARING ->
-            {
-                if (!ally)
-                    renew(living, new MobEffectInstance(MobEffects.SLOWNESS, GlebeBalance.TEMPER_TICKS, 1));
-            }
-            case THORNED ->
-            {
-                if (!ally && pricks)
-                    living.hurtServer(level, level.damageSources().sweetBerryBush(), GlebeBalance.THORN_DAMAGE);
-            }
-            case SOPORIFIC ->
-            {
-                if (!ally)
-                {
-                    renew(living, new MobEffectInstance(MobEffects.SLOWNESS, GlebeBalance.TEMPER_TICKS, 0));
-                    renew(living, new MobEffectInstance(MobEffects.WEAKNESS, GlebeBalance.TEMPER_TICKS, 0));
-                }
-            }
-            case NOURISHING ->
-            {
-                if (ally)
-                    renew(living, new MobEffectInstance(MobEffects.REGENERATION, GlebeBalance.TEMPER_TICKS, 0));
-            }
-            case HUNGRY ->
-            {
-                if (!ally)
-                    renew(living, new MobEffectInstance(MobEffects.HUNGER, GlebeBalance.TEMPER_TICKS, 0));
-            }
-            default ->
-            {
-            }
+            if (owner != null && !untouchable(living) && RuneAllies.allied(level, owner, living))
+                renew(living, new MobEffectInstance(MobEffects.REGENERATION, GlebeBalance.TEMPER_TICKS, 0));
+            return;
         }
+        if (!harms(level, owner, living))
+            return;
+        if (touch.slowness() > 0)
+            renew(living, new MobEffectInstance(MobEffects.SLOWNESS, GlebeBalance.TEMPER_TICKS, touch.slowness() - 1));
+        if (touch.weakens())
+            renew(living, new MobEffectInstance(MobEffects.WEAKNESS, GlebeBalance.TEMPER_TICKS, 0));
+        if (touch.drowses() && living instanceof Mob)
+            renew(living, new MobEffectInstance(VoidHeartEffects.DROWSY, GlebeBalance.TEMPER_TICKS, 0));
+        if (touch.starves())
+            renew(living, new MobEffectInstance(MobEffects.HUNGER, GlebeBalance.TEMPER_TICKS, 0));
+    }
+
+    /**
+     * Whether a harsh temper touches a creature: anything but its planter's side, beasts included, and players only where they may be harmed. What nobody
+     * planted touches everyone.
+     */
+    public static boolean harms(ServerLevel level, @Nullable UUID owner, LivingEntity living)
+    {
+        if (untouchable(living))
+            return false;
+        if (owner == null)
+            return true;
+        return !RuneAllies.allied(level, owner, living) && (!(living instanceof Player player) || RuneAllies.mayHarm(level, owner, player));
+    }
+
+    private static boolean untouchable(LivingEntity living)
+    {
+        return living instanceof Player player && (player.isCreative() || player.isSpectator());
+    }
+
+    /** Pricks a foe moving through thorns and gnaws one standing on hunger, each at its own pace however many cells touch it. */
+    private static void hurt(ServerLevel level, @Nullable UUID owner, TemperTouch touch, LivingEntity living, BlockPos pos)
+    {
+        float prick = touch.prick();
+        float gnaw = touch.gnaw();
+        if (prick <= 0 && gnaw <= 0)
+            return;
+        long now = level.getGameTime();
+        var worn = living.getAttachedOrCreate(WORN, Worn::new);
+        if (prick > 0 && now >= worn.nextPrick && moves(living) && harms(level, owner, living))
+        {
+            worn.nextPrick = now + GlebeBalance.PRICK_EVERY;
+            take(level, living, prick);
+        }
+        if (gnaw > 0 && now >= worn.nextGnaw && harms(level, owner, living))
+        {
+            worn.nextGnaw = now + GlebeBalance.GNAW_EVERY;
+            if (!take(level, living, gnaw))
+                return;
+            worn.gnawed += gnaw;
+            if (worn.gnawed < GlebeBalance.GNAW_FEEDS)
+                return;
+            worn.gnawed -= GlebeBalance.GNAW_FEEDS;
+            GlebeState.get(level).died(level, pos);
+            level.playSound(null, pos, SoundEvents.GENERIC_EAT.value(), SoundSource.BLOCKS, 0.6F, 0.7F);
+        }
+    }
+
+    /** Whether it moved this tick, a player by what their client last sent, as a sweet berry bush asks. */
+    private static boolean moves(LivingEntity living)
+    {
+        var moved = living.isClientAuthoritative() ? living.getKnownMovement() : living.oldPosition().subtract(living.position());
+        return moved.lengthSqr() >= STILL * STILL;
+    }
+
+    /** Hurts a creature and leaves its grace against other blows as it was, so a glebe never blunts its planter's sword. */
+    private static boolean take(ServerLevel level, LivingEntity living, float harm)
+    {
+        var last = (LivingEntityLastHurtAccessor) living;
+        int grace = living.damageCooldownTime;
+        float worst = last.voidheart$getLastHurt();
+        living.damageCooldownTime = 0;
+        boolean hurt = living.hurtServer(level, level.damageSources().source(TOUCH), harm);
+        living.damageCooldownTime = grace;
+        last.voidheart$setLastHurt(worst);
+        return hurt;
     }
 
     /** Puffs the ripe Spores cells of a planting, each by chance, over whatever stands round it. */
@@ -185,7 +262,11 @@ public final class GlebeTempers
             if (temper == Allele.INERT)
                 continue;
             for (var living : level.getEntitiesOfClass(LivingEntity.class, new AABB(pos).inflate(GlebeBalance.SPORE_CLOUD)))
-                affect(level, owner, temper, living, false);
+            {
+                var touch = TemperTouch.grown(temper, TerrainFire.shrugsOff(living));
+                lay(level, owner, touch, living);
+                hurt(level, owner, touch, living, pos);
+            }
         }
     }
 

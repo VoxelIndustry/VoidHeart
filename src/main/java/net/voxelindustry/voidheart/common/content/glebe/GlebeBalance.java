@@ -167,8 +167,21 @@ public final class GlebeBalance
 
     /** How long a temper's touch lasts on a creature, renewed while it stays. */
     public static final int TEMPER_TICKS = 60;
-    /** What a Thorned cell does to whoever pushes through it. */
-    public static final float THORN_DAMAGE = 1;
+    /** What a Thorned cell takes, through armour, from whoever moves through it, grown and ripe, and the ticks between two pricks. */
+    public static final float THORN_PRICK      = 1;
+    public static final float THORN_PRICK_RIPE = 2;
+    public static final int   PRICK_EVERY      = 10;
+    /** What a ripe Hungry cell takes, through armour, from whoever stands in it, the ticks between, and how much of one creature feeds it as a death does. */
+    public static final float GNAW             = 1;
+    public static final int   GNAW_EVERY       = 40;
+    public static final float GNAW_FEEDS       = 10;
+    /**
+     * How far off a drowsy mob still sees anyone, how often it looks whether it lost whom it hunts, and how many ticks it minds whoever struck it, however
+     * far off.
+     */
+    public static final double DROWSY_SIGHT      = 8;
+    public static final int    DROWSY_LOOK_EVERY = 10;
+    public static final int    DROWSY_MINDS_BLOW = 100;
     /** How long an item lies on a Hungry cell before it is eaten, so a dropped stack can still be picked up. */
     public static final int HUNGRY_ITEM_AGE = 600;
     /** The odds a ripe Spores cell puffs on a step, and how far its cloud reaches. */

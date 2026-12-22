@@ -9,6 +9,7 @@ import net.voxelindustry.voidheart.common.content.glebe.Allele;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeFeeds;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeTempers;
 import net.voxelindustry.voidheart.common.content.glebe.Locus;
+import net.voxelindustry.voidheart.common.content.glebe.TemperTouch;
 
 /**
  * What a creature's graft does while its feed is met where it stands: its temper is the creature's trait. Snaring and Soporific ride its blows, Thorned
@@ -50,14 +51,15 @@ public final class Grafts
                 if (body.tickCount % AbominationBalance.GRAFT_THORN_TICKS == 0)
                     for (var touching : level.getEntitiesOfClass(LivingEntity.class, body.getBoundingBox().inflate(AbominationBalance.GRAFT_THORN_REACH),
                             living -> living != body && living.isAlive()))
-                        GlebeTempers.affect(level, body.makerId(), Allele.THORNED, touching, true);
+                        if (GlebeTempers.harms(level, body.makerId(), touching))
+                            touching.hurtServer(level, level.damageSources().sweetBerryBush(), AbominationBalance.GRAFT_THORN_DAMAGE);
             }
             case NOURISHING ->
             {
                 if (body.tickCount % AbominationBalance.GRAFT_NOURISH_TICKS == 0)
                     for (var near : level.getEntitiesOfClass(LivingEntity.class, body.getBoundingBox().inflate(AbominationBalance.GRAFT_NOURISH_REACH),
                             LivingEntity::isAlive))
-                        GlebeTempers.affect(level, body.makerId(), Allele.NOURISHING, near, false);
+                        GlebeTempers.lay(level, body.makerId(), TemperTouch.grown(Allele.NOURISHING, false), near);
             }
             case HUNGRY ->
             {
@@ -211,7 +213,7 @@ public final class Grafts
         var temper = graft.expressed(Locus.TEMPER);
         for (var near : level.getEntitiesOfClass(LivingEntity.class, body.getBoundingBox().inflate(AbominationBalance.GRAFT_SPORE_REACH),
                 living -> living != body && living.isAlive()))
-            GlebeTempers.affect(level, body.makerId(), temper, near, false);
+            GlebeTempers.lay(level, body.makerId(), TemperTouch.grown(temper, false), near);
         level.sendParticles(net.minecraft.core.particles.ParticleTypes.SPORE_BLOSSOM_AIR, body.getX(), body.getY() + body.getBbHeight() * 0.7, body.getZ(), 24,
                 body.getBbWidth() * 0.6, body.getBbHeight() * 0.3, body.getBbWidth() * 0.6, 0.02);
     }

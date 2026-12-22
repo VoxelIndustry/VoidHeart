@@ -26,6 +26,7 @@
       "net.voxelindustry.voidheart.gametest.GlebePitLiningClientTest",
       "net.voxelindustry.voidheart.gametest.GlebeVerdantClientTest",
       "net.voxelindustry.voidheart.gametest.GlebeTempersClientTest",
+      "net.voxelindustry.voidheart.gametest.GlebeTouchClientTest",
       "net.voxelindustry.voidheart.gametest.GlebeArmedClientTest",
       "net.voxelindustry.voidheart.gametest.GlebeArmedHabitsClientTest",
       "net.voxelindustry.voidheart.gametest.GlebeArmedHeadsLookClientTest",
