@@ -142,8 +142,34 @@ test {
     inputs.property("dungeonPreview", System.getenv("DUNGEON_PREVIEW") ?: "")
     inputs.property("researchSweep", System.getenv("RESEARCH_SWEEP") ?: "")
 
+    // -PtestShard=2/4 runs the second of four parts of the test classes, dealt in turn from their sorted names so each lands in exactly one part
+    def shard = project.findProperty("testShard")
+    if (shard) {
+        def match = shard =~ /^(\d+)\/(\d+)$/
+        def part = match ? match[0][1] as int : 0
+        def parts = match ? match[0][2] as int : 0
+        if (part < 1 || part > parts)
+            throw new GradleException("-PtestShard=${shard} should look like 2/4")
+
+        // A nested class goes with the class it sits in
+        def topLevel = { String path -> path.replaceFirst(/(\$.*)?\.class$/, "") }
+        def allClasses = testClassesDirs.asFileTree.matching { include "**/*.class" }
+        def partOf = null
+        exclude { element ->
+            if (element.directory)
+                return false
+            if (partOf == null) {
+                def names = new TreeSet<String>()
+                allClasses.visit { if (!it.directory) names << topLevel(it.path) }
+                partOf = [:]
+                names.eachWithIndex { name, index -> partOf[name] = index % parts + 1 }
+            }
+            partOf[topLevel(element.path)] != part
+        }
+    }
+
     // Gradle prints nothing while tests pass, so report each class as it finishes
-    def classFiles = testClassesDirs.asFileTree.matching { include "**/*Test.class", "**/*Preview.class" }
+    def classFiles = candidateClassFiles.matching { include "**/*Test.class", "**/*Preview.class", "**/*Sweep.class" }
     def total = 0
     def done = 0
     doFirst {
@@ -176,6 +202,14 @@ test {
     testLogging {
         events "failed"
         exceptionFormat = "full"
+    }
+}
+
+// Downloads what running the tests needs beyond compiling them, such as JUnit's engine, so CI can cache it without running them
+tasks.register('resolveTestRuntime') {
+    def classpath = configurations.testRuntimeClasspath
+    doLast {
+        logger.lifecycle("The tests run on ${classpath.files.size()} libraries")
     }
 }
 
