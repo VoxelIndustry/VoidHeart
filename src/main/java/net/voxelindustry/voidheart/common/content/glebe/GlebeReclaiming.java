@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.content.glebe;
 
+import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -16,6 +17,8 @@ import net.voxelindustry.voidheart.common.invasion.InvasionContent;
 import net.voxelindustry.voidheart.common.invasion.RibPlan;
 import org.jspecify.annotations.Nullable;
 
+import java.util.function.LongToIntFunction;
+
 /**
  * A ripe Overgrows strain living on seep takes ground back from the flesh beside it, a column at a time, as {@link Glebe#reclaimers} picks its cells: the
  * flesh in the ground turns to dirt, as deep as it was taken, and the veins over it go, leaving the glebe soil to spread onto. The breach takes such ground
@@ -27,15 +30,28 @@ final class GlebeReclaiming
     {
     }
 
-    static void reclaim(ServerLevel level, GlebeState state, int planting, GlebeGround ground)
+    /** The most blocks taking one column back changes: its ground, and what grew on it. */
+    static final int COLUMN = FleshBlocks.DEPTH + 1;
+
+    /** Takes the column beside a cell picked for it back, and says how many blocks that changed: none when the cell is gone or no flesh lies on the side tried. */
+    static int reclaim(ServerLevel level, GlebeState state, long position)
     {
-        for (long position : state.glebe().reclaimers(planting, ground, level.getRandom()::nextDouble))
-        {
-            var habit = state.glebe().planting(planting).genome().expressed(Locus.HABIT);
-            var surface = surfaceBeside(level, foot(BlockPos.of(position), habit), Direction.Plane.HORIZONTAL.getRandomDirection(level.getRandom()));
-            if (surface != null)
-                turn(level, surface);
-        }
+        var cell = state.glebe().cell(position);
+        if (cell == null)
+            return 0;
+        var genome = state.glebe().planting(cell.planting()).genome();
+        // Another strain may have taken the cell while it waited its turn
+        if (genome.expressed(Locus.RIVALRY) != Allele.OVERGROWS || genome.expressed(Locus.FEED) != Allele.SEEP)
+            return 0;
+        var surface = surfaceBeside(level, foot(BlockPos.of(position), genome.expressed(Locus.HABIT)), Direction.Plane.HORIZONTAL.getRandomDirection(level.getRandom()));
+        return surface == null ? 0 : turn(level, surface);
+    }
+
+    /** Has the cells waiting take their columns back, first come first, while the budget still holds a whole column; the rest wait on. */
+    static void drain(LongLinkedOpenHashSet waiting, int budget, LongToIntFunction reclaim)
+    {
+        while (budget >= COLUMN && !waiting.isEmpty())
+            budget -= reclaim.applyAsInt(waiting.removeFirstLong());
     }
 
     /** Where the ground under a cell of the habit ends, the block over it: the cell itself, but for a canopy's hanging and a root's lying in the soil. */
@@ -84,16 +100,21 @@ final class GlebeReclaiming
         return state.isAir() || growth(state);
     }
 
-    private static void turn(ServerLevel level, BlockPos surface)
+    private static int turn(ServerLevel level, BlockPos surface)
     {
         var flesh = level.getBlockState(surface);
+        int changed = 0;
         if (growth(level.getBlockState(surface.above())))
+        {
             level.setBlock(surface.above(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            changed++;
+        }
         var at = surface;
-        for (int depth = 0; depth < FleshBlocks.DEPTH && GlebeFeeds.inGround(level.getBlockState(at)); depth++, at = at.below())
+        for (int depth = 0; depth < FleshBlocks.DEPTH && GlebeFeeds.inGround(level.getBlockState(at)); depth++, changed++, at = at.below())
             level.setBlock(at, Blocks.DIRT.defaultBlockState(), Block.UPDATE_ALL);
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, flesh), surface.getX() + 0.5, surface.getY() + 1.1, surface.getZ() + 0.5, 12,
                 0.3, 0.1, 0.3, 0.05);
         level.playSound(null, surface, SoundEvents.ROOTED_DIRT_PLACE, SoundSource.BLOCKS, 0.8F, 0.6F + level.getRandom().nextFloat() * 0.2F);
+        return changed;
     }
 }

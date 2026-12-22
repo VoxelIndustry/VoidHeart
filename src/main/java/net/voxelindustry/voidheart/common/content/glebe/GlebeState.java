@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
@@ -81,6 +82,8 @@ public final class GlebeState extends SavedData
     private final java.util.ArrayDeque<Death> deaths = new java.util.ArrayDeque<>();
     /** Black blood poured on Blood-fed glebes, until each bottle's worth is drunk. */
     private final java.util.ArrayList<Poured> poured = new java.util.ArrayList<>();
+    /** Cells waiting for the budget to take a column of flesh back, unsaved: one a restart forgets is picked again in time. */
+    private final LongLinkedOpenHashSet        reclaiming = new LongLinkedOpenHashSet();
     private       boolean                      scheduled;
 
     public GlebeState()
@@ -629,7 +632,8 @@ public final class GlebeState extends SavedData
             voidDraw.refresh(level, glebe, planting, GlebeYields.pour(level, this, planting, ground).wanting());
             GlebeTempers.puff(level, this, planting);
             hedge(level, id, ground);
-            GlebeReclaiming.reclaim(level, this, id, ground);
+            for (long cell : glebe.reclaimers(id, ground, random::nextDouble))
+                reclaiming.add(cell);
             GlebeYields.tend(level, this, planting, ground);
             stepped = true;
         }
@@ -639,7 +643,7 @@ public final class GlebeState extends SavedData
             forgetGoneLineages();
             setDirty();
         }
-        lay(level, budget);
+        GlebeReclaiming.drain(reclaiming, lay(level, budget), cell -> GlebeReclaiming.reclaim(level, this, cell));
     }
 
     private void gatherTillages(long now)
@@ -715,7 +719,8 @@ public final class GlebeState extends SavedData
                 var changes = glebe.step(planting.id(), ground, random);
                 GlebeYields.pour(level, this, planting, ground);
                 GlebeTempers.puff(level, this, planting);
-                GlebeReclaiming.reclaim(level, this, planting.id(), ground);
+                for (long cell : glebe.reclaimers(planting.id(), ground, random::nextDouble))
+                    GlebeReclaiming.reclaim(level, this, cell);
                 GlebeYields.tend(level, this, planting, ground);
                 changed += changes.size();
                 enqueue(changes, level.getGameTime());

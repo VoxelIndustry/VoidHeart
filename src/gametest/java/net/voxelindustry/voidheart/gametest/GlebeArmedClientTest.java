@@ -46,6 +46,7 @@ public class GlebeArmedClientTest implements FabricClientGameTest
     private static final BlockPos KILLING    = new BlockPos(-12, CELL, 0);
     private static final BlockPos GREAT      = new BlockPos(-4, CELL, 0);
     private static final BlockPos STALK      = new BlockPos(-30, CELL, 32);
+    private static final BlockPos STRANGERS  = new BlockPos(-32, CELL, 42);
     private static final BlockPos RAISED     = new BlockPos(-60, CELL, 40);
 
     @Override
@@ -156,6 +157,7 @@ public class GlebeArmedClientTest implements FabricClientGameTest
                 // Players are foes outside the planter's side, unless the world forbids it
                 expect(foe(server, true), "a stranger isn't a foe with PvP on");
                 expect(server.computeOnServer(minecraft -> !GlebeStrikes.foe(minecraft.overworld(), player(minecraft).getUUID(), player(minecraft))), "the planter is their own foe");
+                strangersStalk(context, server);
                 server.runCommand("gamerule pvp false");
                 expect(foe(server, false), "a stranger is a foe with PvP off");
 
@@ -177,6 +179,67 @@ public class GlebeArmedClientTest implements FabricClientGameTest
                 restoreClient(context, server, saved);
             }
         }
+    }
+
+    /** A stranger's lulling stalk shoots the player, who turns creative with one thorn on its way, then stays in survival for the next. */
+    private static void strangersStalk(ClientGameTestContext context, TestServerContext server)
+    {
+        tp(server, STRANGERS.getX() + 10.5, CELL, STRANGERS.getZ() + 0.5);
+        server.runCommand("setblock " + STRANGERS.getX() + " " + GROUND + " " + STRANGERS.getZ() + " grass_block");
+        context.waitTicks(5);
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            GlebeState.get(level).plant(level, Genome.pure(Allele.STALK, Allele.SESSILE, Allele.LIGHT, Allele.ARMED, Allele.SOPORIFIC, Allele.YIELDS, Allele.FIXED),
+                    STRANGERS, UUID.nameUUIDFromBytes("glebe-stranger".getBytes()));
+        });
+        shotAt(context, server, GameType.CREATIVE);
+        context.waitTicks(10);
+        expect(!lulled(server), "a thorn on its way landed on a player who had turned creative");
+        server.runCommand("gamemode survival @a");
+        shotAt(context, server, GameType.SURVIVAL);
+        context.waitTicks(10);
+        expect(lulled(server), "the stranger's stalk didn't lull the player in survival");
+        server.runCommand("effect clear @a");
+    }
+
+    /** Ripens the stranger's stalk, waits for it to shoot and puts the player in a game mode before the thorn lands. */
+    private static void shotAt(ClientGameTestContext context, TestServerContext server, GameType then)
+    {
+        server.runOnServer(minecraft ->
+        {
+            var glebe = GlebeState.get(minecraft.overworld());
+            for (int step = 0; step < 200 && loaded(glebe) == 0; step++)
+                glebe.grow(minecraft.overworld(), 1);
+            if (loaded(glebe) == 0)
+                throw new AssertionError("the stranger's stalk never ripened");
+        });
+        for (int tick = 0; tick < 60; tick++)
+        {
+            context.waitTicks(1);
+            boolean shot = server.computeOnServer(minecraft ->
+            {
+                if (loaded(GlebeState.get(minecraft.overworld())) > 0)
+                    return false;
+                if (player(minecraft).hasEffect(MobEffects.WEAKNESS))
+                    throw new AssertionError("the thorn landed before the game mode could change");
+                player(minecraft).setGameMode(then);
+                return true;
+            });
+            if (shot)
+                return;
+        }
+        throw new AssertionError("the stranger's stalk never shot the player");
+    }
+
+    private static int loaded(GlebeState state)
+    {
+        return state.glebe().heads(state.glebe().cell(STRANGERS.asLong()).planting()).length;
+    }
+
+    private static boolean lulled(TestServerContext server)
+    {
+        return server.computeOnServer(minecraft -> player(minecraft).hasEffect(MobEffects.WEAKNESS));
     }
 
     private static void plant(TestServerContext server, Allele habit, Allele temper, BlockPos cell)
