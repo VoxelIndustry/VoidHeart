@@ -6,6 +6,8 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
@@ -164,7 +166,8 @@ public class FlaskClientTest implements FabricClientGameTest
 
             // In hand, first and third person
             context.getInput().pressKey(InputConstants.KEY_F1);
-            for (var item : new String[]{"insight_elixir", "searing_oil", "ravenous_gold_flask", "contravoid_ampoule", "glebe_sap"})
+            for (var item : new String[]{"insight_elixir", "searing_oil", "ravenous_gold_flask", "black_blood", "quickened_blood", "ichor", "glebe_sap", "sour_sap",
+                    "contravoid_ampoule"})
             {
                 server.runCommand("item replace entity @a weapon.mainhand with voidheart:" + item);
                 context.waitTicks(15);
@@ -175,6 +178,18 @@ public class FlaskClientTest implements FabricClientGameTest
             context.takeScreenshot("flasks-hand-third-person");
             context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
             context.getInput().pressKey(InputConstants.KEY_F1);
+
+            // In the inventory they keep their flat icons
+            server.runOnServer(minecraft ->
+            {
+                for (int i = 0; i < others.length; i++)
+                    player(minecraft).getInventory().setItem(i, new ItemStack(others[i]));
+            });
+            context.waitTicks(5);
+            context.setScreen(() -> new InventoryScreen(Minecraft.getInstance().player));
+            context.waitTicks(5);
+            context.takeScreenshot("flasks-inventory");
+            context.setScreen(() -> null);
 
             // The flasks drop when their block breaks or loses what it stands on
             server.runOnServer(minecraft ->
