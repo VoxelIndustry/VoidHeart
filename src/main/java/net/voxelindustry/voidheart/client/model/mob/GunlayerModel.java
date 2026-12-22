@@ -173,5 +173,6 @@ public class GunlayerModel extends EntityModel<SecurityMobRenderState.Gunlayer>
         float stride = Mth.cos(state.walkAnimationPos * WALK_RATE) * state.walkAnimationSpeed;
         rightLeg.xRot = stride * WALK_REACH;
         leftLeg.xRot = -stride * WALK_REACH;
+        SecurityKick.pose(rightLeg, state.kick);
     }
 }

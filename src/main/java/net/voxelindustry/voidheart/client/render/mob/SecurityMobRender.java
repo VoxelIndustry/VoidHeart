@@ -14,6 +14,7 @@ import net.voxelindustry.voidheart.client.render.SecurityBeams;
 import net.voxelindustry.voidheart.common.content.mob.EliteMobs;
 import net.voxelindustry.voidheart.client.render.state.SecurityMobRenderState;
 import net.voxelindustry.voidheart.common.content.underway.SecurityBalance;
+import net.voxelindustry.voidheart.common.content.underway.security.KickRules;
 import net.voxelindustry.voidheart.common.content.underway.security.SecurityMob;
 
 import com.mojang.math.Axis;
@@ -100,6 +101,7 @@ public class SecurityMobRender<T extends SecurityMob, S extends SecurityMobRende
         state.wake = Mth.lerp(partialTicks, mob.wakeO, mob.wake);
         state.live = mob.isLive();
         state.attack = mob.getSwingAnimation(partialTicks);
+        state.kick = KickRules.swing(mob.kickProgress(partialTicks));
         state.muzzle = mob.muzzle().subtract(origin);
         state.aimTo = mob.aimTicks() > 0 ? mob.aim().subtract(origin) : null;
         state.locked = false;

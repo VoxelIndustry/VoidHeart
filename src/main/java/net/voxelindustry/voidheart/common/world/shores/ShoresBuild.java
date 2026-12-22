@@ -73,7 +73,9 @@ public enum ShoresBuild
     /** A block of one of the automatons felled in the sealed throne's citadel or on its way, which the citadel itself says the part of. */
     FELLED,
     /** Ashlar cracked where one of them was driven into a wall, which the citadel itself says the place in the cracks of. */
-    CRACKED;
+    CRACKED,
+    /** The dark glass closing a throne hall's lancets. */
+    GLASS;
 
     private static final ShoresBuild[] VALUES = values();
 

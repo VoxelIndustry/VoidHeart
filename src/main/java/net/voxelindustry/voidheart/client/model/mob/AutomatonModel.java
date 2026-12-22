@@ -115,6 +115,7 @@ public class AutomatonModel extends EntityModel<AutomatonRenderState>
         float stride = Mth.cos(state.walkAnimationPos * WALK_RATE) * state.walkAnimationSpeed;
         rightLeg.xRot = stride * WALK_REACH;
         leftLeg.xRot = -stride * WALK_REACH;
+        SecurityKick.pose(rightLeg, state.kick);
 
         float thrust = Mth.sin(state.attack * Mth.PI);
         float level = -Mth.HALF_PI + head.xRot;

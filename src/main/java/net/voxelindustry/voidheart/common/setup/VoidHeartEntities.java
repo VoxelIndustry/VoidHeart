@@ -195,6 +195,7 @@ public class VoidHeartEntities
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.NoviceRune> NOVICE_RUNE;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.WreckEngine> WRECK_ENGINE;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.WreckDebris> WRECK_DEBRIS;
+    public static EntityType<net.voxelindustry.voidheart.common.content.underway.security.KickedBlock> KICKED_BLOCK;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.natives.Gleaner> GLEANER;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.natives.Backwash> BACKWASH;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.natives.Wreckbound> WRECKBOUND;
@@ -901,6 +902,14 @@ public class VoidHeartEntities
                 .fireImmune()
                 .noLootTable());
         FabricDefaultAttributeRegistry.register(SAPPER, Sapper.createAttributes());
+
+        KICKED_BLOCK = register("kicked_block", EntityType.Builder.<net.voxelindustry.voidheart.common.content.underway.security.KickedBlock>of(
+                        net.voxelindustry.voidheart.common.content.underway.security.KickedBlock::new, MobCategory.MISC)
+                .sized(0.9F, 0.9F)
+                .clientTrackingRange(8)
+                .updateInterval(2)
+                .noSummon()
+                .noLootTable());
 
         FITTER = register("fitter", EntityType.Builder.of(Fitter::new, MobCategory.MONSTER)
                 .sized(Fitter.WIDTH, Fitter.HEIGHT)

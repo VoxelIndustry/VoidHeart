@@ -13,12 +13,14 @@ import net.voxelindustry.voidheart.client.model.mob.MarshalModel;
 import net.voxelindustry.voidheart.client.model.mob.StokerModel;
 import net.voxelindustry.voidheart.client.render.SentinelEyeRender;
 import net.voxelindustry.voidheart.client.render.TripwireRender;
+import net.voxelindustry.voidheart.client.render.TumblingBlockRender;
 import net.voxelindustry.voidheart.client.render.TurretWellRender;
 import net.voxelindustry.voidheart.client.render.UnderwayGunRender;
 import net.voxelindustry.voidheart.client.render.state.AutomatonRenderState;
 import net.voxelindustry.voidheart.client.render.state.SecurityMobRenderState;
 import net.voxelindustry.voidheart.common.content.underway.security.Automaton;
 import net.voxelindustry.voidheart.common.content.underway.security.Fitter;
+import net.voxelindustry.voidheart.common.content.underway.security.KickedBlock;
 import net.voxelindustry.voidheart.common.content.underway.security.Mantlet;
 import net.voxelindustry.voidheart.common.content.underway.security.RamCart;
 import net.voxelindustry.voidheart.common.content.underway.security.Sapper;
@@ -100,5 +102,6 @@ public final class UnderwaySecurityRenderers
         }));
         EntityRenderers.register(VoidHeartEntities.MARSHAL, MarshalRender::new);
         EntityRenderers.register(VoidHeartEntities.GUNLAYER, GunlayerRender::new);
+        EntityRenderers.register(VoidHeartEntities.KICKED_BLOCK, context -> new TumblingBlockRender<>(context, KickedBlock::state));
     }
 }
