@@ -133,6 +133,23 @@ public final class VoidHeartSounds
     public static final SoundEvent GISANT_KNEEL      = register("entity.gisant.kneel");
     public static final SoundEvent GISANT_SINK       = register("entity.gisant.sink");
     public static final SoundEvent GISANT_CLOSE      = register("entity.gisant.close");
+    public static final MobSounds  HANDMAIDEN         = mob("handmaiden");
+    public static final SoundEvent HANDMAIDEN_FEEL    = register("entity.handmaiden.feel");
+    public static final SoundEvent HANDMAIDEN_ROUSE   = register("entity.handmaiden.rouse");
+    public static final SoundEvent HANDMAIDEN_STAIN   = register("entity.handmaiden.stain");
+    public static final SoundEvent HANDMAIDEN_COME    = register("entity.handmaiden.come");
+    public static final SoundEvent HANDMAIDEN_REACH   = register("entity.handmaiden.reach");
+    public static final SoundEvent HANDMAIDEN_MISS    = register("entity.handmaiden.miss");
+    public static final SoundEvent HANDMAIDEN_SEIZE   = register("entity.handmaiden.seize");
+    public static final SoundEvent HANDMAIDEN_PRESS   = register("entity.handmaiden.press");
+    public static final SoundEvent HANDMAIDEN_CRUSH   = register("entity.handmaiden.crush");
+    public static final SoundEvent HANDMAIDEN_RELEASE = register("entity.handmaiden.release");
+    public static final SoundEvent HANDMAIDEN_HAND    = register("entity.handmaiden.hand");
+    public static final SoundEvent HANDMAIDEN_RAISE   = register("entity.handmaiden.raise");
+    public static final SoundEvent HANDMAIDEN_SLAP    = register("entity.handmaiden.slap");
+    public static final SoundEvent HANDMAIDEN_KNIT    = register("entity.handmaiden.knit");
+    public static final SoundEvent HANDMAIDEN_RECOIL  = register("entity.handmaiden.recoil");
+    public static final SoundEvent HANDMAIDEN_SINK    = register("entity.handmaiden.sink");
 
     public static final SoundEvent GHOUL_LUNGE      = register("entity.void_ghoul.lunge");
     public static final SoundEvent WRAITH_WHISPER   = register("entity.wraith.whisper");

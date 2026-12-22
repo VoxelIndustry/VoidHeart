@@ -58,6 +58,7 @@ class MobModelGeometryTest
             new Model("verger", VergerModel::createBodyLayer, "palatine/verger"),
             new Model("nightjar", NightjarModel::createBodyLayer, "palatine/nightjar"),
             new Model("gisant", GisantModel::createBodyLayer, "palatine/gisant"),
+            new Model("handmaiden", HandmaidenModel::createBodyLayer, "palatine/handmaiden"),
             new Model("gorger", GorgerModel::createBodyLayer, "gorger"),
             new Model("jormungandr", JormungandrModel::createBodyLayer, "jormungandr"),
             new Model("jormungandr_segment", WormSegmentModel::createBodyLayer, "jormungandr"),

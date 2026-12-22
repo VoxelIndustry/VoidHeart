@@ -116,6 +116,12 @@ public class WraithStain extends Entity
         return stain;
     }
 
+    /** Lets it dry from now on, however long it was to stay. */
+    public void dryUp()
+    {
+        entityData.set(DATA_LINGER, Math.min(lingerTicks(), Math.max(0, tickCount - growTicks())));
+    }
+
     public Direction face()
     {
         return entityData.get(DATA_FACE);

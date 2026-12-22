@@ -343,6 +343,7 @@ public class VoidHeartItems
         registerSpawnEgg("verger", net.voxelindustry.voidheart.common.content.palatine.keeper.KeeperContent.VERGER);
         registerSpawnEgg("nightjar", net.voxelindustry.voidheart.common.content.palatine.keeper.KeeperContent.NIGHTJAR);
         registerSpawnEgg("gisant", net.voxelindustry.voidheart.common.content.palatine.keeper.KeeperContent.GISANT);
+        registerSpawnEgg("handmaiden", net.voxelindustry.voidheart.common.content.palatine.keeper.KeeperContent.HANDMAIDEN);
         registerSpawnEgg("treant", VoidHeartEntities.TREANT);
         registerSpawnEgg("marionette_soldier", VoidHeartEntities.MARIONETTE_SOLDIER);
         registerSpawnEgg("marionette_dancer", VoidHeartEntities.MARIONETTE_DANCER);

@@ -10,6 +10,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.palatine.keeper.Gisant;
+import net.voxelindustry.voidheart.common.content.palatine.keeper.Handmaiden;
 import net.voxelindustry.voidheart.common.content.palatine.keeper.KeeperContent;
 import net.voxelindustry.voidheart.common.content.palatine.keeper.Nightjar;
 import net.voxelindustry.voidheart.common.content.palatine.keeper.NightjarBalance;
@@ -40,6 +41,7 @@ final class KeeperCommands
     private static final double PIER_OFF    = 16;
     private static final double FIGURE_OFF  = 9;
     private static final double TWIN_ASIDE  = 6;
+    private static final double WALL_OFF    = 11;
     private static final double NEAR        = 160;
 
     private KeeperCommands()
@@ -75,7 +77,16 @@ final class KeeperCommands
                 .then(literal("kneel").executes(context -> nearest(context, Gisant.class, "Both kneel, if they fight", (gisant, player) -> gisant.stagger())))
                 .then(literal("sink").executes(context -> nearest(context, Gisant.class, "It goes by the stone, if it may", (gisant, player) -> gisant.sink())))
                 .then(literal("slay").executes(context -> nearest(context, Gisant.class, "It is slain",
-                        (gisant, player) -> gisant.hurtServer(player.level(), player.damageSources().genericKill(), Float.MAX_VALUE)))));
+                        (gisant, player) -> gisant.hurtServer(player.level(), player.damageSources().genericKill(), Float.MAX_VALUE)))))
+                .then(literal("handmaiden").executes(context -> post(context, PalatinePosts.Kind.HANDMAIDEN))
+                .then(literal("spawn").executes(KeeperCommands::spawnHandmaiden))
+                .then(literal("tend").executes(context -> nearest(context, Handmaiden.class, "Its hands go over a wall by its post, if nothing keeps it", (handmaiden, player) -> handmaiden.goTend())))
+                .then(literal("rouse").executes(context -> nearest(context, Handmaiden.class, "It is set on you, if you may be struck", (handmaiden, player) -> handmaiden.provoke(player))))
+                .then(literal("mend").executes(context -> nearest(context, Handmaiden.class, "It comes out by you to mend, if there is stone to come out of",
+                        (handmaiden, player) -> handmaiden.mendBy(player.position()))))
+                .then(literal("sink").executes(context -> nearest(context, Handmaiden.class, "It draws back into the stone", (handmaiden, player) -> handmaiden.sink())))
+                .then(literal("slay").executes(context -> nearest(context, Handmaiden.class, "It is slain",
+                        (handmaiden, player) -> handmaiden.hurtServer(player.level(), player.damageSources().genericKill(), Float.MAX_VALUE)))));
     }
 
     private static String name(PalatinePosts.Kind kind)
@@ -86,16 +97,19 @@ final class KeeperCommands
             case VERGER -> "Verger";
             case NIGHTJAR -> "Nightjar";
             case GISANT -> "Gisant";
+            case HANDMAIDEN -> "Handmaiden";
         };
     }
 
-    /** Where to stand to see one at its post: on the way a Pallbearer goes, off the corner of a Verger's pier or on the floor under a roost, or before a Gisant's figure. */
+    /** Where to stand to see one at its post: on the way a Pallbearer goes, off the corner of a Verger's pier or on the floor under a roost, or before a Gisant's figure or a Handmaiden's wall. */
     private static Vec3 before(PalatinePosts.Post post)
     {
         if (post.kind() == PalatinePosts.Kind.VERGER)
             return new Vec3(post.x() + PIER_OFF, post.y(), post.z() + PIER_OFF);
         if (post.kind() == PalatinePosts.Kind.NIGHTJAR)
             return new Vec3(post.x() + 0.5, post.y() - post.run(), post.z() + 0.5);
+        if (post.kind() == PalatinePosts.Kind.HANDMAIDEN)
+            return new Vec3(post.x() + 0.5, post.y() - post.run(), post.z() + 0.5).add(Vec3.directionFromRotation(0, post.yaw()).scale(WALL_OFF));
         if (post.kind() == PalatinePosts.Kind.GISANT)
             return new Vec3(post.x() + 0.5, post.y(), post.z() + 0.5).add(Vec3.directionFromRotation(0, post.yaw()).scale(FIGURE_OFF));
         var at = PallbearerGait.place(post.x() + 0.5, post.z() + 0.5, post.yaw(), Math.min(STAND_OFF, post.run()), 0);
@@ -215,6 +229,19 @@ final class KeeperCommands
         }
         act.accept(bearer, player);
         context.getSource().sendSuccess(() -> Component.literal(done), false);
+        return 1;
+    }
+
+    /** Puts one in the stone nearest the player. */
+    private static int spawnHandmaiden(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var handmaiden = KeeperContent.HANDMAIDEN.create(player.level(), EntitySpawnReason.COMMAND);
+        if (handmaiden == null)
+            return 0;
+        handmaiden.snapTo(player.getX(), player.getY(), player.getZ(), player.getYRot(), 0);
+        player.level().addFreshEntity(handmaiden);
+        context.getSource().sendSuccess(() -> Component.literal("A Handmaiden is in the stone nearest you"), false);
         return 1;
     }
 }

@@ -2,6 +2,7 @@ package net.voxelindustry.voidheart.common.content.palatine.keeper;
 
 import com.google.common.cache.Cache;
 import com.google.common.cache.CacheBuilder;
+import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.world.palatine.CellPlan;
 import net.voxelindustry.voidheart.common.world.palatine.NodePos;
 import net.voxelindustry.voidheart.common.world.palatine.Palatine;
@@ -13,27 +14,30 @@ import net.voxelindustry.voidheart.common.world.palatine.VoidPalatine;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.ExecutionException;
 
 /**
  * Where the few keepers left in the palatine halls stand as the halls are written, worked out from the key and the cell's plan alone. Each cell has at
  * most one Pallbearer, on a floor long enough for it to walk, one Verger, on a pier with a way over to another, and one roost of Nightjars, in a row under a
- * vault high over a floor; and two Gisants stand in for two of the figures along one wall of a sleepers' court, and for those beside a sealed door. Pure and unit tested.
+ * vault high over a floor; and two Gisants stand in for two of the figures along one wall of a sleepers' court, and for those beside a sealed door; and one Handmaiden in a
+ * wall. Pure and unit tested.
  */
 public final class PalatinePosts
 {
     public enum Kind
     {
-        PALLBEARER, VERGER, NIGHTJAR, GISANT
+        PALLBEARER, VERGER, NIGHTJAR, GISANT, HANDMAIDEN
     }
 
     /**
      * @param yaw the way a Pallbearer faces, the way its floor runs furthest, the way a Nightjar's back is turned, or the way a Gisant's figure faces, which
-     *            stands at the post
+     *            stands at the post, or the way the wall a Handmaiden is in faces, whose block is at the post
      * @param run how far on that way it has room to walk, how many piers a Verger has a way over to, or how high over the floor the middle one of a roost
-     *            hangs, 0 for the others, or 1 for the first of two Gisants and 0 for the second, which follows it
+     *            hangs, 0 for the others, 1 for the first of two Gisants and 0 for the second, which follows it, or how high over the floor a Handmaiden's block is
      */
     public record Post(Kind kind, int x, int y, int z, float yaw, int run)
     {
@@ -63,6 +67,10 @@ public final class PalatinePosts
     private static final int  DOOR_GUARDS = 500, COURT_GUARDS = 650;
     private static final long GUARD_SALT = 0x6154_4E75L;
     private static final int  GUARD_NEAR = 8, GUARD_FAR = 40;
+    /** How many cells in a thousand hold a Handmaiden, how much of the wall it is in is whole, and how far off a wall is looked for. */
+    private static final int    HANDMAIDENS = 400;
+    private static final long   MAIDEN_SALT = 0x4861_6E64L;
+    private static final double WHOLE_WALL = 0.95, WALL_FAR = 24;
     /** How far in from its cell's edge a post stands, so its plan alone says what is round it. */
     private static final int MARGIN = 20;
     private static final int TRIES  = 12;
@@ -96,12 +104,34 @@ public final class PalatinePosts
             posts.add(verger);
         posts.addAll(roost(key, node));
         posts.addAll(guards(key, node));
+        var handmaiden = handmaiden(key, node);
+        if (handmaiden != null)
+            posts.add(handmaiden);
         return List.copyOf(posts);
     }
 
     private static long seed(long key, NodePos node, long salt)
     {
         return PalatineRandom.hash(PalatineRandom.hash(key, salt), ((long) node.i() << 32) ^ (node.j() & 0xFFFFFFFFL));
+    }
+
+    /** In a whole stretch of wall over a floor. */
+    private static @Nullable Post handmaiden(long key, NodePos node)
+    {
+        long seed = seed(key, node, MAIDEN_SALT);
+        if (Math.floorMod(seed, 1000) >= HANDMAIDENS)
+            return null;
+        var plan = PalatinePlans.get(key, node);
+        var ground = ground(plan);
+        var spots = new ArrayList<>(plan.spots.stream().filter(spot -> inside(node, spot.x(), spot.z(), MARGIN + (int) WALL_FAR) && !isArrival(key, plan, spot.x(), spot.y(), spot.z())).toList());
+        Collections.shuffle(spots, new Random(seed));
+        for (var spot : spots)
+        {
+            var seat = HandmaidenSeat.near(ground, new Vec3(spot.x() + 0.5, spot.y(), spot.z() + 0.5), WALL_FAR);
+            if (seat != null && seat.isWall() && seat.block().getY() == spot.y() + HandmaidenSeat.HIGH && seat.room(ground) >= WHOLE_WALL && seat.inReach(ground))
+                return new Post(Kind.HANDMAIDEN, seat.block().getX(), seat.block().getY(), seat.block().getZ(), seat.face().toYRot(), HandmaidenSeat.HIGH);
+        }
+        return null;
     }
 
     /** The figures beside about half the sealed doors, and two in one wall of a sleepers' court. */
@@ -161,7 +191,7 @@ public final class PalatinePosts
         var ground = ground(plan);
         int margin = MARGIN + ROOST_APART;
         var spots = new ArrayList<>(plan.spots.stream().filter(spot -> inside(node, spot.x(), spot.z(), margin) && !isArrival(key, plan, spot.x(), spot.y(), spot.z())).toList());
-        java.util.Collections.shuffle(spots, new java.util.Random(seed));
+        Collections.shuffle(spots, new Random(seed));
         for (var spot : spots)
         {
             int vault = NightjarRoost.vaultOver(ground, spot.x(), spot.y(), spot.z(), VAULT_REACH);
@@ -232,7 +262,7 @@ public final class PalatinePosts
             return List.of();
         var plan = PalatinePlans.get(key, node);
         var spots = new ArrayList<>(plan.spots.stream().filter(spot -> FLOORS.contains(spot.kindOf()) && inside(node, spot.x(), spot.z(), MARGIN) && !isArrival(key, plan, spot.x(), spot.y(), spot.z())).toList());
-        java.util.Collections.shuffle(spots, new java.util.Random(seed));
+        Collections.shuffle(spots, new Random(seed));
         var ground = ground(plan);
         Post best = null;
         for (var spot : spots.subList(0, Math.min(TRIES, spots.size())))

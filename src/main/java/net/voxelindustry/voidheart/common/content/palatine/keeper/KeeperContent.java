@@ -18,6 +18,7 @@ public final class KeeperContent
     public static EntityType<Verger>     VERGER;
     public static EntityType<Nightjar>   NIGHTJAR;
     public static EntityType<Gisant>     GISANT;
+    public static EntityType<Handmaiden> HANDMAIDEN;
     public static EntityType<KeeperPart> PART;
 
     private KeeperContent()
@@ -64,6 +65,15 @@ public final class KeeperContent
                 .build(gisantKey));
         FabricDefaultAttributeRegistry.register(GISANT, Gisant.createAttributes());
         Gisant.register();
+
+        var maidenKey = key("handmaiden");
+        HANDMAIDEN = Registry.register(BuiltInRegistries.ENTITY_TYPE, maidenKey, EntityType.Builder.of(Handmaiden::new, MobCategory.MONSTER)
+                .sized(HandmaidenBalance.MASK, HandmaidenBalance.MASK)
+                .clientTrackingRange(16)
+                .updateInterval(1)
+                .fireImmune()
+                .build(maidenKey));
+        FabricDefaultAttributeRegistry.register(HANDMAIDEN, Handmaiden.createAttributes());
 
         var partKey = key("palatine_keeper_part");
         PART = Registry.register(BuiltInRegistries.ENTITY_TYPE, partKey, EntityType.Builder.<KeeperPart>of(KeeperPart::new, MobCategory.MISC)

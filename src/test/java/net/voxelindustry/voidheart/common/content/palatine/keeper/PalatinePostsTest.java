@@ -1,5 +1,7 @@
 package net.voxelindustry.voidheart.common.content.palatine.keeper;
 
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.voxelindustry.voidheart.common.world.palatine.NodePos;
 import net.voxelindustry.voidheart.common.world.palatine.Palatine;
 import net.voxelindustry.voidheart.common.world.palatine.PalatinePlans;
@@ -15,7 +17,7 @@ class PalatinePostsTest
     @Test
     void keepersAreFewAndEachHasRoomToStandAndToWalk()
     {
-        int cells = 0, posts = 0, vergers = 0, roosts = 0, court = 0, guards = 0;
+        int cells = 0, posts = 0, vergers = 0, roosts = 0, court = 0, guards = 0, maidens = 0;
         for (int j = -2; j <= 2; j++)
         {
             for (int i = -2; i <= 2; i++)
@@ -46,6 +48,16 @@ class PalatinePostsTest
                     if (post.kind() == PalatinePosts.Kind.GISANT)
                         continue;
                     assertEquals(node, NodePos.containing(post.x(), post.z()));
+                    if (post.kind() == PalatinePosts.Kind.HANDMAIDEN)
+                    {
+                        maidens++;
+                        var seat = HandmaidenSeat.inWall(new BlockPos(post.x(), post.y(), post.z()), Direction.fromYRot(post.yaw()));
+                        assertTrue(seat.faced(ground, 0, 0) && seat.room(ground) >= 0.95, post + " has no whole wall to be in");
+                        assertTrue(seat.inReach(ground), post + " hangs its mask out of reach");
+                        for (int hand = 0; hand < HandmaidenBalance.HANDS; hand++)
+                            assertTrue(Math.abs(HandmaidenArms.rest(ground, seat, hand).x) > 2, post + " has no stone under hand " + hand);
+                        continue;
+                    }
                     if (post.kind() == PalatinePosts.Kind.VERGER)
                     {
                         vergers++;
@@ -80,7 +92,8 @@ class PalatinePostsTest
                 }
             }
         }
-        System.out.println("PALLBEARERS " + posts + " in " + cells + " cells, " + vergers + " vergers, " + roosts + " roosts, " + court + " pairs among sleepers, " + guards + " by doors");
+        System.out.println("PALLBEARERS " + posts + " in " + cells + " cells, " + vergers + " vergers, " + roosts + " roosts, " + court + " pairs among sleepers, " + guards + " by doors, " + maidens + " handmaidens");
+        assertTrue(maidens >= cells / 5 && maidens <= cells * 3 / 5, maidens + " handmaidens in " + cells + " cells");
         assertTrue(court > 0 && court <= cells && guards > 0 && guards <= cells, court + " pairs among sleepers and " + guards + " by doors in " + cells + " cells");
         assertTrue(roosts >= cells / 5 && roosts <= cells * 7 / 10, roosts + " roosts in " + cells + " cells");
         assertTrue(vergers >= cells / 12 && vergers <= cells * 2 / 5, vergers + " vergers in " + cells + " cells");

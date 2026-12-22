@@ -1,8 +1,10 @@
 package net.voxelindustry.voidheart.common.world.palatine;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.voxelindustry.voidheart.common.content.palatine.keeper.HandmaidenSeat;
 import net.voxelindustry.voidheart.common.content.palatine.keeper.KeeperContent;
 import net.voxelindustry.voidheart.common.content.palatine.keeper.PalatinePosts;
 
@@ -57,6 +59,16 @@ final class PalatineKeeperSpawner
                 gisant.standFor(sleeper, pair);
                 gisant.finalizeSpawn(region, region.getCurrentDifficultyAt(pos), EntitySpawnReason.STRUCTURE, null);
                 region.addFreshEntity(gisant);
+                continue;
+            }
+            if (post.kind() == PalatinePosts.Kind.HANDMAIDEN)
+            {
+                var handmaiden = KeeperContent.HANDMAIDEN.create(region.getLevel(), EntitySpawnReason.STRUCTURE);
+                if (handmaiden == null)
+                    continue;
+                handmaiden.standIn(HandmaidenSeat.inWall(pos, Direction.fromYRot(post.yaw())));
+                handmaiden.finalizeSpawn(region, region.getCurrentDifficultyAt(pos), EntitySpawnReason.STRUCTURE, null);
+                region.addFreshEntity(handmaiden);
                 continue;
             }
             var bearer = KeeperContent.PALLBEARER.create(region.getLevel(), EntitySpawnReason.STRUCTURE);

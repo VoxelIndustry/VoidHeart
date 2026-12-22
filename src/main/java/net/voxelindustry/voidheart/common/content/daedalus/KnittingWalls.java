@@ -11,22 +11,27 @@ import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.palatine.GlyphBlock;
 import net.voxelindustry.voidheart.common.content.palatine.PalatineLeafBlock;
 import net.voxelindustry.voidheart.common.content.palatine.JoiningBlock;
 import net.voxelindustry.voidheart.common.content.palatine.PalatineContent;
+import net.voxelindustry.voidheart.common.content.palatine.keeper.Handmaiden;
+import net.voxelindustry.voidheart.common.content.palatine.keeper.PalatineKeeper;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusCanvas;
@@ -45,6 +50,7 @@ import net.voxelindustry.voidheart.common.world.palatine.VoidPalatine;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -58,8 +64,8 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
  * Runs {@link WallKnit} in the Daedalus and the palatine halls. Every block changed there is told here ({@code MixinLevelChunkKnittingWalls}), so a wall lost to a pick, a
  * bite, a blast or a machine alike is filed in the level's {@link Ledger} with when it knits, and its place in the plan is read again when it does,
  * so only where and when is saved. A wall lost near a player who isn't in creative counts against their {@link WallKnit.DigAlarm}, groaning through
- * the stone, and enough of it rouses the nearest garrison, whose mobs part the stone to them ({@link WallBurrowers}). The halls have no garrisons yet,
- * so there a wall only knits.
+ * the stone, and enough of it rouses the nearest garrison, whose mobs part the stone to them ({@link WallBurrowers}). In the halls it is their
+ * {@link Handmaiden} that feels it, and that shuts what was dug sooner than it would knit.
  */
 public final class KnittingWalls
 {
@@ -83,7 +89,7 @@ public final class KnittingWalls
     private static long cachedSeed;
 
     /** Walls lost this tick, waiting for the end of it to be heard, since they are told mid change. */
-    private static final List<BlockPos> DUG = new ArrayList<>();
+    private static final Map<ResourceKey<Level>, List<BlockPos>> DUG = new HashMap<>();
     private static final Map<UUID, WallKnit.DigAlarm> ALARMS = new HashMap<>();
 
     /** Moves of the maze's own, such as a swinging flight's, which take nothing away. */
@@ -320,8 +326,8 @@ public final class KnittingWalls
             return;
         var at = pos.immutable();
         ledger.put(at, level.getGameTime() + (parting ? WallKnit.PARTED_TICKS : WallKnit.KNIT_TICKS));
-        if (!parting && unheard == 0 && level.dimension() == VoidDaedalus.WORLD_KEY)
-            DUG.add(at);
+        if (!parting && unheard == 0)
+            DUG.computeIfAbsent(level.dimension(), key -> new ArrayList<>()).add(at);
     }
 
     /** Runs moves that take walls away but aren't a player's digging, such as a boulder's: the walls knit, and no one is blamed. */
@@ -362,10 +368,9 @@ public final class KnittingWalls
     /** Lays the walls lost this tick against whoever dug them. */
     private static void hear(ServerLevel level)
     {
-        if (DUG.isEmpty())
+        var dug = DUG.remove(level.dimension());
+        if (dug == null)
             return;
-        var dug = List.copyOf(DUG);
-        DUG.clear();
         long time = level.getGameTime();
         var groaned = new HashSet<UUID>();
         for (var pos : dug)
@@ -374,6 +379,11 @@ public final class KnittingWalls
                     entity -> entity instanceof Player player && !player.isCreative() && !player.isSpectator());
             if (!(digger instanceof ServerPlayer player))
                 continue;
+            if (level.dimension() == VoidPalatine.WORLD_KEY)
+            {
+                Handmaiden.dug(level, player, pos);
+                continue;
+            }
             var alarm = ALARMS.computeIfAbsent(player.getUUID(), id -> new WallKnit.DigAlarm()).dig(time);
             // A blast takes many walls at once, and is heard once
             if (groaned.add(player.getUUID()))
@@ -445,7 +455,7 @@ public final class KnittingWalls
                 ledger.plugged.add(entry.getLongKey());
                 continue;
             }
-            var inside = level.getEntitiesOfClass(LivingEntity.class, new AABB(cursor), creature -> creature.isAlive() && !creature.isSpectator());
+            var inside = level.getEntitiesOfClass(LivingEntity.class, new AABB(cursor), creature -> creature.isAlive() && !creature.isSpectator() && !(creature instanceof PalatineKeeper));
             if (!inside.isEmpty())
             {
                 for (var creature : inside)
@@ -455,19 +465,65 @@ public final class KnittingWalls
             }
             if (knitted++ >= KNITS_PER_CHECK)
                 break;
-            var pos = cursor.immutable();
-            level.setBlock(pos, planned, Block.UPDATE_ALL);
-            ledger.knitted(pos);
+            lay(level, ledger, cursor.immutable(), planned, knitted <= 4 || level.getRandom().nextInt(8) == 0);
             done.add(entry.getLongKey());
-            if (knitted <= 4 || level.getRandom().nextInt(8) == 0)
-                level.playSound(null, pos, VoidHeartSounds.DAEDALUS_WALL_KNIT, SoundSource.BLOCKS, 0.8F, 0.8F + level.getRandom().nextFloat() * 0.3F);
-            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, planned), pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 6, 0.3, 0.3, 0.3, 0.02);
         }
         for (var key : done)
             ledger.due.remove((long) key);
         later.forEach(ledger.due::put);
         if (!done.isEmpty() || !later.isEmpty())
             ledger.setDirty();
+    }
+
+    private static void lay(ServerLevel level, Ledger ledger, BlockPos pos, BlockState planned, boolean heard)
+    {
+        level.setBlock(pos, planned, Block.UPDATE_ALL);
+        ledger.knitted(pos);
+        if (heard)
+            level.playSound(null, pos, VoidHeartSounds.DAEDALUS_WALL_KNIT, SoundSource.BLOCKS, 0.8F, 0.8F + level.getRandom().nextFloat() * 0.3F);
+        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, planned), pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 6, 0.3, 0.3, 0.3, 0.02);
+    }
+
+    /** Every wall still open within reach of a place, the nearest first. */
+    public static List<BlockPos> openNear(ServerLevel level, Vec3 centre, double reach)
+    {
+        var open = new ArrayList<BlockPos>();
+        for (long key : ledger(level).due.keySet())
+        {
+            var pos = BlockPos.of(key);
+            if (pos.distToCenterSqr(centre) <= reach * reach && level.isLoaded(pos) && (level.getBlockState(pos).isAir() || level.getBlockState(pos).canBeReplaced()))
+                open.add(pos);
+        }
+        open.sort(Comparator.comparingDouble(pos -> pos.distToCenterSqr(centre)));
+        return open;
+    }
+
+    /** How long a wall has been open, or -1 if it isn't waiting to knit. */
+    public static long openFor(ServerLevel level, BlockPos pos)
+    {
+        long due = ledger(level).dueAt(pos);
+        return due < 0 ? -1 : level.getGameTime() - (due - WallKnit.KNIT_TICKS);
+    }
+
+    /**
+     * Shuts one open wall now, as a Handmaiden's hands do, squeezing whoever stands in it out first.
+     *
+     * @return whether it shut
+     */
+    public static boolean close(ServerLevel level, BlockPos pos)
+    {
+        var ledger = ledger(level);
+        var planned = ledger.dueAt(pos) < 0 ? null : planned(level, pos);
+        if (planned == null || !level.getBlockState(pos).isAir() && !level.getBlockState(pos).canBeReplaced())
+            return false;
+        var inside = level.getEntitiesOfClass(LivingEntity.class, new AABB(pos), creature -> creature.isAlive() && !creature.isSpectator() && !(creature instanceof PalatineKeeper));
+        for (var creature : inside)
+            squeeze(level, pos, creature);
+        if (!inside.isEmpty())
+            return false;
+        ledger.remove(pos);
+        lay(level, ledger, pos, planned, true);
+        return true;
     }
 
     /** Presses on whoever still stands where a wall would knit, and shoves them out of it, as the living stone does. */
