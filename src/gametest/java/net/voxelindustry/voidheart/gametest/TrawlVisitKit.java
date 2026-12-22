@@ -71,7 +71,7 @@ final class TrawlVisitKit
         return bubble;
     }
 
-    private static void buildTrawler(MinecraftServer minecraft)
+    static void buildTrawler(MinecraftServer minecraft)
     {
         var level = minecraft.overworld();
         level.setBlockAndUpdate(CORE.below(3), CreativeEnergyContent.CREATIVE_VOID_WELL.defaultBlockState());
