@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * What an Officiant standing under a Trellis gathers for the works: fruit of every taste and sap, from the ripe cells within the Trellis's reach that
+ * What an Officiant standing under a Trellis gathers for the works: fruit of every taste and sap of every temper, from the ripe cells within the Trellis's reach that
  * someone allied with its setter planted. A gathering is a recipe as the planner sees it, fruit from nothing and sap from a glass bottle; it waits while no
  * cell it wants stands ripe. Scions are never gathered, since cutting one is its planter's own choice.
  */
@@ -42,8 +42,35 @@ public final class GlebeGathering
                 gatherings.add(new Gathered("voidheart:glebe/fruit_" + taste.getSerializedName(), GlebeFruitItem.tasting(taste), false));
         }
         if (owner == null || Knowledge.hasCompleted(server, owner, GlebeStudies.LAMMAS))
-            gatherings.add(new Gathered("voidheart:glebe/sap", new ItemStack(GlebeContent.GLEBE_SAP), true));
+        {
+            gatherings.add(new Gathered("voidheart:glebe/sap", GlebeSapItem.keeping(null), true));
+            for (var temper : SapTemper.values())
+                gatherings.add(new Gathered("voidheart:glebe/sap_" + temper.getSerializedName(), GlebeSapItem.keeping(temper), true));
+        }
         return gatherings;
+    }
+
+    /** The kinds of sap the strains planted by an owner's side weep, wherever they grow, so the works look to those before any nobody grows. */
+    public static List<ItemStack> sapsGrown(MinecraftServer server, @Nullable UUID owner)
+    {
+        var saps = new ArrayList<ItemStack>();
+        if (owner == null)
+            return saps;
+        for (var level : server.getAllLevels())
+        {
+            if (!GlebeState.growsIn(level))
+                continue;
+            var state = GlebeState.get(level);
+            for (var planting : state.glebe().plantings())
+            {
+                if (planting.genome().expressed(Locus.YIELD) != Allele.SAP)
+                    continue;
+                var planter = state.ownerOf(planting.lineage());
+                if (planter != null && Covenants.allied(server, owner, planter))
+                    saps.add(GlebeSapItem.of(planting.genome()));
+            }
+        }
+        return saps;
     }
 
     /** What a gathering takes from the hoard: a glass bottle for sap, nothing for fruit. */
@@ -98,7 +125,7 @@ public final class GlebeGathering
     {
         var yield = genome.expressed(Locus.YIELD);
         if (gathered.bottled())
-            return yield == Allele.SAP;
+            return yield == Allele.SAP && ItemStack.isSameItemSameComponents(GlebeSapItem.of(genome), gathered.result());
         return yield == Allele.FRUIT && ItemStack.isSameItemSameComponents(GlebeFruitItem.of(genome), gathered.result());
     }
 

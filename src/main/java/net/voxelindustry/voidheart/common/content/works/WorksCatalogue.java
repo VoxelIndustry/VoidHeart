@@ -21,6 +21,8 @@ import net.voxelindustry.voidheart.VoidHeart;
 import net.voxelindustry.voidheart.common.content.altar.AltarIngredients;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.recipe.AltarRecipe;
+import net.voxelindustry.voidheart.common.content.glebe.GlebeGathering;
+import net.voxelindustry.voidheart.common.content.glebe.GlebeSapItem;
 import net.voxelindustry.voidheart.common.recipe.AthanorRecipe;
 import net.voxelindustry.voidheart.common.recipe.ShatterForgeRecipe;
 import net.voxelindustry.voidheart.common.setup.VoidHeartRecipes;
@@ -68,6 +70,9 @@ public final class WorksCatalogue
     {
     }
 
+    /** Every kind of Glebe Sap, those the owner's side grows first, for what takes any. */
+    private List<ItemVariant> saps = List.of();
+
     private WorksCatalogue()
     {
     }
@@ -91,6 +96,7 @@ public final class WorksCatalogue
         catalogue.served = Set.copyOf(stations);
         // Kept in the order set aside, which the works view names the way brought back by
         catalogue.setAside = java.util.Collections.unmodifiableSequencedSet(new java.util.LinkedHashSet<>(setAside));
+        catalogue.saps = GlebeSapItem.all(GlebeGathering.sapsGrown(server, owner)).stream().map(ItemVariant::of).toList();
         catalogue.addAltar(server, owner, hoard);
         if (stations.contains(StationKind.FORGE))
             forgeRecipes.forEach(catalogue::addForge);
@@ -252,12 +258,20 @@ public final class WorksCatalogue
         return new WorksRecipe.Ingredient<>(List.of(ItemVariant.of(stack)), Math.max(1, stack.getCount()));
     }
 
+    /** What a brew takes for one of its ingredients: the item itself, or any sap where it names none. */
+    private WorksRecipe.Ingredient<ItemVariant> asBrewTakes(ItemStack wanted)
+    {
+        return GlebeSapItem.anyServes(wanted) ? new WorksRecipe.Ingredient<>(saps, Math.max(1, wanted.getCount())) : exactly(wanted);
+    }
+
     /**
      * What the altar takes for the item a rite waits on: the item itself, and every variant held it takes as well, such as a bundle grown in a cradle,
      * which carries where it grew ({@link AltarIngredients#accepts}).
      */
-    private static WorksRecipe.Ingredient<ItemVariant> asAltarTakes(ItemStack wanted, Map<Item, List<ItemVariant>> heldByItem)
+    private WorksRecipe.Ingredient<ItemVariant> asAltarTakes(ItemStack wanted, Map<Item, List<ItemVariant>> heldByItem)
     {
+        if (GlebeSapItem.anyServes(wanted))
+            return asBrewTakes(wanted);
         var options = new ArrayList<ItemVariant>();
         options.add(ItemVariant.of(wanted));
         for (var held : heldByItem.getOrDefault(wanted.getItem(), List.of()))
@@ -504,7 +518,7 @@ public final class WorksCatalogue
     }
 
     /**
-     * What an Officiant under a Trellis gathers from the owner's glebes: fruit of each taste from nothing, sap from a glass bottle.
+     * What an Officiant under a Trellis gathers from the owner's glebes: fruit of each taste from nothing, sap of each temper from a glass bottle.
      */
     private void addGlebe(MinecraftServer server, UUID owner)
     {
@@ -529,8 +543,8 @@ public final class WorksCatalogue
             if (output.isEmpty() || !usable(server, owner, recipe.getId()))
                 continue;
             var ingredients = new ArrayList<WorksRecipe.Ingredient<ItemVariant>>();
-            ingredients.add(exactly(recipe.getBase().getRaw().copyWithCount(1)));
-            recipe.getReagents().forEach(reagent -> ingredients.add(exactly(reagent.getRaw())));
+            ingredients.add(asBrewTakes(recipe.getBase().getRaw().copyWithCount(1)));
+            recipe.getReagents().forEach(reagent -> ingredients.add(asBrewTakes(reagent.getRaw())));
             var essence = new LinkedHashMap<String, Integer>();
             recipe.getAspects().forEach((aspect, amount) -> essence.put(aspect.identifier().toString(), amount));
             add(new WorksRecipe<>(recipe.getId().toString(), StationKind.ATHANOR, List.of(new WorksRecipe.Stack<>(ItemVariant.of(output), output.getCount())),

@@ -182,7 +182,7 @@ public final class Grafts
         if (yield == Allele.FRUIT && held.isEmpty())
             given = net.voxelindustry.voidheart.common.content.glebe.GlebeFruitItem.of(graft);
         else if (yield == Allele.SAP && !(bottle = bottle(player, held)).isEmpty())
-            given = new net.minecraft.world.item.ItemStack(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_SAP);
+            given = net.voxelindustry.voidheart.common.content.glebe.GlebeSapItem.of(graft);
         else
             return false;
         if (!player.level().isClientSide())

@@ -1,6 +1,48 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "voidheart:item/glebe_sap"
+    "type": "minecraft:select",
+    "cases": [
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "voidheart:item/glebe_sap_snaring"
+        },
+        "when": "snaring"
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "voidheart:item/glebe_sap_thorned"
+        },
+        "when": "thorned"
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "voidheart:item/glebe_sap_soporific"
+        },
+        "when": "soporific"
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "voidheart:item/glebe_sap_nourishing"
+        },
+        "when": "nourishing"
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "voidheart:item/glebe_sap_hungry"
+        },
+        "when": "hungry"
+      }
+    ],
+    "component": "voidheart:sap_temper",
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "voidheart:item/glebe_sap"
+    },
+    "property": "minecraft:component"
   }
 }

@@ -11,6 +11,16 @@
       },
       "trigger": "minecraft:inventory_changed"
     },
+    "barbed_oil": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:barbed_oil"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
     "bulwark_elixir": {
       "conditions": {
         "items": [
@@ -81,6 +91,16 @@
       },
       "trigger": "minecraft:inventory_changed"
     },
+    "lulling_oil": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:lulling_oil"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
     "rooting_oil": {
       "conditions": {
         "items": [
@@ -130,6 +150,8 @@
       "concussive_oil",
       "arcane_oil",
       "rooting_oil",
+      "barbed_oil",
+      "lulling_oil",
       "kernacian_oil",
       "ember_draught",
       "stillwater",

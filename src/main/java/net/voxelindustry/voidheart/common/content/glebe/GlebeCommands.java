@@ -18,7 +18,7 @@ import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
 /**
- * {@code /voidheart glebe info|grow <steps>|scion [wild]|weed|armed <habit> <temper> [great]|pot <habit> <temper> [great]|fruit [taste]}: reviews the glebes near the
+ * {@code /voidheart glebe info|grow <steps>|scion [wild]|weed|armed <habit> <temper> [great]|pot <habit> <temper> [great]|fruit [taste]|sap [temper]}: reviews the glebes near the
  * caller without waiting on their clock, and hands out filled pots.
  */
 public final class GlebeCommands
@@ -40,6 +40,7 @@ public final class GlebeCommands
                 .then(strains("armed", GlebeCommands::armed))
                 .then(strains("pot", GlebeCommands::pot))
                 .then(fruits())
+                .then(saps())
                 .then(literal("info").executes(GlebeCommands::info))
                 .then(literal("grow")
                         .then(argument("steps", IntegerArgumentType.integer(1, 2000)).executes(context ->
@@ -174,6 +175,23 @@ public final class GlebeCommands
     private static int fruit(CommandContext<CommandSourceStack> context, @Nullable FruitTaste taste) throws CommandSyntaxException
     {
         var stack = GlebeFruitItem.tasting(taste);
+        stack.setCount(stack.getMaxStackSize());
+        give(context.getSource().getPlayerOrException(), stack);
+        return 1;
+    }
+
+    /** Hands out a stack of plain sap, or of one with a temper. */
+    private static LiteralArgumentBuilder<CommandSourceStack> saps()
+    {
+        var node = literal("sap").executes(context -> sap(context, null));
+        for (var temper : SapTemper.values())
+            node.then(literal(temper.getSerializedName()).executes(context -> sap(context, temper)));
+        return node;
+    }
+
+    private static int sap(CommandContext<CommandSourceStack> context, @Nullable SapTemper temper) throws CommandSyntaxException
+    {
+        var stack = GlebeSapItem.keeping(temper);
         stack.setCount(stack.getMaxStackSize());
         give(context.getSource().getPlayerOrException(), stack);
         return 1;

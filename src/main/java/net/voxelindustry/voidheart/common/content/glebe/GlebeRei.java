@@ -1,7 +1,10 @@
 package net.voxelindustry.voidheart.common.content.glebe;
 
 import net.minecraft.network.chat.Component;
+import net.voxelindustry.voidheart.common.content.oil.BarbedEffect;
+import net.voxelindustry.voidheart.common.content.oil.OilCoating;
 import net.voxelindustry.voidheart.common.invasion.keep.KeepBalance;
+import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 
 import java.util.ArrayList;
 import java.util.Locale;
@@ -84,6 +87,11 @@ public final class GlebeRei
                 line("glebe.fruit.bursts", number(GlebeBalance.FRUIT_THORNS), number(GlebeBalance.FRUIT_THORNS_REACH), number(GlebeBalance.FRUIT_RUNNERS_REACH),
                         number(GlebeBalance.FRUIT_SPORES_REACH), GlebeBalance.FRUIT_STAYS_TICKS / 20),
                 line("glebe.fruit.bait", number(GlebeBalance.BAIT_REACH), GlebeBalance.BAIT_TICKS / 20, number(GlebeBalance.BAIT_HEALTH)));
+        page(GlebeContent.GLEBE_SAP, "lammas", line("glebe.sap"));
+        page(VoidHeartItems.BARBED_OIL, "rooting_oil", line("glebe.oil.barbed", number(BarbedEffect.PRICK), number(BarbedEffect.PRICK_EVERY / 20.0),
+                number(OilCoating.SAP_TICKS / 20.0), number(OilCoating.STRONG_SAP_TICKS / 20.0)));
+        page(VoidHeartItems.LULLING_OIL, "rooting_oil", line("glebe.oil.lulling", number(OilCoating.SAP_TICKS / 20.0), number(OilCoating.STRONG_SAP_TICKS / 20.0),
+                number(GlebeBalance.DROWSY_SIGHT)));
         page(GlebeContent.GRAFTING_BENCH, "grafting", line("glebe.graft", GlebeBalance.GRAFT_TICKS / 20, GlebeBalance.GRAFT_OFFERING, GlebeBalance.GRAFT_TANK),
                 line("glebe.graft_mutagen"));
         page(GlebeContent.TRELLIS, "first_furrow", line("glebe.trellis", GlebeBalance.TRELLIS_REACH));

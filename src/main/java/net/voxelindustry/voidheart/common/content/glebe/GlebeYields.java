@@ -64,7 +64,7 @@ public final class GlebeYields
         if (genome == null || genome.expressed(Locus.YIELD) != Allele.SAP || !GlebeState.get(level).harvest(level, pos))
             return false;
         var held = player.getItemInHand(hand);
-        player.setItemInHand(hand, ItemUtils.createFilledResult(held, player, new ItemStack(GlebeContent.GLEBE_SAP)));
+        player.setItemInHand(hand, ItemUtils.createFilledResult(held, player, GlebeSapItem.of(genome)));
         level.playSound(null, pos, SoundEvents.BOTTLE_FILL, SoundSource.BLOCKS, 1F, 0.8F);
         return true;
     }

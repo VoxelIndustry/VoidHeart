@@ -46,6 +46,8 @@ public final class OilEmbers
     private static final ParticleOptions KERNACIAN_MOTE   = new DustParticleOptions(OilType.KERNACIAN.color(), 0.6F);
     private static final ParticleOptions CONCUSSIVE_GRIT = new DustParticleOptions(OilType.CONCUSSIVE.color(), 0.7F);
     private static final ParticleOptions ROOTING_SPORE   = new DustParticleOptions(OilType.ROOTING.color(), 0.6F);
+    private static final ParticleOptions BARBED_SPLINTER = new DustParticleOptions(OilType.BARBED.color(), 0.6F);
+    private static final ParticleOptions LULLING_SPORE   = new DustParticleOptions(OilType.LULLING.color(), 0.6F);
 
     private static final Map<Entity, Boolean> WAS_SWINGING = new WeakHashMap<>();
 
@@ -97,6 +99,8 @@ public final class OilEmbers
             case ARCANE -> ParticleTypes.ENCHANTED_HIT;
             case KERNACIAN -> KERNACIAN_MOTE;
             case ROOTING -> ROOTING_SPORE;
+            case BARBED -> BARBED_SPLINTER;
+            case LULLING -> LULLING_SPORE;
         };
     }
 

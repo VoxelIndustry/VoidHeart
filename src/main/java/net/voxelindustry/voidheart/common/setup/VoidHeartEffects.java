@@ -144,6 +144,15 @@ public final class VoidHeartEffects
             Identifier.fromNamespaceAndPath(MODID, "drowsy"),
             new DrowsyEffect(DROWSY_COLOR));
 
+    private static final int BARBED_COLOR = 0xC8A98A;
+
+    /**
+     * Barbed, by Barbed Oil: thorns left in the wound hurt their bearer as it moves.
+     */
+    public static final Holder<MobEffect> BARBED = Registry.registerForHolder(BuiltInRegistries.MOB_EFFECT,
+            Identifier.fromNamespaceAndPath(MODID, "barbed"),
+            new net.voxelindustry.voidheart.common.content.oil.BarbedEffect(BARBED_COLOR));
+
     private VoidHeartEffects()
     {
     }

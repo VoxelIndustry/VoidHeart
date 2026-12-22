@@ -80,6 +80,7 @@ public final class GlebeContent
     /** What a Glebe Fruit keeps of the strain it was picked from. */
     public static DataComponentType<FruitTaste> FRUIT_TASTE;
     public static Item                      GLEBE_SAP;
+    public static DataComponentType<SapTemper> SAP_TEMPER;
     public static Item                      ROGATION_ASH;
     public static Item                      SOUR_SAP;
     public static Block                     GRAFTING_BENCH;
@@ -222,7 +223,12 @@ public final class GlebeContent
         GlebeStrikePayload.register();
         FruitBurstPayload.register();
         FruitBursts.register();
-        GLEBE_SAP = VoidHeartItems.registerItem("glebe_sap", properties -> new Item(properties.stacksTo(16)));
+        SAP_TEMPER = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, Identifier.fromNamespaceAndPath(MODID, "sap_temper"),
+                DataComponentType.<SapTemper>builder()
+                        .persistent(SapTemper.CODEC)
+                        .networkSynchronized(ByteBufCodecs.fromCodec(SapTemper.CODEC))
+                        .build());
+        GLEBE_SAP = VoidHeartItems.registerItem("glebe_sap", properties -> new GlebeSapItem(properties.stacksTo(16)));
         ROGATION_ASH = VoidHeartItems.registerItem("rogation_ash", Item::new);
         SOUR_SAP = VoidHeartItems.registerItem("sour_sap", properties -> new Item(properties.stacksTo(16)));
 

@@ -24,6 +24,7 @@
       "net.voxelindustry.voidheart.gametest.GlebeFruitClientTest",
       "net.voxelindustry.voidheart.gametest.GlebeHarshFruitClientTest",
       "net.voxelindustry.voidheart.gametest.GlebeHarshFruitLookClientTest",
+      "net.voxelindustry.voidheart.gametest.GlebeSapOilsClientTest",
       "net.voxelindustry.voidheart.gametest.OfficiantGlebeClientTest",
       "net.voxelindustry.voidheart.gametest.GlebePitLiningClientTest",
       "net.voxelindustry.voidheart.gametest.GlebeVerdantClientTest",

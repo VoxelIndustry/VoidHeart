@@ -1097,7 +1097,14 @@ public class ModelsProvider extends FabricModelProvider
                         .map(taste -> net.minecraft.client.data.models.model.ItemModelUtils.when(taste, net.minecraft.client.data.models.model.ItemModelUtils.plainModel(
                                 generator.createFlatItemModel(glebeFruit, "_" + taste.getSerializedName(), ModelTemplates.FLAT_ITEM))))
                         .toList()));
-        generator.generateFlatItem(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_SAP, ModelTemplates.FLAT_ITEM);
+        var glebeSap = net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_SAP;
+        generator.itemModelOutput.accept(glebeSap, net.minecraft.client.data.models.model.ItemModelUtils.select(
+                new net.minecraft.client.renderer.item.properties.select.ComponentContents<>(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.SAP_TEMPER),
+                net.minecraft.client.data.models.model.ItemModelUtils.plainModel(generator.createFlatItemModel(glebeSap, ModelTemplates.FLAT_ITEM)),
+                java.util.Arrays.stream(net.voxelindustry.voidheart.common.content.glebe.SapTemper.values())
+                        .map(temper -> net.minecraft.client.data.models.model.ItemModelUtils.when(temper, net.minecraft.client.data.models.model.ItemModelUtils.plainModel(
+                                generator.createFlatItemModel(glebeSap, "_" + temper.getSerializedName(), ModelTemplates.FLAT_ITEM))))
+                        .toList()));
         generator.generateFlatItem(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.ROGATION_ASH, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.SOUR_SAP, ModelTemplates.FLAT_ITEM);
         var glebePot = net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_POT;
@@ -1217,6 +1224,8 @@ public class ModelsProvider extends FabricModelProvider
                         crossbowStates(ItemModelUtils::plainModel, warpCrossbowPulls, ItemModelUtils.plainModel(warpCrossbowSeeping), warpCrossbowLoaded))));
         generateFlask(generator, VoidHeartItems.SEARING_OIL, "oil");
         generateFlask(generator, VoidHeartItems.ROOTING_OIL, "oil");
+        generateFlask(generator, VoidHeartItems.BARBED_OIL, "oil");
+        generateFlask(generator, VoidHeartItems.LULLING_OIL, "oil");
         generateFlask(generator, VoidHeartItems.CONCUSSIVE_OIL, "oil");
         generateFlask(generator, VoidHeartItems.ARCANE_OIL, "oil");
         generateFlask(generator, VoidHeartItems.KERNACIAN_OIL, "oil");

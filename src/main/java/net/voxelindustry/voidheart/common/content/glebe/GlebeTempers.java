@@ -226,7 +226,7 @@ public final class GlebeTempers
     }
 
     /** Hurts a creature and leaves its grace against other blows as it was, so a glebe never blunts its planter's sword. */
-    private static boolean take(ServerLevel level, LivingEntity living, float harm)
+    public static boolean take(ServerLevel level, LivingEntity living, float harm)
     {
         var last = (LivingEntityLastHurtAccessor) living;
         int grace = living.damageCooldownTime;
