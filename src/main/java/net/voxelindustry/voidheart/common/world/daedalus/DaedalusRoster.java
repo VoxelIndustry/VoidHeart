@@ -24,7 +24,7 @@ public final class DaedalusRoster
             WRAITH, 4,
             WRAITH_SCARAB, 2,
             WRAITH_BEAST, 2,
-            STALKING_WRAITH, 4,
+            STALKING_WRAITH, 1,
             FALLEN_BISHOP, 4,
             MALIGNANT_BOULDER, 3,
             LEGIONARY, 4,

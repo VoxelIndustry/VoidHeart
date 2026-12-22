@@ -8,6 +8,7 @@ import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.SplittableRandom;
+import java.util.function.Predicate;
 
 /**
  * Which mobs a wave brings: picks from the rosters of the two districts the siphon's bridge joins, with the same share of each theme's older family as the
@@ -40,10 +41,23 @@ public final class SiphonWaves
     }
 
     /**
+     * A wave for a siphon's own bridge. It never brings a Malignant Boulder, whose slam on so narrow a deck would kill a returning player over and over.
+     */
+    public static List<DaedalusMob> composeForBridge(DistrictPos from, DistrictPos to, int count, SplittableRandom random)
+    {
+        return compose(from, to, count, random, mob -> climbs(mob) && mob != DaedalusMob.MALIGNANT_BOULDER);
+    }
+
+    /**
      * @param count how many mobs the wave brings, a Legionary pair counting as two
      * @return the mobs in the order they climb out, a Legionary appearing twice for its pair, never weighing more than {@code count}
      */
     public static List<DaedalusMob> compose(DistrictPos from, DistrictPos to, int count, SplittableRandom random)
+    {
+        return compose(from, to, count, random, SiphonWaves::climbs);
+    }
+
+    private static List<DaedalusMob> compose(DistrictPos from, DistrictPos to, int count, SplittableRandom random, Predicate<DaedalusMob> allowed)
     {
         var rosters = new DaedalusRoster[] { DaedalusRoster.of(DaedalusTheme.at(from)), DaedalusRoster.of(DaedalusTheme.at(to)) };
         var wave = new ArrayList<DaedalusMob>(count);
@@ -56,7 +70,7 @@ public final class SiphonWaves
                 var roster = rosters[random.nextInt(rosters.length)];
                 // Below the share, a pick comes from the family, so a uniform roll gives the family that share of picks
                 var mob = roster.pick(random, random.nextDouble());
-                if (climbs(mob) && weight(mob) <= left)
+                if (allowed.test(mob) && weight(mob) <= left)
                     picked = mob;
             }
             if (picked == null)

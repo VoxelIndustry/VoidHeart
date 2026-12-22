@@ -10,10 +10,10 @@ public final class WraithStalk
     public static final double HOLD_NEAR = 5;
     public static final double HOLD_FAR = 6;
     public static final int CONTACT_TICKS = 30;
-    public static final int UNNOTICED_TICKS = 20 * 20;
+    public static final int UNNOTICED_TICKS = 20 * 15;
     // Hurts badly through netherite or diamond without killing from full health
-    public static final float RUSH_DAMAGE = 22;
-    public static final float CREEP_DAMAGE = 8;
+    public static final float RUSH_DAMAGE = 28;
+    public static final float CREEP_DAMAGE = 14;
     // It draws back and hangs a moment before the rush, its heading fixed from then on, so a step aside dodges it
     public static final int WINDUP_TICKS = 12;
     // Struck, it stares back this long before the rush instead of rushing at once
