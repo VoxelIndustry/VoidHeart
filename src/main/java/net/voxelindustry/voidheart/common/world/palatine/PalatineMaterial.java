@@ -35,6 +35,8 @@ public enum PalatineMaterial
     CARVED_DARK,
     /** A fallen shard's black crystal, starred: what is left of a shard of the seat's power too large to carry. */
     SHARD,
+    /** A stele's script: columns of lit glyphs climbing it without end. */
+    SCRIPT,
     STAIR_NORTH,
     STAIR_EAST,
     STAIR_SOUTH,

@@ -42,6 +42,7 @@ public final class PalatineBlocks
         {
             case STONE -> ashlar[index(ModuleBlock.ASHLAR, x, y, z)];
             case GREEN -> veins[index(ModuleBlock.VEINS, x, y, z)];
+            case SCRIPT -> GlyphBlock.scrolling(byMaterial[material.ordinal()], x, y, z);
             case METAL -> panels[index(ModuleBlock.PANELS, x, y, z)];
             case WICKET_NORTH, FALSE_NORTH -> PalatineLeafBlock.closed(Direction.NORTH, material.isWicket(), x, y, z);
             case WICKET_EAST, FALSE_EAST -> PalatineLeafBlock.closed(Direction.EAST, material.isWicket(), x, y, z);
@@ -116,7 +117,7 @@ public final class PalatineBlocks
                 case CARVED -> PalatineContent.CARVED.defaultBlockState();
                 case CARVED_DARK -> PalatineContent.CARVED_DARK.defaultBlockState();
                 case SHARD -> PalatineContent.SHARD.defaultBlockState();
-                case GLYPH -> PalatineContent.GLYPH.defaultBlockState();
+                case GLYPH, SCRIPT -> PalatineContent.GLYPH.defaultBlockState();
                 case REEDED -> PalatineContent.REEDED.defaultBlockState();
                 case GLASS -> PalatineContent.GLASS.defaultBlockState();
                 case LIGHT -> PalatineContent.LIGHT.defaultBlockState();

@@ -49,7 +49,7 @@ public final class HorizonForm
             SHARE[material.ordinal()] = switch (material)
             {
                 case LIGHT -> LIGHT_SHARE;
-                case GLYPH -> GLYPH_SHARE;
+                case GLYPH, SCRIPT -> GLYPH_SHARE;
                 case CARVED -> CARVED_SHARE;
                 case SOCKET -> SOCKET_SHARE;
                 default -> 0;

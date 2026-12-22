@@ -14,14 +14,14 @@ import static net.voxelindustry.voidheart.common.world.palatine.PalatineMaterial
 
 /**
  * A fallen shard, at most one to a 4096-block tile: a black, starred crystal too large to carry, fallen through a well's roof and lodged in its air,
- * tilted, splinters broken off it, and fragments of the halls held in the air round it, twisted out of their grid.
+ * tilted, splinters broken off it. The fragments of the halls it holds in the air round it are no blocks but go round it ({@link ShardDrift}).
  * <p>
  * It is drawn from the key and its well alone, and laid with the well's own carving, before anything else in the cell: every bridge, tier, loft and
  * flight laid after cuts its way through it, so it never takes a way, and a well holding one holds no armillary. It keeps in from the well's walls past
  * its tiers' rims, and breaks out through the roof only where nothing stands over it.
  */
 public record FallenShard(Volume well, double cx, double cy, double cz, double[] axis, double[] side, double[] other, double half, double radius,
-                          double[] facets, boolean pierces, int clear, List<Splinter> splinters, List<Fragment> fragments)
+                          double[] facets, boolean pierces, int clear, List<Splinter> splinters)
 {
     static final int PITCH = 4096;
     static final double ODDS = 0.7;
@@ -32,24 +32,17 @@ public record FallenShard(Volume well, double cx, double cy, double cz, double[]
     /** How far its tip breaks out over the roof, and how far round the break the roof crumbles. */
     static final int PIERCE = 22;
     static final int CRUMBLE = 4;
-    static final int FRAGMENTS = 44;
     /** Where along it the foot breaks off, from its middle, and how steeply across it the break runs. */
     static final double BREAK = -0.82;
     static final double SLANT = 0.14;
     private static final long SALT = 0x66616C6C656E5348L;
     private static final long SHAPE_SALT = 0x7368617264536861L;
-    private static final PalatineMaterial[] DEBRIS = { STONE, STONE, STONE, STONE, DECK, DECK, METAL, METAL, CARVED_DARK, GLYPH, LIGHT };
     private static final Cache<Long, Optional<Volume>> TILES = CacheBuilder.newBuilder().maximumSize(256).build();
     private static final Cache<Long, Boolean> CLEAR_OVER = CacheBuilder.newBuilder().maximumSize(256).build();
     private static final Cache<Long, FallenShard> SHAPES = CacheBuilder.newBuilder().maximumSize(64).build();
 
     /** A smaller crystal broken off the shard, from a point inside it outward. */
     record Splinter(double x, double y, double z, double[] axis, double length, double radius)
-    {
-    }
-
-    /** A block of the halls held in the air, an oriented box. */
-    record Fragment(double x, double y, double z, double[][] axes, double[] halves, PalatineMaterial material)
     {
     }
 
@@ -195,35 +188,7 @@ public record FallenShard(Volume well, double cx, double cy, double cz, double[]
                     dir, length, r));
         }
 
-        var fragments = new ArrayList<Fragment>();
-        double wellX = (well.x0() + well.x1() + 1) / 2.0;
-        double wellZ = (well.z0() + well.z1() + 1) / 2.0;
-        for (int n = 0; n < FRAGMENTS; n++)
-        {
-            double t = -0.85 + 1.9 * unit(random);
-            double around = unit(random) * Math.PI * 2;
-            double ax = cx + axis[0] * t * half;
-            double ay = cy + axis[1] * t * half;
-            double az = cz + axis[2] * t * half;
-            double reach = radius + 6 + (usable - radius - 10) * Math.sqrt(unit(random));
-            double fx = ax + Math.cos(around) * reach;
-            double fz = az + Math.sin(around) * reach;
-            // Kept inside the well's clear air
-            double dx = fx - wellX;
-            double dz = fz - wellZ;
-            double out = Math.max(Math.abs(dx), Math.abs(dz));
-            if (out > usable - 5)
-            {
-                fx = wellX + dx * (usable - 5) / out;
-                fz = wellZ + dz * (usable - 5) / out;
-            }
-            double[] a = normalize(new double[] { unit(random) - 0.5, unit(random) - 0.5, unit(random) - 0.5 });
-            double[] b = normalize(cross(a, new double[] { unit(random) - 0.5, unit(random) - 0.5, unit(random) - 0.5 }));
-            double[] c = cross(a, b);
-            double[] halves = { 1.5 + 3 * unit(random), 0.5 + 0.6 * unit(random), 1 + 2.5 * unit(random) };
-            fragments.add(new Fragment(fx, ay, fz, new double[][] { a, b, c }, halves, DEBRIS[random.nextInt(DEBRIS.length)]));
-        }
-        return new FallenShard(well, cx, cy, cz, axis, side, other, half, radius, facets, pierces, CLEAR, List.copyOf(splinters), List.copyOf(fragments));
+        return new FallenShard(well, cx, cy, cz, axis, side, other, half, radius, facets, pierces, CLEAR, List.copyOf(splinters));
     }
 
     /** The tip's height, over the roof when it breaks out. */
@@ -281,20 +246,6 @@ public record FallenShard(Volume well, double cx, double cy, double cz, double[]
         return Math.max(Math.abs(px), Math.max(Math.abs(py), Math.abs(pz))) <= r;
     }
 
-    private static boolean inFragment(Fragment f, double x, double y, double z)
-    {
-        double qx = x - f.x();
-        double qy = y - f.y();
-        double qz = z - f.z();
-        for (int k = 0; k < 3; k++)
-        {
-            double[] a = f.axes()[k];
-            if (Math.abs(qx * a[0] + qy * a[1] + qz * a[2]) > f.halves()[k])
-                return false;
-        }
-        return true;
-    }
-
     /** The well's clear air, which nothing of it leaves under the roof: {x0, z0, x1, z1}. */
     int[] inside()
     {
@@ -302,7 +253,7 @@ public record FallenShard(Volume well, double cx, double cy, double cz, double[]
     }
 
     /**
-     * Lays the shard, its splinters, the fragments round it and, where it breaks out, the crumbled hole in the roof, as columns, keeping inside the
+     * Lays the shard, its splinters and, where it breaks out, the crumbled hole in the roof, as columns, keeping inside the
      * well's clear air under its roof and over it.
      */
     void lay(List<PlanBox> out, int minX, int minZ, int maxX, int maxZ)
@@ -317,7 +268,7 @@ public record FallenShard(Volume well, double cx, double cy, double cz, double[]
         int top = pierces ? tip() + 2 : well.y1();
         int roofLow = well.y1() + 1;
         int roofHigh = well.roof();
-        // Each part's bounds, {x0, y0, z0, x1, y1, z1}: the shard and its crumbling, then its splinters, then the fragments
+        // Each part's bounds, {x0, y0, z0, x1, y1, z1}: the shard and its crumbling, then its splinters
         var parts = new ArrayList<int[]>();
         double reachX = Math.abs(axis[0]) * half + radius + CRUMBLE + 2;
         double reachY = Math.abs(axis[1]) * half + radius + 2;
@@ -331,11 +282,6 @@ public record FallenShard(Volume well, double cx, double cy, double cz, double[]
             parts.add(new int[] { (int) Math.floor(Math.min(s.x(), ex) - s.radius() - 1), (int) Math.floor(Math.min(s.y(), ey) - s.radius() - 1),
                     (int) Math.floor(Math.min(s.z(), ez) - s.radius() - 1), (int) Math.ceil(Math.max(s.x(), ex) + s.radius() + 1),
                     (int) Math.ceil(Math.max(s.y(), ey) + s.radius() + 1), (int) Math.ceil(Math.max(s.z(), ez) + s.radius() + 1) });
-        }
-        for (var f : fragments)
-        {
-            double r = Math.sqrt(f.halves()[0] * f.halves()[0] + f.halves()[1] * f.halves()[1] + f.halves()[2] * f.halves()[2]) + 1;
-            parts.add(bounds(f.x(), f.y(), f.z(), r, r, r));
         }
         var touching = new ArrayList<Integer>();
         for (int x = x0; x <= x1; x++)
@@ -380,25 +326,16 @@ public record FallenShard(Volume well, double cx, double cy, double cz, double[]
                 (int) Math.ceil(z + rz) };
     }
 
-    /** What stands at a point among the parts whose bounds hold its column: the shard, a splinter, a fragment, the crumbled roof's air, or nothing. */
+    /** What stands at a point among the parts whose bounds hold its column: the shard, a splinter, the crumbled roof's air, or nothing. */
     private @Nullable PalatineMaterial at(List<Integer> touching, double x, double y, double z, boolean inRoof)
     {
         for (int k : touching)
         {
-            if (k == 0 ? holds(x, y, z) : k <= splinters.size() && inSplinter(splinters.get(k - 1), x, y, z))
+            if (k == 0 ? holds(x, y, z) : inSplinter(splinters.get(k - 1), x, y, z))
                 return SHARD;
         }
         if (inRoof)
             return pierces && touching.get(0) == 0 && crumbled(x, y, z) ? AIR : null;
-        for (int k : touching)
-        {
-            if (k > splinters.size())
-            {
-                var f = fragments.get(k - 1 - splinters.size());
-                if (inFragment(f, x, y, z))
-                    return f.material();
-            }
-        }
         return null;
     }
 

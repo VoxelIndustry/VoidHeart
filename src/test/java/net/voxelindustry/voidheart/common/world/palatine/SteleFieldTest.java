@@ -46,7 +46,7 @@ class SteleFieldTest
                 {
                     for (int dz = -6; dz <= 6; dz++)
                     {
-                        if (region.get(spot.x() + dx, spot.y() + 1, spot.z() + dz) == PalatineMaterial.GLYPH)
+                        if (region.get(spot.x() + dx, spot.y() + 1, spot.z() + dz) == PalatineMaterial.SCRIPT)
                             glyphs++;
                     }
                 }

@@ -3,7 +3,7 @@
 
 #include <voidheart:palatine_breath.glsl>
 
-// The halls' breath on the loaded land: the lines of light swell as a wave reaches them and ebb after it, each pixel finding where it lies from the depth.
+// The halls' breath on the loaded land: the lines of light swell as a wave or a flare reaches them and ebb after it, each pixel finding where it lies from the depth.
 // Only the halls' green light is touched, picked by its hue; the horizon past where the land is wholly fogged breathes in its own shader.
 
 uniform sampler2D InSampler;
@@ -25,6 +25,10 @@ layout(std140) uniform PalatineBreath {
     vec4 Shape;
     // x: where the land is wholly fogged spherically, y: and cylindrically
     vec4 Reach;
+    // The flares running out from the confluences and fallen shards, as palatine_breath.glsl takes them
+    vec4 FlareShape;
+    vec4 FlarePlaces[FLARES];
+    vec4 FlareFronts[FLARES];
 };
 
 layout(location = 0) out vec4 fragColor;
@@ -52,5 +56,8 @@ void main() {
     }
 
     float glow = breathGlow(breathPhase(offset.xz, Travel), Shape);
+    for (int n = 0; n < int(FlareShape.w); n++) {
+        glow = max(glow, flareGlow(offset, FlareShape, FlarePlaces[n], FlareFronts[n]));
+    }
     fragColor = vec4(mix(color.rgb, breathe(color.rgb, glow, Shape), amount), 1.0);
 }

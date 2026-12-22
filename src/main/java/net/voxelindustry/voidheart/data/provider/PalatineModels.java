@@ -212,8 +212,13 @@ final class PalatineModels
     private static void glyph(BlockModelGenerators generator)
     {
         var block = PalatineContent.GLYPH;
-        var dispatch = PropertyDispatch.initial(GlyphBlock.UPRIGHT).generate(upright ->
+        var scripts = new MultiVariant[GlyphBlock.STRIP + 1];
+        for (int scroll = 1; scroll <= GlyphBlock.STRIP; scroll++)
+            scripts[scroll] = script(generator, scroll);
+        var dispatch = PropertyDispatch.initial(GlyphBlock.UPRIGHT, GlyphBlock.SCROLL).generate((upright, scroll) ->
         {
+            if (scroll > 0)
+                return scripts[scroll];
             String prefix = upright ? "glyph_col_" : "glyph_";
             var variants = new ArrayList<Weighted<Variant>>();
             for (int k = 0; k <= GLYPHS; k++)
@@ -230,6 +235,26 @@ final class PalatineModels
         });
         generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(block).with(dispatch));
         generator.registerSimpleItemModel(block, ModelLocationUtils.getModelLocation(block, "_1"));
+    }
+
+    /** A stretch of a stele's script: dressed stone between two incised lines, still, and over it the glyphs climbing, an animated sprite of its own. */
+    private static MultiVariant script(BlockModelGenerators generator, int scroll)
+    {
+        var model = ModelLocationUtils.getModelLocation(PalatineContent.GLYPH, "_script_" + scroll);
+        generator.modelOutput.accept(model, () ->
+        {
+            var base = new EnumMap<Direction, String>(Direction.class);
+            for (var face : Direction.values())
+                base.put(face, face.getAxis().isHorizontal() ? "glyph_col_blank" : "dressed_" + (1 + scroll % 4));
+            var json = overlaid(base, "dressed_1");
+            var climbing = new JsonObject();
+            for (var face : Direction.Plane.HORIZONTAL)
+                climbing.add(face.getSerializedName(), face(face.getSerializedName(), "#script"));
+            json.getAsJsonObject("textures").add("script", translucent(path("script_" + scroll)));
+            json.getAsJsonArray("elements").add(cube(climbing, true));
+            return json;
+        });
+        return BlockModelGenerators.plainVariant(model);
     }
 
     private static void reeded(BlockModelGenerators generator)

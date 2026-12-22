@@ -75,7 +75,7 @@ class FallenShardTest
             long started = System.nanoTime();
             var boxes = new ArrayList<PlanBox>();
             shard.lay(boxes, well.x0() - 64, well.z0() - 64, well.x1() + 64, well.z1() + 64);
-            System.out.printf("Seed %d: %d columns of shard and fragments, laid in %.1f ms%n", seed, boxes.size(), (System.nanoTime() - started) / 1e6);
+            System.out.printf("Seed %d: %d columns of shard and splinters, laid in %.1f ms%n", seed, boxes.size(), (System.nanoTime() - started) / 1e6);
             assertThat(region.get((int) Math.floor(shard.cx()), (int) Math.floor(shard.cy()), (int) Math.floor(shard.cz()))).as("the shard's middle")
                     .isEqualTo(PalatineMaterial.SHARD);
             int[] in = shard.inside();

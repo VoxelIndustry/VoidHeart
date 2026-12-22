@@ -139,7 +139,7 @@ class HorizonFormTest
                 int z = node.minZ() + (packed >>> 9 & 511);
                 int y = Palatine.MIN_Y + (packed >>> 18 & 1023);
                 int[] step = steps[packed >>> 28];
-                assertThat(plan.materialAt(x, y, z)).isIn(PalatineMaterial.LIGHT, PalatineMaterial.GLYPH, PalatineMaterial.CARVED, PalatineMaterial.SOCKET);
+                assertThat(plan.materialAt(x, y, z)).isIn(PalatineMaterial.LIGHT, PalatineMaterial.GLYPH, PalatineMaterial.SCRIPT, PalatineMaterial.CARVED, PalatineMaterial.SOCKET);
                 assertThat(PalatinePlans.materialAt(KEY, x + step[0], y + step[1], z + step[2]).isOpaque()).as("before the lit face at %d %d %d", x, y, z).isFalse();
             }
         }

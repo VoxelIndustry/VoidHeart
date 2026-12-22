@@ -7,7 +7,7 @@ import static net.voxelindustry.voidheart.common.world.palatine.PalatineMaterial
 
 /**
  * A court stood with steles like a forest: slabs of stone from 2 to 40 high, most low and a few towering, each turned along one axis or the other,
- * their broad faces written in columns of lit glyphs, a dark carved band at their foot and cap. A stele stands only on whole floor clear of every
+ * their broad faces written in columns of lit glyphs that climb them slowly, a dark carved band at their foot and cap. A stele stands only on whole floor clear of every
  * other space and every cut. Its tiers stay as a bare court's, climbed up its walls.
  */
 final class SteleField
@@ -97,7 +97,7 @@ final class SteleField
         interior.detail.add(PlanBox.of(f[0], y, f[1], f[2], y, f[3], CARVED_DARK, PlanBox.DRESS_STONE));
         if (height >= 6)
             interior.detail.add(PlanBox.of(f[0], y + height - 1, f[1], f[2], y + height - 1, f[3], CARVED_DARK, PlanBox.DRESS_STONE));
-        // Lit glyphs in every other column of its broad faces, each a column alone with stone behind it, so they stand upright
+        // Lit glyphs in every other column of its broad faces, each a column alone with stone behind it, so its script runs unbroken
         int top = height >= 6 ? y + height - 2 : y + height - 1;
         if (top > y)
         {
@@ -107,8 +107,8 @@ final class SteleField
             {
                 for (int face : alongX ? new int[] { f[1], f[3] } : new int[] { f[0], f[2] })
                 {
-                    interior.detail.add(alongX ? PlanBox.of(a, y + 1, face, a, top, face, GLYPH, PlanBox.DRESS_STONE)
-                            : PlanBox.of(face, y + 1, a, face, top, a, GLYPH, PlanBox.DRESS_STONE));
+                    interior.detail.add(alongX ? PlanBox.of(a, y + 1, face, a, top, face, SCRIPT, PlanBox.DRESS_STONE)
+                            : PlanBox.of(face, y + 1, a, face, top, a, SCRIPT, PlanBox.DRESS_STONE));
                 }
             }
         }

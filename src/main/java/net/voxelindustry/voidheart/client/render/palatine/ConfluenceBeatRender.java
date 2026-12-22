@@ -20,8 +20,8 @@ import java.util.ArrayList;
 /**
  * A confluence's light on the land: the drops down its feeders and outflows, drawn as the conduits' own are, each sinking through the bulb as a mote into
  * its core, the core's glow swelling through the glass at each beat and a corona round the bulb with it. All of it is additive and writes no depth; the
- * bulb's dark glass, drawn after, lies over what is inside it and dims it, so that is drawn stronger than what lies outside. The horizon's
- * confluences stay still.
+ * bulb's dark glass, drawn after, lies over what is inside it and dims it, so that is drawn stronger than what lies outside. Further off
+ * only the flare each beat sends out along the lines shows ({@link net.voxelindustry.voidheart.common.world.palatine.PalatineFlares}).
  */
 public final class ConfluenceBeatRender
 {

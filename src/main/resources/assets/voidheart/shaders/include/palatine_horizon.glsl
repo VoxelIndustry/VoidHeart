@@ -1,6 +1,8 @@
 #ifndef VOIDHEART_PALATINE_HORIZON_GLSL
 #define VOIDHEART_PALATINE_HORIZON_GLSL
 
+#include <voidheart:palatine_breath.glsl>
+
 layout(std140) uniform HorizonFrame {
     // The camera's turn, as the terrain's model view
     mat4 HorizonView;
@@ -15,6 +17,10 @@ layout(std140) uniform HorizonFrame {
     vec4 HorizonBreath;
     // x, y: the shares over which the light swells and ebbs; z, w: how much brighter the lines grow and how much pale light they take on at the crest
     vec4 HorizonBreathShape;
+    // The flares running out from the confluences and fallen shards, as palatine_breath.glsl takes them
+    vec4 FlareShape;
+    vec4 FlarePlaces[FLARES];
+    vec4 FlareFronts[FLARES];
 };
 
 layout(std140) uniform HorizonDraw {

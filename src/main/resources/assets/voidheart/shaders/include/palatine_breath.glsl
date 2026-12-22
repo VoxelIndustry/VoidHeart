@@ -17,6 +17,25 @@ float breathGlow(float phase, vec4 shape) {
     return 1.0 - smoothstep(0.0, shape.y, phase);
 }
 
+// Flares running out along the lines from places of their own, as PalatineFlares works them out
+const int FLARES = 8;
+
+// How bright a flare's light is so many blocks behind its front
+float flareBehind(float blocks, vec4 shape) {
+    return blocks < 0.0 ? smoothstep(-shape.x, 0.0, blocks) : exp(-blocks / shape.y);
+}
+
+// shape: x the blocks before a front the light swells over, y those behind it it ebbs over, z the share of its reach it runs undimmed, w how many
+// flares there are; place: xyz from the camera, w how far they run; fronts: how far two have run, each with its strength after it
+float flareGlow(vec3 offset, vec4 shape, vec4 place, vec4 fronts) {
+    float far = distance(offset, place.xyz);
+    if (far >= place.w) {
+        return 0.0;
+    }
+    float near = 1.0 - smoothstep(shape.z, 1.0, far / place.w);
+    return near * max(fronts.y * flareBehind(fronts.x - far, shape), fronts.w * flareBehind(fronts.z - far, shape));
+}
+
 // A pale green the lines whiten toward at the crest
 const vec3 BREATH_CREST = vec3(0.62, 1.00, 0.78);
 

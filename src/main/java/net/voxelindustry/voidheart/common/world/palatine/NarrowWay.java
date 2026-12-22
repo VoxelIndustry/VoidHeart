@@ -28,7 +28,9 @@ import static net.voxelindustry.voidheart.common.world.palatine.PalatineVolumes.
  * <p>
  * It is drawn from the key, the door and the spaces round it as their regions settle them, so every cell lays the same one: the shortest way, by
  * length, turns and flights, from the wicket to any other space's floor it can come out on, keeping clear of every space's walls, the cuts, the
- * lattice's piers, the processionals' balconies and the fallen shards' tips.
+ * lattice's piers, the processionals' balconies and the fallen shards' tips. From its landings it forks into up to {@link #BRANCHES} more, each the
+ * shortest way on from anywhere along it to a space it doesn't yet reach, coming out through a door of its own, so whoever finds one way in finds a
+ * small warren joining several spaces.
  *
  * @param door    the sealed door it starts behind
  * @param squares its landings in order, {x, y, z} of each one's least corner and its floor's height, from the one in the wall behind the wicket to the
@@ -36,9 +38,31 @@ import static net.voxelindustry.voidheart.common.world.palatine.PalatineVolumes.
  * @param target  the space it comes out in
  * @param axis    the axis it comes out along
  * @param sense   which way along that axis it comes out
+ * @param forks   the ways that fork off it, in the order they were found, each from a landing of it or of one before
  */
-record NarrowWay(SealedDoor door, List<int[]> squares, Volume target, int axis, int sense)
+record NarrowWay(SealedDoor door, List<int[]> squares, Volume target, int axis, int sense, List<Run> forks)
 {
+    /** A run of landings to a door in a space's wall: the way itself, or a fork of it, whose first landing is the one it leaves from. */
+    record Run(List<int[]> squares, Volume target, int axis, int sense)
+    {
+        /** Where one stands past its door, on the target's floor: {x, y, z}. */
+        int[] exit()
+        {
+            int[] last = squares.getLast();
+            int along = axis == X ? (sense > 0 ? last[0] + WIDE + 1 : last[0] - 2) : (sense > 0 ? last[2] + WIDE + 1 : last[2] - 2);
+            return axis == X ? new int[] { along, last[1], last[2] + 1 } : new int[] { last[0] + 1, last[1], along };
+        }
+
+        /** How far it runs, landing to landing. */
+        int length()
+        {
+            int length = 0;
+            for (int n = 1; n < squares.size(); n++)
+                length += Math.abs(squares.get(n)[0] - squares.get(n - 1)[0]) + Math.abs(squares.get(n)[2] - squares.get(n - 1)[2]);
+            return length;
+        }
+    }
+
     static final int WIDE = 3;
     static final int HIGH = 4;
     /** Landings stand this far apart, and a flight between two climbs this much. */
@@ -51,8 +75,14 @@ record NarrowWay(SealedDoor door, List<int[]> squares, Volume target, int axis, 
     static final int CLEAR = 2;
     /** The least it runs, so it is a way and not a hole through a wall. */
     static final int LEAST = 32;
+    /** How many more ways fork off one at the most, and the least and the most one costs to run. */
+    static final int BRANCHES = 3;
+    static final int FORK_LEAST = 24;
+    static final int FORK_MOST = 220;
     /** How far a way may run straight out of its last landing into the wall it comes out of. */
     private static final int STUB = 12;
+    /** How far before its door the floor is kept free of whatever fills the space it comes out in. */
+    private static final int BEFORE = 4;
     /** A space it comes out in keeps its door this far from its corners. */
     private static final int CORNER = 6;
     private static final int TURN_COST = 6;
@@ -101,29 +131,36 @@ record NarrowWay(SealedDoor door, List<int[]> squares, Volume target, int axis, 
     /** Whether any of its sleeve meets the columns given. */
     boolean meets(int minX, int minZ, int maxX, int maxZ)
     {
-        for (int[] s : squares)
+        for (var run : runs())
         {
-            if (s[0] - PITCH <= maxX && s[0] + PITCH >= minX && s[2] - PITCH <= maxZ && s[2] + PITCH >= minZ)
-                return true;
+            for (int[] s : run.squares())
+            {
+                if (s[0] - PITCH <= maxX && s[0] + PITCH >= minX && s[2] - PITCH <= maxZ && s[2] + PITCH >= minZ)
+                    return true;
+            }
         }
         return false;
     }
 
-    /** How far it runs, landing to landing. */
-    int length()
+    /** The way itself, then its forks. */
+    List<Run> runs()
     {
-        int length = 0;
-        for (int n = 1; n < squares.size(); n++)
-            length += Math.abs(squares.get(n)[0] - squares.get(n - 1)[0]) + Math.abs(squares.get(n)[2] - squares.get(n - 1)[2]);
-        return length;
+        var runs = new ArrayList<Run>();
+        runs.add(new Run(squares, target, axis, sense));
+        runs.addAll(forks);
+        return runs;
     }
 
-    /** Where one stands inside the far door, on the target's floor: {x, y, z}. */
+    /** How far the way itself runs, landing to landing. */
+    int length()
+    {
+        return runs().getFirst().length();
+    }
+
+    /** Where one stands past its far door, on the target's floor: {x, y, z}. */
     int[] exit()
     {
-        int[] last = squares.getLast();
-        int along = axis == X ? (sense > 0 ? last[0] + WIDE + 1 : last[0] - 2) : (sense > 0 ? last[2] + WIDE + 1 : last[2] - 2);
-        return axis == X ? new int[] { along, last[1], last[2] + 1 } : new int[] { last[0] + 1, last[1], along };
+        return runs().getFirst().exit();
     }
 
     /** Where one stands inside it just behind the wicket: {x, y, z}. */
@@ -134,23 +171,35 @@ record NarrowWay(SealedDoor door, List<int[]> squares, Volume target, int axis, 
     }
 
     /**
-     * Lays it: its sleeve into {@code sleeves}, laid with the frame; the room inside, its treads, filament, slits and the far door into {@code inside},
+     * Lays it: its sleeve into {@code sleeves}, laid with the frame; the room inside, its treads, filament, slits and the far doors into {@code inside},
      * laid after everything, so its pieces never fill one another and it cuts through the walls it comes out of.
      */
     void lay(List<PlanBox> sleeves, List<PlanBox> inside)
     {
         var air = new ArrayList<PlanBox>();
         var finish = new ArrayList<PlanBox>();
-        for (int n = 1; n < squares.size(); n++)
-            piece(squares.get(n - 1), squares.get(n), sleeves, air, finish);
+        var lines = new ArrayList<PlanBox>();
+        for (var run : runs())
+        {
+            for (int n = 1; n < run.squares().size(); n++)
+                piece(run.squares().get(n - 1), run.squares().get(n), sleeves, air, finish, lines);
+        }
         inside.addAll(air);
         inside.addAll(finish);
+        // Last, so where a way forks its line forks with it, whole
+        inside.addAll(lines);
         // The wicket's own leaf, which opens onto the way
         int leaf = door.face() + door.into() * 2;
         int u = door.wicketU();
         var wicket = door.axis() == X ? PalatineMaterial.leaf(true, 0, door.into()) : PalatineMaterial.leaf(true, door.into(), 0);
         inside.add(slab(door.axis(), u, u + SealedDoor.WICKET_WIDE - 1, door.floor(), door.floor() + SealedDoor.WICKET_HIGH - 1, leaf, leaf, wicket));
-        // The far door, a leaf of living metal in the wall's face under a carved lintel between dark jambs, as the halls' false doors stand
+        for (var run : runs())
+            farDoor(run.squares(), run.axis(), run.sense(), inside);
+    }
+
+    /** A far door, a leaf of living metal in the wall's face under a carved lintel between dark jambs, as the halls' false doors stand. */
+    private static void farDoor(List<int[]> squares, int axis, int sense, List<PlanBox> inside)
+    {
         int[] last = squares.getLast();
         int face = axis == X ? (sense > 0 ? last[0] + WIDE : last[0] - 1) : (sense > 0 ? last[2] + WIDE : last[2] - 1);
         int y = last[1];
@@ -164,7 +213,7 @@ record NarrowWay(SealedDoor door, List<int[]> squares, Volume target, int axis, 
     }
 
     /** The piece between two landings: straight, or a flight of {@link #RISE} treads climbing between them. */
-    private static void piece(int[] a, int[] b, List<PlanBox> sleeves, List<PlanBox> air, List<PlanBox> finish)
+    private static void piece(int[] a, int[] b, List<PlanBox> sleeves, List<PlanBox> air, List<PlanBox> finish, List<PlanBox> lines)
     {
         int axis = a[0] != b[0] ? X : Z;
         if (a[1] != b[1])
@@ -198,7 +247,7 @@ record NarrowWay(SealedDoor door, List<int[]> squares, Volume target, int axis, 
                 else
                 {
                     finish.add(slab(axis, u, u, stand - 1, stand - 1, across, across + WIDE - 1, STONE));
-                    finish.add(slab(axis, u, u, stand - 1, stand - 1, across + 1, across + 1, LIGHT));
+                    lines.add(slab(axis, u, u, stand - 1, stand - 1, across + 1, across + 1, LIGHT));
                 }
             }
             return;
@@ -209,7 +258,7 @@ record NarrowWay(SealedDoor door, List<int[]> squares, Volume target, int axis, 
         int y = a[1];
         sleeves.add(slab(axis, lo - 1, hi + 1, y - 1, y + HIGH, across - 1, across + WIDE, STONE));
         air.add(slab(axis, lo, hi, y, y + HIGH - 1, across, across + WIDE - 1, AIR));
-        finish.add(slab(axis, lo, hi, y - 1, y - 1, across + 1, across + 1, LIGHT));
+        lines.add(slab(axis, lo, hi, y - 1, y - 1, across + 1, across + 1, LIGHT));
         // Slits in both sides every landing's length, clear of the landings at its ends
         for (int u = lo + WIDE + 2; u <= hi - WIDE - 2; u += PITCH)
         {
@@ -239,8 +288,13 @@ record NarrowWay(SealedDoor door, List<int[]> squares, Volume target, int axis, 
         private final List<int[]> obstacles = new ArrayList<>();
         private final List<Volume> floors = new ArrayList<>();
         private final List<Volume> spaces = new ArrayList<>();
+        /** The spaces an interior may fill, as scattered. */
+        private final List<Volume> filled = new ArrayList<>();
         private final List<Threshold> thresholds = new ArrayList<>();
         private Volume gallery;
+        /** The stretches between landings already taken by the way and its forks, and the spaces they reach. */
+        private final List<int[][]> taken = new ArrayList<>();
+        private final List<Volume> reached = new ArrayList<>();
 
         Planner(long key, SealedDoor door)
         {
@@ -263,11 +317,14 @@ record NarrowWay(SealedDoor door, List<int[]> squares, Volume target, int axis, 
                 var settled = fate == Fate.OPENED ? v.opened() : v;
                 if (v.equals(door.gallery()))
                     gallery = settled;
-                if (settled.floored() && v.kind() != PalatineVolumes.Kind.SHAFT)
+                // A bay leads nowhere, and may hold a reliquary's dais where a door would open
+                if (settled.floored() && v.kind() != PalatineVolumes.Kind.SHAFT && v.kind() != PalatineVolumes.Kind.BAY)
                     floors.add(settled);
                 if (v.kind() == PalatineVolumes.Kind.TIER)
                     continue;
                 spaces.add(settled);
+                if (HallInterior.kindOf(key, v) != HallInterior.Kind.PLAIN)
+                    filled.add(v);
                 obstacles.add(new int[] { settled.x0() - WALL - CLEAR, settled.shellBottom() - CLEAR, settled.z0() - WALL - CLEAR, settled.x1() + WALL + CLEAR,
                         settled.roof() + CLEAR, settled.z1() + WALL + CLEAR });
                 if (v.kind() == PalatineVolumes.Kind.PROCESSIONAL)
@@ -307,7 +364,28 @@ record NarrowWay(SealedDoor door, List<int[]> squares, Volume target, int axis, 
             }
             if (!doorStands())
                 return null;
-            return search();
+            var way = search();
+            if (way == null)
+                return null;
+            reached.add(gallery);
+            take(way);
+            var runs = new ArrayList<Run>();
+            while (runs.size() < BRANCHES)
+            {
+                var fork = fork(way, runs);
+                if (fork == null)
+                    break;
+                runs.add(fork);
+                take(fork);
+            }
+            return new NarrowWay(door, way.squares(), way.target(), way.axis(), way.sense(), List.copyOf(runs));
+        }
+
+        private void take(Run run)
+        {
+            for (int n = 1; n < run.squares().size(); n++)
+                taken.add(new int[][] { run.squares().get(n - 1), run.squares().get(n) });
+            reached.add(run.target());
         }
 
         /** Whether the door's stretch of wall stands whole, as the plans lay it only where it does. */
@@ -332,7 +410,7 @@ record NarrowWay(SealedDoor door, List<int[]> squares, Volume target, int axis, 
         {
         }
 
-        private @Nullable NarrowWay search()
+        private @Nullable Run search()
         {
             int axis = door.axis() == X ? Z : X;
             int sense = door.into();
@@ -344,9 +422,44 @@ record NarrowWay(SealedDoor door, List<int[]> squares, Volume target, int axis, 
             int[] first = axis == Z ? new int[] { u, door.floor(), wall[2] + sense * out } : new int[] { wall[0] + sense * out, door.floor(), u };
             if (blocked(sleeve(first, first)) || blockedBut(sleeve(wall, first), gallery))
                 return null;
-            var queue = new PriorityQueue<Node>((p, q) -> Integer.compare(p.cost(), q.cost()));
+            return run(first, List.of(new Node(first[0], first[1], first[2], axis == X ? (sense > 0 ? 0 : 1) : (sense > 0 ? 2 : 3), 0, null)), wall, LEAST, Integer.MAX_VALUE);
+        }
+
+        /** The shortest run on to a space not yet reached, from any landing of the way or of its forks but the ones in the walls. */
+        private @Nullable Run fork(Run way, List<Run> forks)
+        {
+            var from = new ArrayList<Node>();
+            from(way, from);
+            for (var fork : forks)
+                from(fork, from);
+            return run(way.squares().get(1), from, null, FORK_LEAST, FORK_MOST);
+        }
+
+        /** The landings of a run a fork may leave from: every one but its first, in the wicket's wall or the run's it left, and its last, in its door's wall. */
+        private static void from(Run run, List<Node> from)
+        {
+            for (int n = 1; n < run.squares().size() - 1; n++)
+            {
+                int[] s = run.squares().get(n);
+                from.add(new Node(s[0], s[1], s[2], -1, 0, null));
+            }
+        }
+
+        /**
+         * The shortest run from any of the landings given to a space's floor it can come out on.
+         *
+         * @param first the landing the way's reach is counted from
+         * @param wall  a landing to put before the run's first, or null
+         */
+        private @Nullable Run run(int[] first, List<Node> from, int @Nullable [] wall, int least, int most)
+        {
+            // Of two that cost the same, the one found first, so every cell finds the same run
+            var queue = new PriorityQueue<Node>((p, q) -> p.cost() != q.cost() ? Integer.compare(p.cost(), q.cost())
+                    : Long.compare(id(p.x(), p.y(), p.z()), id(q.x(), q.y(), q.z())));
             var best = new HashMap<Long, Integer>();
-            queue.add(new Node(first[0], first[1], first[2], axis == X ? (sense > 0 ? 0 : 1) : (sense > 0 ? 2 : 3), 0, null));
+            queue.addAll(from);
+            for (var node : from)
+                best.put(id(node.x(), node.y(), node.z()), 0);
             int[][] steps = { { PITCH, 0 }, { -PITCH, 0 }, { 0, PITCH }, { 0, -PITCH } };
             int expanded = 0;
             while (!queue.isEmpty() && expanded < 40000)
@@ -357,7 +470,7 @@ record NarrowWay(SealedDoor door, List<int[]> squares, Volume target, int axis, 
                     continue;
                 expanded++;
                 int[] at = { node.x(), node.y(), node.z() };
-                if (node.cost() >= LEAST)
+                if (node.cost() >= least)
                 {
                     var way = exit(node, wall);
                     if (way != null)
@@ -375,11 +488,9 @@ record NarrowWay(SealedDoor door, List<int[]> squares, Volume target, int axis, 
                         if (Math.abs(ny - first[1]) > DEPTH || ny < Palatine.ABYSS_TOP + 8 || ny + HIGH + 8 > Palatine.MAX_Y)
                             continue;
                         int[] next = { nx, ny, nz };
-                        if (blocked(sleeve(at, next)))
-                            continue;
-                        int cost = node.cost() + PITCH + (dy != 0 ? FLIGHT_COST : 0) + (d != node.from() ? TURN_COST : 0);
+                        int cost = node.cost() + PITCH + (dy != 0 ? FLIGHT_COST : 0) + (d != node.from() && node.from() >= 0 ? TURN_COST : 0);
                         long nid = id(nx, ny, nz);
-                        if (cost < best.getOrDefault(nid, Integer.MAX_VALUE))
+                        if (cost <= most && cost < best.getOrDefault(nid, Integer.MAX_VALUE) && !crosses(at, next, node.previous() == null) && !doublesBack(node, next) && !blocked(sleeve(at, next)))
                         {
                             best.put(nid, cost);
                             queue.add(new Node(nx, ny, nz, d, cost, node));
@@ -391,7 +502,7 @@ record NarrowWay(SealedDoor door, List<int[]> squares, Volume target, int axis, 
         }
 
         /** The way out of a landing straight into a space's wall at one of its floors, if one lies close enough ahead with nothing between. */
-        private @Nullable NarrowWay exit(Node node, int[] wall)
+        private @Nullable Run exit(Node node, int @Nullable [] wall)
         {
             for (int d = 0; d < 4; d++)
             {
@@ -399,7 +510,7 @@ record NarrowWay(SealedDoor door, List<int[]> squares, Volume target, int axis, 
                 int sense = d % 2 == 0 ? 1 : -1;
                 for (var space : floors)
                 {
-                    if (space.y0() != node.y() || sameRect(space, gallery) || !besideOf(space, node, axis))
+                    if (space.y0() != node.y() || isReached(space) || !besideOf(space, node, axis))
                         continue;
                     // The wall's outer layer ahead, and the landing behind its face, in the wall itself
                     int faceAt = axis == X ? (sense > 0 ? space.x0() - 1 : space.x1() + 1) : (sense > 0 ? space.z0() - 1 : space.z1() + 1);
@@ -412,18 +523,96 @@ record NarrowWay(SealedDoor door, List<int[]> squares, Volume target, int axis, 
                     int[] last = axis == X ? new int[] { lastAlong, node.y(), node.z() } : new int[] { node.x(), node.y(), lastAlong };
                     // The stretch up to the wall clear of all but the space it comes out in, its own wall shared with nothing else
                     int[] stretch = sleeve(new int[] { node.x(), node.y(), node.z() }, last);
-                    if (blockedBut(stretch, space))
+                    if (blockedBut(stretch, space) || crosses(new int[] { node.x(), node.y(), node.z() }, last, false)
+                            || doublesBack(node, last) || !opens(space, node, axis, sense, faceAt))
                         continue;
                     var squares = new ArrayList<int[]>();
                     squares.add(last);
                     for (var n = node; n != null; n = n.previous())
                         squares.add(new int[] { n.x(), n.y(), n.z() });
-                    squares.add(wall);
+                    if (wall != null)
+                        squares.add(wall);
                     java.util.Collections.reverse(squares);
-                    return new NarrowWay(door, List.copyOf(squares), space, axis, sense);
+                    return new Run(List.copyOf(squares), space, axis, sense);
                 }
             }
             return null;
+        }
+
+        /** Whether what fills a space leaves the floor before a door in its wall free, and the wall it is cut through, where a sleepers' court has its alcoves. */
+        private boolean opens(Volume space, Node node, int axis, int sense, int faceAt)
+        {
+            int near = faceAt - sense * WALL;
+            int far = faceAt + sense * BEFORE;
+            for (var v : filled)
+            {
+                if (!sameRect(v, space))
+                    continue;
+                var interior = HallInterior.of(key, v, null);
+                if (interior == null)
+                    continue;
+                int u0 = Math.min(near, far);
+                int u1 = Math.max(near, far);
+                if (axis == X ? interior.takes(u0, node.y(), node.z() - 2, u1, node.y() + HIGH, node.z() + WIDE + 1)
+                        : interior.takes(node.x() - 2, node.y(), u0, node.x() + WIDE + 1, node.y() + HIGH, u1))
+                    return false;
+            }
+            return true;
+        }
+
+        /** Whether a space is the door's own gallery or one the way already comes out in, a hall and its tiers being one. */
+        private boolean isReached(Volume space)
+        {
+            if (sameRect(space, gallery))
+                return true;
+            for (var v : reached)
+            {
+                if (sameRect(space, v))
+                    return true;
+            }
+            return false;
+        }
+
+        /**
+         * Whether the stretch between two landings runs into any already taken. One leaving a landing of the way shares that landing with the stretches
+         * that meet there, and only has to leave it another way than they do.
+         */
+        private boolean crosses(int[] a, int[] b, boolean leaving)
+        {
+            int[] box = null;
+            for (int[][] stretch : taken)
+            {
+                int[] meeting = !leaving ? null : java.util.Arrays.equals(stretch[0], a) ? stretch[1] : java.util.Arrays.equals(stretch[1], a) ? stretch[0] : null;
+                if (meeting != null)
+                {
+                    if (Integer.signum(meeting[0] - a[0]) == Integer.signum(b[0] - a[0]) && Integer.signum(meeting[2] - a[2]) == Integer.signum(b[2] - a[2]))
+                        return true;
+                    continue;
+                }
+                if (box == null)
+                    box = sleeve(a, b);
+                if (HallWays.meets(box, sleeve(stretch[0], stretch[1])))
+                    return true;
+            }
+            return false;
+        }
+
+        /** Whether the stretch on from a landing runs back into the ones that led to it, the one just before it aside, which it only has to leave another way. */
+        private static boolean doublesBack(Node node, int[] next)
+        {
+            var before = node.previous();
+            if (before == null)
+                return false;
+            if (Integer.signum(before.x() - node.x()) == Integer.signum(next[0] - node.x()) && Integer.signum(before.z() - node.z()) == Integer.signum(next[2] - node.z()))
+                return true;
+            int[] box = sleeve(new int[] { node.x(), node.y(), node.z() }, next);
+            for (var n = before; n.previous() != null; n = n.previous())
+            {
+                var p = n.previous();
+                if (HallWays.meets(box, sleeve(new int[] { n.x(), n.y(), n.z() }, new int[] { p.x(), p.y(), p.z() })))
+                    return true;
+            }
+            return false;
         }
 
         /** Whether a landing stands square to one of a space's walls along an axis, its door clear of the wall's corners. */

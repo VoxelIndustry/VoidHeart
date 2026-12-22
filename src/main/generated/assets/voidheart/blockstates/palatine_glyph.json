@@ -1,6 +1,6 @@
 {
   "variants": {
-    "upright=false": [
+    "scroll=0,upright=false": [
       {
         "model": "voidheart:block/palatine_glyph_blank",
         "weight": 7
@@ -62,7 +62,7 @@
         "weight": 6
       }
     ],
-    "upright=true": [
+    "scroll=0,upright=true": [
       {
         "model": "voidheart:block/palatine_glyph_col_blank",
         "weight": 7
@@ -123,6 +123,102 @@
         "model": "voidheart:block/palatine_glyph_col_14",
         "weight": 6
       }
-    ]
+    ],
+    "scroll=1,upright=false": {
+      "model": "voidheart:block/palatine_glyph_script_1"
+    },
+    "scroll=1,upright=true": {
+      "model": "voidheart:block/palatine_glyph_script_1"
+    },
+    "scroll=10,upright=false": {
+      "model": "voidheart:block/palatine_glyph_script_10"
+    },
+    "scroll=10,upright=true": {
+      "model": "voidheart:block/palatine_glyph_script_10"
+    },
+    "scroll=11,upright=false": {
+      "model": "voidheart:block/palatine_glyph_script_11"
+    },
+    "scroll=11,upright=true": {
+      "model": "voidheart:block/palatine_glyph_script_11"
+    },
+    "scroll=12,upright=false": {
+      "model": "voidheart:block/palatine_glyph_script_12"
+    },
+    "scroll=12,upright=true": {
+      "model": "voidheart:block/palatine_glyph_script_12"
+    },
+    "scroll=13,upright=false": {
+      "model": "voidheart:block/palatine_glyph_script_13"
+    },
+    "scroll=13,upright=true": {
+      "model": "voidheart:block/palatine_glyph_script_13"
+    },
+    "scroll=14,upright=false": {
+      "model": "voidheart:block/palatine_glyph_script_14"
+    },
+    "scroll=14,upright=true": {
+      "model": "voidheart:block/palatine_glyph_script_14"
+    },
+    "scroll=15,upright=false": {
+      "model": "voidheart:block/palatine_glyph_script_15"
+    },
+    "scroll=15,upright=true": {
+      "model": "voidheart:block/palatine_glyph_script_15"
+    },
+    "scroll=16,upright=false": {
+      "model": "voidheart:block/palatine_glyph_script_16"
+    },
+    "scroll=16,upright=true": {
+      "model": "voidheart:block/palatine_glyph_script_16"
+    },
+    "scroll=2,upright=false": {
+      "model": "voidheart:block/palatine_glyph_script_2"
+    },
+    "scroll=2,upright=true": {
+      "model": "voidheart:block/palatine_glyph_script_2"
+    },
+    "scroll=3,upright=false": {
+      "model": "voidheart:block/palatine_glyph_script_3"
+    },
+    "scroll=3,upright=true": {
+      "model": "voidheart:block/palatine_glyph_script_3"
+    },
+    "scroll=4,upright=false": {
+      "model": "voidheart:block/palatine_glyph_script_4"
+    },
+    "scroll=4,upright=true": {
+      "model": "voidheart:block/palatine_glyph_script_4"
+    },
+    "scroll=5,upright=false": {
+      "model": "voidheart:block/palatine_glyph_script_5"
+    },
+    "scroll=5,upright=true": {
+      "model": "voidheart:block/palatine_glyph_script_5"
+    },
+    "scroll=6,upright=false": {
+      "model": "voidheart:block/palatine_glyph_script_6"
+    },
+    "scroll=6,upright=true": {
+      "model": "voidheart:block/palatine_glyph_script_6"
+    },
+    "scroll=7,upright=false": {
+      "model": "voidheart:block/palatine_glyph_script_7"
+    },
+    "scroll=7,upright=true": {
+      "model": "voidheart:block/palatine_glyph_script_7"
+    },
+    "scroll=8,upright=false": {
+      "model": "voidheart:block/palatine_glyph_script_8"
+    },
+    "scroll=8,upright=true": {
+      "model": "voidheart:block/palatine_glyph_script_8"
+    },
+    "scroll=9,upright=false": {
+      "model": "voidheart:block/palatine_glyph_script_9"
+    },
+    "scroll=9,upright=true": {
+      "model": "voidheart:block/palatine_glyph_script_9"
+    }
   }
 }

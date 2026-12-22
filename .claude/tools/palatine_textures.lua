@@ -1,7 +1,7 @@
 -- Draws the palatine halls' materials: dark granular ashlar in an 8x4 block module (ashlar_<column>_<row>), the dressed stone carvings are cut in,
 -- a frieze of the halls' own glyphs (glyph_<k>, upright glyph_col_<k>, each with a _glow overlay of its lit strokes), raised bands outlined by lit
 -- grooves for every join of a face (carved_<ports>, ports 1 left, 2 right, 4 top, 8 bottom, with carved_<ports>_glow), the same bands cut
--- dark (carved_dark_<ports>), reeded stone, malachite in a 4x4 module, steel in 2x2 panels, three mosaics in four variants each, the socket in its
+-- dark (carved_dark_<ports>), a stele's climbing script (script_<k>, animated), reeded stone, malachite in a 4x4 module, steel in 2x2 panels, three mosaics in four variants each, the socket in its
 -- lit cartouche and its hollow kindled (socket_kindled, laid over it by the client), a lampadarium's lamp kindled (lamp_kindled, a 48x48 face of its whole body, laid over its glass by the client), the light strips for every join of a face (light_<ports>, a filament in dark glass, with light_<ports>_glow), obsidian glass and
 -- the conduits'.
 -- Params: out=<dir> (textures/block/palatine), optional boards=<dir> for 10x10 samples, a wall elevation and a floor, each lit and in the dark
@@ -632,6 +632,65 @@ for name, img in pairs(T) do
   if E[name] and lit(E[name]) then saveGlow(E[name], out .. "/" .. name .. "_glow.png") end
 end
 mosaic("mosaic_split", TB, 3, 930, true)
+
+-- A stele's script, climbing: one strip of glyphs and blanks SCRIPT_CELLS blocks long, every block of a column showing its own block of it, counted
+-- up from the strip's foot (script_1 the lowest), and each frame the whole strip a pixel higher, so the glyphs run on from block to block without a
+-- seam. Only the lit strokes are drawn, laid over the still stone.
+local SCRIPT_CELLS = 16
+local SCRIPT_FRAME_TICKS = 4
+local SCRIPT_ORDER = { 6, 2, 11, 0, 4, 13, 8, 1, 10, 7, 3, 0, 14, 5, 9, 12 }
+local function script()
+  reseed(47)
+  local length = SCRIPT_CELLS * 16
+  local color, alpha = {}, {}
+  for y = 0, length - 1 do
+    local g = GLYPHS[SCRIPT_ORDER[y // 16 + 1]]
+    color[y], alpha[y] = {}, {}
+    for x = 0, 15 do
+      if g and isStroke(g, x, y % 16) then
+        local n = 0
+        for _, o in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
+          if isStroke(g, x + o[1], y % 16 + o[2]) then n = n + 1 end
+        end
+        color[y][x], alpha[y][x] = col(G, n >= 3 and 5 or 3.6 + (rand() < 0.2 and 1 or 0)), 255
+      end
+    end
+  end
+  -- Clear texels take the nearest stroke's colour, as the other glows' do
+  local filled = {}
+  for y = 0, length - 1 do
+    filled[y] = {}
+    for x = 0, 15 do
+      local best, bestD = color[y][x], color[y][x] and 0 or math.huge
+      if not best then
+        for oy = -20, 20 do
+          for lx = 0, 15 do
+            local l = color[(y + oy) % length][lx]
+            local d = math.abs(lx - x) + math.abs(oy)
+            if l and d < bestD then best, bestD = l, d end
+          end
+        end
+      end
+      best = best or G[4]
+      filled[y][x] = pc.rgba(pc.rgbaR(best), pc.rgbaG(best), pc.rgbaB(best), alpha[y][x] or 0)
+    end
+  end
+  for cell = 1, SCRIPT_CELLS do
+    local img = newImage(16, 16 * length)
+    for frame = 0, length - 1 do
+      for y = 0, 15 do
+        local row = ((SCRIPT_CELLS - cell) * 16 + frame + y) % length
+        for x = 0, 15 do img:drawPixel(x, frame * 16 + y, filled[row][x]) end
+      end
+    end
+    local path = out .. "/script_" .. cell .. ".png"
+    save(img, path)
+    local meta = assert(io.open(path .. ".mcmeta", "wb"))
+    meta:write('{\n  "animation": {\n    "frametime": ' .. SCRIPT_FRAME_TICKS .. '\n  },\n  "texture": {\n    "mipmap_strategy": "mean"\n  }\n}\n')
+    meta:close()
+  end
+end
+script()
 
 if not boards then return end
 

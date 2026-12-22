@@ -26,12 +26,14 @@ import net.voxelindustry.voidheart.client.palatine.PalatineBreathClient;
 import net.voxelindustry.voidheart.client.palatine.PalatineAbyssClient;
 import net.voxelindustry.voidheart.client.palatine.ConfluenceBeatClient;
 import net.voxelindustry.voidheart.client.palatine.LampWakeClient;
+import net.voxelindustry.voidheart.client.palatine.PalatineFlaresClient;
 import net.voxelindustry.voidheart.client.palatine.SocketWakeClient;
 import net.voxelindustry.voidheart.client.particle.PalatineMoteParticle;
 import net.voxelindustry.voidheart.client.render.palatine.BreathPass;
 import net.voxelindustry.voidheart.client.render.palatine.ConduitLightRender;
 import net.voxelindustry.voidheart.client.render.palatine.ConfluenceBeatRender;
 import net.voxelindustry.voidheart.client.render.palatine.LampWakeRender;
+import net.voxelindustry.voidheart.client.render.palatine.ShardDriftRender;
 import net.voxelindustry.voidheart.common.content.daedalus.KnittingWalls;
 import net.voxelindustry.voidheart.common.content.palatine.PalatineContent;
 import net.voxelindustry.voidheart.common.content.palatine.JoiningBlock;
@@ -52,6 +54,7 @@ import net.voxelindustry.voidheart.common.world.palatine.PalatineMaterial;
 import net.voxelindustry.voidheart.common.world.palatine.Reliquary;
 import net.voxelindustry.voidheart.common.world.palatine.PalatineBreath;
 import net.voxelindustry.voidheart.common.world.palatine.PalatineBlocks;
+import net.voxelindustry.voidheart.common.world.palatine.PalatineFlares;
 import net.voxelindustry.voidheart.common.world.palatine.PalatinePlans;
 import net.voxelindustry.voidheart.common.world.palatine.PalatineSeat;
 import net.voxelindustry.voidheart.client.render.palatine.PalatineHorizon;
@@ -103,6 +106,8 @@ public class PalatineClientTest implements FabricClientGameTest
     private static final int EDGE_DROP = 24;
     /** View distance for the horizon, short so most of what is seen is the far cells. */
     private static final int HORIZON_VIEW_CHUNKS = 8;
+    /** Shorter still, so a well's far walls are the horizon's and a flare can be seen running over them. */
+    private static final int FLARE_VIEW_CHUNKS = 2;
     /** Cells the horizon must hold before it is looked at; the whole reach is several hundred. */
     private static final int HORIZON_CELLS = 300;
     private static final int HORIZON_TIMEOUT_TICKS = 24_000;
@@ -131,6 +136,8 @@ public class PalatineClientTest implements FabricClientGameTest
     private static final int SOCKET_TIMEOUT_TICKS = 200;
     /** Long enough for a confluence to be worked out and for the longest wait for a moment of its beat. */
     private static final int CONFLUENCE_TIMEOUT_TICKS = 900;
+    /** The confluences and shards within the horizon's reach are worked out off the game's thread, which the virtual clock outruns. */
+    private static final int SOURCES_TIMEOUT_TICKS = 6000;
     // A sealed door seen from its gallery's far wall: looking up from its floor at this slope, then straight on from halfway up with the widest view
     private static final int DOOR_FAR_WALL = 1;
     private static final double DOOR_LOOK_UP = 0.7;
@@ -829,6 +836,7 @@ public class PalatineClientTest implements FabricClientGameTest
                 var glyph = nearest(server, before, 3, 8, PalatineContent.GLYPH);
                 expect(glyph != null, "Glyphs should be written on the stele before " + before[0] + " " + before[2]);
                 look(context, server, before, glyph[0], glyph[1] + 6, glyph[2], "palatine-steles-stele");
+                scriptScrolls(context, server, before, glyph);
             }
             case "descent" ->
             {
@@ -855,6 +863,37 @@ public class PalatineClientTest implements FabricClientGameTest
             {
             }
         }
+    }
+
+    /**
+     * The script on a stele runs up it: every block up a column shows the one line a sixteenth further on, so it reads as one long column, and two
+     * captures close by, two seconds apart, show it moved.
+     */
+    private static void scriptScrolls(ClientGameTestContext context, TestServerContext server, double[] before, double[] glyph)
+    {
+        server.runOnServer(minecraft ->
+        {
+            var level = VoidPalatine.level(minecraft);
+            var at = BlockPos.containing(glyph[0], glyph[1], glyph[2]);
+            int column = 0;
+            for (var up = at; level.getBlockState(up).is(PalatineContent.GLYPH); up = up.above())
+            {
+                int scroll = level.getBlockState(up).getValue(GlyphBlock.SCROLL);
+                expect(scroll > 0, "The stele's glyphs at " + up.toShortString() + " should scroll");
+                var over = level.getBlockState(up.above());
+                if (over.is(PalatineContent.GLYPH))
+                    expect(Math.floorMod(over.getValue(GlyphBlock.SCROLL) - scroll, GlyphBlock.STRIP) == 1,
+                            "The script should run on from " + up.toShortString() + " to the block over it, " + scroll + " then " + over.getValue(GlyphBlock.SCROLL));
+                column++;
+            }
+            System.out.printf("Palatine stele script: %d blocks up its column%n", column);
+        });
+        double[] close = { glyph[0] + (before[0] - glyph[0]) * 0.7, before[1], glyph[2] + (before[2] - glyph[2]) * 0.7 };
+        aimInHalls(context, server, close, glyph[0], glyph[1] + 1, glyph[2]);
+        context.waitTicks(10);
+        context.takeScreenshot("palatine-steles-script-0");
+        context.waitTicks(40);
+        context.takeScreenshot("palatine-steles-script-1");
     }
 
     /**
@@ -1110,7 +1149,7 @@ public class PalatineClientTest implements FabricClientGameTest
             expect(context.computeOnClient(minecraft -> BreathPass.ran()), "A wave held " + BREATH_ON_LAND + " blocks down the gallery should be drawn on the land");
             holdBreath(context, server, 0.5);
             look(context, server, feet, feet[0] + dx * 300, eye + 4, feet[2] + dz * 300, "palatine-breath-gallery-still");
-            expect(!context.computeOnClient(minecraft -> BreathPass.ran()), "Held between two waves, the land's breath should not be drawn");
+            expect(!context.computeOnClient(minecraft -> BreathPass.ran() && !BreathPass.flaring()), "Held between two waves, the land's breath should not be drawn");
 
             context.runOnClient(PalatineClientTest::checkSoundsResolve);
             var ambience = VoidHeartSounds.PALATINE;
@@ -1715,7 +1754,83 @@ public class PalatineClientTest implements FabricClientGameTest
             double[] edge = { tier[0] + step[0] * (6), tier[1], tier[2] + step[1] * (6) };
             look(context, server, edge, edge[0] + step[0] * 30, eye - 60, edge[2] + step[1] * 30, "palatine-shard-down" + suffix);
         }
+        shardDrifts(context, server, tier, step);
         server.runCommand("effect clear @a");
+        shardFlares(context, server, tier, step);
+    }
+
+    /** The fragments held round the shard are drawn, no blocks of the world, and have moved on ten seconds later. */
+    private static void shardDrifts(ClientGameTestContext context, TestServerContext server, double[] tier, int[] step)
+    {
+        aimInHalls(context, server, tier, tier[0] + step[0] * 60, tier[1] + 1.62, tier[2] + step[1] * 60);
+        waitForClient(context, CONFLUENCE_TIMEOUT_TICKS, "The fragments round the shard should be drawn", minecraft -> ShardDriftRender.drawn() > 0);
+        int held = context.computeOnClient(minecraft -> PalatineFlaresClient.drifts().getFirst().fragments().size());
+        System.out.printf("Palatine shard: %d fragments held round it, %d drawn%n", held, context.computeOnClient(minecraft -> ShardDriftRender.drawn()));
+        var fragment = context.computeOnClient(minecraft ->
+        {
+            double seconds = PalatineBreath.seconds(minecraft.level.getGameTime(), 0);
+            var eye = minecraft.gameRenderer.mainCamera().position();
+            return PalatineFlaresClient.drifts().getFirst().fragments().stream()
+                    .min(Comparator.comparingDouble(f -> eye.distanceToSqr(f.at(seconds)[0], f.at(seconds)[1], f.at(seconds)[2]))).orElseThrow();
+        });
+        double[] first = context.computeOnClient(minecraft -> fragment.at(PalatineBreath.seconds(minecraft.level.getGameTime(), 0)));
+        // From the tier, held on the nearest one
+        aimInHalls(context, server, tier, first[0], first[1], first[2]);
+        context.waitTicks(4);
+        context.takeScreenshot("palatine-shard-fragment-0");
+        context.waitTicks(200);
+        context.takeScreenshot("palatine-shard-fragment-1");
+        double[] then = context.computeOnClient(minecraft -> fragment.at(PalatineBreath.seconds(minecraft.level.getGameTime(), 0)));
+        double moved = Math.sqrt(Math.pow(then[0] - first[0], 2) + Math.pow(then[1] - first[1], 2) + Math.pow(then[2] - first[2], 2));
+        System.out.printf("Palatine shard's nearest fragment, of %s, moved %.2f blocks in ten seconds%n", fragment.material(), moved);
+        expect(moved > 0.2, "The fragments should go round the shard, the nearest moved " + moved);
+    }
+
+    /** With no wave of the breath near, a flare out of the shard lights the lines round it, and between two flares they lie still. */
+    private static void shardFlares(ClientGameTestContext context, TestServerContext server, double[] tier, int[] step)
+    {
+        double[] back = { tier[0], tier[1], tier[2] };
+        aimInHalls(context, server, back, tier[0] - step[0] * 40 + step[1] * 60, tier[1] + 20, tier[2] - step[1] * 40 + step[0] * 60);
+        holdBreath(context, server, 0.5);
+        waitForClient(context, CONFLUENCE_TIMEOUT_TICKS, "The lines round the shard should lie still between two flares", minecraft -> flareHere(minecraft) < 0.05);
+        context.takeScreenshot("palatine-shard-flare-still");
+        waitForClient(context, CONFLUENCE_TIMEOUT_TICKS, "The shard should flare", minecraft -> flareHere(minecraft) > 0.8);
+        context.takeScreenshot("palatine-shard-flare");
+        expect(context.computeOnClient(minecraft -> BreathPass.ran() && BreathPass.flaring()), "A flare out of the shard should be drawn on the land with no wave near");
+        // Then with the land cut so short that the well's far walls are the horizon's, across the well at the crystal
+        context.runOnClient(minecraft ->
+        {
+            minecraft.options.renderDistance().set(FLARE_VIEW_CHUNKS);
+            minecraft.options.broadcastOptions();
+        });
+        aimInHalls(context, server, tier, tier[0] + step[0] * 60, tier[1] + 20, tier[2] + step[1] * 60);
+        context.waitTicks(40);
+        context.waitFor(minecraft -> PalatineHorizon.stats().building() == 0, HORIZON_TIMEOUT_TICKS);
+        waitForClient(context, CONFLUENCE_TIMEOUT_TICKS, "The horizon round the shard should lie still between two flares", minecraft -> flareHere(minecraft) < 0.05);
+        context.takeScreenshot("palatine-shard-flare-horizon-still");
+        waitForClient(context, CONFLUENCE_TIMEOUT_TICKS, "The shard should flare over the horizon", minecraft -> flareHere(minecraft) > 0.8);
+        context.takeScreenshot("palatine-shard-flare-horizon");
+        context.runOnClient(minecraft ->
+        {
+            minecraft.options.renderDistance().set(VIEW_CHUNKS);
+            minecraft.options.broadcastOptions();
+        });
+        server.runCommand("voidheart palatine breath free");
+    }
+
+    private static double flareAt(Minecraft minecraft, PalatineFlares.Source source, double distance)
+    {
+        return source.fronts(PalatineBreath.seconds(minecraft.level.getGameTime(), 0)).glow(distance);
+    }
+
+    /** How bright the flares are where the camera stands. */
+    private static double flareHere(Minecraft minecraft)
+    {
+        var eye = minecraft.gameRenderer.mainCamera().position();
+        double brightest = 0;
+        for (var flare : PalatineFlaresClient.now(eye.x, eye.y, eye.z, 0))
+            brightest = Math.max(brightest, flare.fronts().glow(Math.sqrt(flare.x() * flare.x() + flare.y() * flare.y() + flare.z() * flare.z())));
+        return brightest;
     }
 
     /**
@@ -1887,6 +2002,17 @@ public class PalatineClientTest implements FabricClientGameTest
         look(context, server, feet, feet[0] + wayX * 1000, eye, feet[2] + wayZ * 1000, "palatine-breath-horizon");
         holdBreath(context, server, 0.5);
         look(context, server, feet, feet[0] + wayX * 1000, eye, feet[2] + wayZ * 1000, "palatine-breath-horizon-still");
+        // Still between two waves, toward the nearest confluence or fallen shard: its lines as a flare runs out of it, and before
+        waitForClient(context, SOURCES_TIMEOUT_TICKS, "What flares round the lookout should be worked out", minecraft -> !PalatineFlaresClient.sources().isEmpty());
+        var flaring = context.computeOnClient(minecraft -> PalatineFlaresClient.sources().stream()
+                .min(Comparator.comparingDouble(source -> Math.pow(source.x() - feet[0], 2) + Math.pow(source.y() - eye, 2) + Math.pow(source.z() - feet[2], 2))).orElseThrow());
+        System.out.printf("Palatine horizon: %d sources of flares held, the nearest %.0f blocks off%n", context.computeOnClient(minecraft -> PalatineFlaresClient.sources().size()),
+                Math.sqrt(Math.pow(flaring.x() - feet[0], 2) + Math.pow(flaring.y() - eye, 2) + Math.pow(flaring.z() - feet[2], 2)));
+        aimInHalls(context, server, feet, flaring.x(), flaring.y(), flaring.z());
+        waitForClient(context, CONFLUENCE_TIMEOUT_TICKS, "The nearest should lie still between two flares", minecraft -> flareAt(minecraft, flaring, 60) < 0.02);
+        context.takeScreenshot("palatine-flare-horizon-still");
+        waitForClient(context, CONFLUENCE_TIMEOUT_TICKS, "The nearest should flare", minecraft -> flareAt(minecraft, flaring, 60) > 0.6);
+        context.takeScreenshot("palatine-flare-horizon");
         server.runCommand("voidheart palatine breath free");
         look(context, server, feet, feet[0] + 1000, eye, feet[2] + 1000, "palatine-horizon-across");
         // The same a hair further round, twice, so the lit lines on far walls can be held to how steady they stay as the camera turns

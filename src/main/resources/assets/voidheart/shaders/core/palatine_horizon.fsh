@@ -2,7 +2,6 @@
 #extension GL_ARB_separate_shader_objects : require
 
 #include <voidheart:palatine_horizon.glsl>
-#include <voidheart:palatine_breath.glsl>
 
 layout(location = 1) in vec3 worldPos;
 layout(location = 2) flat in int face;
@@ -78,8 +77,11 @@ void main() {
     float comeIn = clamp(beyond / HorizonHaze.z, 0.0, 1.0);
     float past = max(worldY - WORLD_TOP, WORLD_BOTTOM - worldY);
     float runOut = kind == KIND_SEAT ? 1.0 : 1.0 - smoothstep(0.0, FRAME_FADE, past);
-    // The breath swells the lines as a wave passes, as it does the land's
+    // The breath swells the lines as a wave passes, as it does the land's, and the flares after it
     float glow = breathGlow(breathPhase(worldPos.xz, HorizonBreath), HorizonBreathShape);
+    for (int n = 0; n < int(FlareShape.w); n++) {
+        glow = max(glow, flareGlow(worldPos, FlareShape, FlarePlaces[n], FlareFronts[n]));
+    }
     color += breathe(LINE * (lines * light * mix(LIT_FILL, 1.0, edge) * comeIn * runOut), glow, HorizonBreathShape);
 
     float most = DrawTurn.w > 0.0 ? DrawTurn.w : HorizonHaze.y;

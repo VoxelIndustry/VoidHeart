@@ -420,6 +420,8 @@ public class VoidHeartClient implements ClientModInitializer
         net.voxelindustry.voidheart.client.render.palatine.LampWakeRender.register();
         net.voxelindustry.voidheart.client.palatine.ConfluenceBeatClient.register();
         net.voxelindustry.voidheart.client.render.palatine.ConfluenceBeatRender.register();
+        net.voxelindustry.voidheart.client.palatine.PalatineFlaresClient.register();
+        net.voxelindustry.voidheart.client.render.palatine.ShardDriftRender.register();
         net.voxelindustry.voidheart.client.rune.SwingChainClient.register();
         net.voxelindustry.voidheart.client.underway.ConvoyClient.register();
         net.voxelindustry.voidheart.client.underway.UnderwaySignReading.register();

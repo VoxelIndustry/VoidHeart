@@ -17,6 +17,7 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.voxelindustry.voidheart.VoidHeart;
 import net.voxelindustry.voidheart.client.palatine.PalatineAbyssClient;
 import net.voxelindustry.voidheart.client.palatine.PalatineBreathClient;
+import net.voxelindustry.voidheart.client.palatine.PalatineFlaresClient;
 import net.voxelindustry.voidheart.common.world.palatine.HorizonForm;
 import net.voxelindustry.voidheart.common.world.palatine.HorizonKey;
 import net.voxelindustry.voidheart.common.world.palatine.NodePos;
@@ -78,7 +79,7 @@ public final class PalatineHorizon
     /** Half the abyss's box round the camera, past the furthest of the Seat, so it lies behind everything. */
     private static final float BACKDROP_SIZE = 60_000;
 
-    private static final int FRAME_UBO_SIZE = new Std140SizeCalculator().putMat4f().putVec4().putVec4().putVec4().putVec4().putVec4().get();
+    private static final int FRAME_UBO_SIZE = new Std140SizeCalculator().putMat4f().putVec4().putVec4().putVec4().putVec4().putVec4().get() + BreathPass.FLARES_SIZE;
     private static final int DRAW_UBO_SIZE = new Std140SizeCalculator().putVec4().putVec4().get();
 
     private static final Map<NodePos, CellMesh> MESHES = new HashMap<>();
@@ -133,18 +134,19 @@ public final class PalatineHorizon
     }
 
     private record FrameData(Matrix4fc view, float depthMatched, float sphericalEnd, float cylindricalEnd, float cameraY, Vector4f fog,
-                             float murk, float[] breath) implements DynamicGpuDataStorage.DynamicGpuData
+                             float murk, float[] breath, List<PalatineFlaresClient.Flare> flares) implements DynamicGpuDataStorage.DynamicGpuData
     {
         @Override
         public void write(ByteBuffer buffer)
         {
-            Std140Builder.intoBuffer(buffer)
+            var builder = Std140Builder.intoBuffer(buffer)
                     .putMat4f(view)
                     .putVec4(depthMatched, sphericalEnd, cylindricalEnd, 0)
                     .putVec4(HAZE_LENGTH, HAZE_MOST, LINE_RAMP, cameraY)
                     .putVec4(fog.x(), fog.y(), fog.z(), murk)
                     .putVec4(breath[0], breath[1], breath[2], breath[3])
                     .putVec4((float) PalatineBreath.SWELL, (float) PalatineBreath.EBB, PalatineBreath.LIFT, PalatineBreath.FLARE);
+            BreathPass.putFlares(builder, flares);
         }
     }
 
@@ -296,10 +298,12 @@ public final class PalatineHorizon
         frameUbos.endFrame();
         drawUbos.endFrame();
 
-        double breath = PalatineBreathClient.cameraPhase(cameraX, cameraZ, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
+        float partialTick = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        double breath = PalatineBreathClient.cameraPhase(cameraX, cameraZ, partialTick);
         // Outside the halls, where the horizon is never drawn, a phase midway between two waves keeps everything still
         frameSlice = frameUbos.writeData(new FrameData(camera.viewRotationMatrix, DEPTH_MATCHED * camera.depthFar, sphericalEnd, cylindricalEnd,
-                (float) cameraY, fog.color, murk, BreathPass.travel(Double.isNaN(breath) ? 0.5 : breath)));
+                (float) cameraY, fog.color, murk, BreathPass.travel(Double.isNaN(breath) ? 0.5 : breath),
+                PalatineFlaresClient.now(cameraX, cameraY, cameraZ, partialTick)));
 
         var sides = sidePlanes(camera.projectionMatrix, camera.viewRotationMatrix);
         var drawData = new ArrayList<DrawData>();
