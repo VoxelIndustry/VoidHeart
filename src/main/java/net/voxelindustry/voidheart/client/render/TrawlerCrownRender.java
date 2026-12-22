@@ -38,10 +38,10 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
  * The filament is a one-pixel square tube in {@code entitySolid}, so it writes depth and passes correctly between the rings' near and far sides. It
  * takes the world's light at the crown, swaying a little in the middle and held still at both ends.
  * <p>
- * A harvest is a globe of whole pixel cubes in the hauled bubble's colour, hung on the filament's end, that shrinks a pixel at a time as threads peel
- * off it and rise straight into the cage. Only the faces between a filled cube and an empty one are drawn, so no two faces share a plane; each is
- * {@code entitySolid}, full bright, its texel picked from {@code haul_globe.png} by the cube's place, with darker bands of rows drifting down it. The
- * shell is worked out once per radius. At most {@value #GLOBE_RADIUS} pixels across, it is about a thousand faces, plus a few threads of six.
+ * A harvest is the hauled dungeon in small inside a translucent bubble in its theme's colour, hung on the filament's end, breaking up as threads peel off it
+ * and rise straight into the cage, see {@link HarvestBubbleRender}. Come apart, it waits for room in the hold as a knot of whole pixel cubes. Only the
+ * faces between a filled cube and an empty one are drawn, so no two faces share a plane; each is {@code entitySolid}, full bright, its texel picked from
+ * {@code haul_globe.png} by the cube's place, with darker bands of rows drifting down it. The shell is worked out once per radius.
  */
 public class TrawlerCrownRender implements BlockEntityRenderer<TrawlerCrownTile, TrawlerCrownRender.State>
 {
@@ -58,9 +58,6 @@ public class TrawlerCrownRender implements BlockEntityRenderer<TrawlerCrownTile,
     private static final int   FILAMENT_TINT     = 0xFF7C6E98;
 
     private static final Identifier GLOBE_TEXTURE = Identifier.fromNamespaceAndPath(MODID, "textures/misc/haul_globe.png");
-    /** The globe's radius in pixels as its harvest starts, and the last knot's before it snaps. */
-    private static final int   GLOBE_RADIUS      = 8;
-    private static final int   GLOBE_KNOT        = 2;
     /** One row in this many is a dark band, drifting down a row every so many ticks. */
     private static final int   GLOBE_BAND_EVERY  = 4;
     private static final int   GLOBE_BAND_TICKS  = 6;
@@ -88,6 +85,11 @@ public class TrawlerCrownRender implements BlockEntityRenderer<TrawlerCrownTile,
         /** The globe's colour, or zero without a harvest. */
         int     globeColor;
         int     globeRadius;
+        /** The share of the harvest that is over. */
+        float   globeSpent;
+        /** How far the dungeon in the bubble has turned, in degrees. */
+        float   globeSpin;
+        HarvestBubbleRender.@Nullable Mesh dungeon;
         boolean globeWaiting;
         int     filamentLight;
         final List<Hint> hints = new ArrayList<>();
@@ -112,9 +114,12 @@ public class TrawlerCrownRender implements BlockEntityRenderer<TrawlerCrownTile,
         state.time = level.getGameTime() + partialTicks;
         var theme = crown.globeTheme() < 0 ? null : DungeonTheme.byId(crown.globeTheme());
         state.globeColor = theme == null || !crown.isFormed() ? 0 : ARGB.opaque(ArmillaryPortalRender.themeColor(theme));
-        float spent = Math.clamp(crown.globeDone() / (float) TrawlBalance.HARVEST_TICKS, 0, 1);
-        state.globeRadius = Math.round(Mth.lerp(spent, GLOBE_RADIUS, GLOBE_KNOT));
         state.globeWaiting = crown.isGlobeWaiting();
+        state.globeSpent = state.globeWaiting ? 1 : Math.clamp((crown.globeDone() + partialTicks) / TrawlBalance.HARVEST_TICKS, 0, 1);
+        state.globeRadius = HarvestBubbleRender.radius(state.globeSpent);
+        state.globeSpin = HarvestBubbleRender.spin(level.getGameTime(), partialTicks);
+        var miniature = crown.globeMiniature();
+        state.dungeon = state.globeColor == 0 || state.globeWaiting || miniature == null ? null : HarvestBubbleRender.mesh(miniature, theme);
         state.filament = crown.isFormed() && (crown.isAnchorOut() || state.globeColor != 0);
         state.filamentLight = LightCoordsUtil.getLightCoords(level, crown.getBlockPos().below(2));
 
@@ -144,11 +149,14 @@ public class TrawlerCrownRender implements BlockEntityRenderer<TrawlerCrownTile,
         submitHints(state, poseStack, collector);
         if (state.filament)
             collector.submitCustomGeometry(poseStack, RenderTypes.entitySolid(FILAMENT_TEXTURE),
-                    (pose, buffer) -> filament(pose, buffer, state.time, state.filamentLight));
+                    (pose, buffer) -> filament(pose, buffer, state.time, state.filamentLight, state.globeColor == 0 ? FILAMENT_BOTTOM : FILAMENT_BOTTOM + state.globeRadius / 16F));
+        if (state.dungeon != null)
+            HarvestBubbleRender.submit(poseStack, collector, state.dungeon, FILAMENT_BOTTOM, state.globeSpent, TrawlBalance.HARVEST_TICKS, state.globeColor, state.globeSpin, state.time);
         if (state.globeColor != 0)
             collector.submitCustomGeometry(poseStack, RenderTypes.entitySolid(GLOBE_TEXTURE), (pose, buffer) ->
             {
-                globe(pose, buffer, state.globeRadius, state.globeColor, (int) state.time);
+                if (state.dungeon == null)
+                    globe(pose, buffer, state.globeRadius, state.globeColor, (int) state.time);
                 if (!state.globeWaiting)
                     threads(pose, buffer, state.globeRadius, state.globeColor, state.time);
             });
@@ -157,9 +165,9 @@ public class TrawlerCrownRender implements BlockEntityRenderer<TrawlerCrownTile,
     // The harvest's globe
 
     /** The faces of a ball of pixel cubes of each radius, as {x, y, z, direction} with cubes counted from the ball's middle. */
-    private static final int[][][] SHELLS = new int[GLOBE_RADIUS + 1][][];
+    private static final int[][][] SHELLS = new int[HarvestBubbleRender.RADIUS + 1][][];
 
-    private static int[][] shell(int radius)
+    static int[][] shell(int radius)
     {
         if (SHELLS[radius] == null)
         {
@@ -273,9 +281,9 @@ public class TrawlerCrownRender implements BlockEntityRenderer<TrawlerCrownTile,
     }
 
     /**
-     * A square tube through points from the socket down to the rings, each point's four corners shared by the segments either side of it.
+     * A square tube through points from the socket down to the rings, or to the top of the bubble in them, each point's four corners shared by the segments either side of it.
      */
-    private static void filament(PoseStack.Pose pose, VertexConsumer buffer, float time, int light)
+    private static void filament(PoseStack.Pose pose, VertexConsumer buffer, float time, int light, float bottom)
     {
         float[] xs = new float[FILAMENT_SEGMENTS + 1];
         float[] ys = new float[FILAMENT_SEGMENTS + 1];
@@ -286,7 +294,7 @@ public class TrawlerCrownRender implements BlockEntityRenderer<TrawlerCrownTile,
             float hold = Mth.sin(along * Mth.PI);
             xs[i] = 0.5F + hold * FILAMENT_SWAY * Mth.sin(time * FILAMENT_SWAY_RATE);
             zs[i] = 0.5F + hold * FILAMENT_SWAY * Mth.cos(time * FILAMENT_SWAY_RATE * 0.73F);
-            ys[i] = Mth.lerp(along, FILAMENT_TOP, FILAMENT_BOTTOM);
+            ys[i] = Mth.lerp(along, FILAMENT_TOP, bottom);
         }
 
         float h = FILAMENT_HALF;

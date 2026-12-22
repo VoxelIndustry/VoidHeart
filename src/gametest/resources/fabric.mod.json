@@ -185,6 +185,7 @@
       "net.voxelindustry.voidheart.gametest.TrawlVotaryClientTest",
       "net.voxelindustry.voidheart.gametest.TrawlUsherClientTest",
       "net.voxelindustry.voidheart.gametest.TrawlHaulClientTest",
+      "net.voxelindustry.voidheart.gametest.TrawlHarvestBubbleClientTest",
       "net.voxelindustry.voidheart.gametest.ReckoningClientTest",
       "net.voxelindustry.voidheart.gametest.AspectPassageClientTest",
       "net.voxelindustry.voidheart.gametest.StrandOfCreationClientTest",
