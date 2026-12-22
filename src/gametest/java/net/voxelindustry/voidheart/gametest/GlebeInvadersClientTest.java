@@ -8,14 +8,17 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.glebe.Allele;
 import net.voxelindustry.voidheart.common.content.glebe.Genome;
 import net.voxelindustry.voidheart.common.content.glebe.Glebe;
+import net.voxelindustry.voidheart.common.content.glebe.GlebeHewing;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeState;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeStudies;
 import net.voxelindustry.voidheart.common.content.glebe.ScionItem;
 import net.voxelindustry.voidheart.common.invasion.InvasionBalance;
 import net.voxelindustry.voidheart.common.invasion.InvasionContent;
+import net.voxelindustry.voidheart.common.invasion.keep.KeepBalance;
 import net.voxelindustry.voidheart.common.invasion.keep.army.KeepSorties;
 import net.voxelindustry.voidheart.common.invasion.keep.army.KeepTroop;
 import net.voxelindustry.voidheart.common.invasion.keep.army.SortieOrders;
@@ -23,6 +26,7 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
+import java.util.Set;
 
 import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 
@@ -45,6 +49,8 @@ public class GlebeInvadersClientTest implements FabricClientGameTest
     private static final BlockPos STRIKER = new BlockPos(-20, CELL, 31);
     private static final BlockPos BESIDE  = new BlockPos(-20, CELL, 34);
     private static final BlockPos LEFT    = new BlockPos(-44, CELL, 32);
+    /** A creeper's head that strikes a guard from further than it hews. */
+    private static final BlockPos ASIDE   = new BlockPos(-20, CELL, 18);
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -80,6 +86,10 @@ public class GlebeInvadersClientTest implements FabricClientGameTest
                 plant(server, Allele.STALK, Allele.RUNNER, Allele.NOTHING, TOWER);
                 for (var pos : List.of(STRIKER, BESIDE, LEFT))
                     plant(server, Allele.CARPET, Allele.SESSILE, Allele.ARMED, pos);
+                // A creeper holds to a wall
+                server.runCommand("setblock " + ASIDE.getX() + " " + CELL + " " + (ASIDE.getZ() + 1) + " grass_block");
+                server.runOnServer(minecraft -> GlebeState.get(minecraft.overworld()).plant(minecraft.overworld(),
+                        Genome.pure(Allele.CREEPER, Allele.SESSILE, Allele.LIGHT, Allele.ARMED, Allele.THORNED, Allele.YIELDS, Allele.FIXED), ASIDE, player(minecraft).getUUID()));
                 server.runCommand("voidheart glebe grow 400");
                 context.waitTicks(5);
                 hideGui(context, true);
@@ -87,6 +97,7 @@ public class GlebeInvadersClientTest implements FabricClientGameTest
                 grazed(context, server);
                 crushed(context, server);
                 hewn(context, server);
+                walkedUpTo(context, server);
                 left(context, server);
             }
             finally
@@ -161,6 +172,20 @@ public class GlebeInvadersClientTest implements FabricClientGameTest
             expect(guard.orders() != null && guard.orders().phase() == SortieOrders.Phase.OUT, "the guard forgot its orders");
             guard.discard();
         });
+    }
+
+    /** Struck from out of its reach, a guard turns off its way to the head; one a strain that isn't Armed took over is no head to it any more. */
+    private static void walkedUpTo(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runOnServer(minecraft -> expect(GlebeHewing.nearestHead(minecraft.overworld(), Vec3.atCenterOf(GRAZED), KeepBalance.HEW_RANGE, GRAZED, Set.of()) == null,
+                "a cell of a strain that isn't Armed counts as a head for having struck"));
+        expect(stage(server, ASIDE) == Glebe.Stage.RIPE, "the head to walk up to isn't ripe");
+        var from = ASIDE.offset(-8, 0, -3);
+        march(server, VoidHeartEntities.FALLEN_GUARD, from, from.east(28));
+        waitFor(context, server, 400, () -> "the guard to walk up to the head that struck it and hew it; it stands at "
+                        + server.computeOnServer(minecraft -> troop(minecraft).position()) + ", the head " + stage(server, ASIDE),
+                minecraft -> stage(minecraft, ASIDE) == Glebe.Stage.SPROUT);
+        server.runOnServer(minecraft -> troop(minecraft).discard());
     }
 
     private static void left(ClientGameTestContext context, TestServerContext server)

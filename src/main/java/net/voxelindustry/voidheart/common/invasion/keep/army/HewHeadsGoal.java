@@ -29,6 +29,8 @@ final class HewHeadsGoal extends Goal
     private long until;
     private int  blowIn;
     private boolean hewing;
+    /** Whether it looked for its way to the head from the ground: thrown by the strike, it finds none until it lands. */
+    private boolean sought;
 
     HewHeadsGoal(KeepTroop troop)
     {
@@ -55,6 +57,7 @@ final class HewHeadsGoal extends Goal
 
     private void walk()
     {
+        sought = troop.onGround();
         troop.getNavigation().moveTo(head.getX() + 0.5, head.getY(), head.getZ() + 0.5, SPEED);
     }
 
@@ -85,6 +88,8 @@ final class HewHeadsGoal extends Goal
     {
         hewing = true;
         blowIn = KeepBalance.HEW_BLOW / 2;
+        // The goal this one took over from stopped the way set when the head was picked
+        walk();
     }
 
     @Override
@@ -119,11 +124,15 @@ final class HewHeadsGoal extends Goal
         troop.getLookControl().setLookAt(Vec3.atCenterOf(head));
         if (!GlebeHewing.within(level, troop.getEyePosition(), head, KeepBalance.HEW_REACH))
         {
-            if (troop.getNavigation().isDone())
+            if (!troop.getNavigation().isDone())
+                return;
+            if (!sought)
             {
-                passed.add(head);
-                pick(level);
+                walk();
+                return;
             }
+            passed.add(head);
+            pick(level);
             return;
         }
         troop.getNavigation().stop();

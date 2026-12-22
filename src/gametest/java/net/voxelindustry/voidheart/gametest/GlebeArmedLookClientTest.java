@@ -11,6 +11,7 @@ import net.voxelindustry.voidheart.common.content.glebe.GlebeStalkBlock;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeState;
 
 import java.util.Comparator;
+import java.util.function.IntFunction;
 
 import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 
@@ -96,18 +97,30 @@ public class GlebeArmedLookClientTest implements FabricClientGameTest
         else
             aimFrom(context, server, x - 0.6, y + 0.6, z - 2.8, x + 0.6, y + 0.5, z, 10);
         target(server, head.getX() + off + 0.5, stalk ? CELL : y, z, temper.equals("nourishing"));
-        context.waitFor(minecraft -> GlebeStrikeRender.active() > 0);
-        for (int moment : moments)
-        {
-            context.waitFor(minecraft -> GlebeStrikeRender.age(minecraft.level) >= moment || GlebeStrikeRender.active() == 0);
-            long age = context.computeOnClient(minecraft -> GlebeStrikeRender.age(minecraft.level));
-            expect(age >= moment, "the " + temper + " " + habit + "'s strike was gone at tick " + moment);
-            System.out.println(name + " pictured " + moment + " at " + age);
-            context.takeScreenshot(name + "-strike-" + moment);
-        }
+        strike(context, name, moments, moment -> name + "-strike-" + moment);
         server.runCommand("kill @e[type=!player]");
         context.waitTicks(45);
         expect(context.computeOnClient(minecraft -> GlebeStrikeRender.active() == 0), "a strike is still drawn after it ended");
+    }
+
+    /** Pictures the next strike at each moment, held there meanwhile as waits and screenshots each pass ticks. */
+    static void strike(ClientGameTestContext context, String name, int[] moments, IntFunction<String> picture)
+    {
+        context.waitFor(minecraft -> GlebeStrikeRender.active() > 0);
+        try
+        {
+            for (int moment : moments)
+            {
+                context.runOnClient(minecraft -> GlebeStrikeRender.hold(moment));
+                context.waitTick();
+                expectClient(context, name + "'s strike was gone at tick " + moment, minecraft -> GlebeStrikeRender.age(minecraft.level) == moment);
+                context.takeScreenshot(picture.apply(moment));
+            }
+        }
+        finally
+        {
+            context.runOnClient(minecraft -> GlebeStrikeRender.hold(-1));
+        }
     }
 
     /** Stands a husk there, or a wounded wolf of the player's for a strain that mends. */

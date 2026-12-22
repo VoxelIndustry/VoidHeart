@@ -214,7 +214,7 @@ public final class Grafts
         for (var near : level.getEntitiesOfClass(LivingEntity.class, body.getBoundingBox().inflate(AbominationBalance.GRAFT_SPORE_REACH),
                 living -> living != body && living.isAlive()))
         {
-            var touch = TemperTouch.grown(temper, false);
+            var touch = TemperTouch.grown(temper, net.voxelindustry.voidheart.common.content.fight.TerrainFire.shrugsOff(near));
             GlebeTempers.lay(level, body.makerId(), touch, near);
             GlebeTempers.brought(level, body.makerId(), touch, near, TemperContact.Source.SPORES);
         }

@@ -76,6 +76,8 @@ public class GlebePot extends Mob implements OwnableEntity
     private int     raised;
     /** Ticks before a raised head next looks for a foe, not saved. */
     private int     rest;
+    /** Whether it has looked at where it stands since it was loaded, as it may have been set aside meanwhile. Not saved. */
+    private boolean checked;
     /** Set aside for a newer one of its owner's, for good until it is taken up. */
     private boolean displaced;
     private boolean fed;
@@ -221,7 +223,13 @@ public class GlebePot extends Mob implements OwnableEntity
 
     private void grow(ServerLevel level)
     {
-        if (tickCount % CHECK_TICKS == 0 && !check(level) || displaced || cutting.spent())
+        if (!checked || tickCount % CHECK_TICKS == 0)
+        {
+            checked = true;
+            if (!check(level))
+                return;
+        }
+        if (displaced || cutting.spent())
             return;
         if (rooting())
         {

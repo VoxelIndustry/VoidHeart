@@ -249,7 +249,8 @@ public class GlebeSapOilsClientTest implements FabricClientGameTest
             waitFor(context, server, 200, oil.getValue() + " sap to start its brew", minecraft -> athanor(minecraft).isBrewing());
             if (oil.getKey() == VoidHeartItems.BARBED_OIL)
             {
-                context.waitTicks(20);
+                context.waitFor(minecraft -> JadeSeen.brew != null && JadeSeen.brew.is(oil.getKey()));
+                context.waitTicks(3);
                 context.takeScreenshot("glebe-sap-oil-brewing-jade");
             }
             waitFor(context, server, 400, oil.getKey() + " to be brewed", minecraft -> athanor(minecraft).getStack().is(oil.getKey()));
