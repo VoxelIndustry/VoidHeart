@@ -3,6 +3,7 @@ package net.voxelindustry.voidheart.gametest;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -62,6 +63,7 @@ public class GravingLitanyClientTest implements FabricClientGameTest
             expect(context.computeOnClient(minecraft -> bolts(screen(minecraft).foreseen()) == 0), "An unknown litany should be foreseen as its plain burst");
             expect(foretold(context).stream().anyMatch(line -> line.contains("don't know")), "The card should say the litany isn't known, got " + foretold(context));
             context.takeScreenshot("graving-litany-unknown");
+            expect("Rune Staff".equals(staffName(context)), "A staff of an unknown litany should keep its name, got " + staffName(context));
 
             server.runCommand("execute as @p run voidheart rune litany learn voidheart:klein_star");
             waitForClient(context, TOLD_TICKS, "The client should be told it knows the litany", minecraft -> Litanies.knows(minecraft.player, KleinStarLitany.ID));
@@ -70,8 +72,26 @@ public class GravingLitanyClientTest implements FabricClientGameTest
             expect(context.computeOnClient(minecraft -> bolts(screen(minecraft).foreseen()) == 1), "A known Klein Star should be foreseen as its star");
             expect(foretold(context).stream().anyMatch(line -> line.contains("Klein Star")), "The card should name the litany, got " + foretold(context));
             context.takeScreenshot("graving-litany-known");
+            expect("Klein Star".equals(staffName(context)), "A staff of a known litany should take its name, got " + staffName(context));
+            var tooltip = context.computeOnClient(minecraft ->
+            {
+                var staff = new ItemStack(RuneContent.RUNE_STAFF);
+                staff.set(VoidHeartDataComponents.RUNE, KleinStarLitany.ARRANGEMENT);
+                return Screen.getTooltipFromItem(minecraft, staff).stream().map(Component::getString).toList();
+            });
+            expect(tooltip.stream().noneMatch(line -> line.startsWith("Litany:")), "The name says the litany, the tooltip shouldn't again, got " + tooltip);
             context.setScreen(() -> null);
         }
+    }
+
+    private static String staffName(ClientGameTestContext context)
+    {
+        return context.computeOnClient(minecraft ->
+        {
+            var staff = new ItemStack(RuneContent.RUNE_STAFF);
+            staff.set(VoidHeartDataComponents.RUNE, KleinStarLitany.ARRANGEMENT);
+            return staff.getHoverName().getString();
+        });
     }
 
     private static GravingScreen screen(Minecraft minecraft)

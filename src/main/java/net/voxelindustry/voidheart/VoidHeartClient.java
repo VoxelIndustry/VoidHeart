@@ -605,6 +605,11 @@ public class VoidHeartClient implements ClientModInitializer
                 screen.setTerrain(payload);
         });
         ClientPlayNetworking.registerGlobalReceiver(Litanies.Known.TYPE, (payload, context) -> Litanies.accept(payload));
+        Litanies.namesItems = () ->
+        {
+            var server = Minecraft.getInstance().getSingleplayerServer();
+            return server == null || !server.isSameThread();
+        };
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) ->
         {
             Litanies.remember(handler.registryAccess());
