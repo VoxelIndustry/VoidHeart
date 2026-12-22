@@ -1,0 +1,20 @@
+{
+  "tier": 4,
+  "page": "star",
+  "constellation": "wayfaring",
+  "icon": "voidheart:travel_anchor",
+  "insight_cost": 0,
+  "breakthrough_cost": 1,
+  "knowledge_cost": 40000,
+  "knowledge_per_second": 6,
+  "strain": 100,
+  "hidden_until": [
+    "voidheart:rubicon"
+  ],
+  "unlocks": [
+    "voidheart:travel_anchor"
+  ],
+  "recipes": [
+    "voidheart:altar/travel_anchor"
+  ]
+}

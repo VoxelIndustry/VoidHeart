@@ -223,6 +223,7 @@ public class VoidHeartItems
                 "voidheart.ascended_orichalcum_ingot.lore"));
         net.voxelindustry.voidheart.common.content.chthonian.ChthonianContent.registerItems();
         net.voxelindustry.voidheart.common.content.backportal.BackPortalContent.registerItems();
+        net.voxelindustry.voidheart.common.content.travelanchor.TravelAnchorContent.registerItems();
         net.voxelindustry.voidheart.common.content.underway.UnderwayTools.registerItems();
         WRIGGLING_BRAIN = registerItem("wriggling_brain", Item::new);
         HEARTWOOD_KNOT = registerItem("heartwood_knot", Item::new);

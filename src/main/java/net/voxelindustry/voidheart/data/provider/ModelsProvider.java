@@ -1218,6 +1218,7 @@ public class ModelsProvider extends FabricModelProvider
                 net.minecraft.client.data.models.model.ItemModelUtils.plainModel(generator.createFlatItemModel(backPortal, "_bound", ModelTemplates.FLAT_ITEM)),
                 net.minecraft.client.data.models.model.ItemModelUtils.plainModel(generator.createFlatItemModel(backPortal, ModelTemplates.FLAT_ITEM))));
         generator.generateFlatItem(net.voxelindustry.voidheart.common.content.underway.UnderwayTools.BREAKER_FUSE, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(net.voxelindustry.voidheart.common.content.travelanchor.TravelAnchorContent.TRAVEL_ANCHOR, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(net.voxelindustry.voidheart.common.content.underway.UnderwayTools.JAMMING_SPOOL, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.GRAPNEL, ModelTemplates.FLAT_HANDHELD_ITEM);
         generator.generateFlatItem(net.voxelindustry.voidheart.common.content.chthonian.ChthonianContent.CHTHONIAN_PLATE, ModelTemplates.FLAT_ITEM);

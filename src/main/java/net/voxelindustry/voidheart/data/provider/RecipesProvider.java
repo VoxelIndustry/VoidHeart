@@ -399,6 +399,12 @@ public class RecipesProvider extends FabricRecipeProvider
                     VoidHeartItems.MEMORIAM_SHARD, VoidHeartItems.MEMORIAM_SHARD,
                     VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD,
                     VoidHeartItems.WRAITH_INK, VoidHeartItems.VOID_PEARL);
+            // A compass that finds where its holder last stood, weighted with the coast's cloth and glass so it holds against the depths' pull
+            offerAltarRecipe("travel_anchor", net.voxelindustry.voidheart.common.content.travelanchor.TravelAnchorContent.TRAVEL_ANCHOR, Items.RECOVERY_COMPASS,
+                    ShoresContent.TIDE_GLASS, ShoresContent.TIDE_GLASS,
+                    VoidHeartItems.PILGRIM_CLOTH, VoidHeartItems.PILGRIM_CLOTH,
+                    VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD,
+                    VoidHeartItems.MEMORIAM_SHARD);
             // Cut in steel to the pattern a Kernacian Core remembers, notched with the shards a Dragoon leaves, and rubrum to carry the hatch's charge
             offerAltarRecipe("underway_key", VoidHeartItems.UNDERWAY_KEY, VoidHeartItems.SEETHING_STEEL_INGOT,
                     VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD,
