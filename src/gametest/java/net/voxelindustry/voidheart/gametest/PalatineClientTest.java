@@ -182,6 +182,7 @@ public class PalatineClientTest implements FabricClientGameTest
                 reliquary(context, world, server);
                 kneeling(context, world, server);
                 narrowWays(context, world, server);
+                threshold(context, world, server);
                 fallenShard(context, world, server);
                 confluence(context, world, server);
 
@@ -1466,6 +1467,42 @@ public class PalatineClientTest implements FabricClientGameTest
             look(context, server, socket, pier[0], socket[1] + 6, pier[2], "palatine-kneeling-pier" + suffix);
             double[] outside = { socket[0] + (socket[0] - pier[0]) * 0.8, socket[1], socket[2] + (socket[2] - pier[2]) * 0.8 };
             look(context, server, outside, socket[0], socket[1], socket[2], "palatine-kneeling-ring" + suffix);
+        }
+        server.runCommand("effect clear @a");
+    }
+
+    /**
+     * The threshold a newcomer lands on: entering stands them on a dais facing the Seat over the road; from its mouth, out on the road and looking back,
+     * in the dark as they come and with night vision.
+     */
+    private static void threshold(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server)
+    {
+        server.runCommand("execute as @a run voidheart palatine enter");
+        context.waitTicks(20);
+        waitForLand(context, world);
+        var dais = feet(server);
+        System.out.println("Threshold at " + dais[0] + " " + dais[1] + " " + dais[2]);
+        int[] step = server.computeOnServer(PalatineClientTest::facingStep);
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            long key = Palatine.key(VoidPalatine.level(minecraft).getSeed());
+            double bearing = net.voxelindustry.voidheart.common.world.palatine.PalatineSeat.bearing(key);
+            expect(step[0] == (int) Math.round(Math.sin(bearing)) && step[1] == -(int) Math.round(Math.cos(bearing)), "A newcomer should face the Seat");
+            expect(player.level().getBlockState(player.blockPosition().below()).is(PalatineContent.STONE), "A newcomer should stand on the dais's stone, on "
+                    + player.level().getBlockState(player.blockPosition().below()));
+        });
+        for (boolean lit : new boolean[] { false, true })
+        {
+            if (lit)
+                server.runCommand("effect give @a minecraft:night_vision 600 0 true");
+            String suffix = lit ? "-lit" : "-dark";
+            look(context, server, dais, dais[0] + step[0] * 100, dais[1] + 16, dais[2] + step[1] * 100, "palatine-threshold-arrival" + suffix);
+            double[] mouth = { dais[0] + step[0] * 73, dais[1] - 24, dais[2] + step[1] * 73 };
+            look(context, server, mouth, dais[0], dais[1] + 8, dais[2], "palatine-threshold-dais" + suffix);
+            double[] road = { dais[0] + step[0] * 153 + step[1] * 8, dais[1] - 24, dais[2] + step[1] * 153 + step[0] * 8 };
+            look(context, server, road, road[0] + step[0] * 100, road[1] + 22, road[2] + step[1] * 100, "palatine-threshold-road" + suffix);
+            look(context, server, road, dais[0], dais[1] + 20, dais[2], "palatine-threshold-mouth" + suffix);
         }
         server.runCommand("effect clear @a");
     }

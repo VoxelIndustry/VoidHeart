@@ -217,6 +217,8 @@ final class VolumePlan
     final List<Reliquary> reliquaries = new ArrayList<>();
     /** The balconies past the processionals' ends toward the Seat, {x0, z0, x1, z1}, kept clear of the lattice. */
     final List<int[]> balconies = new ArrayList<>();
+    /** The thresholds whose hall, road or sight may meet the cell, looked up only by a plan laying one. */
+    final List<Threshold> thresholds = new ArrayList<>();
 
     VolumePlan(long seed, boolean laying, int minX, int minZ, int maxX, int maxZ, Settled settled, List<Lightwell> lightwells, List<Rift> rifts)
     {
@@ -792,6 +794,7 @@ final class VolumePlan
     {
         planCuts();
         planBalconies();
+        thresholds.addAll(Threshold.near(seed, minX - CROSSING_REACH, minZ - CROSSING_REACH, maxX + CROSSING_REACH, maxZ + CROSSING_REACH));
         var ornament = new VolumeOrnament(this);
         ornament.lattice(frame);
         for (var way : ways)
@@ -820,6 +823,11 @@ final class VolumePlan
         }
         for (var balcony : balconies)
             balcony(balcony);
+        for (var threshold : thresholds)
+        {
+            if (near(threshold.processional(), 2 * WALL) && threshold.stands(seed))
+                threshold.road(walls, detail);
+        }
         hangings();
         for (var volume : volumes)
         {
@@ -1528,6 +1536,17 @@ final class VolumePlan
             if (!cut)
                 balconies.add(new int[] { b[0], b[1], b[2], b[3], v.y0() });
         }
+    }
+
+    /** Whether a pier, conduit or girder in this box would stand in a threshold's hall, on its road or before the Seat as seen from it. */
+    boolean beforeSeat(int x0, int y0, int z0, int x1, int y1, int z1)
+    {
+        for (var threshold : thresholds)
+        {
+            if (threshold.closes(x0, y0, z0, x1, y1, z1, false))
+                return true;
+        }
+        return false;
     }
 
     /** Whether any balcony, widened this much, meets the columns given. */

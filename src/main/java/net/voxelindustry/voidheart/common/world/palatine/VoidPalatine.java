@@ -25,6 +25,8 @@ public final class VoidPalatine
     /** How far out, in nodes, a player arriving may be set down, and how many cells are tried for somewhere to stand. */
     private static final int ENTRY_RANGE_NODES = 64;
     private static final int ENTRY_ATTEMPTS = 8;
+    /** A newcomer looks up a little, the road and the whole Seat both in view. */
+    private static final float THRESHOLD_PITCH = -8;
     /** The spots a player arriving may be stood on. */
     private static final java.util.Set<String> ARRIVALS = java.util.Set.of("floor", "gallery", "ring", "bridge", "loft", "tier", "landing");
     /** How far round the player to look for a space of a kind, doubling from the first, and how many of the nearest to try each time. */
@@ -42,7 +44,8 @@ public final class VoidPalatine
     }
 
     /**
-     * Somewhere new each time, standing in a space of a cell far out.
+     * Somewhere new each time, far out: on the dais of a {@link Threshold}, the Seat and the road toward it before them, or where none stands near
+     * enough, in a space of a cell.
      *
      * @return whether somewhere to stand was found and the player taken there
      */
@@ -53,6 +56,13 @@ public final class VoidPalatine
             return false;
         var random = player.getRandom();
         long key = Palatine.key(level.getSeed());
+        int range = ENTRY_RANGE_NODES * Palatine.PITCH;
+        var threshold = thresholdNear(key, random.nextInt(range * 2) - range, random.nextInt(range * 2) - range);
+        if (threshold != null)
+        {
+            standOn(player, level, threshold);
+            return true;
+        }
         for (int attempt = 0; attempt < ENTRY_ATTEMPTS; attempt++)
         {
             var node = new NodePos(random.nextInt(ENTRY_RANGE_NODES * 2) - ENTRY_RANGE_NODES, random.nextInt(ENTRY_RANGE_NODES * 2) - ENTRY_RANGE_NODES);
@@ -68,6 +78,42 @@ public final class VoidPalatine
             }
         }
         return false;
+    }
+
+    /** How far round a place a threshold is looked for, a tile of processionals each way, and how many of the nearest are tried. */
+    private static final int THRESHOLD_SEARCH = PalatineVolumes.PROCESSIONAL_PITCH;
+    private static final int THRESHOLD_CANDIDATES = 4;
+
+    /** The nearest threshold the regions keep whose dais can be stood on, or null. */
+    private static @Nullable Threshold thresholdNear(long key, int x, int z)
+    {
+        return Threshold.near(key, x - THRESHOLD_SEARCH, z - THRESHOLD_SEARCH, x + THRESHOLD_SEARCH, z + THRESHOLD_SEARCH).stream()
+                .sorted(Comparator.comparingDouble(threshold -> threshold.hall().distanceTo(x, z)))
+                .limit(THRESHOLD_CANDIDATES)
+                .filter(threshold -> threshold.stands(key) && standable(key, threshold.stand()))
+                .findFirst().orElse(null);
+    }
+
+    private static void standOn(ServerPlayer player, ServerLevel level, Threshold threshold)
+    {
+        var spot = threshold.stand();
+        boolean alongX = threshold.axis() == PalatineVolumes.X;
+        float yaw = yawToward(spot, spot.x() + (alongX ? threshold.sense() : 0), spot.z() + (alongX ? 0 : threshold.sense()));
+        TeleportUtil.teleport(player, level, new Vec3(spot.x() + 0.5, spot.y(), spot.z() + 0.5), yaw, THRESHOLD_PITCH);
+    }
+
+    /** Stands the player on the dais of the nearest threshold, facing the Seat. */
+    public static CellPlan.Spot visitThreshold(ServerPlayer player)
+    {
+        var level = level(player.level().getServer());
+        if (level == null)
+            throw new IllegalStateException("The palatine halls are not loaded");
+        boolean inside = player.level() == level;
+        var threshold = thresholdNear(Palatine.key(level.getSeed()), inside ? player.getBlockX() : 0, inside ? player.getBlockZ() : 0);
+        if (threshold == null)
+            throw new IllegalStateException("No threshold stands within " + THRESHOLD_SEARCH + " blocks");
+        standOn(player, level, threshold);
+        return threshold.stand();
     }
 
     /**
@@ -109,7 +155,7 @@ public final class VoidPalatine
     /** The interiors a hall or court may be filled with, as the review commands name them. */
     public static java.util.List<String> interiors()
     {
-        return java.util.Arrays.stream(HallInterior.Kind.values()).filter(kind -> kind != HallInterior.Kind.PLAIN).map(VoidPalatine::nameOf).toList();
+        return java.util.Arrays.stream(HallInterior.Kind.values()).filter(kind -> kind != HallInterior.Kind.PLAIN && kind != HallInterior.Kind.THRESHOLD).map(VoidPalatine::nameOf).toList();
     }
 
     /** Stands the player in the nearest hall or court filled with the interior named, as {@link #visit(ServerPlayer, PalatineVolumes.Kind)} does. */
@@ -215,6 +261,8 @@ public final class VoidPalatine
             }
             throw new IllegalStateException("No " + kindOf + " one can stand before near");
         }
+        if (kindOf.equals("threshold"))
+            return visitThreshold(player);
         if (kindOf.equals("way") || kindOf.equals("way_out"))
         {
             // Behind the wicket of the nearest sealed door a way finds room behind, facing along it, or past its far door, facing back at it

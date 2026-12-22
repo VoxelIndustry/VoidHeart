@@ -31,7 +31,9 @@ final class HallInterior
 {
     enum Kind
     {
-        PLAIN, CARCERI, HYPOSTYLE, AUDIENCE, WEIGHING, LAMPADARIUM, SLEEPERS, STELES, DESCENT;
+        PLAIN, CARCERI, HYPOSTYLE, AUDIENCE, WEIGHING, LAMPADARIUM, SLEEPERS, STELES, DESCENT,
+        /** A {@link Threshold}'s dais and mouth, in its own hall alone, never drawn. */
+        THRESHOLD;
 
         /** Whether the space's tiers shrink to ledges along its walls round it. */
         boolean ledges()
@@ -42,13 +44,13 @@ final class HallInterior
         /** Whether the space's tiers are still climbed up its walls as a bare one's, the interior joining none of them. */
         boolean keepsTiers()
         {
-            return this == AUDIENCE || this == WEIGHING || this == LAMPADARIUM || this == SLEEPERS || this == STELES || this == DESCENT;
+            return this == AUDIENCE || this == WEIGHING || this == LAMPADARIUM || this == SLEEPERS || this == STELES || this == DESCENT || this == THRESHOLD;
         }
 
         /** How many levels the space must have to stand on, its floor counted, to hold it. */
         int leastLevels()
         {
-            return this == AUDIENCE || this == LAMPADARIUM || this == STELES || this == DESCENT ? 1 : 2;
+            return this == AUDIENCE || this == LAMPADARIUM || this == STELES || this == DESCENT || this == THRESHOLD ? 1 : 2;
         }
     }
 
@@ -105,6 +107,8 @@ final class HallInterior
             return PalatineRandom.unit(PalatineRandom.hash(key, KIND_SALT, v.hash())) < Descent.ODDS ? Kind.DESCENT : Kind.PLAIN;
         if (v.kind() != PalatineVolumes.Kind.HALL && v.kind() != PalatineVolumes.Kind.COURT || !v.floored())
             return Kind.PLAIN;
+        if (Threshold.isHall(v))
+            return Kind.THRESHOLD;
         double roll = PalatineRandom.unit(PalatineRandom.hash(key, KIND_SALT, v.hash()));
         if (v.kind() == PalatineVolumes.Kind.COURT)
         {
@@ -167,6 +171,7 @@ final class HallInterior
             case SLEEPERS -> SleepersCourt.plan(site);
             case STELES -> SteleField.plan(site);
             case DESCENT -> Descent.plan(site);
+            case THRESHOLD -> Threshold.plan(site);
             case PLAIN -> null;
         };
     }

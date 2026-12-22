@@ -295,7 +295,7 @@ final class VolumeOrnament
         plan.spots.add(new CellPlan.Spot(cx, cy, cz, "armillary"));
     }
 
-    /** A ring of living metal round a loggia's gallery at its middle, clear of its walls and vault, a green circle on each face; every space cuts through it. */
+    /** A ring of living metal round a loggia's gallery at its middle, clear of its walls and vault, a green circle on each face; every space cuts through it. None stands where it would rise through a threshold's road or before the Seat. */
     void threadRing(Volume v, int axis, List<PlanBox> frame)
     {
         int width = v.across1(axis) - v.across0(axis) + 1;
@@ -308,6 +308,10 @@ final class VolumeOrnament
         var normal = axis == X ? PalatineForms.Normal.X : PalatineForms.Normal.Z;
         int cx = axis == X ? u : across;
         int cz = axis == X ? across : u;
+        int reach = (int) Math.ceil(outer);
+        var room = VolumePlan.slab(axis, u - 2, cy - reach, across - reach, u + 1, cy + reach, across + reach, METAL, PlanBox.SET);
+        if (plan.beforeSeat(room.minX(), room.minY(), room.minZ(), room.maxX(), room.maxY(), room.maxZ()))
+            return;
         PalatineForms.ring(frame, normal, cx, cy, cz, inner, outer, 4, METAL, PlanBox.SET);
         for (int face : new int[] { -2, 1 })
             PalatineForms.ring(frame, normal, axis == X ? cx + face : cx, cy, axis == X ? cz : cz + face, inner + 2, inner + 3, 1, LIGHT, PlanBox.SET);
@@ -904,7 +908,8 @@ final class VolumeOrnament
                 int x = a * PIER_GRID + PIER_GRID / 2;
                 int z = b * PIER_GRID + PIER_GRID / 2;
                 int reach = conduit ? 7 : size / 2 + 6;
-                if (taken(null, x - reach, Palatine.MIN_Y, z - reach, x + reach - 1, Palatine.MAX_Y, z + reach - 1) || plan.onBalcony(x - reach, z - reach, x + reach - 1, z + reach - 1, 0))
+                if (taken(null, x - reach, Palatine.MIN_Y, z - reach, x + reach - 1, Palatine.MAX_Y, z + reach - 1) || plan.onBalcony(x - reach, z - reach, x + reach - 1, z + reach - 1, 0)
+                        || plan.beforeSeat(x - reach, Palatine.MIN_Y, z - reach, x + reach - 1, Palatine.MAX_Y, z + reach - 1))
                     continue;
                 sizes.put(key(a, b), conduit ? -1 : size);
                 if (!plan.near(x - reach, z - reach, x + reach, z + reach, 0))
@@ -938,7 +943,8 @@ final class VolumeOrnament
                                 : PlanBox.of(x - 2, level, z + size / 2, x + 1, level + 3, z + PIER_GRID - other / 2 - 1, STONE);
                         if (plan.near(girder.minX(), girder.minZ(), girder.maxX(), girder.maxZ(), 0)
                                 && !taken(null, girder.minX() - 1, girder.minY() - 1, girder.minZ() - 1, girder.maxX() + 1, girder.maxY() + 1, girder.maxZ() + 1)
-                                && !plan.onBalcony(girder.minX(), girder.minZ(), girder.maxX(), girder.maxZ(), 1))
+                                && !plan.onBalcony(girder.minX(), girder.minZ(), girder.maxX(), girder.maxZ(), 1)
+                                && !plan.beforeSeat(girder.minX(), girder.minY(), girder.minZ(), girder.maxX(), girder.maxY(), girder.maxZ()))
                             frame.add(girder);
                     }
                 }

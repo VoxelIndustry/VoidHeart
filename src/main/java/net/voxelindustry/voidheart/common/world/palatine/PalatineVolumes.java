@@ -111,6 +111,7 @@ public final class PalatineVolumes
     private static final long LOFT_SALT = 0x6C6F6674566F6CL;
     private static final long RIFT_SALT = 0x72696674566F6CL;
     private static final long SHAFT_SALT = 0x7370696E65566FL;
+    private static final long THRESHOLD_SALT = 0x7468726573686FL;
     private static final long PROCESSIONAL_SALT = 0x70726F6365737356L;
     private static final int[][] SPILLS = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 } };
 
@@ -125,6 +126,8 @@ public final class PalatineVolumes
     private static final int CROSSES = 7;
     private static final int BAYS = 8;
     private static final int PROCESSIONALS = 9;
+    // Then the thresholds' halls, by Threshold.ORDER, and the ways out of them
+    private static final int THRESHOLD_WAYS = Threshold.ORDER + 1;
 
     public enum Kind
     {
@@ -361,13 +364,15 @@ public final class PalatineVolumes
     static List<Volume> wells(long seed, int minX, int minZ, int maxX, int maxZ)
     {
         var scatter = new Scatter(seed);
+        scatter.thresholds = Threshold.near(seed, minX - HALL_PITCH, minZ - HALL_PITCH, maxX + HALL_PITCH, maxZ + HALL_PITCH);
         var wells = new ArrayList<Volume>();
         for (int j = Math.floorDiv(minZ - HALL_JITTER, HALL_PITCH); j <= Math.floorDiv(maxZ + HALL_JITTER, HALL_PITCH) + 1; j++)
         {
             for (int i = Math.floorDiv(minX - HALL_JITTER, HALL_PITCH); i <= Math.floorDiv(maxX + HALL_JITTER, HALL_PITCH) + 1; i++)
             {
                 var hall = scatter.hall(i, j);
-                if (hall != null && hall.kind() == Kind.WELL && hall.centreX() >= minX && hall.centreX() <= maxX && hall.centreZ() >= minZ && hall.centreZ() <= maxZ)
+                if (hall != null && hall.kind() == Kind.WELL && hall.centreX() >= minX && hall.centreX() <= maxX && hall.centreZ() >= minZ && hall.centreZ() <= maxZ
+                        && !scatter.closed(hall))
                     wells.add(hall);
             }
         }
@@ -450,14 +455,30 @@ public final class PalatineVolumes
         private final long seed;
         private final Map<Volume, List<Integer>> levels = new HashMap<>();
         private final List<CellPlan.Spot> spots = new ArrayList<>();
+        /** The thresholds near the window, whose halls are scattered with the rest and before whose sight nothing may stand. */
+        private List<Threshold> thresholds = List.of();
 
         Scatter(long seed)
         {
             this.seed = seed;
         }
 
+        /** Whether a volume would stand in a threshold's hall, on its road or before the Seat as seen from it, and so isn't scattered. */
+        private boolean closed(Volume v)
+        {
+            for (var threshold : thresholds)
+            {
+                if (threshold.closes(v))
+                    return true;
+            }
+            return false;
+        }
+
         Field plan(int minX, int minZ, int maxX, int maxZ)
         {
+            // As far out as the furthest a volume met here may be scattered from, and reach
+            int sight = ANCHOR_MARGIN + GALLERY_SPREAD;
+            thresholds = Threshold.near(seed, minX - sight, minZ - sight, maxX + sight, maxZ + sight);
             var all = new ArrayList<Volume>();
             var halls = new ArrayList<Volume>();
             var hallGrid = new ArrayList<int[]>();
@@ -466,12 +487,21 @@ public final class PalatineVolumes
                 for (int i = Math.floorDiv(minX - ANCHOR_MARGIN, HALL_PITCH); i <= Math.floorDiv(maxX + ANCHOR_MARGIN, HALL_PITCH); i++)
                 {
                     var hall = hall(i, j);
-                    if (hall == null)
+                    if (hall == null || closed(hall))
                         continue;
                     halls.add(hall);
                     hallGrid.add(new int[] { i, j });
                     levels.put(hall, standing(hall));
                 }
+            }
+            for (var threshold : thresholds)
+            {
+                var hall = threshold.hall();
+                if (!hall.meets(minX, minZ, maxX, maxZ, ANCHOR_MARGIN))
+                    continue;
+                halls.add(hall);
+                hallGrid.add(new int[] { 0, 0 });
+                levels.put(hall, List.of(hall.floorStorey()));
             }
             var anchors = new ArrayList<>(halls);
             var lofts = new ArrayList<Volume>();
@@ -479,8 +509,8 @@ public final class PalatineVolumes
             for (int k = 0; k < halls.size(); k++)
             {
                 int[] at = hallGrid.get(k);
-                var loft = loft(halls.get(k), at[0], at[1]);
-                if (loft == null)
+                var loft = Threshold.isHall(halls.get(k)) ? null : loft(halls.get(k), at[0], at[1]);
+                if (loft == null || closed(loft))
                     continue;
                 lofts.add(loft);
                 loftGrid.add(at);
@@ -492,11 +522,21 @@ public final class PalatineVolumes
             {
                 for (int i = Math.floorDiv(minX - SHAFT_MARGIN, SHAFT_PITCH); i <= Math.floorDiv(maxX + SHAFT_MARGIN, SHAFT_PITCH); i++)
                 {
-                    var shaft = shaft(i, j, shaftGalleries);
-                    if (shaft != null)
-                        anchors.add(shaft);
+                    int before = spots.size();
+                    var own = new ArrayList<Volume>();
+                    var shaft = shaft(i, j, own);
+                    if (shaft == null)
+                        continue;
+                    if (closed(shaft))
+                    {
+                        spots.subList(before, spots.size()).clear();
+                        continue;
+                    }
+                    anchors.add(shaft);
+                    shaftGalleries.addAll(own);
                 }
             }
+            shaftGalleries.removeIf(this::closed);
             var anchorIndex = new Index(anchors, 0);
 
             var galleries = new ArrayList<Volume>();
@@ -505,6 +545,12 @@ public final class PalatineVolumes
                 for (int i = Math.floorDiv(minX - GALLERY_MARGIN, GALLERY_PITCH); i <= Math.floorDiv(maxX + GALLERY_MARGIN, GALLERY_PITCH); i++)
                     gallery(i, j, anchorIndex, galleries);
             }
+            for (var threshold : thresholds)
+            {
+                if (threshold.hall().meets(minX, minZ, maxX, maxZ, GALLERY_MARGIN + TARGET_REACH))
+                    waysOut(threshold, anchorIndex, galleries);
+            }
+            galleries.removeIf(this::closed);
             var legs = new ArrayList<Volume>();
             for (var v : shaftGalleries)
                 legs.add(v);
@@ -520,6 +566,7 @@ public final class PalatineVolumes
                 for (int i = Math.floorDiv(minX - CROSS_MARGIN, CROSS_PITCH); i <= Math.floorDiv(maxX + CROSS_MARGIN, CROSS_PITCH); i++)
                     cross(i, j, legIndex, crosses);
             }
+            crosses.removeIf(this::closed);
             var allLegs = new ArrayList<>(legs);
             allLegs.addAll(crosses);
             var allLegIndex = new Index(allLegs, 0);
@@ -529,7 +576,7 @@ public final class PalatineVolumes
                 for (int i = Math.floorDiv(minX - BAY_MARGIN, BAY_PITCH); i <= Math.floorDiv(maxX + BAY_MARGIN, BAY_PITCH); i++)
                 {
                     var bay = bay(i, j, allLegIndex);
-                    if (bay != null)
+                    if (bay != null && !closed(bay))
                         bays.add(bay);
                 }
             }
@@ -564,7 +611,8 @@ public final class PalatineVolumes
                 for (int i = Math.floorDiv(minX - LIGHTWELL_PITCH, LIGHTWELL_PITCH); i <= Math.floorDiv(maxX, LIGHTWELL_PITCH); i++)
                 {
                     var lightwell = lightwell(i, j);
-                    if (lightwell != null && lightwell.rect().meets(minX - WALL, minZ - WALL, maxX + WALL, maxZ + WALL))
+                    if (lightwell != null && lightwell.rect().meets(minX - WALL, minZ - WALL, maxX + WALL, maxZ + WALL)
+                            && thresholds.stream().noneMatch(threshold -> threshold.cutBy(lightwell.rect(), (lightwell.highStorey() + 1) * STOREY)))
                         lightwells.add(lightwell);
                 }
             }
@@ -574,7 +622,8 @@ public final class PalatineVolumes
                 for (int i = Math.floorDiv(minX - RIFT_MARGIN, RIFT_PITCH); i <= Math.floorDiv(maxX + RIFT_MARGIN, RIFT_PITCH); i++)
                 {
                     var rift = rift(i, j);
-                    if (rift != null && rift.rect().meets(minX - WALL, minZ - WALL, maxX + WALL, maxZ + WALL))
+                    if (rift != null && rift.rect().meets(minX - WALL, minZ - WALL, maxX + WALL, maxZ + WALL)
+                            && thresholds.stream().noneMatch(threshold -> threshold.cutBy(rift.rect(), rift.top())))
                         rifts.add(rift);
                 }
             }
@@ -816,7 +865,7 @@ public final class PalatineVolumes
             var anchor = nearest(anchors, px, pz);
             if (anchor == null)
                 return;
-            var parts = new Parts(i, j, out);
+            var parts = new Parts(GALLERIES, i, j, out);
             int axis = random.nextInt(2);
             int width = GALLERY_WIDTHS[random.nextInt(GALLERY_WIDTHS.length)];
             int half = width / 2;
@@ -892,16 +941,80 @@ public final class PalatineVolumes
                 turn(random, leg, axis, dir, end, centre, width, parts);
         }
 
+        /**
+         * The ways out of a threshold's hall, which stands higher than most of what lies round it: from each of its walls beside the way to the Seat, into
+         * the nearest space ahead that one can stand in level with it, or a scala's climb or fall from it.
+         */
+        private void waysOut(Threshold threshold, Index anchors, List<Volume> out)
+        {
+            var hall = threshold.hall();
+            int axis = 1 - threshold.axis();
+            var random = new PalatineRandom(seed, THRESHOLD_SALT, hall.hash());
+            var parts = new Parts(THRESHOLD_WAYS, gridOf(hall.order() >>> 8), gridOf(hall.order() >>> 32), out);
+            int width = GALLERY_WIDTHS[1];
+            int half = width / 2;
+            // Across the hall between the foot of the dais's flight and the mouth
+            int a = threshold.along(Threshold.DAIS_DEPTH + Threshold.DAIS_RISE + 8 + half);
+            int b = threshold.along(Threshold.DEPTH - 8 - half);
+            var own = levels.get(hall);
+            for (int dir : new int[] { -1, 1 })
+            {
+                int edge = dir > 0 ? hall.along1(axis) : hall.along0(axis);
+                int ahead0 = dir > 0 ? edge + 1 : edge - TARGET_REACH;
+                int ahead1 = dir > 0 ? edge + TARGET_REACH : edge - 1;
+                int line0 = Math.min(a, b);
+                int line1 = Math.max(a, b);
+                var candidates = new ArrayList<>(axis == X ? anchors.near(ahead0, line0, ahead1, line1) : anchors.near(line0, ahead0, line1, ahead1));
+                candidates.removeIf(other -> other.kind() == Kind.SHAFT || Threshold.isHall(other));
+                candidates.sort(Comparator.<Volume>comparingInt(other -> dir > 0 ? other.along0(axis) - edge : edge - other.along1(axis)).thenComparingLong(Volume::order));
+                for (var other : candidates)
+                {
+                    int low = Math.max(line0, other.across0(axis) + half + 4);
+                    int high = Math.min(line1, other.across1(axis) - half - 4);
+                    if (low > high || !way(random, axis, dir, edge, (low + high) / 2, width, own, other, parts))
+                        continue;
+                    break;
+                }
+            }
+        }
+
+        /** One way out of a threshold's hall into another space, level if it can be, or false if none can be laid between them. */
+        private boolean way(PalatineRandom random, int axis, int dir, int edge, int centre, int width, List<Integer> own, Volume other, Parts parts)
+        {
+            int start = edge - dir * 24;
+            int near = dir > 0 ? other.along0(axis) : other.along1(axis);
+            int far = dir > 0 ? other.along1(axis) : other.along0(axis);
+            int end = far - dir * 16;
+            if ((end - near) * dir < 8 || (end - edge) * dir < 32)
+                return false;
+            int half = width / 2;
+            var to = levels.get(other);
+            if (to.contains(own.getFirst()))
+            {
+                parts.add(Kind.GALLERY, axis, start, end, centre - half, centre - half + width - 1, own.getFirst(), 2);
+                return true;
+            }
+            return scalaBetween(random, axis, start, end, centre - half, centre - half + width - 1, own, to, 2, parts);
+        }
+
+        /** The grid place an order holds in its lowest 24 bits. */
+        private static int gridOf(long bits)
+        {
+            return (int) (bits & 0xFFFFFF) - 0x800000;
+        }
+
         /** The volumes one gallery point lays, numbered in the order they come. */
         private static final class Parts
         {
+            private final int category;
             private final int i;
             private final int j;
             private final List<Volume> out;
             private int next;
 
-            Parts(int i, int j, List<Volume> out)
+            Parts(int category, int i, int j, List<Volume> out)
             {
+                this.category = category;
                 this.i = i;
                 this.j = j;
                 this.out = out;
@@ -909,7 +1022,7 @@ public final class PalatineVolumes
 
             Volume add(Kind kind, int axis, int from, int to, int across0, int across1, int floorStorey, int storeys)
             {
-                var volume = run(kind, axis, from, to, across0, across1, floorStorey, storeys, order(GALLERIES, i, j, next++));
+                var volume = run(kind, axis, from, to, across0, across1, floorStorey, storeys, order(category, i, j, next++));
                 out.add(volume);
                 return volume;
             }

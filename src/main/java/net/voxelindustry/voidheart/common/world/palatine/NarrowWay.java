@@ -239,6 +239,7 @@ record NarrowWay(SealedDoor door, List<int[]> squares, Volume target, int axis, 
         private final List<int[]> obstacles = new ArrayList<>();
         private final List<Volume> floors = new ArrayList<>();
         private final List<Volume> spaces = new ArrayList<>();
+        private final List<Threshold> thresholds = new ArrayList<>();
         private Volume gallery;
 
         Planner(long key, SealedDoor door)
@@ -253,6 +254,7 @@ record NarrowWay(SealedDoor door, List<int[]> squares, Volume target, int axis, 
             int cz = door.z(door.wicketU(), door.face());
             int reach = REACH + STUB + 64;
             var field = PalatineVolumes.scatter(key, cx - reach, cz - reach, cx + reach, cz + reach);
+            thresholds.addAll(Threshold.near(key, cx - reach, cz - reach, cx + reach, cz + reach));
             for (var v : field.volumes())
             {
                 var fate = PalatineReach.fate(key, v);
@@ -446,6 +448,17 @@ record NarrowWay(SealedDoor door, List<int[]> squares, Volume target, int axis, 
                 if (HallWays.meets(box, o))
                     return true;
             }
+            return beforeSeat(box);
+        }
+
+        /** Whether a sleeve would hang over a threshold's road or before the Seat as seen from it. */
+        private boolean beforeSeat(int[] box)
+        {
+            for (var threshold : thresholds)
+            {
+                if (threshold.closes(box[0], box[1], box[2], box[3], box[4], box[5], true))
+                    return true;
+            }
             return false;
         }
 
@@ -465,7 +478,7 @@ record NarrowWay(SealedDoor door, List<int[]> squares, Volume target, int axis, 
                 if (!sameRect(v, space) && HallWays.meets(box, new int[] { v.x0() - WALL, v.shellBottom(), v.z0() - WALL, v.x1() + WALL, v.roof(), v.z1() + WALL }))
                     return true;
             }
-            return false;
+            return beforeSeat(box);
         }
 
         private static boolean sameRect(Volume a, Volume b)
