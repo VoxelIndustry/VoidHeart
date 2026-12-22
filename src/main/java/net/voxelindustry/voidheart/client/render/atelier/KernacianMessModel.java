@@ -276,7 +276,7 @@ public class KernacianMessModel extends EntityModel<KernacianMessRenderState>
     {
         super.setupAnim(state);
         float t = state.actionTicks;
-        boolean asleep = state.action == Action.DORMANT;
+        boolean asleep = state.action == Action.DORMANT || state.action == Action.STIRRING;
         float spun = state.action == Action.WAKING ? Math.max(0, t - WAKE_PULSE) * Math.max(0, t - WAKE_PULSE) / (2 * BAND_EASE) : state.ageInTicks;
         band.yRot = asleep ? 0 : spun * BAND_SPIN;
         head.yRot = Mth.clamp(state.yRot, -60, 60) * Mth.DEG_TO_RAD;
@@ -289,7 +289,7 @@ public class KernacianMessModel extends EntityModel<KernacianMessRenderState>
 
         switch (state.action)
         {
-            case DORMANT -> dormant();
+            case DORMANT, STIRRING -> dormant();
             case WAKING -> waking(t);
             case TWIN_CUT -> twinCut(t, state.cutWindup);
             case HAMMER -> hammer(t, state.hammerWindup);
@@ -320,9 +320,13 @@ public class KernacianMessModel extends EntityModel<KernacianMessRenderState>
     private void chest(KernacianMessRenderState state)
     {
         boolean opening = state.action == Action.OPENING;
-        float t = opening ? state.actionTicks : state.coreOpen ? CORE_FULL + RIB_FOLD : 0;
+        float open = CORE_FULL + RIB_FOLD;
+        float t = opening ? state.actionTicks : state.coreOpen ? open : 0;
         leftDoor.yRot = DOOR_ANGLE * eased((t - LEFT_DOOR) / DOOR_SWING);
         rightDoor.yRot = -DOOR_ANGLE * eased((t - RIGHT_DOOR) / DOOR_SWING);
+        // The doors stay open for good, while the ribs and the iris behind them run back and forth along the end of the same motion
+        if (!opening && state.coreOpen)
+            t = Mth.lerp(state.iris, FIRST_RIB, open);
         for (int rib = 0; rib < RIBS_Y.length; rib++)
         {
             float folded = eased((t - FIRST_RIB - rib * RIB_STAGGER) / RIB_FOLD);

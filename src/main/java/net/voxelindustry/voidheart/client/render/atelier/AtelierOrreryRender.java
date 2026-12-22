@@ -157,8 +157,8 @@ public class AtelierOrreryRender implements BlockEntityRenderer<AtelierOrreryTil
     }
 
     /**
-     * @return how far its arms have come by now, counted in seconds at its usual pace: spun up from waking, faster once hastened, and once stopped
-     * slowing evenly from the pace it had to a stand
+     * @return how far its arms have come by now, counted in seconds at its usual pace: spun up from waking, held back while the alarm brakes it,
+     * faster once hastened, and once stopped slowing evenly from the pace it had to a stand
      */
     private static float turned(AtelierOrreryTile tile, long now, float partialTicks)
     {
@@ -167,6 +167,8 @@ public class AtelierOrreryRender implements BlockEntityRenderer<AtelierOrreryTil
         float since = Math.max(0, (until - tile.getWokeAt() + extra) / 20F);
         float turned = spunUp(since, SPIN_UP);
         float pace = since >= SPIN_UP ? 1 : since / SPIN_UP;
+        turned -= tile.brakeLost(until, extra) / 20F;
+        pace -= tile.brakeBite(until, extra);
         if (tile.isHastened())
         {
             float hastened = Math.max(0, (until - tile.getHastenedAt() + extra) / 20F);

@@ -20,7 +20,9 @@ public final class MessTactics
         WEDGED,
         OPENING,
         BEAM,
-        RETURNING
+        RETURNING,
+        /** Someone treads the star chart, so the hall sounds its alarm. Last, as an action is saved by its place here. */
+        STIRRING
     }
 
     /**
@@ -110,6 +112,21 @@ public final class MessTactics
             case BEAM -> VoidFireBeam.CHARGE_TICKS + VoidFireBeam.FIRE_TICKS;
             default -> 0;
         };
+    }
+
+    /**
+     * @return whether its ribs and iris stand open on its core, its chest being open: as it kneels to open it, from a beam's charge to the end of
+     * the venting after, and while it is wedged after a leap. The rest of the time they shut over it.
+     */
+    public static boolean baresCore(Action action, boolean venting)
+    {
+        return venting || action == Action.OPENING || action == Action.BEAM || action == Action.WEDGED;
+    }
+
+    /** @return how far open the iris is a tick later, from 0 shut to 1 open */
+    public static float iris(float now, boolean bares)
+    {
+        return Math.clamp(now + (bares ? 1F : -1F) / IRIS_TICKS, 0, 1);
     }
 
     /** @return how far through opening its chest is, from 0 shut to 1 open, so many ticks into the opening */
