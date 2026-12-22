@@ -16,6 +16,8 @@ import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationContent;
 import net.voxelindustry.voidheart.common.content.flask.PlacedFlasksBlock;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeContent;
+import net.voxelindustry.voidheart.common.content.glebe.GlebeSapItem;
+import net.voxelindustry.voidheart.common.content.glebe.SapTemper;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -30,6 +32,7 @@ import net.voxelindustry.voidheart.common.content.flask.PlacedFlasksTile;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -42,6 +45,7 @@ public class FlaskClientTest implements FabricClientGameTest
     private static final BlockPos CLUSTER  = new BlockPos(0, GROUND_Y, 0);
     private static final BlockPos BLOODS   = new BlockPos(-8, GROUND_Y, 0);
     private static final BlockPos SAPS     = new BlockPos(-10, GROUND_Y, 0);
+    private static final BlockPos TEMPERS  = new BlockPos(-12, GROUND_Y, 0);
     private static final BlockPos LONE     = new BlockPos(3, GROUND_Y, 0);
     private static final BlockPos PAIR     = new BlockPos(5, GROUND_Y, 0);
     private static final BlockPos FULL     = new BlockPos(7, GROUND_Y, 0);
@@ -114,6 +118,24 @@ public class FlaskClientTest implements FabricClientGameTest
                 context.takeScreenshot(TestScreenshotOptions.of("flasks-others-" + flasks(server, pos).size()).withSize(1280, 720));
             }
 
+            // Sap keeps its strain's temper set down, each in its own skin
+            for (var temper : SapTemper.values())
+            {
+                var pos = temper.ordinal() < 4 ? TEMPERS : SAPS;
+                standAndAim(context, server, pos.getX() + 0.5, -1.6, pos.getX() + 0.5, GROUND_Y, pos.getZ() + 0.5);
+                sneakUse(context, server, GlebeSapItem.keeping(temper));
+                var set = flasks(server, pos).getLast();
+                if (set.get(GlebeContent.SAP_TEMPER) != temper)
+                    throw new AssertionError("Expected " + temper + " sap set down, got " + set);
+            }
+            for (var pos : List.of(TEMPERS, SAPS))
+            {
+                standAndAim(context, server, pos.getX() + 0.5, -1.1, pos.getX() + 0.5, GROUND_Y + 0.2, pos.getZ() + 0.5);
+                server.runCommand("item replace entity @a weapon.mainhand with air");
+                context.waitTicks(10);
+                context.takeScreenshot(TestScreenshotOptions.of("flasks-tempers-" + flasks(server, pos).size()).withSize(1280, 720));
+            }
+
             // A plain use takes back the last one
             standAndAim(context, server, 0.5, -1.6, CLUSTER.getX() + 0.5, GROUND_Y + 0.25, CLUSTER.getZ() + 0.5);
             server.runCommand("item replace entity @a weapon.mainhand with air");
@@ -173,6 +195,12 @@ public class FlaskClientTest implements FabricClientGameTest
                 context.waitTicks(15);
                 context.takeScreenshot("flasks-hand-" + item);
             }
+            for (var temper : SapTemper.values())
+            {
+                server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, GlebeSapItem.keeping(temper)));
+                context.waitTicks(15);
+                context.takeScreenshot("flasks-hand-glebe_sap-" + temper.getSerializedName());
+            }
             context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
             context.waitTicks(10);
             context.takeScreenshot("flasks-hand-third-person");
@@ -180,16 +208,8 @@ public class FlaskClientTest implements FabricClientGameTest
             context.getInput().pressKey(InputConstants.KEY_F1);
 
             // In the inventory they keep their flat icons
-            server.runOnServer(minecraft ->
-            {
-                for (int i = 0; i < others.length; i++)
-                    player(minecraft).getInventory().setItem(i, new ItemStack(others[i]));
-            });
-            context.waitTicks(5);
-            context.setScreen(() -> new InventoryScreen(Minecraft.getInstance().player));
-            context.waitTicks(5);
-            context.takeScreenshot("flasks-inventory");
-            context.setScreen(() -> null);
+            captureInventory(context, server, "flasks-inventory", Arrays.stream(others).map(ItemStack::new).toList());
+            captureInventory(context, server, "flasks-inventory-tempers", Arrays.stream(SapTemper.values()).map(GlebeSapItem::keeping).toList());
 
             // The flasks drop when their block breaks or loses what it stands on
             server.runOnServer(minecraft ->
@@ -241,9 +261,28 @@ public class FlaskClientTest implements FabricClientGameTest
             tile.add(new ItemStack(item));
     }
 
+    private static void captureInventory(ClientGameTestContext context, TestServerContext server, String name, List<ItemStack> hotbar)
+    {
+        server.runOnServer(minecraft ->
+        {
+            for (int i = 0; i < 9; i++)
+                player(minecraft).getInventory().setItem(i, i < hotbar.size() ? hotbar.get(i).copy() : ItemStack.EMPTY);
+        });
+        context.waitTicks(5);
+        context.setScreen(() -> new InventoryScreen(Minecraft.getInstance().player));
+        context.waitTicks(5);
+        context.takeScreenshot(name);
+        context.setScreen(() -> null);
+    }
+
     private static void sneakUse(ClientGameTestContext context, TestServerContext server, Item item)
     {
-        server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item)));
+        sneakUse(context, server, new ItemStack(item));
+    }
+
+    private static void sneakUse(ClientGameTestContext context, TestServerContext server, ItemStack stack)
+    {
+        server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, stack));
         context.getInput().holdKey(options -> options.keyShift);
         context.waitTicks(3);
         context.getInput().pressKey(options -> options.keyUse);
