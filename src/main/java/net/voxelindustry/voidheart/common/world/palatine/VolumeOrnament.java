@@ -763,6 +763,14 @@ final class VolumeOrnament
         add(detail, axis, w0 - 1, w0 - 1, f, wickTop + 1, leaves, leaves, CARVED, PlanBox.SET);
         add(detail, axis, w1 + 1, w1 + 1, f, wickTop + 1, leaves, leaves, CARVED, PlanBox.SET);
         add(detail, axis, w0 - 1, w1 + 1, wickTop + 1, wickTop + 1, leaves, leaves, CARVED, PlanBox.SET);
+        // Two attendants beside the wicket, their backs to the leaf it is cut in, three times its height
+        for (int u : new int[] { w0 - 3, w1 + 3 })
+        {
+            var sleeper = axis == X ? new Sleeper(u, f, face - door.into(), 0, -door.into(), true) : new Sleeper(face - door.into(), f, u, -door.into(), 0, true);
+            add(detail, axis, u - Sleeper.ASIDE, u + Sleeper.ASIDE, f, f + Sleeper.ROBE - 1, Math.min(face, face - door.into()), Math.max(face, face - door.into()), METAL, PlanBox.SET);
+            add(detail, axis, u, u, f + Sleeper.ROBE, f + Sleeper.HEIGHT - 1, Math.min(face, face - door.into()), Math.max(face, face - door.into()), METAL, PlanBox.SET);
+            plan.sleepers.add(sleeper);
+        }
         add(detail, axis, m - half - 3, m - half - 2, f, top + 2, face, face, METAL, PlanBox.SET);
         add(detail, axis, m + half + 1, m + half + 2, f, top + 2, face, face, METAL, PlanBox.SET);
         add(detail, axis, m - half - 3, m + half + 2, top + 1, top + 2, face, face, METAL, PlanBox.SET);

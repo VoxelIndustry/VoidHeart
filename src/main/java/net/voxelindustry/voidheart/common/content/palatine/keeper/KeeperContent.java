@@ -17,6 +17,7 @@ public final class KeeperContent
     public static EntityType<Pallbearer> PALLBEARER;
     public static EntityType<Verger>     VERGER;
     public static EntityType<Nightjar>   NIGHTJAR;
+    public static EntityType<Gisant>     GISANT;
     public static EntityType<KeeperPart> PART;
 
     private KeeperContent()
@@ -52,6 +53,17 @@ public final class KeeperContent
                 .fireImmune()
                 .build(jarKey));
         FabricDefaultAttributeRegistry.register(NIGHTJAR, Nightjar.createAttributes());
+
+        var gisantKey = key("gisant");
+        GISANT = Registry.register(BuiltInRegistries.ENTITY_TYPE, gisantKey, EntityType.Builder.of(Gisant::new, MobCategory.MONSTER)
+                .sized(GisantBalance.WIDTH, GisantBalance.HEIGHT)
+                .eyeHeight((float) GisantBalance.MASK_UP + GisantBalance.MASK_SIZE / 2)
+                .clientTrackingRange(16)
+                .updateInterval(1)
+                .fireImmune()
+                .build(gisantKey));
+        FabricDefaultAttributeRegistry.register(GISANT, Gisant.createAttributes());
+        Gisant.register();
 
         var partKey = key("palatine_keeper_part");
         PART = Registry.register(BuiltInRegistries.ENTITY_TYPE, partKey, EntityType.Builder.<KeeperPart>of(KeeperPart::new, MobCategory.MISC)

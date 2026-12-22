@@ -9,6 +9,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.palatine.keeper.Gisant;
 import net.voxelindustry.voidheart.common.content.palatine.keeper.KeeperContent;
 import net.voxelindustry.voidheart.common.content.palatine.keeper.Nightjar;
 import net.voxelindustry.voidheart.common.content.palatine.keeper.NightjarBalance;
@@ -37,6 +38,8 @@ final class KeeperCommands
     private static final int    STAND_OFF   = 30;
     private static final double SPAWN_AHEAD = 28;
     private static final double PIER_OFF    = 16;
+    private static final double FIGURE_OFF  = 9;
+    private static final double TWIN_ASIDE  = 6;
     private static final double NEAR        = 160;
 
     private KeeperCommands()
@@ -65,7 +68,14 @@ final class KeeperCommands
                 .then(literal("rouse").executes(context -> nearest(context, Nightjar.class, "It is set on you, for as long as you fly in survival", (jar, player) -> jar.setOn(player))))
                 .then(literal("sink").executes(context -> nearest(context, Nightjar.class, "It draws back into its vault, if it hangs there", (jar, player) -> jar.drawBack())))
                 .then(literal("slay").executes(context -> nearest(context, Nightjar.class, "It is slain",
-                        (jar, player) -> jar.hurtServer(player.level(), player.damageSources().genericKill(), Float.MAX_VALUE)))));
+                        (jar, player) -> jar.hurtServer(player.level(), player.damageSources().genericKill(), Float.MAX_VALUE)))))
+                .then(literal("gisant").executes(context -> post(context, PalatinePosts.Kind.GISANT))
+                .then(literal("spawn").executes(KeeperCommands::spawnGisants))
+                .then(literal("rouse").executes(context -> nearest(context, Gisant.class, "The two are set on you, if you may be struck", (gisant, player) -> gisant.provoke(player))))
+                .then(literal("kneel").executes(context -> nearest(context, Gisant.class, "Both kneel, if they fight", (gisant, player) -> gisant.stagger())))
+                .then(literal("sink").executes(context -> nearest(context, Gisant.class, "It goes by the stone, if it may", (gisant, player) -> gisant.sink())))
+                .then(literal("slay").executes(context -> nearest(context, Gisant.class, "It is slain",
+                        (gisant, player) -> gisant.hurtServer(player.level(), player.damageSources().genericKill(), Float.MAX_VALUE)))));
     }
 
     private static String name(PalatinePosts.Kind kind)
@@ -75,16 +85,19 @@ final class KeeperCommands
             case PALLBEARER -> "Pallbearer";
             case VERGER -> "Verger";
             case NIGHTJAR -> "Nightjar";
+            case GISANT -> "Gisant";
         };
     }
 
-    /** Where to stand to see one at its post: on the way a Pallbearer goes, off the corner of a Verger's pier or on the floor under a roost. */
+    /** Where to stand to see one at its post: on the way a Pallbearer goes, off the corner of a Verger's pier or on the floor under a roost, or before a Gisant's figure. */
     private static Vec3 before(PalatinePosts.Post post)
     {
         if (post.kind() == PalatinePosts.Kind.VERGER)
             return new Vec3(post.x() + PIER_OFF, post.y(), post.z() + PIER_OFF);
         if (post.kind() == PalatinePosts.Kind.NIGHTJAR)
             return new Vec3(post.x() + 0.5, post.y() - post.run(), post.z() + 0.5);
+        if (post.kind() == PalatinePosts.Kind.GISANT)
+            return new Vec3(post.x() + 0.5, post.y(), post.z() + 0.5).add(Vec3.directionFromRotation(0, post.yaw()).scale(FIGURE_OFF));
         var at = PallbearerGait.place(post.x() + 0.5, post.z() + 0.5, post.yaw(), Math.min(STAND_OFF, post.run()), 0);
         return new Vec3(at[0], post.y(), at[1]);
     }
@@ -99,6 +112,26 @@ final class KeeperCommands
         verger.snapTo(at.x, at.y, at.z, 0, 0);
         player.level().addFreshEntity(verger);
         context.getSource().sendSuccess(() -> Component.literal("A Verger coils before you, round a pier if one stands there"), false);
+        return 1;
+    }
+
+    /** Stands two before the player, side by side, facing them. */
+    private static int spawnGisants(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var ahead = Vec3.directionFromRotation(0, player.getYRot());
+        long pair = player.level().getRandom().nextLong();
+        for (int side = -1; side <= 1; side += 2)
+        {
+            var gisant = KeeperContent.GISANT.create(player.level(), EntitySpawnReason.COMMAND);
+            if (gisant == null)
+                return 0;
+            var at = player.position().add(ahead.scale(FIGURE_OFF)).add(-ahead.z * side * TWIN_ASIDE, 0, ahead.x * side * TWIN_ASIDE);
+            gisant.snapTo(at.x, at.y, at.z, player.getYRot() + 180, 0);
+            gisant.pairWith(pair);
+            player.level().addFreshEntity(gisant);
+        }
+        context.getSource().sendSuccess(() -> Component.literal("Two Gisants stand before you"), false);
         return 1;
     }
 

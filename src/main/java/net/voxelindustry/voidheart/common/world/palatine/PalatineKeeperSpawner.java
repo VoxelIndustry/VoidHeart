@@ -17,8 +17,14 @@ final class PalatineKeeperSpawner
     {
         var chunk = region.getCenter();
         int middleX = chunk.getMiddleBlockX(), middleZ = chunk.getMiddleBlockZ();
-        for (var post : PalatinePosts.of(Palatine.key(region.getSeed()), NodePos.containing(middleX, middleZ)))
+        long key = Palatine.key(region.getSeed());
+        var node = NodePos.containing(middleX, middleZ);
+        long pair = 0;
+        for (var post : PalatinePosts.of(key, node))
         {
+            // The second of two Gisants follows the first, wherever each stands
+            if (post.kind() == PalatinePosts.Kind.GISANT && post.run() > 0)
+                pair = BlockPos.asLong(post.x(), post.y(), post.z());
             if (post.x() >> 4 != chunk.x() || post.z() >> 4 != chunk.z())
                 continue;
             var pos = new BlockPos(post.x(), post.y(), post.z());
@@ -40,6 +46,17 @@ final class PalatineKeeperSpawner
                 nightjar.snapTo(post.x() + 0.5, post.y(), post.z() + 0.5, post.yaw(), 90);
                 nightjar.finalizeSpawn(region, region.getCurrentDifficultyAt(pos), EntitySpawnReason.STRUCTURE, null);
                 region.addFreshEntity(nightjar);
+                continue;
+            }
+            if (post.kind() == PalatinePosts.Kind.GISANT)
+            {
+                var gisant = KeeperContent.GISANT.create(region.getLevel(), EntitySpawnReason.STRUCTURE);
+                var sleeper = PalatinePlans.get(key, node).sleepers.stream().filter(figure -> figure.x() == post.x() && figure.y() == post.y() && figure.z() == post.z()).findFirst().orElse(null);
+                if (gisant == null || sleeper == null)
+                    continue;
+                gisant.standFor(sleeper, pair);
+                gisant.finalizeSpawn(region, region.getCurrentDifficultyAt(pos), EntitySpawnReason.STRUCTURE, null);
+                region.addFreshEntity(gisant);
                 continue;
             }
             var bearer = KeeperContent.PALLBEARER.create(region.getLevel(), EntitySpawnReason.STRUCTURE);

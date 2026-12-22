@@ -3,6 +3,7 @@ package net.voxelindustry.voidheart.common.content.palatine.keeper;
 import net.voxelindustry.voidheart.common.world.palatine.NodePos;
 import net.voxelindustry.voidheart.common.world.palatine.Palatine;
 import net.voxelindustry.voidheart.common.world.palatine.PalatinePlans;
+import net.voxelindustry.voidheart.common.world.palatine.Sleeper;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -14,7 +15,7 @@ class PalatinePostsTest
     @Test
     void keepersAreFewAndEachHasRoomToStandAndToWalk()
     {
-        int cells = 0, posts = 0, vergers = 0, roosts = 0;
+        int cells = 0, posts = 0, vergers = 0, roosts = 0, court = 0, guards = 0;
         for (int j = -2; j <= 2; j++)
         {
             for (int i = -2; i <= 2; i++)
@@ -24,8 +25,26 @@ class PalatinePostsTest
                 var ground = PalatinePosts.ground(PalatinePlans.get(KEY, node));
                 long hung = PalatinePosts.of(KEY, node).stream().filter(post -> post.kind() == PalatinePosts.Kind.NIGHTJAR).count();
                 assertTrue(hung == 0 || hung == NightjarBalance.ROOST, hung + " in a roost at " + node);
+                var gisants = PalatinePosts.of(KEY, node).stream().filter(post -> post.kind() == PalatinePosts.Kind.GISANT).toList();
+                for (int n = 0; n < gisants.size(); n += 2)
+                {
+                    // Two and two, each for a figure standing whole
+                    var first = figure(node, gisants.get(n));
+                    var second = figure(node, gisants.get(n + 1));
+                    assertEquals(1, gisants.get(n).run());
+                    assertEquals(0, gisants.get(n + 1).run());
+                    assertNotEquals(first, second);
+                    assertEquals(first.door(), second.door());
+                    assertEquals(first.yaw(), second.yaw());
+                    if (first.door())
+                        guards++;
+                    else
+                        court++;
+                }
                 for (var post : PalatinePosts.of(KEY, node))
                 {
+                    if (post.kind() == PalatinePosts.Kind.GISANT)
+                        continue;
                     assertEquals(node, NodePos.containing(post.x(), post.z()));
                     if (post.kind() == PalatinePosts.Kind.VERGER)
                     {
@@ -61,7 +80,8 @@ class PalatinePostsTest
                 }
             }
         }
-        System.out.println("PALLBEARERS " + posts + " in " + cells + " cells, " + vergers + " vergers, " + roosts + " roosts");
+        System.out.println("PALLBEARERS " + posts + " in " + cells + " cells, " + vergers + " vergers, " + roosts + " roosts, " + court + " pairs among sleepers, " + guards + " by doors");
+        assertTrue(court > 0 && court <= cells && guards > 0 && guards <= cells, court + " pairs among sleepers and " + guards + " by doors in " + cells + " cells");
         assertTrue(roosts >= cells / 5 && roosts <= cells * 7 / 10, roosts + " roosts in " + cells + " cells");
         assertTrue(vergers >= cells / 12 && vergers <= cells * 2 / 5, vergers + " vergers in " + cells + " cells");
         assertTrue(posts >= cells / 10 && posts <= cells * 2 / 5, posts + " in " + cells + " cells");
@@ -81,5 +101,14 @@ class PalatinePostsTest
                 ways++;
         }
         return ways;
+    }
+
+    private static Sleeper figure(NodePos node, PalatinePosts.Post post)
+    {
+        var plan = PalatinePlans.get(KEY, node);
+        var found = plan.sleepers.stream().filter(sleeper -> sleeper.x() == post.x() && sleeper.y() == post.y() && sleeper.z() == post.z()).findFirst().orElse(null);
+        assertNotNull(found, post + " stands for no figure");
+        assertEquals(found.yaw(), post.yaw());
+        return found;
     }
 }

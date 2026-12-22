@@ -123,6 +123,16 @@ public final class VoidHeartSounds
     public static final SoundEvent NIGHTJAR_DROP     = register("entity.nightjar.drop");
     public static final SoundEvent NIGHTJAR_FLINCH   = register("entity.nightjar.flinch");
     public static final SoundEvent NIGHTJAR_SINK     = register("entity.nightjar.sink");
+    public static final MobSounds  GISANT            = mob("gisant");
+    public static final SoundEvent GISANT_WAKE       = register("entity.gisant.wake");
+    public static final SoundEvent GISANT_DRAW       = register("entity.gisant.draw");
+    public static final SoundEvent GISANT_RAISE      = register("entity.gisant.raise");
+    public static final SoundEvent GISANT_SWEEP      = register("entity.gisant.sweep");
+    public static final SoundEvent GISANT_CLEAVE     = register("entity.gisant.cleave");
+    public static final SoundEvent GISANT_STRIKE     = register("entity.gisant.strike");
+    public static final SoundEvent GISANT_KNEEL      = register("entity.gisant.kneel");
+    public static final SoundEvent GISANT_SINK       = register("entity.gisant.sink");
+    public static final SoundEvent GISANT_CLOSE      = register("entity.gisant.close");
 
     public static final SoundEvent GHOUL_LUNGE      = register("entity.void_ghoul.lunge");
     public static final SoundEvent WRAITH_WHISPER   = register("entity.wraith.whisper");

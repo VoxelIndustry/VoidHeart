@@ -1175,6 +1175,167 @@
       }
     ]
   },
+  "entity.gisant.ambient": {
+    "subtitle": "subtitles.voidheart.entity.gisant.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.heartbeat",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.gisant.hurt": {
+    "subtitle": "subtitles.voidheart.entity.gisant.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:block.netherite_block.hit",
+        "type": "event",
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:entity.iron_golem.hurt",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.gisant.death": {
+    "subtitle": "subtitles.voidheart.entity.gisant.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.iron_golem.death",
+        "type": "event",
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:entity.warden.death",
+        "type": "event",
+        "volume": 0.5,
+        "pitch": 1.1
+      }
+    ]
+  },
+  "entity.gisant.step": {
+    "subtitle": "subtitles.voidheart.entity.gisant.step",
+    "sounds": [
+      {
+        "name": "minecraft:block.netherite_block.step",
+        "type": "event",
+        "pitch": 0.55
+      }
+    ]
+  },
+  "entity.gisant.wake": {
+    "subtitle": "subtitles.voidheart.entity.gisant.wake",
+    "sounds": [
+      {
+        "name": "minecraft:block.vault.open_shutter",
+        "type": "event",
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:block.grindstone.use",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.gisant.draw": {
+    "subtitle": "subtitles.voidheart.entity.gisant.draw",
+    "sounds": [
+      {
+        "name": "minecraft:item.trident.return",
+        "type": "event",
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:item.armor.equip_netherite",
+        "type": "event",
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.gisant.raise": {
+    "subtitle": "subtitles.voidheart.entity.gisant.raise",
+    "sounds": [
+      {
+        "name": "minecraft:item.armor.equip_netherite",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ]
+  },
+  "entity.gisant.sweep": {
+    "subtitle": "subtitles.voidheart.entity.gisant.sweep",
+    "sounds": [
+      {
+        "name": "minecraft:item.trident.throw",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.gisant.cleave": {
+    "subtitle": "subtitles.voidheart.entity.gisant.cleave",
+    "sounds": [
+      {
+        "name": "minecraft:item.mace.smash_air",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.gisant.strike": {
+    "subtitle": "subtitles.voidheart.entity.gisant.strike",
+    "sounds": [
+      {
+        "name": "minecraft:item.mace.smash_ground_heavy",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ]
+  },
+  "entity.gisant.kneel": {
+    "subtitle": "subtitles.voidheart.entity.gisant.kneel",
+    "sounds": [
+      {
+        "name": "minecraft:block.anvil.land",
+        "type": "event",
+        "volume": 0.5,
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:entity.iron_golem.damage",
+        "type": "event",
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.gisant.sink": {
+    "subtitle": "subtitles.voidheart.entity.gisant.sink",
+    "sounds": [
+      {
+        "name": "minecraft:block.sculk.spread",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.gisant.close": {
+    "subtitle": "subtitles.voidheart.entity.gisant.close",
+    "sounds": [
+      {
+        "name": "minecraft:block.vault.close_shutter",
+        "type": "event",
+        "pitch": 0.5
+      }
+    ]
+  },
   "entity.nightjar.ambient": {
     "subtitle": "subtitles.voidheart.entity.nightjar.ambient",
     "sounds": [

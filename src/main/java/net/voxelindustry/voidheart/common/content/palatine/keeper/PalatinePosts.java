@@ -8,6 +8,7 @@ import net.voxelindustry.voidheart.common.world.palatine.Palatine;
 import net.voxelindustry.voidheart.common.world.palatine.PalatineMaterial;
 import net.voxelindustry.voidheart.common.world.palatine.PalatinePlans;
 import net.voxelindustry.voidheart.common.world.palatine.PalatineRandom;
+import net.voxelindustry.voidheart.common.world.palatine.Sleeper;
 import net.voxelindustry.voidheart.common.world.palatine.VoidPalatine;
 import org.jspecify.annotations.Nullable;
 
@@ -19,19 +20,20 @@ import java.util.concurrent.ExecutionException;
 /**
  * Where the few keepers left in the palatine halls stand as the halls are written, worked out from the key and the cell's plan alone. Each cell has at
  * most one Pallbearer, on a floor long enough for it to walk, one Verger, on a pier with a way over to another, and one roost of Nightjars, in a row under a
- * vault high over a floor. Pure and unit tested.
+ * vault high over a floor; and two Gisants stand in for two of the figures along one wall of a sleepers' court, and for those beside a sealed door. Pure and unit tested.
  */
 public final class PalatinePosts
 {
     public enum Kind
     {
-        PALLBEARER, VERGER, NIGHTJAR
+        PALLBEARER, VERGER, NIGHTJAR, GISANT
     }
 
     /**
-     * @param yaw the way a Pallbearer faces, the way its floor runs furthest, or the way a Nightjar's back is turned
+     * @param yaw the way a Pallbearer faces, the way its floor runs furthest, the way a Nightjar's back is turned, or the way a Gisant's figure faces, which
+     *            stands at the post
      * @param run how far on that way it has room to walk, how many piers a Verger has a way over to, or how high over the floor the middle one of a roost
-     *            hangs, 0 for the others
+     *            hangs, 0 for the others, or 1 for the first of two Gisants and 0 for the second, which follows it
      */
     public record Post(Kind kind, int x, int y, int z, float yaw, int run)
     {
@@ -57,6 +59,10 @@ public final class PalatinePosts
     private static final int  ROOST_HIGH = 28, VAULT_REACH = 160;
     /** How much higher or lower the vault may be over one of a roost than over the next. */
     private static final int  VAULT_STEP = 6;
+    /** How many sealed doors in a thousand, and cells of sleepers' courts, two Gisants stand in, and how far apart those of a court do. */
+    private static final int  DOOR_GUARDS = 500, COURT_GUARDS = 650;
+    private static final long GUARD_SALT = 0x6154_4E75L;
+    private static final int  GUARD_NEAR = 8, GUARD_FAR = 40;
     /** How far in from its cell's edge a post stands, so its plan alone says what is round it. */
     private static final int MARGIN = 20;
     private static final int TRIES  = 12;
@@ -89,12 +95,61 @@ public final class PalatinePosts
         if (verger != null)
             posts.add(verger);
         posts.addAll(roost(key, node));
+        posts.addAll(guards(key, node));
         return List.copyOf(posts);
     }
 
     private static long seed(long key, NodePos node, long salt)
     {
         return PalatineRandom.hash(PalatineRandom.hash(key, salt), ((long) node.i() << 32) ^ (node.j() & 0xFFFFFFFFL));
+    }
+
+    /** The figures beside about half the sealed doors, and two in one wall of a sleepers' court. */
+    private static List<Post> guards(long key, NodePos node)
+    {
+        var plan = PalatinePlans.get(key, node);
+        var posts = new ArrayList<Post>();
+        // Only ones that stand whole, nothing written over any of them
+        var sleepers = plan.sleepers.stream().filter(sleeper -> inside(node, sleeper.x(), sleeper.z(), Sleeper.DEEP)
+                && sleeper.all(cell -> plan.materialAt(cell[0], cell[1], cell[2]) == PalatineMaterial.METAL)).toList();
+        long seed = seed(key, node, GUARD_SALT);
+        var random = new java.util.Random(seed);
+        for (var first : sleepers)
+        {
+            if (!first.door())
+                continue;
+            for (var second : sleepers)
+            {
+                // The two beside one wicket, the first the lower along the wall
+                int along = (second.x() - first.x()) + (second.z() - first.z());
+                if (second.door() && second.y() == first.y() && second.yaw() == first.yaw() && along > 0 && along < GUARD_NEAR && first.distance(second.middleX(), second.y(), second.middleZ()) < GUARD_NEAR
+                        && Math.floorMod(PalatineRandom.hash(key, GUARD_SALT, first.x(), first.y(), first.z()), 1000) < DOOR_GUARDS)
+                    pair(posts, first, second);
+            }
+        }
+        var court = new ArrayList<>(sleepers.stream().filter(sleeper -> !sleeper.door()).toList());
+        if (court.isEmpty() || random.nextInt(1000) >= COURT_GUARDS)
+            return posts;
+        java.util.Collections.shuffle(court, random);
+        for (var first : court)
+        {
+            for (var second : court)
+            {
+                double apart = first.distance(second.middleX(), second.y(), second.middleZ());
+                if (second.y() == first.y() && second.yaw() == first.yaw() && apart > GUARD_NEAR && apart < GUARD_FAR && (first.dx() != 0 ? second.x() == first.x() : second.z() == first.z()))
+                {
+                    pair(posts, first, second);
+                    return posts;
+                }
+            }
+        }
+        return posts;
+    }
+
+    private static void pair(List<Post> posts, Sleeper first, Sleeper second)
+    {
+        posts.add(new Post(Kind.GISANT, first.x(), first.y(), first.z(), first.yaw(), 1));
+        posts.add(new Post(Kind.GISANT, second.x(), second.y(), second.z(), second.yaw(), 0));
     }
 
     private static List<Post> roost(long key, NodePos node)
