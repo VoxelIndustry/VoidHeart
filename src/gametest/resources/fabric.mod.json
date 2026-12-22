@@ -10,6 +10,7 @@
   "entrypoints": {
     "fabric-client-gametest": [
       "net.voxelindustry.voidheart.gametest.AddonApiClientTest",
+      "net.voxelindustry.voidheart.gametest.HeldItemsJadeClientTest",
       "net.voxelindustry.voidheart.gametest.AddonEssenceClientTest",
       "net.voxelindustry.voidheart.gametest.AddonGlyphClientTest",
       "net.voxelindustry.voidheart.gametest.AddonCarrierClientTest",
