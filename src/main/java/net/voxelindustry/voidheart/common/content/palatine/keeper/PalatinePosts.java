@@ -161,7 +161,7 @@ public final class PalatinePosts
             {
                 int x = pier.x() + side[0] * grid, z = pier.z() + side[1] * grid;
                 var to = inside(node, x, z, MARGIN) ? Pier.at(ground, x, z, pier.base()) : null;
-                if (to != null && PierCrossing.find(ground, pier.track(), 0, to.track(), to.base() + VergerBalance.BAR_HEIGHT) != null)
+                if (to != null && pier.levelWith(to) && PierCrossing.find(ground, pier.track(), 0, to.track(), to.base() + VergerBalance.BAR_HEIGHT) != null)
                     ways++;
             }
             if (ways > 0)

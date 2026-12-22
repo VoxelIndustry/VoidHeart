@@ -667,7 +667,7 @@ public class Verger extends PalatineKeeper
         {
             var to = Pier.at(ground, pier.x() + side[0] * Palatine.DECK_PIER_GRID,
                     pier.z() + side[1] * Palatine.DECK_PIER_GRID, pier.base());
-            if (to == null || Math.abs(to.base() - pier.base()) > 4 || home != null && to.distance(home.getX(), home.getZ()) > LEASH)
+            if (to == null || !pier.levelWith(to) || home != null && to.distance(home.getX(), home.getZ()) > LEASH)
                 continue;
             if (any || to.distance(place.x, place.z) < pier.distance(place.x, place.z) - NEARER)
                 choices.add(to);

@@ -6,6 +6,7 @@ import net.voxelindustry.voidheart.common.world.palatine.PalatineVolumes.Volume;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.ExecutionException;
@@ -17,7 +18,8 @@ import static net.voxelindustry.voidheart.common.world.palatine.PalatineMaterial
  * tilted, splinters broken off it. The fragments of the halls it holds in the air round it are no blocks but go round it ({@link ShardDrift}).
  * <p>
  * It is drawn from the key and its well alone, and laid with the well's own carving, before anything else in the cell: every bridge, tier, loft and
- * flight laid after cuts its way through it, so it never takes a way, and a well holding one holds no armillary. It keeps in from the well's walls past
+ * flight laid after cuts its way through it, so it never takes a way, and a well holding one holds no armillary. Only a well whose crossing spaces leave
+ * most of it standing holds one. It keeps in from the well's walls past
  * its tiers' rims, and breaks out through the roof only where nothing stands over it.
  */
 public record FallenShard(Volume well, double cx, double cy, double cz, double[] axis, double[] side, double[] other, double half, double radius,
@@ -27,6 +29,8 @@ public record FallenShard(Volume well, double cx, double cy, double cz, double[]
     static final double ODDS = 0.7;
     /** The least half width of a well that can hold one. */
     static final int LEAST_HALF = 48;
+    /** The least share of its length the spaces crossing its well must leave standing. */
+    static final double LEAST_LEFT = 0.7;
     /** How far in from the well's walls it keeps, past the tiers' rims. */
     static final int CLEAR = VolumePlan.RIM + 3;
     /** How far its tip breaks out over the roof, and how far round the break the roof crumbles. */
@@ -66,21 +70,43 @@ public record FallenShard(Volume well, double cx, double cy, double cz, double[]
             return null;
         int tx = i * PITCH + random.nextInt(PITCH);
         int tz = j * PITCH + random.nextInt(PITCH);
-        Volume best = null;
-        double bestDistance = Double.MAX_VALUE;
+        var wells = new ArrayList<Volume>();
         for (var well : PalatineVolumes.wells(key, i * PITCH, j * PITCH, i * PITCH + PITCH - 1, j * PITCH + PITCH - 1))
         {
             int half = Math.min(well.x1() - well.x0() + 1, well.z1() - well.z0() + 1) / 2;
-            if (half < LEAST_HALF)
-                continue;
-            double distance = Math.hypot(well.centreX() - tx, well.centreZ() - tz);
-            if (distance < bestDistance)
-            {
-                bestDistance = distance;
-                best = well;
-            }
+            if (half >= LEAST_HALF)
+                wells.add(well);
         }
-        return best;
+        wells.sort(Comparator.comparingDouble(well -> Math.hypot(well.centreX() - tx, well.centreZ() - tz)));
+        for (var well : wells)
+        {
+            if (shaped(key, well).left(key) >= LEAST_LEFT)
+                return well;
+        }
+        return null;
+    }
+
+    /** The share of its length no space carved after its well, no lightwell and no rift takes, from every space as scattered. */
+    double left(long key)
+    {
+        int[] in = inside();
+        var field = PalatineVolumes.scatter(key, in[0], in[1], in[2], in[3]);
+        var over = field.volumes().stream()
+                .filter(v -> v.kind() != PalatineVolumes.Kind.TIER && v.order() > well.order()).toList();
+        int left = 0;
+        int all = 0;
+        for (double t = BREAK; t < 0.95; t += 0.02)
+        {
+            int x = (int) Math.floor(cx + axis[0] * t * half);
+            int y = (int) Math.floor(cy + axis[1] * t * half);
+            int z = (int) Math.floor(cz + axis[2] * t * half);
+            all++;
+            if (over.stream().noneMatch(v -> v.holds(x, z) && y >= v.y0() && y <= v.y1())
+                    && field.lightwells().stream().noneMatch(l -> l.rect().holds(x, z) && y >= l.lowStorey() * Palatine.STOREY && y < (l.highStorey() + 1) * Palatine.STOREY)
+                    && field.rifts().stream().noneMatch(rift -> rift.rect().holds(x, z) && y <= rift.top()))
+                left++;
+        }
+        return (double) left / all;
     }
 
     /** The shard a well holds, or null if it holds none. */

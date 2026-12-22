@@ -23,6 +23,8 @@ public record Pier(int x, int z, int base, int top)
     private static final int SHORTEST = 24;
     /** How far under the height asked for it goes where no floor ends it. */
     private static final int UNDER = 14;
+    /** How much higher or lower the foot of the next pier may be for it to go over there. */
+    private static final int LEVEL = 4;
 
     public PierTrack track()
     {
@@ -56,6 +58,12 @@ public record Pier(int x, int z, int base, int top)
         while (top < base + TALLEST && holds(ground, x, top, z))
             top++;
         return top - base < SHORTEST ? null : new Pier(x, z, base, top);
+    }
+
+    /** Whether the foot of another is near enough the height of this one's for a Verger to lie along the floor between them. */
+    public boolean levelWith(Pier to)
+    {
+        return Math.abs(to.base - base) <= LEVEL;
     }
 
     /** Whether it stands on a floor somebody could walk up to it on. */

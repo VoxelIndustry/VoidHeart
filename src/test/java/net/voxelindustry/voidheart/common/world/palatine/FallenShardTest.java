@@ -116,6 +116,37 @@ class FallenShardTest
         }
     }
 
+    /** Whatever crosses the wells, spaces, lightwells and rifts, none of them holds a shard only to carve most of it away. */
+    @Test
+    void mostOfEveryShardIsLeftStanding()
+    {
+        // Halls whose shards a rift and a shaft once took nearly whole
+        long seed = -4869262502974590772L;
+        for (var shard : FallenShard.near(seed, -6000, -6000, 6000, 6000))
+        {
+            int[] in = shard.inside();
+            var region = new PalatineRegion(seed);
+            int formed = 0;
+            int left = 0;
+            int top = shard.pierces() ? shard.tip() : shard.well().y1();
+            for (int y = (int) (shard.cy() - shard.half()); y <= top; y += 4)
+            {
+                for (int x = in[0]; x <= in[2]; x += 3)
+                {
+                    for (int z = in[1]; z <= in[3]; z += 3)
+                    {
+                        if (!shard.holds(x + 0.5, y + 0.5, z + 0.5))
+                            continue;
+                        formed++;
+                        if (region.get(x, y, z) == PalatineMaterial.SHARD)
+                            left++;
+                    }
+                }
+            }
+            assertThat(left).as("blocks standing of %d sampled of the shard in %s", formed, VoidPalatine.describe(shard.well())).isGreaterThan(formed / 2);
+        }
+    }
+
     /** The cells a shard's well meets lay the same from a wider window. */
     @Test
     void aWiderContextLaysTheSame()

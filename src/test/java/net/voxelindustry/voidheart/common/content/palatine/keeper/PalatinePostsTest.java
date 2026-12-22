@@ -34,6 +34,9 @@ class PalatinePostsTest
                         assertNotNull(pier, post + " has no pier to hold");
                         assertEquals(post.y(), pier.base());
                         assertTrue(pier.onFloor(ground) && post.run() > 0, post + " can't be walked up to or has nowhere to go over to");
+                        // Wherever its head has wound to by the time it is roused
+                        for (double along = 0; along < pier.track().length(); along += 12)
+                            assertTrue(waysOver(ground, node, pier, along) > 0, post + " has nowhere to go over to from " + along);
                         continue;
                     }
                     if (post.kind() == PalatinePosts.Kind.NIGHTJAR)
@@ -62,5 +65,21 @@ class PalatinePostsTest
         assertTrue(roosts >= cells / 5 && roosts <= cells * 7 / 10, roosts + " roosts in " + cells + " cells");
         assertTrue(vergers >= cells / 12 && vergers <= cells * 2 / 5, vergers + " vergers in " + cells + " cells");
         assertTrue(posts >= cells / 10 && posts <= cells * 2 / 5, posts + " in " + cells + " cells");
+    }
+
+    private static int waysOver(HallGround ground, NodePos node, Pier pier, double along)
+    {
+        int ways = 0;
+        for (var side : Pier.SIDES)
+        {
+            int x = pier.x() + side[0] * Palatine.DECK_PIER_GRID, z = pier.z() + side[1] * Palatine.DECK_PIER_GRID;
+            // Its plan alone says what is round it only well inside its cell
+            if (x < node.minX() + 20 || x > node.maxX() - 20 || z < node.minZ() + 20 || z > node.maxZ() - 20)
+                continue;
+            var to = Pier.at(ground, x, z, pier.base());
+            if (to != null && pier.levelWith(to) && PierCrossing.find(ground, pier.track(), along, to.track(), to.base() + VergerBalance.BAR_HEIGHT) != null)
+                ways++;
+        }
+        return ways;
     }
 }

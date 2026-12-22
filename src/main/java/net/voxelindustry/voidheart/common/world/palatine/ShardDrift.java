@@ -79,7 +79,7 @@ public final class ShardDrift
         }
     }
 
-    /** What a shard holds round it, and where its own middle hangs. */
+    /** What a shard holds round it, and the block of its crystal nearest its middle that no way cuts through. */
     public record Held(double x, double y, double z, List<Fragment> fragments)
     {
     }
@@ -91,6 +91,11 @@ public final class ShardDrift
         boolean at(int x, int y, int z);
     }
 
+    /** The well's air round a shard as the cells lay it, and the block of its crystal left standing nearest its middle. */
+    private record Round(Standing standing, double[] crystal)
+    {
+    }
+
     private ShardDrift()
     {
     }
@@ -100,13 +105,19 @@ public final class ShardDrift
     {
         var held = new ArrayList<Held>();
         for (var shard : FallenShard.near(key, x - reach, z - reach, x + reach, z + reach))
-            held.add(new Held(shard.cx(), shard.cy(), shard.cz(), of(key, shard)));
+            held.add(held(key, shard));
         return held;
+    }
+
+    static Held held(long key, FallenShard shard)
+    {
+        var round = round(key, shard);
+        return new Held(round.crystal()[0], round.crystal()[1], round.crystal()[2], of(key, shard, round.standing()));
     }
 
     static List<Fragment> of(long key, FallenShard shard)
     {
-        return of(key, shard, standing(key, shard));
+        return of(key, shard, round(key, shard).standing());
     }
 
     static List<Fragment> of(long key, FallenShard shard, Standing standing)
@@ -223,7 +234,7 @@ public final class ShardDrift
     }
 
     /** What the cells round a shard lay in its well's clear air, from the foot of its crystal to the roof, and everything outside that counted as standing. */
-    private static Standing standing(long key, FallenShard shard)
+    private static Round round(long key, FallenShard shard)
     {
         int[] in = shard.inside();
         int width = in[2] - in[0] + 1;
@@ -233,6 +244,8 @@ public final class ShardDrift
         var filled = new BitSet(width * depth * (high - low + 1));
         var column = new byte[16 * 16 * Palatine.HEIGHT];
         var cells = new java.util.HashMap<NodePos, CellPlan>();
+        double[] crystal = { shard.cx(), shard.cy(), shard.cz() };
+        double nearest = Double.MAX_VALUE;
         for (int cz = in[1] >> 4; cz <= in[3] >> 4; cz++)
         {
             for (int cx = in[0] >> 4; cx <= in[2] >> 4; cx++)
@@ -245,14 +258,28 @@ public final class ShardDrift
                     {
                         for (int x = Math.max(in[0], cx << 4); x <= Math.min(in[2], (cx << 4) + 15); x++)
                         {
-                            if (column[CellPlan.index(x & 15, y, z & 15)] != (byte) AIR.ordinal())
-                                filled.set(((y - low) * depth + z - in[1]) * width + x - in[0]);
+                            byte material = column[CellPlan.index(x & 15, y, z & 15)];
+                            if (material == (byte) AIR.ordinal())
+                                continue;
+                            filled.set(((y - low) * depth + z - in[1]) * width + x - in[0]);
+                            if (material != (byte) SHARD.ordinal())
+                                continue;
+                            double dx = x + 0.5 - shard.cx();
+                            double dy = y + 0.5 - shard.cy();
+                            double dz = z + 0.5 - shard.cz();
+                            double off = dx * dx + dy * dy + dz * dz;
+                            if (off < nearest)
+                            {
+                                nearest = off;
+                                crystal = new double[] { x + 0.5, y + 0.5, z + 0.5 };
+                            }
                         }
                     }
                 }
             }
         }
-        return (x, y, z) -> x < in[0] || x > in[2] || z < in[1] || z > in[3] || y < low || y > high || filled.get(((y - low) * depth + z - in[1]) * width + x - in[0]);
+        return new Round((x, y, z) -> x < in[0] || x > in[2] || z < in[1] || z > in[3] || y < low || y > high
+                || filled.get(((y - low) * depth + z - in[1]) * width + x - in[0]), crystal);
     }
 
     private static double unit(PalatineRandom random)

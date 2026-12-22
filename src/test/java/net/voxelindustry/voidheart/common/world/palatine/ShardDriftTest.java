@@ -45,6 +45,26 @@ class ShardDriftTest
         }
     }
 
+    /** What a client looks for to know the land holds a shard is a block of it left standing, even where a way cuts through its middle. */
+    @Test
+    void isKnownByABlockOfItsCrystalThatStands()
+    {
+        // One whose middle is cut away, by a way through its well
+        long seed = -572232029098950513L;
+        var shard = FallenShard.near(seed, 2089, -4919, 2091, -4917).getFirst();
+        assertThat(materialAt(seed, shard.cx(), shard.cy(), shard.cz())).isEqualTo(PalatineMaterial.AIR);
+        var held = ShardDrift.held(seed, shard);
+        assertThat(shard.holds(held.x(), held.y(), held.z())).isTrue();
+        assertThat(materialAt(seed, held.x(), held.y(), held.z())).isEqualTo(PalatineMaterial.SHARD);
+        assertThat(Math.sqrt(Math.pow(held.x() - shard.cx(), 2) + Math.pow(held.y() - shard.cy(), 2) + Math.pow(held.z() - shard.cz(), 2))).isLessThan(shard.half());
+        assertThat(held.fragments()).isNotEmpty();
+    }
+
+    private static PalatineMaterial materialAt(long key, double x, double y, double z)
+    {
+        return PalatinePlans.materialAt(key, (int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z));
+    }
+
     /** They go slowly and all one way, no two ever meet, and the same come out however often they are asked for. */
     @Test
     void goesSlowlyAndApart()
