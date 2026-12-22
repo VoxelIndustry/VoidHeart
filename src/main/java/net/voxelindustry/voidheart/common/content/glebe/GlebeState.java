@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.SplittableRandom;
 import java.util.UUID;
+import java.util.function.IntPredicate;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
@@ -150,6 +151,12 @@ public final class GlebeState extends SavedData
             return null;
         // A parasite beside a host feeds on it, as its step would
         return glebe.hasHost(pos.asLong()) || new LevelGlebeGround(level, this).fed(pos.asLong(), planting.genome().expressed(Locus.FEED));
+    }
+
+    /** Whether an Armed cell at the position leaves the head to another near it, or null when none past sprouting stands there. */
+    public @Nullable Boolean leavesHeadAt(ServerLevel level, BlockPos pos)
+    {
+        return glebe.leavesHead(pos.asLong(), new LevelGlebeGround(level, this));
     }
 
     public Glebe glebe()
@@ -350,10 +357,46 @@ public final class GlebeState extends SavedData
         return apply(level, glebe.harvest(pos.asLong()));
     }
 
-    /** Brings an unripe cell on to its next stage at once, as an offering does; false when no unripe cell stands there. */
+    /** Spends an Armed strain's head as it strikes, setting its block back to grown at once; false when none stands there. */
+    boolean strike(ServerLevel level, BlockPos pos)
+    {
+        return apply(level, glebe.strike(pos.asLong()));
+    }
+
+    /** Beats a cell down to a sprout, setting its block back at once; false when nothing past sprouting stands there. */
+    public boolean hew(ServerLevel level, BlockPos pos)
+    {
+        return apply(level, glebe.hew(pos.asLong()));
+    }
+
+    /** Draws a standing head as a great plant's or not, since its clump may have grown or lost cells after it ripened. */
+    static void showGreat(ServerLevel level, BlockPos head, boolean great)
+    {
+        var state = level.getBlockState(head);
+        if (GlebeContent.isCell(state) && GlebeCellBlock.yieldOf(state) == Allele.ARMED && great != (state.getValue(GlebeCellBlock.YIELD) == GlebeCellBlock.GREAT))
+            level.setBlock(head, state.setValue(GlebeCellBlock.YIELD, great ? GlebeCellBlock.GREAT : Allele.of(Locus.YIELD).indexOf(Allele.ARMED)),
+                    Block.UPDATE_CLIENTS);
+    }
+
+    /** Ripens a spent head again at once, fed by the foe it devoured; false when it can't. */
+    boolean feast(ServerLevel level, BlockPos pos)
+    {
+        return apply(level, glebe.feast(pos.asLong(), new LevelGlebeGround(level, this)));
+    }
+
+    /**
+     * Brings an unripe cell on to its next stage at once, as an offering does, or a grown Armed one half of the way to ripe; false when nothing there
+     * would come on.
+     */
     public boolean quicken(ServerLevel level, BlockPos pos)
     {
-        return apply(level, glebe.quicken(pos.asLong()));
+        return apply(level, glebe.quicken(pos.asLong(), new LevelGlebeGround(level, this)));
+    }
+
+    /** Whether an offering would bring the cell here on. */
+    public boolean quickens(ServerLevel level, BlockPos pos)
+    {
+        return glebe.quickens(pos.asLong(), new LevelGlebeGround(level, this));
     }
 
     private boolean apply(ServerLevel level, Glebe.@Nullable Change change)
@@ -479,6 +522,7 @@ public final class GlebeState extends SavedData
         }
 
         voidDraw.tick(level, glebe);
+        GlebeStrikes.tick(level, this);
         int budget = lay(level, GlebeBalance.CHANGES_PER_TICK);
         if (!pending.isEmpty())
             return;
@@ -548,12 +592,18 @@ public final class GlebeState extends SavedData
     /** Steps every planting at once, ignoring the clock and the budget, for review. */
     public int grow(ServerLevel level, int steps)
     {
+        return grow(level, steps, planting -> true);
+    }
+
+    /** Steps the plantings of these ids at once, for review. */
+    int grow(ServerLevel level, int steps, IntPredicate which)
+    {
         var ground = new LevelGlebeGround(level, this);
         int changed;
         voidDraw.probing(true);
         try
         {
-            changed = growAtOnce(level, ground, steps);
+            changed = growAtOnce(level, ground, steps, which);
         }
         finally
         {
@@ -564,14 +614,14 @@ public final class GlebeState extends SavedData
         return changed;
     }
 
-    private int growAtOnce(ServerLevel level, LevelGlebeGround ground, int steps)
+    private int growAtOnce(ServerLevel level, LevelGlebeGround ground, int steps, IntPredicate which)
     {
         int changed = 0;
         for (int step = 0; step < steps; step++)
         {
             for (var planting : glebe.plantings())
             {
-                if (glebe.planting(planting.id()) == null || !ticking(level, planting))
+                if (!which.test(planting.id()) || glebe.planting(planting.id()) == null || !ticking(level, planting))
                     continue;
                 var changes = glebe.step(planting.id(), ground, random);
                 GlebeYields.pour(level, this, planting, ground);
@@ -664,7 +714,7 @@ public final class GlebeState extends SavedData
         if (planting == null)
             return;
         var state = GlebeContent.roomFor(planting.genome().expressed(Locus.HABIT), current)
-                    ? GlebeContent.cellState(level, pos, planting.genome(), cell.stage()) : null;
+                    ? GlebeContent.cellState(level, pos, planting.genome(), cell.stage(), glebe.great(change.position())) : null;
         if (state == null)
         {
             // Something was set here, or what held the cell went, since the glebe looked, so it gives the cell up

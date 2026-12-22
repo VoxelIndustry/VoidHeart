@@ -112,6 +112,13 @@ final class ResearchMapSettle
 
     private double worst;
 
+    /** A spot no research may sit too close to, once {@link #clear} names one. */
+    private boolean keptClear;
+    private double  keptX;
+    private double  keptY;
+    /** Where everything settled before any spot was kept clear, so each spot parts the same map: the researches' places, then the names'. */
+    private double[][] settled;
+
     /**
      * @param parent what each research hangs from, or -1 when it grows from the eye
      * @param heir   the branch each research carries straight on into, or -1
@@ -179,7 +186,30 @@ final class ResearchMapSettle
     /** Shapes the map with every force while the step shrinks, then only parts what still sits too close, until nothing does or the rounds run out. */
     void run()
     {
-        for (int round = 0; round < ROUNDS + FINISH; round++)
+        run(0);
+    }
+
+    /**
+     * Parts the settled map a little more, so that no research sits too close to a spot either, as if one more stood there and never moved. Another spot
+     * takes the place of the last.
+     */
+    void clear(double spotX, double spotY)
+    {
+        double[][] places = { x, y, nameX, nameY };
+        if (settled == null)
+            settled = Arrays.stream(places).map(double[]::clone).toArray(double[][]::new);
+        else
+            for (int i = 0; i < places.length; i++)
+                System.arraycopy(settled[i], 0, places[i], 0, places[i].length);
+        keptClear = true;
+        keptX = spotX;
+        keptY = spotY;
+        run(ROUNDS);
+    }
+
+    private void run(int first)
+    {
+        for (int round = first; round < ROUNDS + FINISH; round++)
         {
             boolean shaping = round < ROUNDS;
             double cap = shaping ? STEP_FIRST * Math.pow(STEP_LAST / STEP_FIRST, round / (double) ROUNDS) : STEP_FINISH;
@@ -198,6 +228,8 @@ final class ResearchMapSettle
             else
                 taut();
             spread(shaping);
+            if (keptClear)
+                partFromSpot();
             branches(cap);
             climb();
             clearEye();
@@ -454,6 +486,21 @@ final class ResearchMapSettle
                 moveX[b] += nx * push;
                 moveY[b] += ny * push;
             }
+        }
+    }
+
+    private void partFromSpot()
+    {
+        for (int i = 0; i < count; i++)
+        {
+            double dx = x[i] - keptX;
+            double dy = y[i] - keptY;
+            double distance = Math.max(1e-6, Math.hypot(dx, dy));
+            if (distance >= apart)
+                continue;
+            worst = Math.max(worst, apart - distance);
+            moveX[i] += dx / distance * (apart - distance);
+            moveY[i] += dy / distance * (apart - distance);
         }
     }
 

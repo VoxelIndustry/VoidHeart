@@ -4121,9 +4121,11 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         return texts;
     }
 
+    /** The researches the face shown has on its map, but for the hidden ones, for tests. */
     public List<Identifier> shownNodes()
     {
-        return tree.entrySet().stream().filter(entry -> stateOf(entry.getKey(), entry.getValue()) != NodeState.HIDDEN).map(Map.Entry::getKey).sorted().toList();
+        return tree.entrySet().stream().filter(entry -> map.shows(entry.getKey()) && stateOf(entry.getKey(), entry.getValue()) != NodeState.HIDDEN)
+                .map(Map.Entry::getKey).sorted().toList();
     }
 
     private static boolean overlaps(Bounds first, Bounds second)

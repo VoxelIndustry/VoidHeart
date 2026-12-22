@@ -11,7 +11,8 @@ import java.util.Map;
 
 /**
  * Where the researches standing over the eye go, once the islands are laid out without them: the free place nearest straight above the eye's rim, clear of
- * every research, name and branch of the plan, and of each other. Laid out after the plan rather than in it, so that the islands lie as they always did.
+ * every research, name and branch of the plan, and of each other. Laid out after the plan rather than in it, so that the islands lie as they always did;
+ * only a plan that left no room over the eye parts a little for one, see {@link #hasRoom}.
  */
 final class ThresholdPlace
 {
@@ -28,11 +29,8 @@ final class ThresholdPlace
     static Map<Identifier, ResearchMapPlan.Spot> place(List<Identifier> thresholds, ResearchMapPlan plan, ResearchMapPlan.Frame frame)
     {
         int node = frame.nodeSize();
-        int idealY = (int) -Math.ceil(frame.eyeHalfHeight() + ResearchMapPlan.GAP + node / 2D);
-        var candidates = new ArrayList<ResearchMapPlan.Spot>();
-        for (int up = 0; up <= SEARCH_UP; up += STEP)
-            for (int across = -SEARCH_ACROSS; across <= SEARCH_ACROSS; across += STEP)
-                candidates.add(new ResearchMapPlan.Spot(across, idealY - up));
+        int idealY = overEye(frame);
+        var candidates = candidates(frame);
         // Nearest straight above first, a step up weighing as much as a step aside, ties to the left so the same plan always gives the same place
         candidates.sort(Comparator.<ResearchMapPlan.Spot>comparingInt(spot -> spot.x() * spot.x() + (spot.y() - idealY) * (spot.y() - idealY))
                 .thenComparingInt(ResearchMapPlan.Spot::x).thenComparingInt(spot -> -spot.y()));
@@ -51,6 +49,48 @@ final class ThresholdPlace
             roots.add(root(threshold, spot, frame));
         }
         return placed;
+    }
+
+    /** How high a threshold straight above the eye stands, as near its rim as the plan lets a research. */
+    static int overEye(ResearchMapPlan.Frame frame)
+    {
+        return (int) -Math.ceil(frame.eyeHalfHeight() + ResearchMapPlan.GAP + frame.nodeSize() / 2D);
+    }
+
+    /** How far across the plan is parted for a threshold, straight above the eye first, then a node further to each side at a time. */
+    static List<Integer> partings(ResearchMapPlan.Frame frame)
+    {
+        int step = frame.nodeSize();
+        var partings = new ArrayList<>(List.of(0));
+        for (int across = step; across <= SEARCH_ACROSS; across += step)
+        {
+            partings.add(-across);
+            partings.add(across);
+        }
+        return partings;
+    }
+
+    private static List<ResearchMapPlan.Spot> candidates(ResearchMapPlan.Frame frame)
+    {
+        int idealY = overEye(frame);
+        var candidates = new ArrayList<ResearchMapPlan.Spot>();
+        for (int up = 0; up <= SEARCH_UP; up += STEP)
+            for (int across = -SEARCH_ACROSS; across <= SEARCH_ACROSS; across += STEP)
+                candidates.add(new ResearchMapPlan.Spot(across, idealY - up));
+        return candidates;
+    }
+
+    /** Whether a plan left a threshold any free place over the eye. */
+    static boolean hasRoom(ResearchMapPlan plan, ResearchMapPlan.Frame frame)
+    {
+        return candidates(frame).stream().anyMatch(candidate -> free(candidate, plan, frame, List.of()));
+    }
+
+    /** How far from straight above the rim the nearest free place is that a plan left a threshold, endless with none. */
+    static double seatAway(ResearchMapPlan plan, ResearchMapPlan.Frame frame)
+    {
+        return candidates(frame).stream().filter(candidate -> free(candidate, plan, frame, List.of()))
+                .mapToDouble(candidate -> Math.hypot(candidate.x(), candidate.y() - overEye(frame))).min().orElse(Double.POSITIVE_INFINITY);
     }
 
     /** Whether a node centred here touches nothing the plan laid, the eye or a threshold already placed. */

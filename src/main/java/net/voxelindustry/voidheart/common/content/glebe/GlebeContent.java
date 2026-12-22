@@ -62,6 +62,14 @@ public final class GlebeContent
     public static Block                     GLEBE_CANOPY;
     public static Block                     GLEBE_ROOT;
     public static Block                     GLEBE_TRUNK;
+    /** What an Armed root's head throws up in a foe's way. */
+    public static Block                     GLEBE_THICKET;
+    public static BlockEntityType<GlebeThicketTile> GLEBE_THICKET_TILE;
+    /** A potted plant's pot, which its entity draws; it never stands in the world. */
+    public static Block                     GLEBE_POT_BLOCK;
+    public static Item                      GLEBE_POT;
+    /** What a Glebe Pot holds of the strain it was filled from. */
+    public static DataComponentType<PottedCutting> POTTED;
     public static Block                     VOID_WEED;
     /** Each far place's wild growth. */
     public static final java.util.Map<PlaceGrowth, Block> PLACE_GROWTHS = new java.util.EnumMap<>(PlaceGrowth.class);
@@ -138,6 +146,24 @@ public final class GlebeContent
                 .strength(0.8F)
                 .noLootTable()
                 .sound(SoundType.STEM));
+        GLEBE_THICKET = registerBare("glebe_thicket", GlebeThicketBlock::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.COLOR_PURPLE)
+                .strength(1.5F)
+                .noOcclusion()
+                // Its planter's side stands in it unharmed, and sees out of it
+                .isSuffocating((state, level, pos) -> false)
+                .isViewBlocking((state, level, pos, box) -> false)
+                .noLootTable()
+                .pushReaction(PushReaction.IMMOVEABLE)
+                .sound(SoundType.MANGROVE_ROOTS));
+        VoidHeartTiles.registerTile(GLEBE_THICKET_TILE = FabricBlockEntityTypeBuilder.create(GlebeThicketTile::new, GLEBE_THICKET).build(), "glebe_thicket");
+        GLEBE_POT_BLOCK = registerBare("glebe_pot", Block::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.COLOR_BLACK)
+                .noCollision()
+                .noOcclusion()
+                .instabreak()
+                .noLootTable()
+                .sound(SoundType.DECORATED_POT));
         VOID_WEED = registerBare("void_weed", VoidWeedBlock::new, BlockBehaviour.Properties.of()
                 .mapColor(MapColor.COLOR_PURPLE)
                 .noCollision()
@@ -177,6 +203,12 @@ public final class GlebeContent
                 new ExtendedMenuType<>(GraftingBenchMenu::new, BlockPos.STREAM_CODEC));
 
         SCION = VoidHeartItems.registerItem("scion", properties -> new ScionItem(properties.component(GENOME, WildStock.PLAIN)));
+        POTTED = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, Identifier.fromNamespaceAndPath(MODID, "potted_cutting"),
+                DataComponentType.<PottedCutting>builder()
+                        .persistent(PottedCutting.CODEC)
+                        .networkSynchronized(ByteBufCodecs.fromCodec(PottedCutting.CODEC))
+                        .build());
+        GLEBE_POT = VoidHeartItems.registerItem("glebe_pot", properties -> new GlebePotItem(properties.stacksTo(1)));
         SICKLE = VoidHeartItems.registerItem("sickle", properties -> new SickleItem(properties.durability(250), MODID + ".sickle.lore"));
 
         FRUIT_TASTE = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, Identifier.fromNamespaceAndPath(MODID, "fruit_taste"),
@@ -187,6 +219,7 @@ public final class GlebeContent
         GLEBE_FRUIT = VoidHeartItems.registerItem("glebe_fruit", properties -> new GlebeFruitItem(properties
                 .food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(3).saturationModifier(0.4F).build())));
         GlebeFruitItem.register();
+        GlebeStrikePayload.register();
         GLEBE_SAP = VoidHeartItems.registerItem("glebe_sap", properties -> new Item(properties.stacksTo(16)));
         ROGATION_ASH = VoidHeartItems.registerItem("rogation_ash", Item::new);
         SOUR_SAP = VoidHeartItems.registerItem("sour_sap", properties -> new Item(properties.stacksTo(16)));
@@ -205,6 +238,8 @@ public final class GlebeContent
                 return;
             // A carried strain feeds on carrion in any level
             GlebeFeeds.died(level, entity.blockPosition());
+            if (!(entity instanceof GlebePot))
+                GlebePot.died(level, entity.blockPosition());
             if (GlebeState.growsIn(level))
             {
                 GlebeState.get(level).died(level, entity.blockPosition());
@@ -219,6 +254,8 @@ public final class GlebeContent
         {
             if (GlebeState.growsIn(level))
                 GlebeState.get(level).tick(level);
+            GlebeStrikes.land(level);
+            GlebeThickets.tick(level);
             WeedSprouting.tick(level);
         });
     }
@@ -300,10 +337,17 @@ public final class GlebeContent
     /** The cell a strain stands as here, or null when a creeper has nothing left to cling to. */
     public static @org.jspecify.annotations.Nullable BlockState cellState(net.minecraft.world.level.BlockGetter level, BlockPos pos, Genome genome, Glebe.Stage stage)
     {
+        return cellState(level, pos, genome, stage, false);
+    }
+
+    /** The cell a strain stands as here, a great plant's head or not. */
+    static @org.jspecify.annotations.Nullable BlockState cellState(net.minecraft.world.level.BlockGetter level, BlockPos pos, Genome genome, Glebe.Stage stage,
+                                                                  boolean great)
+    {
         var state = blockFor(genome.expressed(Locus.HABIT)).defaultBlockState().setValue(GlebeCellBlock.STAGE, stage.ordinal())
                 .setValue(GlebeCellBlock.GLOWING, stage == Glebe.Stage.RIPE && genome.expressed(Locus.YIELD) == Allele.GLOW)
                 .setValue(GlebeCellBlock.FEED, Allele.of(Locus.FEED).indexOf(genome.expressed(Locus.FEED)))
-                .setValue(GlebeCellBlock.YIELD, Allele.of(Locus.YIELD).indexOf(genome.expressed(Locus.YIELD)));
+                .setValue(GlebeCellBlock.YIELD, great ? GlebeCellBlock.GREAT : Allele.of(Locus.YIELD).indexOf(genome.expressed(Locus.YIELD)));
         state = GlebeCellBlock.withUndergrowth(state, level, pos);
         if (state.getBlock() instanceof GlebeStalkBlock)
             return GlebeStalkBlock.topped(state, level, pos);

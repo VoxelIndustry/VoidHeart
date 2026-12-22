@@ -222,6 +222,7 @@ public final class StrainSketch
             case ESSENCE -> 0xFF73D1DF;
             case SHADE -> 0xFF060408;
             case SPORES -> 0xFFD0C8A8;
+            case ARMED -> 0xFFC8485A;
             default -> 0;
         };
         if (mark == 0)

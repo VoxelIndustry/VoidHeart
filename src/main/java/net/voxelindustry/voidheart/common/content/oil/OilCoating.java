@@ -267,17 +267,22 @@ public final class OilCoating
             bishop.breakLance();
     }
 
+    /** Whether a root would take on the target now: it isn't held already, nor in the rest after the last one. */
+    public static boolean mayRoot(LivingEntity target)
+    {
+        var rest = ROOT_REST.get(target);
+        return !target.hasEffect(VoidHeartEffects.ROOTED) && (rest == null || target.level().getGameTime() >= rest);
+    }
+
     /**
      * Holds the target where it stands a moment, unless it is held already or was let go too lately.
      */
     public static void root(LivingEntity target, int ticks)
     {
-        long now = target.level().getGameTime();
-        var rest = ROOT_REST.get(target);
-        if (target.hasEffect(VoidHeartEffects.ROOTED) || rest != null && now < rest)
+        if (!mayRoot(target))
             return;
         target.addEffect(new MobEffectInstance(VoidHeartEffects.ROOTED, ticks));
-        ROOT_REST.put(target, now + ticks + ROOT_REST_TICKS);
+        ROOT_REST.put(target, target.level().getGameTime() + ticks + ROOT_REST_TICKS);
         target.level().playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.ROOTED_DIRT_PLACE, SoundSource.NEUTRAL, 1F, 0.7F);
     }
 

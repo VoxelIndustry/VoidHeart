@@ -20,6 +20,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.glebe.GlebePotLook;
+import net.voxelindustry.voidheart.client.glebe.GlebeStageRender;
+import net.voxelindustry.voidheart.client.glebe.GlebeTints;
 import net.voxelindustry.voidheart.client.render.state.ShatterForgeRenderState;
 import net.voxelindustry.voidheart.client.render.altar.AltarRiftRender;
 import net.voxelindustry.voidheart.client.render.altar.RiftTimeline;
@@ -154,6 +157,7 @@ public class ScenePictureRender extends PictureInPictureRenderer<ScenePictureRen
 
         submitBlocks(poseStack, collector, floor, solid, faded);
         submitBlocks(poseStack, collector, state.frame().blocks(), solid, faded);
+        submitPots(poseStack, collector, state.frame().pots());
         SceneFluidRender.submit(poseStack, collector, floor, solid, fluids);
         SceneFluidRender.submit(poseStack, collector, state.frame().blocks(), solid, fluids);
         submitGhosts(poseStack, collector, state.frame().ghosts(), state.glowRgb());
@@ -162,6 +166,7 @@ public class ScenePictureRender extends PictureInPictureRenderer<ScenePictureRen
         submitItems(poseStack, collector, state);
         actors.submit(poseStack, collector, state.frame().actors(), toViewer(state.view()), state.worldTime());
         crystals.submit(poseStack, collector, state.frame(), toViewer(state.view()), state.worldTime());
+        GlebeStageRender.submit(poseStack, collector, state.frame(), List.of(floor, state.frame().blocks()), toViewer(state.view()), FULL_BRIGHT);
         creatures.submit(poseStack, collector, state.frame().creatures(), state.frame().keys(), toViewer(state.view()));
         ComplexRender.submitStaged(poseStack, collector, state.frame().complexes(), state.worldTime());
         SceneRunesRender.submit(poseStack, collector, state.frame(), state.view());
@@ -278,6 +283,13 @@ public class ScenePictureRender extends PictureInPictureRenderer<ScenePictureRen
      */
     private static void putModel(PoseStack.Pose pose, com.mojang.blaze3d.vertex.VertexConsumer buffer, BlockState state, QuadInstance instance, int alpha, int hidden)
     {
+        putModel(pose, buffer, state, instance, alpha, hidden, false);
+    }
+
+    /** @param wilted whether it is a potted plant gone brown */
+    private static void putModel(PoseStack.Pose pose, com.mojang.blaze3d.vertex.VertexConsumer buffer, BlockState state, QuadInstance instance, int alpha, int hidden,
+                                 boolean wilted)
+    {
         // What its own renderer draws has no model, and asking for one gives the missing model's checkered cube
         if (state.getRenderShape() != net.minecraft.world.level.block.RenderShape.MODEL)
             return;
@@ -286,7 +298,7 @@ public class ScenePictureRender extends PictureInPictureRenderer<ScenePictureRen
         {
             if ((hidden & 1 << quad.direction().ordinal()) != 0)
                 continue;
-            instance.setColor(ARGB.multiply(shaded(quad.direction(), alpha), tint(state, quad)));
+            instance.setColor(ARGB.multiply(shaded(quad.direction(), alpha), wilted && quad.materialInfo().isTinted() ? GlebeTints.wilted(quad.materialInfo().tintIndex()) : tint(state, quad)));
             buffer.putBakedQuad(pose, quad, instance);
         }
     }
@@ -320,6 +332,28 @@ public class ScenePictureRender extends PictureInPictureRenderer<ScenePictureRen
         instance.setLightCoords(FULL_BRIGHT);
         instance.setOverlayCoords(OverlayTexture.NO_OVERLAY);
         return instance;
+    }
+
+    /** Potted cuttings, each laid as its entity's renderer lays it. */
+    private static void submitPots(PoseStack poseStack, SubmitNodeCollector collector, List<Scene.Pot> pots)
+    {
+        if (pots.isEmpty())
+            return;
+        var instance = instance();
+        collector.submitCustomGeometry(poseStack, RenderTypes.cutoutMovingBlock(), (pose, buffer) ->
+        {
+            var local = new PoseStack();
+            local.last().set(pose);
+            for (var pot : pots)
+            {
+                var foot = GlebePotLook.foot(pot.pos(), pot.against());
+                local.pushPose();
+                local.translate(foot.x, foot.y, foot.z);
+                GlebePotLook.lay(local, pot.against(), pot.plant(), pot.wilted(), GlebePotLook.turn(pot.pos()), 0, (laid, part) ->
+                        putModel(laid.last(), buffer, GlebePotLook.block(part, pot.plant()), instance, 255, 0, pot.wilted()));
+                local.popPose();
+            }
+        });
     }
 
     private static void submitBlocks(PoseStack poseStack, SubmitNodeCollector collector, List<SceneFrame.ShownBlock> blocks, Set<BlockPos> solid,

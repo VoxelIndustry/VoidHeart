@@ -410,6 +410,9 @@ public class ModelsProvider extends FabricModelProvider
                 plainVariant(CRUST_TEMPLATE.create(RimeContent.RIME_CRUST, crust, generator.modelOutput))));
         registerRimeHazards();
         registerGlebe();
+        // A potted plant's pot is hand-written, and drawn by its entity alone
+        generator.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_POT_BLOCK,
+                plainVariant(ModelLocationUtils.getModelLocation(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_POT_BLOCK))));
     }
 
     /**
@@ -427,14 +430,14 @@ public class ModelsProvider extends FabricModelProvider
                         .generate((stage, yield) -> glebeGrowth(carpet, "", stage, yield, GLEBE_TURNS, (shape, allele) ->
                         {
                             var model = glebeCellModel("voidheart:block/glebe_carpet_" + stage + "_" + (shape % 2), List.of());
-                            appendFoliage(model, net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.carpet(stage, shape, allele));
+                            appendFoliage(model, allele == null ? net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.greatCarpet(shape) : net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.carpet(stage, shape, allele));
                             return model;
                         }))));
 
         // A stalk's segment by its stage, its yield once ripe and whether it tops its column, its foot undergrown where a carpet borders it
         var stalk = net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_STALK;
         var stalkParts = MultiPartGenerator.multiPart(stalk);
-        int yields = net.voxelindustry.voidheart.common.content.glebe.Allele.of(net.voxelindustry.voidheart.common.content.glebe.Locus.YIELD).size();
+        int yields = net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock.GREAT + 1;
         for (boolean top : new boolean[] { false, true })
             for (int stage = 0; stage <= 2; stage++)
                 for (int yield = stage < 2 ? -1 : 0; yield < (stage < 2 ? 0 : yields); yield++)
@@ -447,7 +450,8 @@ public class ModelsProvider extends FabricModelProvider
                     stalkParts.with(condition, glebeGrowth(stalk, top ? "_top" : "", stage, Math.max(yield, 0), GLEBE_TURNS, (shape, allele) ->
                     {
                         var model = glebeCellModel("voidheart:block/glebe_blades", List.of());
-                        appendFoliage(model, net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.stalk(grown, shape, allele, topped));
+                        // A great head its stalk has outgrown juts from its node as any other
+                        appendFoliage(model, allele == null && topped ? net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.greatStalk(shape) : net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.stalk(grown, shape, allele == null ? net.voxelindustry.voidheart.common.content.glebe.Allele.ARMED : allele, topped));
                         return model;
                     }));
                 }
@@ -457,10 +461,11 @@ public class ModelsProvider extends FabricModelProvider
         var canopy = net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_CANOPY;
         generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(canopy)
                 .with(PropertyDispatch.initial(net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock.STAGE, net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock.YIELD)
-                        .generate((stage, yield) -> glebeGrowth(canopy, "", stage, yield, GLEBE_TURNS, (shape, allele) ->
+                        // A burr hangs where its strike falls from, so a cell with one is never turned
+                        .generate((stage, yield) -> glebeGrowth(canopy, "", stage, yield, stage == 2 && glebeArmed(yield) ? List.of(BlockModelGenerators.NOP) : GLEBE_TURNS, (shape, allele) ->
                         {
                             var model = glebeCellModel("voidheart:block/glebe_canopy_" + stage + "_" + (shape % 2), List.of());
-                            appendFoliage(model, net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.canopy(stage, shape, allele));
+                            appendFoliage(model, allele == null ? net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.greatCanopy(shape) : net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.canopy(stage, shape, allele));
                             return model;
                         }))));
 
@@ -479,7 +484,7 @@ public class ModelsProvider extends FabricModelProvider
                             for (var element : model.getAsJsonArray("elements"))
                                 for (var face : element.getAsJsonObject().getAsJsonObject("faces").entrySet())
                                     face.getValue().getAsJsonObject().addProperty("cullface", face.getKey());
-                            appendFoliage(model, net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.rootGrowth(stage, shape, allele));
+                            appendFoliage(model, allele == null ? net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.greatRoot(shape) : net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.rootGrowth(stage, shape, allele));
                             return model;
                         }))));
 
@@ -501,15 +506,41 @@ public class ModelsProvider extends FabricModelProvider
                 for (int yield = stage < 2 ? -1 : 0; yield < (stage < 2 ? 0 : yieldCount); yield++)
                 {
                     int grown = stage;
-                    var condition = BlockModelGenerators.condition().term(net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock.STAGE, stage).term(net.voxelindustry.voidheart.common.content.glebe.GlebeCreeperBlock.FACES.get(face), true);
-                    if (yield >= 0)
-                        condition = condition.term(net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock.YIELD, yield);
-                    creeperParts.with(condition, glebeGrowth(creeper, ceiling ? "_ceiling" : "_wall", stage, Math.max(yield, 0), List.of(turn), (shape, allele) ->
+                    java.util.function.Supplier<net.minecraft.client.data.models.blockstates.ConditionBuilder> clinging = () -> BlockModelGenerators.condition()
+                            .term(net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock.STAGE, grown).term(net.voxelindustry.voidheart.common.content.glebe.GlebeCreeperBlock.FACES.get(face), true);
+                    java.util.function.BiFunction<Integer, net.voxelindustry.voidheart.common.content.glebe.Allele, com.google.gson.JsonObject> growth = (shape, allele) ->
                     {
                         var model = glebeCellModel("voidheart:block/glebe_creeper_" + grown + "_" + (shape % 2), List.of());
-                        appendFoliage(model, ceiling ? net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.creeperCeiling(grown, shape, allele) : net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.creeperWall(grown, shape, allele));
+                        appendFoliage(model, allele == null ? ceiling ? net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.greatCreeperCeiling(shape) : net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.greatCreeperWall(shape)
+                                : ceiling ? net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.creeperCeiling(grown, shape, allele) : net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.creeperWall(grown, shape, allele));
                         return model;
-                    }));
+                    };
+                    var kind = ceiling ? "_ceiling" : "_wall";
+                    var grownMat = glebeGrowth(creeper, kind, stage, Math.max(yield, 0), List.of(turn), growth);
+                    if (yield < 0)
+                        creeperParts.with(clinging.get(), grownMat);
+                    else if (!glebeArmed(yield))
+                        creeperParts.with(clinging.get().term(net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock.YIELD, yield), grownMat);
+                    else
+                    {
+                        // A head coils on the first side its cell clings to alone, the others bare, so it shows one burr
+                        var head = clinging.get().term(net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock.YIELD, yield);
+                        for (var before : net.voxelindustry.voidheart.common.content.glebe.GlebeCreeperBlock.CLINGS)
+                        {
+                            if (before == face)
+                                break;
+                            var bare = clinging.get().term(net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock.YIELD, yield).term(net.voxelindustry.voidheart.common.content.glebe.GlebeCreeperBlock.FACES.get(before), true);
+                            for (var earlier : net.voxelindustry.voidheart.common.content.glebe.GlebeCreeperBlock.CLINGS)
+                            {
+                                if (earlier == before)
+                                    break;
+                                bare = bare.term(net.voxelindustry.voidheart.common.content.glebe.GlebeCreeperBlock.FACES.get(earlier), false);
+                            }
+                            creeperParts.with(bare, glebeGrowth(creeper, kind, stage, 0, List.of(turn), growth));
+                            head = head.term(net.voxelindustry.voidheart.common.content.glebe.GlebeCreeperBlock.FACES.get(before), false);
+                        }
+                        creeperParts.with(head, grownMat);
+                    }
                 }
         }
         creeperParts.with(BlockModelGenerators.condition().term(net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock.UNDERGROWN, true),
@@ -553,6 +584,10 @@ public class ModelsProvider extends FabricModelProvider
                 .with(BlockModelGenerators.condition().term(net.voxelindustry.voidheart.common.content.glebe.GlebeTrunkBlock.TOP, false), plainVariant(trunkModel))
                 .with(BlockModelGenerators.condition().term(net.voxelindustry.voidheart.common.content.glebe.GlebeTrunkBlock.TOP, true), plainVariant(trunkTopModel))
                 .with(BlockModelGenerators.condition().term(net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock.UNDERGROWN, true), undergrowth()));
+        // A thicket's briars are drawn by its tile's renderer; its model only gives it its crumbs
+        var thicket = net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_THICKET;
+        generator.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(thicket,
+                plainVariant(ModelTemplates.PARTICLE_ONLY.create(thicket, TextureMapping.particle(thicket), generator.modelOutput))));
         generator.createCrossBlock(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.VOID_WEED, BlockModelGenerators.PlantType.NOT_TINTED);
         for (var growth : net.voxelindustry.voidheart.common.content.glebe.GlebeContent.PLACE_GROWTHS.values())
         {
@@ -583,11 +618,13 @@ public class ModelsProvider extends FabricModelProvider
     private MultiVariant glebeGrowth(Block block, String kind, int stage, int yield, List<VariantMutator> turns,
                                      java.util.function.BiFunction<Integer, net.voxelindustry.voidheart.common.content.glebe.Allele, com.google.gson.JsonObject> model)
     {
-        var allele = net.voxelindustry.voidheart.common.content.glebe.Allele.of(net.voxelindustry.voidheart.common.content.glebe.Locus.YIELD).get(yield);
+        boolean great = stage == 2 && yield == net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock.GREAT;
+        // Null for a great plant's head, which grows as its habit's own
+        var allele = great ? null : net.voxelindustry.voidheart.common.content.glebe.Allele.of(net.voxelindustry.voidheart.common.content.glebe.Locus.YIELD).get(stage < 2 ? 0 : yield);
         var variants = new ArrayList<Variant>();
         for (int shape = 0; shape < net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.SHAPES; shape++)
         {
-            var suffix = kind + (stage < 2 ? "_" + stage + "_" + shape : "_" + stage + "_" + allele.name().toLowerCase(java.util.Locale.ROOT) + "_" + shape);
+            var suffix = kind + (stage < 2 ? "_" + stage + "_" + shape : "_" + stage + "_" + (great ? "great" : allele.name().toLowerCase(java.util.Locale.ROOT)) + "_" + shape);
             var location = ModelLocationUtils.getModelLocation(block, suffix);
             if (glebeModels.add(location))
             {
@@ -598,6 +635,11 @@ public class ModelsProvider extends FabricModelProvider
                 variants.add(plainModel(location).with(turn));
         }
         return BlockModelGenerators.variants(variants.toArray(Variant[]::new));
+    }
+
+    private static boolean glebeArmed(int yield)
+    {
+        return yield == net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock.GREAT || net.voxelindustry.voidheart.common.content.glebe.Allele.of(net.voxelindustry.voidheart.common.content.glebe.Locus.YIELD).get(yield) == net.voxelindustry.voidheart.common.content.glebe.Allele.ARMED;
     }
 
     /** The undergrowth a carpet draws round what stands in it, one model per shape, made once and turned four ways at random. */
@@ -1050,6 +1092,11 @@ public class ModelsProvider extends FabricModelProvider
         generator.generateFlatItem(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_SAP, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.ROGATION_ASH, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.SOUR_SAP, ModelTemplates.FLAT_ITEM);
+        var glebePot = net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_POT;
+        generator.itemModelOutput.accept(glebePot, net.minecraft.client.data.models.model.ItemModelUtils.conditional(
+                net.minecraft.client.data.models.model.ItemModelUtils.hasComponent(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.POTTED),
+                net.minecraft.client.data.models.model.ItemModelUtils.plainModel(generator.createFlatItemModel(glebePot, "_planted", ModelTemplates.FLAT_ITEM)),
+                net.minecraft.client.data.models.model.ItemModelUtils.plainModel(generator.createFlatItemModel(glebePot, ModelTemplates.FLAT_ITEM))));
         generator.generateFlatItem(VoidHeartItems.PILGRIM_CLOTH, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.COVENANT_BANNER, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.TIDE_LENS, ModelTemplates.FLAT_ITEM);

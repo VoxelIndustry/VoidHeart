@@ -23,6 +23,19 @@ class GlebeFoliageTest
             shape, yield, false), (stage, shape, yield) -> GlebeFoliage.stalk(stage, shape, yield, true), GlebeFoliage::creeperWall,
             GlebeFoliage::creeperCeiling, GlebeFoliage::canopy);
 
+    /** Every habit's great head, in the same order but for the segment inside a stalk's column, which has none. */
+    private static final List<java.util.function.IntFunction<List<Part>>> GREAT = List.of(GlebeFoliage::greatCarpet, GlebeFoliage::greatRoot,
+            GlebeFoliage::greatStalk, GlebeFoliage::greatCreeperWall, GlebeFoliage::greatCreeperCeiling, GlebeFoliage::greatCanopy);
+
+    private static List<List<Part>> everyGreat()
+    {
+        var all = new ArrayList<List<Part>>();
+        for (var great : GREAT)
+            for (int shape = 0; shape < GlebeFoliage.SHAPES; shape++)
+                all.add(great.apply(shape));
+        return all;
+    }
+
     private static List<List<Part>> every(Habit habit)
     {
         var all = new ArrayList<List<Part>>();
@@ -60,11 +73,88 @@ class GlebeFoliageTest
                 }
                 for (var corner : part.corners())
                 {
-                    assertThat(corner[0]).isBetween(-GlebeFoliage.REACH, 16 + GlebeFoliage.REACH);
-                    assertThat(corner[2]).isBetween(-GlebeFoliage.REACH, 16 + GlebeFoliage.REACH);
+                    assertThat(corner[0]).isBetween(-GlebeFoliage.HUNG_REACH, 16 + GlebeFoliage.REACH);
+                    assertThat(corner[2]).isBetween(-GlebeFoliage.HUNG_REACH, 16 + GlebeFoliage.REACH);
                     assertThat(corner[1]).isBetween(-16F, 32F);
                 }
             }
+    }
+
+    /** Only a canopy's burr, hung at its cell's corner, reaches past what every other growth keeps within. */
+    @Test
+    void onlyAHungBurrReachesFurther()
+    {
+        for (var habit : HABITS.subList(0, HABITS.size() - 1))
+            for (var parts : every(habit))
+                for (var part : parts)
+                    for (var corner : part.corners())
+                        assertThat(Math.min(corner[0], corner[2])).isGreaterThanOrEqualTo(-GlebeFoliage.REACH);
+    }
+
+    /** A great plant reaches further, over its clump, but no further than a model may, and about two blocks across. */
+    @Test
+    void aGreatPlantIsAboutTwoBlocksAcross()
+    {
+        for (var parts : everyGreat())
+        {
+            float least = Float.MAX_VALUE, most = -Float.MAX_VALUE;
+            for (var part : parts)
+            {
+                for (int axis = 0; axis < 3; axis++)
+                {
+                    assertThat(part.from()[axis]).isBetween(-16F, 32F);
+                    assertThat(part.to()[axis]).isBetween(-16F, 32F);
+                }
+                for (var corner : part.corners())
+                {
+                    assertThat(corner[0]).isBetween(-GlebeFoliage.GREAT_REACH, 16 + GlebeFoliage.GREAT_REACH);
+                    assertThat(corner[2]).isBetween(-GlebeFoliage.GREAT_REACH, 16 + GlebeFoliage.GREAT_REACH);
+                    least = Math.min(least, corner[0]);
+                    most = Math.max(most, corner[0]);
+                }
+            }
+            assertThat(most - least).isBetween(24F, 42F);
+            assertThat(parts.stream().filter(part -> part.tint() == GlebeFoliage.Tint.NONE && part.faces().values().stream()
+                    .anyMatch(face -> face.texture().equals(GlebeFoliage.GREAT_THORNS.sheet())))).hasSize(12);
+        }
+    }
+
+    /** A part laid in a frame turns the way the frame does, whichever way that points: a burr's cup, thorns and tuft stay in line. */
+    @Test
+    void aHeadsTuftStandsOverItsCupWhicheverWayItPoints()
+    {
+        for (int shape = 0; shape < GlebeFoliage.SHAPES; shape++)
+        {
+            float[] wall = towards(GlebeFoliage.creeperWall(2, shape, Allele.ARMED));
+            assertThat(wall[2]).as("out of the wall").isGreaterThan(0.9F);
+            float[] ceiling = towards(GlebeFoliage.creeperCeiling(2, shape, Allele.ARMED));
+            assertThat(ceiling[1]).as("down from the ceiling").isLessThan(-0.9F);
+            float[] canopy = towards(GlebeFoliage.canopy(2, shape, Allele.ARMED));
+            assertThat(canopy[1]).as("down from the roof").isLessThan(-0.9F);
+            float[] root = towards(GlebeFoliage.rootGrowth(2, shape, Allele.ARMED));
+            assertThat(root[1]).as("up from the bulb").isGreaterThan(0.9F);
+        }
+    }
+
+    /** The way from a burr's cup to its tuft. */
+    private static float[] towards(List<Part> parts)
+    {
+        var tuft = parts.stream().filter(part -> part.tint() == GlebeFoliage.Tint.YIELD).findFirst().orElseThrow();
+        var cup = parts.stream().filter(part -> part.faces().values().stream().anyMatch(face -> face.texture().equals(GlebeFoliage.THISTLE)
+                && face.u0() == GlebeFoliage.CUP.u() && face.v0() == GlebeFoliage.CUP.v())).findFirst().orElseThrow();
+        var from = middle(cup);
+        var to = middle(tuft);
+        float length = (float) Math.sqrt(Math.pow(to[0] - from[0], 2) + Math.pow(to[1] - from[1], 2) + Math.pow(to[2] - from[2], 2));
+        return new float[] { (to[0] - from[0]) / length, (to[1] - from[1]) / length, (to[2] - from[2]) / length };
+    }
+
+    private static float[] middle(Part part)
+    {
+        var middle = new float[3];
+        for (var corner : part.corners())
+            for (int axis = 0; axis < 3; axis++)
+                middle[axis] += corner[axis] / 8;
+        return middle;
     }
 
     @Test
@@ -92,6 +182,7 @@ class GlebeFoliageTest
     {
         var all = new ArrayList<List<Part>>();
         HABITS.forEach(habit -> all.addAll(every(habit)));
+        all.addAll(everyGreat());
         all.add(GlebeFoliage.trunk());
         for (int shape = 0; shape < GlebeFoliage.SHAPES; shape++)
             all.add(GlebeFoliage.undergrowth(shape));
@@ -125,7 +216,7 @@ class GlebeFoliageTest
 
     /**
      * What a ripe strain yields is added to the same plant, so strains of one habit differ only in it, and every yield shows in some shape of every
-     * habit; a wall creeper leaves it out of one, so a wall of them never lines up in rows.
+     * habit; a wall creeper leaves it out of one, so a wall of them never lines up in rows. A carpet's Armed cell is a head, drawn as one thistle instead.
      */
     @Test
     void aYieldOnlyAddsToTheRipePlant()
@@ -134,6 +225,8 @@ class GlebeFoliageTest
         {
             for (var yield : YIELDS)
             {
+                if (yield == Allele.ARMED && habit == HABITS.getFirst())
+                    continue;
                 boolean shown = false;
                 for (int shape = 0; shape < GlebeFoliage.SHAPES; shape++)
                 {
@@ -159,7 +252,10 @@ class GlebeFoliageTest
     @Test
     void aRootsGrowthIsLitFromItsOwnBlock()
     {
-        for (var parts : every(GlebeFoliage::rootGrowth))
+        var grown = every(GlebeFoliage::rootGrowth);
+        for (int shape = 0; shape < GlebeFoliage.SHAPES; shape++)
+            grown.add(GlebeFoliage.greatRoot(shape));
+        for (var parts : grown)
             for (var part : parts)
                 for (var face : part.faces().keySet())
                 {
@@ -204,6 +300,21 @@ class GlebeFoliageTest
                     assertThat(cane.to()).containsExactly(9, top ? 12 : 16, 9);
                     assertThat(cane.yaw()).isZero();
                 }
+    }
+
+    /** A head stands over what grows round it, a grown carpet or its stalk's crown, bristling with thorns of their own colour. */
+    @Test
+    void anArmedHeadStandsOverItsBed()
+    {
+        for (int shape = 0; shape < GlebeFoliage.SHAPES; shape++)
+        {
+            var carpet = GlebeFoliage.carpet(2, shape, Allele.ARMED);
+            assertThat(top(carpet)).as("carpet " + shape).isBetween(GlebeFoliage.CARPET_HEIGHT[2] + 3F, 16F);
+            var stalk = GlebeFoliage.stalk(2, shape, Allele.ARMED, true);
+            assertThat(top(stalk)).as("stalk " + shape).isGreaterThan(top(GlebeFoliage.stalk(2, shape, Allele.NOTHING, true)));
+            for (var head : List.of(carpet, stalk))
+                assertThat(head.stream().filter(part -> part.tint() == GlebeFoliage.Tint.NONE)).hasSize(3);
+        }
     }
 
     /** The root wound round a trunk ends a block up where it began, so stacked segments wind one root. */

@@ -38,9 +38,11 @@ public class GlebeCellBlock extends Block implements BonemealableBlock
     public static final IntegerProperty STAGE   = IntegerProperty.create("stage", 0, 2);
     /** Set on a ripe cell of a Glow strain, which lights the ground round it. */
     public static final BooleanProperty GLOWING = BooleanProperty.create("glowing");
+    /** What {@link #YIELD} holds on a great plant's head, one past the yields: a value of its own rather than a state, which would double every cell's. */
+    public static final int GREAT = Allele.of(Locus.YIELD).size();
     /** The strain's feed and yield, as their places in {@link Allele#of}, which tint its body and its glints and seeds. */
     public static final IntegerProperty FEED    = IntegerProperty.create("feed", 0, Allele.of(Locus.FEED).size() - 1);
-    public static final IntegerProperty YIELD   = IntegerProperty.create("yield", 0, Allele.of(Locus.YIELD).size() - 1);
+    public static final IntegerProperty YIELD   = IntegerProperty.create("yield", 0, GREAT);
     /**
      * Set on a stalk's foot, a trunk's foot or a creeper on the ground when a carpet borders it, as water logs a block: the carpet's growth is drawn round
      * it, so the habits overlap where they can. It is looks alone; nothing grows, yields or holds ground there.
@@ -66,6 +68,13 @@ public class GlebeCellBlock extends Block implements BonemealableBlock
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder)
     {
         builder.add(STAGE, GLOWING, FEED, YIELD);
+    }
+
+    /** What the cell yields, a great plant's head being Armed. */
+    public static Allele yieldOf(BlockState state)
+    {
+        int yield = state.getValue(YIELD);
+        return yield == GREAT ? Allele.ARMED : Allele.of(Locus.YIELD).get(yield);
     }
 
     /** Whether growth standing here is undergrown: on sturdy ground, with a carpet cell beside it. */
@@ -161,7 +170,7 @@ public class GlebeCellBlock extends Block implements BonemealableBlock
     {
         if (state.getValue(STAGE) >= 2)
             return false;
-        return !(level instanceof ServerLevel server) || GlebeState.get(server).glebe().cell(pos.asLong()) != null;
+        return !(level instanceof ServerLevel server) || GlebeState.get(server).quickens(server, pos);
     }
 
     @Override

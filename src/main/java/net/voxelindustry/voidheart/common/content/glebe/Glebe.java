@@ -22,6 +22,9 @@ import java.util.random.RandomGenerator;
  * defender and more for a starved one, decides the odds of taking a cell, so young borders move and ripe ones settle. A Drifting or Wild planting
  * now and then throws a sport, a new planting of its lineage with one gene changed, which takes over the cells of its own lineage it beats.
  * <p>
+ * An Armed strain's ripe cells are heads, which strike and ripen again. Its cells keep heads apart: beside one that is ripe, or fed and on its way, the
+ * rest stay grown. A Sessile one raises a single head for its whole clump.
+ * <p>
  * Only active cells cost work: unripe cells, and ripe ones with an open side. A settled glebe costs nothing until {@link #wake} is called near it.
  */
 public final class Glebe
@@ -47,13 +50,18 @@ public final class Glebe
 
     public static final int NONE = -1;
 
-    /** What befell a lineage, for runes watching it: a cell ripened, was reaped or drained, was lost to a rival or cut away, or a sport budded. */
+    /**
+     * What befell a lineage, for runes watching it: a cell ripened, was reaped or drained, was lost to a rival or cut away, a sport budded, a head struck,
+     * or a cell was hewn down to a sprout.
+     */
     public enum Tilling
     {
         RIPENED,
         REAPED,
         LOST,
-        SPORTED
+        SPORTED,
+        STRUCK,
+        HEWN
     }
 
     /** Something that befell a lineage at a position. */
@@ -362,23 +370,209 @@ public final class Glebe
         var cell = cells.get(position);
         if (cell == null || cell.stage() != Stage.RIPE)
             return null;
-        cell.age = GlebeBalance.GROWN_STEPS;
-        till(cell.planting, position, Tilling.REAPED);
-        // Grown again it may be taken, so rivals that rested beside it look again too
+        return setBack(position, cell, GlebeBalance.GROWN_STEPS, Tilling.REAPED);
+    }
+
+    /** Spends an Armed strain's head as it strikes, setting it back to grown so a head rises there again, or returns null when none stands there. */
+    public @Nullable Change strike(long position)
+    {
+        var cell = cells.get(position);
+        if (cell == null || cell.stage() != Stage.RIPE || !armed(plantings.get(cell.planting)))
+            return null;
+        return setBack(position, cell, GlebeBalance.GROWN_STEPS, Tilling.STRUCK);
+    }
+
+    /** Beats a cell down to a sprout, which grows back where it stands, or returns null when nothing past sprouting stands there. */
+    public @Nullable Change hew(long position)
+    {
+        var cell = cells.get(position);
+        if (cell == null || cell.stage() == Stage.SPROUT)
+            return null;
+        return setBack(position, cell, 0, Tilling.HEWN);
+    }
+
+    private Change setBack(long position, Cell cell, int age, Tilling tilling)
+    {
+        cell.age = age;
+        till(cell.planting, position, tilling);
+        // Set back it may be taken, so rivals that rested beside it look again too
         wake(position);
+        wakeCrowded(position, plantings.get(cell.planting));
         return new Change(position, cell.planting, cell.stage());
     }
 
-    /**
-     * Brings a cell on to its next stage at once, as an offering does: a sprout to grown, a grown cell to ripe. Returns null when nothing unripe stands there.
-     * Its planting looks at it again.
-     */
-    public @Nullable Change quicken(long position)
+    /** The heads of an Armed planting, its ripe cells, in order; none for any other strain. */
+    public long[] heads(int plantingId)
+    {
+        var planting = plantings.get(plantingId);
+        if (planting == null || !armed(planting))
+            return new long[0];
+        return Arrays.stream(planting.cells()).filter(position -> cells.get(position).stage() == Stage.RIPE).toArray();
+    }
+
+    /** Whether the cell is the head of a great plant: ripe, in a Sessile Armed clump with enough of it past sprouting. */
+    public boolean great(long position)
     {
         var cell = cells.get(position);
-        if (cell == null || cell.stage() == Stage.RIPE)
+        if (cell == null || cell.stage() != Stage.RIPE)
+            return false;
+        var planting = plantings.get(cell.planting);
+        if (!armed(planting) || planting.genome.expressed(Locus.SPREAD) != Allele.SESSILE)
+            return false;
+        int grown = 0;
+        for (long part : planting.cells)
+        {
+            if (cells.get(part).stage() != Stage.SPROUT)
+                grown++;
+        }
+        return grown >= GlebeBalance.GREAT_CELLS;
+    }
+
+    /** Whether an Armed cell past sprouting leaves the head to another as things stand, or null when no such cell stands there. */
+    public @Nullable Boolean leavesHead(long position, GlebeGround ground)
+    {
+        var cell = cells.get(position);
+        if (cell == null || cell.stage() == Stage.SPROUT)
             return null;
-        cell.age = cell.stage() == Stage.SPROUT ? GlebeBalance.GROWN_STEPS : GlebeBalance.RIPE_STEPS;
+        var planting = plantings.get(cell.planting);
+        return armed(planting) ? cell.stage() == Stage.GROWN && crowded(position, cell, planting, ground) : null;
+    }
+
+    private static boolean armed(Planting planting)
+    {
+        return planting.genome.expressed(Locus.YIELD) == Allele.ARMED;
+    }
+
+    /** Whether an Armed cell past sprouting must stay grown, leaving the head to another. */
+    private boolean crowded(long position, Cell cell, Planting planting, GlebeGround ground)
+    {
+        if (topped(position, planting))
+            return true;
+        boolean sessile = planting.genome.expressed(Locus.SPREAD) == Allele.SESSILE;
+        if (sessile && headOf(planting) != position)
+            return true;
+        int spacing = GlebeBalance.ARMED_SPACING;
+        for (int dx = -spacing; dx <= spacing; dx++)
+        {
+            for (int dy = -spacing; dy <= spacing; dy++)
+            {
+                for (int dz = -spacing; dz <= spacing; dz++)
+                {
+                    long at = BlockPos.offset(position, dx, dy, dz);
+                    var other = cells.get(at);
+                    if (other == null || at == position || other.age <= GlebeBalance.GROWN_STEPS)
+                        continue;
+                    var held = plantings.get(other.planting);
+                    if (!armed(held) || sessile && held.id == planting.id || !ground.samePlanter(planting.lineage, held.lineage))
+                        continue;
+                    if (other.stage() == Stage.RIPE)
+                        return true;
+                    boolean ahead = other.age > cell.age || other.age == cell.age && at < position;
+                    // One starved on its way up doesn't hold the others back
+                    if (ahead && ground.fed(at, held.genome.expressed(Locus.FEED)))
+                        return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** Whether more of the same stalk stands on a cell, whose top alone heads it. */
+    private boolean topped(long position, Planting planting)
+    {
+        if (planting.genome.expressed(Locus.HABIT) != Allele.STALK)
+            return false;
+        var above = cells.get(BlockPos.offset(position, 0, 1, 0));
+        return above != null && above.planting == planting.id;
+    }
+
+    /** Whether a cell that is crowded is so by a head already standing, which it can rest beside until that head strikes or falls, or by the stalk standing on it. */
+    private boolean besideHead(long position, Planting planting, GlebeGround ground)
+    {
+        if (topped(position, planting) || planting.genome.expressed(Locus.SPREAD) == Allele.SESSILE && heads(planting.id).length > 0)
+            return true;
+        int spacing = GlebeBalance.ARMED_SPACING;
+        for (int dx = -spacing; dx <= spacing; dx++)
+        {
+            for (int dy = -spacing; dy <= spacing; dy++)
+            {
+                for (int dz = -spacing; dz <= spacing; dz++)
+                {
+                    var other = cells.get(BlockPos.offset(position, dx, dy, dz));
+                    if (other == null || other.stage() != Stage.RIPE)
+                        continue;
+                    var held = plantings.get(other.planting);
+                    if (armed(held) && ground.samePlanter(planting.lineage, held.lineage))
+                        return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** The one cell of a Sessile clump that heads it: the furthest along past grown, or with none, the grown one nearest its middle. */
+    private long headOf(Planting planting)
+    {
+        long[] parts = planting.cells();
+        long furthest = NOWHERE;
+        int age = GlebeBalance.GROWN_STEPS;
+        double midX = 0;
+        double midY = 0;
+        double midZ = 0;
+        for (long part : parts)
+        {
+            if (cells.get(part).age > age && !topped(part, planting))
+            {
+                age = cells.get(part).age;
+                furthest = part;
+            }
+            midX += BlockPos.getX(part) / (double) parts.length;
+            midY += BlockPos.getY(part) / (double) parts.length;
+            midZ += BlockPos.getZ(part) / (double) parts.length;
+        }
+        if (furthest != NOWHERE)
+            return furthest;
+        double nearest = Double.MAX_VALUE;
+        for (long part : parts)
+        {
+            if (cells.get(part).stage() == Stage.SPROUT || topped(part, planting))
+                continue;
+            double x = BlockPos.getX(part) - midX;
+            double y = BlockPos.getY(part) - midY;
+            double z = BlockPos.getZ(part) - midZ;
+            double distance = x * x + y * y + z * z;
+            if (distance < nearest - 1.0E-6)
+            {
+                nearest = distance;
+                furthest = part;
+            }
+        }
+        return furthest;
+    }
+
+    /** Has the Armed cells a head kept from ripening look again, now that it struck, fell or was taken. */
+    private void wakeCrowded(long position, Planting planting)
+    {
+        if (!armed(planting))
+            return;
+        if (planting.genome.expressed(Locus.SPREAD) == Allele.SESSILE)
+            planting.active.addAll(planting.cells);
+        wake(position, GlebeBalance.ARMED_SPACING);
+    }
+
+    /**
+     * Brings a cell on to its next stage at once, as an offering does: a sprout to grown, a grown cell to ripe, but a grown Armed one only half of the way
+     * there, so no offering reloads it at once. Returns null when nothing there would come on. Its planting looks at it again.
+     */
+    public @Nullable Change quicken(long position, GlebeGround ground)
+    {
+        if (!quickens(position, ground))
+            return null;
+        var cell = cells.get(position);
+        if (cell.stage() == Stage.SPROUT)
+            cell.age = GlebeBalance.GROWN_STEPS;
+        else
+            cell.age = armed(plantings.get(cell.planting)) ? GlebeBalance.ARMED_QUICKENED : GlebeBalance.RIPE_STEPS;
         if (cell.stage() == Stage.RIPE)
             till(cell.planting, position, Tilling.RIPENED);
         plantings.get(cell.planting).active.add(position);
@@ -386,14 +580,49 @@ public final class Glebe
         return new Change(position, cell.planting, cell.stage());
     }
 
+    /**
+     * Ripens an Armed cell again at once, for a foe its strike devoured after it was spent. Returns null when it isn't there to ripen, or another head
+     * came up near it meanwhile.
+     */
+    public @Nullable Change feast(long position, GlebeGround ground)
+    {
+        var cell = cells.get(position);
+        if (cell == null || cell.stage() != Stage.GROWN)
+            return null;
+        var planting = plantings.get(cell.planting);
+        if (!armed(planting) || besideHead(position, planting, ground))
+            return null;
+        cell.age = GlebeBalance.RIPE_STEPS;
+        till(cell.planting, position, Tilling.RIPENED);
+        planting.active.add(position);
+        wake(position);
+        return new Change(position, cell.planting, cell.stage());
+    }
+
+    /** Whether an offering would bring the cell on: any unripe one, but a grown Armed one only short of half of the way to ripe and with no head near. */
+    public boolean quickens(long position, GlebeGround ground)
+    {
+        var cell = cells.get(position);
+        if (cell == null || cell.stage() == Stage.RIPE)
+            return false;
+        var planting = plantings.get(cell.planting);
+        return cell.stage() == Stage.SPROUT || !armed(planting)
+                || cell.age < GlebeBalance.ARMED_QUICKENED && !crowded(position, cell, planting, ground);
+    }
+
     /** Looks again at the cells round a position whose ground, light or feed changed. */
     public void wake(long position)
     {
-        for (int dx = -1; dx <= 1; dx++)
+        wake(position, 1);
+    }
+
+    private void wake(long position, int reach)
+    {
+        for (int dx = -reach; dx <= reach; dx++)
         {
-            for (int dy = -1; dy <= 1; dy++)
+            for (int dy = -reach; dy <= reach; dy++)
             {
-                for (int dz = -1; dz <= 1; dz++)
+                for (int dz = -reach; dz <= reach; dz++)
                 {
                     long near = BlockPos.offset(position, dx, dy, dz);
                     var cell = cells.get(near);
@@ -431,6 +660,7 @@ public final class Glebe
         if (spread == Allele.RHIZOME)
             regrow(planting, lineage, ground, random, changes);
         boolean parasitic = genome.expressed(Locus.RIVALRY) == Allele.PARASITIC;
+        boolean armed = armed(planting);
 
         var snapshot = planting.active.toLongArray();
         Arrays.sort(snapshot);
@@ -446,7 +676,11 @@ public final class Glebe
             // A parasite feeds on the rivals beside it; a symbiont beside a cell ripens it unfed, but never sends it spreading
             boolean onHost = parasitic && feedsOnHost(planting, lineage, position, cell, random, changes);
             boolean fed = onHost || ground.fed(position, feed);
-            if ((fed || symbiontBeside(position, planting)) && cell.age < GlebeBalance.RIPE_STEPS)
+            boolean crowded = armed && cell.stage() == Stage.GROWN && crowded(position, cell, planting, ground);
+            // Another heads the ground here, so what it had grown toward a head of its own goes
+            if (crowded)
+                cell.age = GlebeBalance.GROWN_STEPS;
+            else if ((fed || symbiontBeside(position, planting)) && cell.age < GlebeBalance.RIPE_STEPS)
             {
                 var before = cell.stage();
                 cell.age++;
@@ -473,8 +707,8 @@ public final class Glebe
             boolean jumps = spread == Allele.SPORE || spread == Allele.RHIZOME;
             if (open.isEmpty() && !(jumps && fed))
             {
-                // A ripe parasite keeps looking while a host stands beside it, to drain it again
-                if (cell.stage() == Stage.RIPE && !onHost)
+                // A ripe parasite keeps looking while a host stands beside it, to drain it again, and an Armed cell rests in a head's shadow
+                if (cell.stage() == Stage.RIPE && !onHost || crowded && besideHead(position, planting, ground))
                     planting.active.remove(position);
                 continue;
             }
@@ -568,11 +802,7 @@ public final class Glebe
             fed = true;
             if (cell.stage() == Stage.RIPE && host.stage() == Stage.RIPE && random.nextDouble() < GlebeBalance.PARASITE_ODDS)
             {
-                host.age = GlebeBalance.GROWN_STEPS;
-                till(host.planting, at, Tilling.REAPED);
-                plantings.get(host.planting).active.add(at);
-                changes.add(new Change(at, host.planting, host.stage()));
-                wake(at);
+                changes.add(setBack(at, host, GlebeBalance.GROWN_STEPS, Tilling.REAPED));
             }
         }
         return fed;
@@ -617,6 +847,7 @@ public final class Glebe
         sport.active.add(position);
         changes.add(new Change(position, sport.id, cell.stage()));
         wake(position);
+        wakeCrowded(position, planting);
         dropIfEmpty(planting);
     }
 
@@ -628,7 +859,8 @@ public final class Glebe
             if (lineage.full() || !ground.fed(target, planting.genome.expressed(Locus.FEED)))
                 return;
             claim(target, planting, lineage);
-            changes.add(new Change(target, planting.id, Stage.SPROUT));
+            lift(target, planting, changes);
+            changes.add(new Change(target, planting.id, cells.get(target).stage()));
             return;
         }
         if (defender.planting == planting.id)
@@ -646,6 +878,7 @@ public final class Glebe
             planting.cells.add(target);
             planting.active.add(target);
             wake(target);
+            wakeCrowded(target, lost);
             dropIfEmpty(lost);
         }
         else
@@ -666,6 +899,20 @@ public final class Glebe
         if (defender.planting == planting.id)
             return false;
         return takeOdds(planting, lineage, target, defender, ground) > 0;
+    }
+
+    /** An Armed stalk rises under its head: the cell just claimed takes over what the one it stands on had grown toward a head, loaded or not. */
+    private void lift(long target, Planting planting, List<Change> changes)
+    {
+        long under = BlockPos.offset(target, 0, -1, 0);
+        var below = cells.get(under);
+        if (below == null || below.planting != planting.id || below.age <= GlebeBalance.GROWN_STEPS || !armed(planting) || !topped(under, planting))
+            return;
+        cells.get(target).age = below.age;
+        if (below.stage() == Stage.RIPE)
+            changes.add(new Change(under, planting.id, Stage.GROWN));
+        below.age = GlebeBalance.GROWN_STEPS;
+        planting.active.add(under);
     }
 
     /** The chance a step gives the cell at {@code from} to take {@code target}, for tests. */
@@ -764,6 +1011,7 @@ public final class Glebe
             lineage.losses++;
         lineage.count--;
         wake(position);
+        wakeCrowded(position, planting);
         dropIfEmpty(planting);
     }
 

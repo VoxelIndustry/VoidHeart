@@ -405,6 +405,11 @@ public class RecipesProvider extends FabricRecipeProvider
                     VoidHeartItems.PILGRIM_CLOTH, VoidHeartItems.PILGRIM_CLOTH,
                     VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD,
                     VoidHeartItems.MEMORIAM_SHARD);
+            // A pot that keeps what is cut into it alive on glebe sap, far from any glebe
+            offerAltarRecipe("glebe_pot", net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_POT, Items.DECORATED_POT,
+                    net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_SAP, net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_SAP,
+                    VoidHeartBlocks.VOIDSTONE_POLISHED, VoidHeartBlocks.VOIDSTONE_POLISHED,
+                    VoidHeartItems.COVETOUS_COPPER_INGOT, VoidHeartItems.VOID_AMALGAM);
             // Cut in steel to the pattern a Kernacian Core remembers, notched with the shards a Dragoon leaves, and rubrum to carry the hatch's charge
             offerAltarRecipe("underway_key", VoidHeartItems.UNDERWAY_KEY, VoidHeartItems.SEETHING_STEEL_INGOT,
                     VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD,

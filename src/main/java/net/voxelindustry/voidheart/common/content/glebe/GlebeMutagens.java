@@ -41,6 +41,7 @@ public final class GlebeMutagens
             map.put(VoidHeartItems.BLACK_BLOOD, Allele.SEEP);
             map.put(Items.GLOW_INK_SAC, Allele.GLOW);
             map.put(VoidHeartItems.WRAITH_INK, Allele.SHADE);
+            map.put(Items.CACTUS, Allele.ARMED);
             for (var fill : VesselFill.values())
             {
                 if (fill != VesselFill.EMPTY)

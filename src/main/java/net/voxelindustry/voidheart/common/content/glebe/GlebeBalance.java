@@ -48,6 +48,64 @@ public final class GlebeBalance
     /** How young, in ticks, the drops round a creature dying on a Hungry cell are to count as its corpse. */
     public static final int    CORPSE_DROP_AGE = 5;
 
+    /** The fewest blocks an Armed planter's heads stand apart, less one: no other cell this near one ripens. */
+    public static final int    ARMED_SPACING   = 2;
+    /** Grown cells a Sessile Armed clump needs for its head to be a great plant's. */
+    public static final int    GREAT_CELLS     = 5;
+    /** The age an offering or bone meal brings a grown Armed cell to, half of the way to ripe, and never past. */
+    public static final int    ARMED_QUICKENED = GROWN_STEPS + (RIPE_STEPS - GROWN_STEPS) / 2;
+
+    /** How often a planting's heads look for something to strike, in ticks, which is also how long a creature just struck is left to other heads. */
+    public static final int    STRIKE_LOOK_TICKS   = 10;
+    /** The most heads that strike in one tick of a level. */
+    public static final int    STRIKES_PER_TICK    = 8;
+    /** How far past its own cell a carpet's head snaps, and how far a stalk's shoots and a creeper's lashes. */
+    public static final double CARPET_STRIKE_REACH  = 1;
+    public static final double STALK_STRIKE_REACH   = 12;
+    public static final double CREEPER_STRIKE_REACH = 4;
+    /** How far round its head a canopy's pod bursts, and how far under it. */
+    public static final double CANOPY_STRIKE_REACH  = 2;
+    public static final int    CANOPY_DROP          = 4;
+    /** How near a foe comes before a root's head throws its thicket up, how long that stands, and how many columns to each side and blocks high. */
+    public static final double ROOT_STRIKE_REACH    = 2;
+    public static final int    THICKET_TICKS        = 120;
+    public static final int    THICKET_SIDE         = 1;
+    public static final int    THICKET_HEIGHT       = 2;
+    public static final int    GREAT_THICKET_SIDE   = 2;
+    public static final int    GREAT_THICKET_HEIGHT = 3;
+    /** How long after its head lets go a strike lands, in ticks, a stalk's thorn taking the longer the further it flies. */
+    public static final int    CARPET_STRIKE_TICKS = 2;
+    public static final int    STALK_STRIKE_TICKS  = 3;
+    public static final int    CREEPER_STRIKE_TICKS = 3;
+    public static final int    CANOPY_STRIKE_TICKS = 5;
+    /** How much further and harder a great plant's head strikes. */
+    public static final double GREAT_REACH         = 1.5;
+    public static final float  GREAT_STRENGTH      = 2.5F;
+    /** What a strike does by its temper: harm, health given back, ticks rooted or lulled, and how hard it throws back. */
+    public static final float  STRIKE_THORNED      = 6;
+    public static final float  STRIKE_HUNGRY       = 3;
+    public static final float  STRIKE_MEND         = 4;
+    public static final int    STRIKE_ROOT_TICKS   = 40;
+    public static final int    STRIKE_LULL_TICKS   = 100;
+    public static final double STRIKE_PUSH         = 0.9;
+    /** The share of its health under which a Hungry strike devours its foe whole. */
+    public static final float  DEVOUR_BELOW        = 0.1F;
+    /** The share of a strike's harm a boss takes. */
+    public static final float  STRIKE_BOSS_SHARE   = 0.15F;
+
+    /** The strikes a pot holds, all of which a great plant's head gives, and those any other head gives. */
+    public static final int    POT_STRIKES          = 12;
+    public static final int    POT_STRIKES_PER_HEAD = 4;
+    /** How long a pot takes to root where it is set, and to raise its head again after a strike, in ticks, and how much faster where it is fed. */
+    public static final int    POT_ROOT_TICKS       = 60;
+    public static final int    POT_STRIKE_TICKS     = 100;
+    public static final int    POT_FED_PACE         = 2;
+    /** The most pots of one player that stand at once, and what each can take before it breaks. */
+    public static final int    POTS_STANDING        = 3;
+    public static final double POT_HEALTH           = 20;
+    /** How long a creature with nobody else to fight hunts the pot that struck it, in ticks. */
+    public static final int    POT_HUNT_TICKS       = 200;
+
     /** Odds of taking a contested cell for each point attack beats defence by. */
     public static final double CONTEST_ODDS = 0.5;
 

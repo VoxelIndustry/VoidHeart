@@ -249,6 +249,7 @@ public class VoidHeartClient implements ClientModInitializer
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.energy.fold.FoldContent.REVERSE_FIELD_FOLD_TILE, net.voxelindustry.voidheart.client.render.fold.ReverseFieldFoldRender::new);
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.invasion.cannon.CannonContent.CONTRAVOID_CANNON_TILE, net.voxelindustry.voidheart.client.render.invasion.ContravoidCannonRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.SHROUD_ALTAR, ShroudAltarRender::new);
+        BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_THICKET_TILE, net.voxelindustry.voidheart.client.glebe.GlebeThicketRender::new);
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.recollection.RecollectionContent.BUILD_PROJECTOR_TILE, BuildProjectorRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.FUNERARY_ORB, FuneraryOrbRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.SARCOPHAGUS, SarcophagusRender::new);
@@ -453,6 +454,7 @@ public class VoidHeartClient implements ClientModInitializer
         BlockEntityRenderers.register(TwinVentricleContent.HEART_CRADLE_TILE, HeartCradleRender::new);
         EntityRendererRegistry.register(TwinVentricleContent.VENTRICLE_TEAR, VentricleTearRender::new);
         EntityRendererRegistry.register(VoidArmorContent.PARKED_ARMOR, ParkedArmorRender::new);
+        EntityRendererRegistry.register(net.voxelindustry.voidheart.common.setup.VoidHeartEntities.GLEBE_POT, net.voxelindustry.voidheart.client.glebe.GlebePotRender::new);
         BlockEntityRenderers.register(VoidArmorContent.VOID_ARMOR_BASE_TILE, VoidArmorBaseRender::new);
         MenuScreens.register(VoidHeartMenus.APPARATUS, ApparatusScreen::new);
         MenuScreens.register(net.voxelindustry.voidheart.common.energy.reactor.ContravoidReactorContent.REACTOR_INTAKE_MENU,
@@ -467,6 +469,7 @@ public class VoidHeartClient implements ClientModInitializer
                 net.voxelindustry.voidheart.client.screen.GraftingBenchScreen::new);
         net.voxelindustry.voidheart.common.content.glebe.GraftingBenchMenu.clientKnows = net.voxelindustry.voidheart.client.ResearchUnlocks::knows;
         net.voxelindustry.voidheart.client.glebe.GlebeTints.register();
+        net.voxelindustry.voidheart.client.glebe.GlebeStrikeRender.register();
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents.CHUNK_LOAD.register(net.voxelindustry.voidheart.common.content.glebe.GlebeShade::chunkLoaded);
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents.CHUNK_UNLOAD.register(net.voxelindustry.voidheart.common.content.glebe.GlebeShade::chunkUnloaded);
         net.voxelindustry.voidheart.client.render.AnchorDepthProperty.register();
@@ -633,6 +636,7 @@ public class VoidHeartClient implements ClientModInitializer
             TormenterHeads.clear();
             WallPassages.clearClient();
             AvengingReachRender.clear();
+            net.voxelindustry.voidheart.client.glebe.GlebeStrikeRender.clear();
             net.voxelindustry.voidheart.client.render.mob.WardGlanceRender.clear();
             KleinStarRender.leave();
             Litanies.forget();

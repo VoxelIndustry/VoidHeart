@@ -1,6 +1,7 @@
 package net.voxelindustry.voidheart.common.content.glebe;
 
 import net.minecraft.network.chat.Component;
+import net.voxelindustry.voidheart.common.invasion.keep.KeepBalance;
 
 import java.util.ArrayList;
 import java.util.Locale;
@@ -30,6 +31,24 @@ public final class GlebeRei
                 line("glebe.sports", number(GlebeBalance.DRIFT_SPORT_ODDS * 100), number(GlebeBalance.WILD_SPORT_ODDS * 100), GlebeBalance.SPORT_RIPE_CELLS),
                 line("glebe.genes", GlebeBalance.SESSILE_CELLS, GlebeBalance.SESSILE_HOLD, Math.round(GlebeBalance.RHIZOME_REGROW_ODDS * 100),
                         GlebeBalance.SYMBIONT_HOLD, Math.round(GlebeBalance.PARASITE_ODDS * 100)));
+
+        page(GlebeContent.SCION, "thorns_and_thistles",
+                line("glebe.armed.heads", GlebeBalance.ARMED_SPACING + 1,
+                        (GlebeBalance.RIPE_STEPS - GlebeBalance.GROWN_STEPS) * GlebeBalance.STEP_TICKS / 20),
+                line("glebe.armed.habits", number(GlebeBalance.CARPET_STRIKE_REACH), number(GlebeBalance.STALK_STRIKE_REACH),
+                        number(GlebeBalance.CREEPER_STRIKE_REACH), GlebeBalance.CANOPY_DROP, number(GlebeBalance.CANOPY_STRIKE_REACH),
+                        number(GlebeBalance.ROOT_STRIKE_REACH), GlebeBalance.THICKET_TICKS / 20),
+                line("glebe.armed.tempers", number(GlebeBalance.STRIKE_THORNED), number(GlebeBalance.STRIKE_HUNGRY), Math.round(GlebeBalance.DEVOUR_BELOW * 100),
+                        GlebeBalance.STRIKE_ROOT_TICKS / 20, GlebeBalance.STRIKE_LULL_TICKS / 20, number(GlebeBalance.STRIKE_MEND)),
+                line("glebe.armed.great", GlebeBalance.GREAT_CELLS, number(GlebeBalance.GREAT_STRENGTH), number(GlebeBalance.GREAT_REACH)),
+                line("glebe.armed.foes", Math.round(GlebeBalance.STRIKE_BOSS_SHARE * 100)),
+                line("glebe.armed.invaders", number(KeepBalance.HEW_RANGE), KeepBalance.HEW_TICKS / 20, GlebeBalance.RIPE_STEPS * GlebeBalance.STEP_TICKS / 20));
+
+        page(GlebeContent.GLEBE_POT, "walking_garden",
+                line("glebe.pot.cut", GlebeBalance.POT_STRIKES_PER_HEAD, GlebeBalance.POT_STRIKES),
+                line("glebe.pot.set", GlebeBalance.POT_ROOT_TICKS / 20, GlebeBalance.POT_STRIKE_TICKS / 20,
+                        number(GlebeBalance.POT_STRIKE_TICKS / 20.0 / GlebeBalance.POT_FED_PACE), GlebeBalance.CARRION_REACH),
+                line("glebe.pot.stand", GlebeBalance.POTS_STANDING, number(GlebeBalance.POT_HEALTH)));
 
         var cuts = new ArrayList<Component>();
         cuts.add(line("glebe.weeds"));

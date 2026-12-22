@@ -18,6 +18,18 @@ public final class RuneAllies
     {
     }
 
+    /**
+     * Whether what a player left in the world may harm another player: always themselves, by the game's own rule while they are online, and with them away
+     * whether the world lets players harm each other at all.
+     */
+    public static boolean mayHarm(ServerLevel level, UUID user, Player struck)
+    {
+        if (user.equals(struck.getUUID()))
+            return true;
+        var player = level.getServer().getPlayerList().getPlayer(user);
+        return player != null ? player.canHarmPlayer(struck) : level.isPvpAllowed();
+    }
+
     public static boolean allied(ServerLevel level, UUID user, LivingEntity entity)
     {
         if (user.equals(entity.getUUID()))

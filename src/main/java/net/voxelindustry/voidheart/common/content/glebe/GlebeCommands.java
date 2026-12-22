@@ -7,16 +7,27 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
 
+import java.util.Locale;
 import java.util.SplittableRandom;
 
 import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
-/** {@code /voidheart glebe info|grow <steps>|scion [wild]|weed}: reviews the glebes near the caller without waiting on their clock. */
+/**
+ * {@code /voidheart glebe info|grow <steps>|scion [wild]|weed|armed <habit> <temper> [great]|pot <habit> <temper> [great]}: reviews the glebes near the
+ * caller without waiting on their clock, and hands out filled pots.
+ */
 public final class GlebeCommands
 {
     private static final int INFO_REACH = 16;
+    /** Steps an Armed strain raised for review grows: a patch with a few heads, or a clump filled out and ripe. */
+    private static final int ARMED_STEPS = 120;
+    private static final int ARMED_GREAT_STEPS = 160;
+    /** How far from the caller it looks for a place to raise one. */
+    private static final int ARMED_REACH = 4;
 
     private GlebeCommands()
     {
@@ -25,6 +36,8 @@ public final class GlebeCommands
     public static void register(LiteralArgumentBuilder<CommandSourceStack> builder)
     {
         builder.then(literal("glebe")
+                .then(strains("armed", GlebeCommands::armed))
+                .then(strains("pot", GlebeCommands::pot))
                 .then(literal("info").executes(GlebeCommands::info))
                 .then(literal("grow")
                         .then(argument("steps", IntegerArgumentType.integer(1, 2000)).executes(context ->
@@ -32,6 +45,32 @@ public final class GlebeCommands
                 .then(literal("scion").executes(context -> scion(context, false))
                         .then(literal("wild").executes(context -> scion(context, true))))
                 .then(literal("weed").executes(GlebeCommands::weed)));
+    }
+
+    @FunctionalInterface
+    private interface OfStrain
+    {
+        int run(CommandContext<CommandSourceStack> context, Allele habit, Allele temper, boolean great) throws CommandSyntaxException;
+    }
+
+    /** A command that takes an Armed strain by its habit and temper, and whether it is a great plant. */
+    private static LiteralArgumentBuilder<CommandSourceStack> strains(String name, OfStrain command)
+    {
+        var node = literal(name);
+        for (var habit : Allele.of(Locus.HABIT))
+        {
+            var named = literal(habit.name().toLowerCase(Locale.ROOT));
+            for (var temper : Allele.of(Locus.TEMPER))
+                named.then(literal(temper.name().toLowerCase(Locale.ROOT)).executes(context -> command.run(context, habit, temper, false))
+                        .then(literal("great").executes(context -> command.run(context, habit, temper, true))));
+            node.then(named);
+        }
+        return node;
+    }
+
+    private static Genome armedStrain(Allele habit, Allele temper, boolean great)
+    {
+        return Genome.pure(habit, great ? Allele.SESSILE : Allele.RUNNER, Allele.LIGHT, Allele.ARMED, temper, Allele.YIELDS, Allele.FIXED);
     }
 
     private static int info(CommandContext<CommandSourceStack> context)
@@ -58,7 +97,8 @@ public final class GlebeCommands
             var lineage = glebe.lineage(planting.lineage());
             shown++;
             source.sendSuccess(() -> Component.literal("Planting " + planting.id() + " of lineage " + planting.lineage() + ": " + planting.size() + " cells, "
-                    + planting.cost() + " active, lineage " + lineage.count() + "/" + lineage.reach() + ", weight " + planting.genome().weight() + ", "
+                    + planting.cost() + " active, lineage " + lineage.count() + "/" + lineage.reach() + ", "
+                    + glebe.heads(planting.id()).length + " heads, weight " + planting.genome().weight() + ", "
                     + planting.genome()), false);
         }
         int count = shown;
@@ -78,11 +118,52 @@ public final class GlebeCommands
     {
         var player = context.getSource().getPlayerOrException();
         var genome = wild ? WildStock.cut(new SplittableRandom(player.getRandom().nextLong())) : WildStock.PLAIN;
-        var stack = ScionItem.of(genome);
-        if (!player.getInventory().add(stack))
-            net.minecraft.world.level.block.Block.popResource(player.level(), player.blockPosition(), stack);
+        give(player, ScionItem.of(genome));
         context.getSource().sendSuccess(() -> Component.literal("Gave a scion of " + genome), false);
         return 1;
+    }
+
+    /** Plants an Armed strain at the nearest place to the caller its habit holds, in their name, and grows it alone until its heads are ripe. */
+    private static int armed(CommandContext<CommandSourceStack> context, Allele habit, Allele temper, boolean great) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var level = context.getSource().getLevel();
+        var state = GlebeState.get(level);
+        var genome = armedStrain(habit, temper, great);
+        BlockPos pos = null;
+        for (var at : BlockPos.withinBoxByManhattanDistance(player.blockPosition(), ARMED_REACH, ARMED_REACH, ARMED_REACH))
+        {
+            if (GlebeState.growsIn(level) && state.glebe().cell(at.asLong()) == null && state.mayHold(level, at, genome, player.getUUID()))
+            {
+                pos = at.immutable();
+                break;
+            }
+        }
+        if (pos == null)
+        {
+            context.getSource().sendFailure(Component.literal("Nothing near holds it: it wants lit soil no glebe grows on, or a wall of it for a creeper"));
+            return 0;
+        }
+        int id = state.plant(level, genome, pos, player.getUUID()).id();
+        state.grow(level, great ? ARMED_GREAT_STEPS : ARMED_STEPS, planting -> planting == id);
+        int heads = state.glebe().heads(id).length;
+        context.getSource().sendSuccess(() -> Component.literal("Raised " + heads + " heads of " + genome), true);
+        return heads;
+    }
+
+    private static int pot(CommandContext<CommandSourceStack> context, Allele habit, Allele temper, boolean great) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var cutting = new PottedCutting(armedStrain(habit, temper, great), GlebeBalance.POT_STRIKES, great);
+        give(player, GlebePotItem.of(cutting));
+        context.getSource().sendSuccess(() -> Component.literal("Gave a full pot of " + cutting.genome()), false);
+        return 1;
+    }
+
+    private static void give(ServerPlayer player, ItemStack stack)
+    {
+        if (!player.getInventory().add(stack))
+            net.minecraft.world.level.block.Block.popResource(player.level(), player.blockPosition(), stack);
     }
 
     private static int weed(CommandContext<CommandSourceStack> context)

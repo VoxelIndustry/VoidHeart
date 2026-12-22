@@ -440,6 +440,31 @@ public final class ResearchMapPlan
 
             var settle = new ResearchMapSettle(frame, parent, heir, new ResearchMapSettle.Grapes(rest, bunch, turn), x, y, members, nameHalfW, nameHalfH);
             settle.run();
+            var plan = lay(settle, named, nameHalfW, nameHalfH);
+            if (ThresholdPlace.hasRoom(plan, frame))
+                return plan;
+            // A map so close round the eye that no threshold fits over it parts there, and only there, for one. A branch may run over the spot it parted
+            // from, so it tries along the rim too, and keeps the map that seats a threshold nearest the eye
+            var best = plan;
+            double nearest = Double.MAX_VALUE;
+            for (int across : ThresholdPlace.partings(frame))
+            {
+                settle.clear(across, ThresholdPlace.overEye(frame));
+                var parted = lay(settle, named, nameHalfW, nameHalfH);
+                double away = ThresholdPlace.seatAway(parted, frame);
+                if (away >= nearest)
+                    continue;
+                best = parted;
+                nearest = away;
+            }
+            return best;
+        }
+
+        /** The plan as the map has settled, on whole units, with its branches routed and its names placed. */
+        private ResearchMapPlan lay(ResearchMapSettle settle, List<Constellation> named, double[] nameHalfW, double[] nameHalfH)
+        {
+            var x = new double[count];
+            var y = new double[count];
             for (int i = 0; i < count; i++)
             {
                 x[i] = Math.round(settle.x(i));

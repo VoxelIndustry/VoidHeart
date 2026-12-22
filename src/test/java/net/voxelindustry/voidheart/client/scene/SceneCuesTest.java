@@ -4,6 +4,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.glebe.Allele;
+import net.voxelindustry.voidheart.common.content.glebe.GlebeBalance;
+import net.voxelindustry.voidheart.common.content.glebe.HeadStrike;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -130,6 +133,30 @@ class SceneCuesTest
         assertThat(scene.build().finished()).extracting(Scene.Place::pos).containsExactly(BlockPos.ZERO.above());
         assertThat(at(scene, 40).blocks()).hasSize(2);
         assertThat(at(scene, 60).blocks()).hasSize(1);
+    }
+
+    @Test
+    void strike_countsItsAgeFromItsHeadLettingGoAndIsGoneAWhileAfter()
+    {
+        var strike = new Scene.Strike(new Scene.Moment(0, 10), BlockPos.ZERO, new HeadStrike(Allele.CARPET, Allele.THORNED, false), Allele.LIGHT,
+                FAR, 0.6F, 1.9F);
+        var scene = scene().strike(strike);
+
+        assertThat(at(scene, 9).strikes()).isEmpty();
+        assertThat(at(scene, 14).strikes()).containsExactly(new SceneFrame.ShownStrike(strike, 4));
+        assertThat(at(scene, 60).strikes()).isEmpty();
+    }
+
+    @Test
+    void thicket_standsAsLongAsTheGames()
+    {
+        var scene = scene().thicket(10, BlockPos.ZERO, true, new HeadStrike(Allele.ROOT, Allele.THORNED, false), Allele.LIGHT);
+
+        assertThat(at(scene, 9).thickets()).isEmpty();
+        var shown = at(scene, 40).thickets().getFirst();
+        assertThat(shown.age()).isEqualTo(30);
+        assertThat(shown.left()).isEqualTo(GlebeBalance.THICKET_TICKS - 30);
+        assertThat(at(scene, 10 + GlebeBalance.THICKET_TICKS).thickets()).isEmpty();
     }
 
     @Test
