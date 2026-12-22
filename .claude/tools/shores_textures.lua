@@ -261,6 +261,19 @@ for _, surface in ipairs(SURFACES) do
   end
 end
 
+-- The citadels' lancet glass: the black glass let through a little, its sheen and arcs less
+for variant = 0, 3 do
+  local img = newImage()
+  for y = 0, 15 do
+    for x = 0, 15 do
+      local c = drawn["black_glass"][variant]:getPixel(x, y)
+      local bright = pc.rgbaB(c) > 0x46
+      put(img, x, y, pc.rgba(pc.rgbaR(c), pc.rgbaG(c), pc.rgbaB(c), bright and 235 or 205))
+    end
+  end
+  save(img, "shores/citadel_glass_" .. variant)
+end
+
 if samplePath then
   local tiles = 10
   local sheet = Image(tiles * 16 * #SURFACES + (#SURFACES - 1) * 8, tiles * 16, ColorMode.RGB)

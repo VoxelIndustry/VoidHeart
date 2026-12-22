@@ -100,6 +100,8 @@ public class Gunlayer extends SecurityMob implements PartyBoss
     private int nextLay = SecurityBalance.GUNLAYER_LAY_EVERY / 3;
     private int nextSpot = SecurityBalance.GUNLAYER_SPOT_EVERY / 2;
     private int backOff;
+    // Set as its goals are registered, before any field here is initialised, so it must have no initialiser
+    private KickGoal kickGoal;
 
     /** Kept by the client for show: how far its rifle is shouldered, and how far its rangefinder's lenses have turned. */
     public float shoulder;
@@ -164,6 +166,22 @@ public class Gunlayer extends SecurityMob implements PartyBoss
     {
         goalSelector.addGoal(1, new ClubGoal());
         goalSelector.addGoal(2, new BackOffGoal());
+        kickGoal = new KickGoal(this, false)
+        {
+            // It stands to lay, as in every goal it walks by
+            @Override
+            public boolean canUse()
+            {
+                return laying == 0 && super.canUse();
+            }
+
+            @Override
+            public boolean canContinueToUse()
+            {
+                return laying == 0 && super.canContinueToUse();
+            }
+        };
+        goalSelector.addGoal(3, kickGoal);
         goalSelector.addGoal(4, new HuntGoal());
         goalSelector.addGoal(5, new ReturnToPostGoal());
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 12));
@@ -265,7 +283,8 @@ public class Gunlayer extends SecurityMob implements PartyBoss
             nextSpot = SecurityBalance.GUNLAYER_SPOT_EVERY;
             spot(level, target);
         }
-        if (target != null && --nextLay <= 0 && backOff <= 0)
+        // Once begun on a wall, it brings it down before it lays again
+        if (target != null && --nextLay <= 0 && backOff <= 0 && !kickGoal.isKicking())
             nextLay = startLay(level, target) ? 0 : RETRY_TICKS;
     }
 

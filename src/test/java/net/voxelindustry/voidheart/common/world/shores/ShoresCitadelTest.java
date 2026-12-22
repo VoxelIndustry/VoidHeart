@@ -94,6 +94,64 @@ class ShoresCitadelTest
     }
 
     /**
+     * Someone digging through everything that gives, the land, the way and the rock under the floor, gets into no hall: only its way in
+     * leads there.
+     */
+    @Test
+    void noHallCanBeDugInto()
+    {
+        for (long seed : SEEDS)
+        {
+            var plan = ShoresPlan.of(seed);
+            for (int dominion = 0; dominion < ShoresPlan.DOMINIONS; dominion++)
+            {
+                var citadel = plan.citadel(dominion);
+                int wide = 2 * ShoresCitadel.HALF + 3, deep = ShoresCitadel.LENGTH + 2, high = ShoresCitadel.BELOW + ShoresCitadel.ABOVE + 2;
+                var reached = new boolean[wide * deep * high];
+                var next = new java.util.ArrayDeque<Integer>();
+                next.add(0);
+                reached[0] = true;
+                int count = 0;
+                while (!next.isEmpty())
+                {
+                    int cell = next.poll();
+                    count++;
+                    int i = cell % wide, j = cell / wide % deep, k = cell / wide / deep;
+                    int u = i - ShoresCitadel.HALF - 1, v = j - 1, h = k - ShoresCitadel.BELOW - 1;
+                    assertThat(citadel.inHall(citadel.axis() + u + 0.5, citadel.level() + h + 0.5, -(citadel.forecourt() + v) + 0.5))
+                            .as("seed %d dominion %d dug into its hall at %d,%d,%d", seed, dominion, u, v, h).isFalse();
+                    for (int[] step : new int[][] { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } })
+                    {
+                        int ni = i + step[0], nj = j + step[1], nk = k + step[2];
+                        if (ni < 0 || ni >= wide || nj < 0 || nj >= deep || nk < 0 || nk >= high)
+                            continue;
+                        int to = ni + wide * (nj + deep * nk);
+                        if (reached[to] || !digs(citadel, ni - ShoresCitadel.HALF - 1, nj - 1, nk - ShoresCitadel.BELOW - 1))
+                            continue;
+                        reached[to] = true;
+                        next.add(to);
+                    }
+                }
+                assertThat(count).as("the dig went round the citadel").isGreaterThan(wide * deep * high / 3);
+            }
+        }
+    }
+
+    /** Whether a digger gets through a block of the citadel, its way in taken as shut. */
+    private static boolean digs(ShoresCitadel citadel, int u, int v, int h)
+    {
+        boolean wayIn = v == ShoresCitadel.GRILLE_V && Math.abs(u) <= ShoresCitadel.PAVED_HALF && h >= 0 && h <= ShoresCitadel.GATE_TOP;
+        int x = citadel.axis() + u, z = -(citadel.forecourt() + v);
+        return switch (citadel.at(x, citadel.level() + h, z, 0))
+        {
+            case EMPTY, AIR -> !wayIn;
+            case FILL -> true;
+            // Beside the forecourt the way's own stone, which is quarried
+            default -> !citadel.sealed(x, z);
+        };
+    }
+
+    /**
      * Only the Precentor's gatehouse and the sealed throne's are barred by a grille, which fills the passage from wall to wall and floor to arch, so nothing
      * slips past it, and is listed bottom course first.
      */

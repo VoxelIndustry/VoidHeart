@@ -106,7 +106,8 @@ public class Mantlet extends SecurityMob
                 slitTicks = SecurityBalance.MANTLET_SLIT_TICKS;
             }
         });
-        goalSelector.addGoal(3, new MeleeAttackGoal(this, 1.0, true));
+        goalSelector.addGoal(3, new KickGoal(this, true));
+        goalSelector.addGoal(4, new MeleeAttackGoal(this, 1.0, true));
         goalSelector.addGoal(5, new ReturnToPostGoal());
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8));
         targetSelector.addGoal(1, new HurtByTargetGoal(this));

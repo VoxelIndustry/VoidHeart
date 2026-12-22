@@ -8,6 +8,7 @@
     "ForgeJadeSeenMixin",
     "GameOptionsMixin",
     "GlebeJadeSeenMixin",
+    "HeldItemsJadeSeenMixin",
     "JadeClockMixin",
     "JadeStaticClockMixin",
     "MinecraftClockMixin",

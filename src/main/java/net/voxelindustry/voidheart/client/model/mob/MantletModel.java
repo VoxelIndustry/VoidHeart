@@ -92,6 +92,7 @@ public class MantletModel extends EntityModel<SecurityMobRenderState.Mantlet>
         float stride = Mth.cos(state.walkAnimationPos * WALK_RATE) * state.walkAnimationSpeed;
         rightLeg.xRot = stride * WALK_REACH;
         leftLeg.xRot = -stride * WALK_REACH;
+        SecurityKick.pose(rightLeg, state.kick);
         // A bash throws the shield forward and brings it back
         shield.z -= Mth.sin(state.attack * Mth.PI) * BASH_REACH;
         shield.y += Mth.sin(state.walkAnimationPos * WALK_RATE * 2) * state.walkAnimationSpeed * 0.4F;

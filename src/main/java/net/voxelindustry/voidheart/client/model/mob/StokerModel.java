@@ -122,6 +122,7 @@ public class StokerModel extends EntityModel<SecurityMobRenderState.Stoker>
         float stride = Mth.cos(state.walkAnimationPos * WALK_RATE) * state.walkAnimationSpeed;
         rightLeg.xRot = stride * WALK_REACH;
         leftLeg.xRot = -stride * WALK_REACH;
+        SecurityKick.pose(rightLeg, state.kick);
         rightArm.xRot -= stride * ARM_SWING;
         leftArm.xRot += stride * ARM_SWING;
         // Its drum rocks from foot to foot, and shudders the more its fire is fed
