@@ -125,4 +125,32 @@ class MessTacticsTest
         assertThat(MessTactics.leapHeight(1)).isZero();
         assertThat(MessTactics.leapHeight(0.5)).isEqualTo(LEAP_APEX);
     }
+
+    /** Its core is bare only while it beams, vents, is wedged after a leap or kneels to open its chest; the rest of the time its iris shuts. */
+    @Test
+    void baresItsCoreOnlyInItsWindows()
+    {
+        for (var action : Action.values())
+        {
+            boolean window = action == Action.BEAM || action == Action.WEDGED || action == Action.OPENING;
+            assertThat(MessTactics.baresCore(action, false)).as("%s", action).isEqualTo(window);
+            assertThat(MessTactics.baresCore(action, true)).as("%s venting", action).isTrue();
+        }
+        float iris = 0;
+        for (int tick = 0; tick < AtelierBalance.IRIS_TICKS; tick++)
+            iris = MessTactics.iris(iris, true);
+        assertThat(iris).isCloseTo(1, org.assertj.core.api.Assertions.within(1E-4F));
+        for (int tick = 0; tick <= AtelierBalance.IRIS_TICKS; tick++)
+            iris = MessTactics.iris(iris, false);
+        assertThat(iris).isZero();
+    }
+
+    /** An action is saved by its place in the list, so those already in saves keep theirs. */
+    @Test
+    void savedActionsKeepTheirPlaces()
+    {
+        assertThat(Action.DORMANT.ordinal()).isZero();
+        assertThat(Action.RETURNING.ordinal()).isEqualTo(11);
+        assertThat(Action.STIRRING.ordinal()).isEqualTo(12);
+    }
 }

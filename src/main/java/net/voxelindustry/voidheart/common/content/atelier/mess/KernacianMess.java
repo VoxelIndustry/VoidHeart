@@ -68,10 +68,10 @@ import static net.voxelindustry.voidheart.common.content.atelier.mess.AtelierBal
 
 /**
  * The Kernacian Mess, the last automaton Kernacien left to keep his atelier: a tall frame of the Dragoons' void metal with four arms, each of a
- * different build, holding two swords, a steam arbalest and a steam hammer. It stands dormant on the star chart until someone steps onto it, and
- * never leaves it. At half its health its chest opens on its core, which takes double damage from blows that find it and fires the Dragoon's
- * beam. Its choices come from {@link MessTactics}, the floor's breaking from {@link MessFloor} and its core's place from {@link MessCore}; this
- * plays them out.
+ * different build, holding two swords, a steam arbalest and a steam hammer. It stands dormant on the star chart until someone has stayed on it
+ * through the hall's alarm ({@link MessAlarm}), and never leaves it. At half its health its chest opens on its core, which fires the Dragoon's
+ * beam and takes double damage from blows that find it while its iris stands open: as it beams and vents, and wedged after a leap. Its choices
+ * come from {@link MessTactics}, the floor's breaking from {@link MessFloor} and its core's place from {@link MessCore}; this plays them out.
  */
 public class KernacianMess extends Automaton implements PartyBoss
 {
@@ -99,6 +99,8 @@ public class KernacianMess extends Automaton implements PartyBoss
     /** Where the arbalest's bolt leaves it, ahead of its feet, to its side and over them, in blocks: the drawn aim line starts there too. */
     public static final double MUZZLE_AHEAD = 2.6, MUZZLE_SIDE = 0.7, MUZZLE_HEIGHT = 3.0;
     private static final double TARGET_REACH = 36;
+    /** How high over it the alarm's bell tolls, under the orrery, so it carries to the balcony as to the floor. */
+    private static final int ALARM_BELL_HEIGHT = 12;
     private static final double STAND_REACH = 2.5;
     private static final int STEAM_PUFFS = 6;
     private static final int LANDING_DUST_RAYS = 40;
@@ -156,6 +158,10 @@ public class KernacianMess extends Automaton implements PartyBoss
     private float dormantYaw;
     /** How long the star chart has had no one on it while it fights. */
     private int emptyTicks;
+    /** How far the alarm's count has run. */
+    private int alarm;
+    /** How far open its ribs and iris stand on its core, and a tick before, from 0 to 1: kept by each side from what is synced. */
+    private float iris, irisBefore;
     private @Nullable AtelierSite site;
 
     /** On the client: when it saw its action last change, by its own tick count, so poses run from what it saw. */
@@ -197,6 +203,7 @@ public class KernacianMess extends Automaton implements PartyBoss
         entityData.set(DATA_CHART, new Vector3f((float) centre.x, floorY + 1, (float) centre.z));
         if (level() instanceof ServerLevel level && gantry(level) instanceof AtelierMachineTile gantry)
             gantry.sleep();
+        alarm = 0;
         snapTo(centre.x, floorY + 1, centre.z, yaw, 0);
         setYHeadRot(yaw);
         setYBodyRot(yaw);
@@ -243,10 +250,35 @@ public class KernacianMess extends Automaton implements PartyBoss
         return entityData.get(DATA_RELOAD);
     }
 
-    /** @return whether its chest stands open on its core, from half its health on */
+    /** @return whether its chest's doors stand open, from half its health on; its core is only bare while its iris is open too */
     public boolean coreOpen()
     {
         return entityData.get(DATA_CORE_OPEN);
+    }
+
+    /** @return whether its core can be struck, its iris standing at least half open on it */
+    public boolean coreBare()
+    {
+        return coreOpen() && iris >= 0.5F;
+    }
+
+    /** @return how far open its ribs and iris stand on its core, from 0 to 1 */
+    public float iris(float partialTicks)
+    {
+        return Mth.lerp(partialTicks, irisBefore, iris);
+    }
+
+    /** Opens the iris on the core or shuts it over it, with a click of its leaves as it starts to. */
+    private void moveIris()
+    {
+        irisBefore = iris;
+        boolean bares = coreOpen() && (isDeadOrDying() || MessTactics.baresCore(action(), venting() > 0));
+        iris = MessTactics.iris(iris, bares);
+        // Opening its chest for the first time has sounds of its own
+        if (level().isClientSide() || !coreOpen() || action() == Action.OPENING || isDeadOrDying())
+            return;
+        if (irisBefore == 0 && iris > 0 || irisBefore == 1 && iris < 1)
+            level().playSound(null, blockPosition(), SoundEvents.LODESTONE_COMPASS_LOCK, SoundSource.HOSTILE, 1.5F, bares ? 1.3F : 0.8F);
     }
 
     /** @return how many ticks of its venting after a beam are left */
@@ -315,6 +347,7 @@ public class KernacianMess extends Automaton implements PartyBoss
     public void tick()
     {
         super.tick();
+        moveIris();
         if (level().isClientSide())
             ventEffects();
         if (!level().isClientSide() || action() != Action.BEAM)
@@ -395,7 +428,7 @@ public class KernacianMess extends Automaton implements PartyBoss
     {
         if (!(level() instanceof ServerLevel level))
             return false;
-        boolean strike = action != Action.WAKING && action != Action.DORMANT && action != Action.OPENING;
+        boolean strike = action != Action.WAKING && action != Action.DORMANT && action != Action.OPENING && action != Action.STIRRING;
         if (action == Action.BEAM && !coreOpen())
             return false;
         var target = strike ? target(level) : null;
@@ -463,10 +496,14 @@ public class KernacianMess extends Automaton implements PartyBoss
         switch (action)
         {
             case DORMANT -> dormant(level);
+            case STIRRING -> stirring(level);
             case WAKING ->
             {
                 if (actionTicks == 1 && site(level) != null)
+                {
                     AtelierArena.lockdown(level, site, true);
+                    AtelierArena.brakeOrrery(level, site, false);
+                }
                 if (actionTicks == CLAMPS_RELEASE)
                 {
                     if (gantry(level) instanceof AtelierMachineTile gantry)
@@ -497,22 +534,55 @@ public class KernacianMess extends Automaton implements PartyBoss
         watchTheChart(level);
         keepOnTheChart();
         FightParties.tick(this);
-        bossEvent.setProgress(getHealth() / getMaxHealth());
-        bossEvent.setVisible(action != Action.DORMANT);
+        // Its bar fills as the alarm runs, so what is coming shows before the hall shuts
+        bossEvent.setProgress(action() == Action.STIRRING ? alarm / (float) ALARM_TICKS : getHealth() / getMaxHealth());
+        bossEvent.setVisible(action() != Action.DORMANT);
     }
 
     private void dormant(ServerLevel level)
     {
         getNavigation().stop();
-        for (var player : level.getEntitiesOfClass(Player.class, new AABB(centre, centre).inflate(AtelierPlan.ARENA_RADIUS, 4, AtelierPlan.ARENA_RADIUS), this::wakesIt))
+        if (!isChartTrodden(level))
+            return;
+        alarm = 0;
+        act(Action.STIRRING);
+    }
+
+    /**
+     * Someone treads the star chart: bells toll, the orrery slows to a stand and the grilles come down over the ways out a row at a time. Left in
+     * time, it all runs back and it goes on standing dormant; stayed on through it, the chart wakes it.
+     */
+    private void stirring(ServerLevel level)
+    {
+        getNavigation().stop();
+        boolean trodden = isChartTrodden(level);
+        alarm = MessAlarm.next(alarm, trodden);
+        if (site(level) != null)
+        {
+            // Asked every tick rather than as it changes, so an alarm loaded with no one on the chart lets go of the orrery too
+            AtelierArena.brakeOrrery(level, site, trodden);
+            AtelierArena.alarm(level, site, MessAlarm.grilleSteps(alarm));
+        }
+        if (trodden && MessAlarm.tolls(alarm))
+        {
+            level.playSound(null, blockPosition().above(ALARM_BELL_HEIGHT), SoundEvents.BELL_BLOCK, SoundSource.HOSTILE, 4, 0.6F);
+            steam(level, 2);
+        }
+        if (MessAlarm.isOver(alarm))
         {
             act(Action.WAKING);
             level.playSound(null, blockPosition(), SoundEvents.PISTON_EXTEND, SoundSource.HOSTILE, 2, 0.5F);
-            return;
         }
+        else if (alarm == 0)
+            act(Action.DORMANT);
     }
 
-    /** @return whether someone treads the star chart, which wakes it */
+    private boolean isChartTrodden(ServerLevel level)
+    {
+        return !level.getEntitiesOfClass(Player.class, new AABB(centre, centre).inflate(AtelierPlan.ARENA_RADIUS, 4, AtelierPlan.ARENA_RADIUS), this::wakesIt).isEmpty();
+    }
+
+    /** @return whether a player treads the star chart, which sounds the alarm and then wakes it */
     private boolean wakesIt(Player player)
     {
         return !player.isCreative() && !player.isSpectator() && onTheChart(player.position()) && player.getY() < floorY + 4;
@@ -783,7 +853,7 @@ public class KernacianMess extends Automaton implements PartyBoss
     private void watchTheChart(ServerLevel level)
     {
         var action = action();
-        if (action == Action.DORMANT || action == Action.RETURNING || centre == null)
+        if (action == Action.DORMANT || action == Action.STIRRING || action == Action.RETURNING || centre == null)
         {
             emptyTicks = 0;
             return;
@@ -905,7 +975,7 @@ public class KernacianMess extends Automaton implements PartyBoss
     private static boolean opensNow(Action action)
     {
         return action != Action.DORMANT && action != Action.WAKING && action != Action.CROUCH && action != Action.LEAP && action != Action.OPENING
-               && action != Action.RETURNING;
+               && action != Action.RETURNING && action != Action.STIRRING;
     }
 
     /**
@@ -1221,10 +1291,17 @@ public class KernacianMess extends Automaton implements PartyBoss
     public boolean hurtServer(ServerLevel level, DamageSource source, float damage)
     {
         // Held in its gantry or opening its chest it can't be harmed, nor by the steam it breaks loose
-        if ((action() == Action.DORMANT || action() == Action.OPENING) && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || source.is(STEAM))
+        if ((action() == Action.DORMANT || action() == Action.STIRRING || action() == Action.OPENING) && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || source.is(STEAM))
             return false;
-        boolean onCore = coreOpen() && findsCore(source);
+        boolean toCore = coreOpen() && findsCore(source), onCore = toCore && coreBare();
         boolean hurt = super.hurtServer(level, source, onCore ? damage * CORE_DAMAGE_MULTIPLIER : damage);
+        // Aimed at the core with its iris shut, the blow rings off the ribs, no harder than any other
+        if (hurt && toCore && !onCore)
+        {
+            var core = core(1);
+            level.playSound(null, BlockPos.containing(core), SoundEvents.NETHERITE_BLOCK_HIT, SoundSource.HOSTILE, 1.5F, 1.4F);
+            level.sendParticles(ParticleTypes.CRIT, core.x, core.y, core.z, 4, 0.2, 0.2, 0.2, 0.1);
+        }
         if (hurt && onCore)
         {
             var core = core(1);
@@ -1278,6 +1355,7 @@ public class KernacianMess extends Automaton implements PartyBoss
         output.store("fight_party", FightParty.CODEC, fightParty);
         output.putInt("mess_action", action().ordinal());
         output.putInt("action_ticks", actionTicks);
+        output.putInt("alarm", alarm);
         if (centre != null)
         {
             output.putDouble("centre_x", centre.x);
@@ -1306,8 +1384,10 @@ public class KernacianMess extends Automaton implements PartyBoss
         input.read("fight_party", FightParty.CODEC).ifPresent(fightParty::copyFrom);
         var action = Action.values()[Mth.clamp(input.getIntOr("mess_action", 0), 0, Action.values().length - 1)];
         // Caught in the air or mid-swing, it picks up from standing; waking or opening its chest, it goes on unharmable
-        entityData.set(DATA_ACTION, (action == Action.DORMANT || action == Action.WAKING || action == Action.OPENING || action == Action.RETURNING ? action : Action.STALKING).ordinal());
+        entityData.set(DATA_ACTION, (action == Action.DORMANT || action == Action.WAKING || action == Action.OPENING || action == Action.RETURNING
+                                     || action == Action.STIRRING ? action : Action.STALKING).ordinal());
         actionTicks = input.getIntOr("action_ticks", 0);
+        alarm = input.getIntOr("alarm", 0);
         floorY = input.getIntOr("floor_y", Integer.MIN_VALUE);
         if (floorY != Integer.MIN_VALUE)
             centre = new Vec3(input.getDoubleOr("centre_x", getX()), input.getDoubleOr("centre_y", getY()), input.getDoubleOr("centre_z", getZ()));

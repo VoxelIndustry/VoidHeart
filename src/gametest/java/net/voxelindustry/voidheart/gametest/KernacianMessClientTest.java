@@ -51,7 +51,7 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 
 /**
  * The Kernacian Mess's first phase in its atelier, against a survival player in netherite with Protection IV: dormant and unharmed in the middle
- * of the star chart until someone treads it, then its blades, its hammer and the ring the hammer sends out, its arbalest against a raised shield,
+ * of the star chart until someone has trodden it through the hall's alarm, which runs back if they leave, then its blades, its hammer and the ring the hammer sends out, its arbalest against a raised shield,
  * its leap and the tiles it breaks, which vent; and that it never leaves the star chart.
  */
 public class KernacianMessClientTest implements FabricClientGameTest
@@ -95,6 +95,7 @@ public class KernacianMessClientTest implements FabricClientGameTest
             armour(server);
 
             dormantAndWaking(context, server, site);
+            shutToFlyers(context, server, site);
             letBackIn(context, server, site);
             twinCut(context, server, site);
             hammer(context, server, site);
@@ -135,11 +136,41 @@ public class KernacianMessClientTest implements FabricClientGameTest
         context.waitTicks(10);
         shot(context, "mess-dormant");
 
-        // Treading the star chart wakes it
+        // Treading the star chart only sounds the alarm, which runs back once it is left
         server.runCommand("effect give @a minecraft:resistance infinite 4 true");
-        stand(server, site, CENTRE_X + 2, FOUNDRY_FLOOR + 1, CENTRE_Z + 7, MESS_X, MESS_Y + 3, MESS_Z);
-        server.runCommand("gamemode survival @a");
-        waitFor(context, server, 20, "Stepping onto the star chart did not wake the Mess", minecraft -> mess(minecraft, site).action() == Action.WAKING);
+        treadTheChart(context, server, site);
+        context.waitTicks(ALARM_TICKS / 2);
+        server.runOnServer(minecraft ->
+        {
+            var mess = mess(minecraft, site);
+            expect(mess.action() == Action.STIRRING, "Half through the alarm the Mess is " + mess.action());
+            int down = grilles(minecraft, site);
+            expect(down > 0 && down < grillesPlanned(), down + " of " + grillesPlanned() + " grilles are down half through the alarm");
+            expect(blockedGates(minecraft, site, true) == 0, "A gate shut before the Mess woke");
+            expect(orrery(minecraft, site).isBraked(), "The orrery did not slow with the alarm");
+            expect(mess.isBossBarShownTo(player(minecraft)), "The alarm shows no boss bar");
+        });
+        shot(context, "mess-alarm-chart");
+        stand(server, site, CENTRE_X, GALLERY_FLOOR + 1, CENTRE_Z + 24, CENTRE_X, GALLERY_FLOOR + 5, 87);
+        context.waitTicks(3);
+        shot(context, "mess-alarm-mouth");
+        waitFor(context, server, ALARM_TICKS, "The alarm never ran back once the chart was left", minecraft -> mess(minecraft, site).action() == Action.DORMANT);
+        waitFor(context, server, 60, "The grilles stayed down after the alarm ran back", minecraft -> grilles(minecraft, site) == 0);
+        server.runOnServer(minecraft -> expect(!orrery(minecraft, site).isBraked(), "The orrery stayed braked after the alarm ran back"));
+
+        // Stayed on, it wakes the Mess, and nothing put in a way out keeps it open: the count of grilles below takes these two in
+        server.runOnServer(minecraft ->
+        {
+            var way = AtelierPlan.get().ways().stream().filter(at -> at.y0() == GALLERY_FLOOR + 1).findFirst().orElseThrow();
+            var foot = AtelierArena.world(site, way.x0(), way.y0(), way.z0());
+            VoidDaedalus.level(minecraft).setBlockAndUpdate(foot, net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState());
+            VoidDaedalus.level(minecraft).setBlockAndUpdate(foot.above(), net.minecraft.world.level.block.Blocks.WATER.defaultBlockState());
+        });
+        treadTheChart(context, server, site);
+        long trodden = time(server);
+        waitFor(context, server, ALARM_TICKS + 20, "Staying on the star chart did not wake the Mess", minecraft -> mess(minecraft, site).action() == Action.WAKING);
+        long warned = time(server) - trodden;
+        expect(warned >= ALARM_TICKS - 10, "The Mess woke after only " + warned + " ticks of alarm");
         long woke = time(server);
         for (int moment : new int[] { 10, CLAMPS_RELEASE + 3, 35, 60, WAKE_PULSE + 6 })
         {
@@ -152,26 +183,88 @@ public class KernacianMessClientTest implements FabricClientGameTest
         {
             long planned = AtelierPlan.get().gates().stream().filter(AtelierPlan.Gate::lockdown).count();
             expect(shutGates(minecraft, site, true) == planned, "Waking, the Mess shut " + shutGates(minecraft, site, true) + " of the hall's " + planned + " gates");
-            expect(grilles(minecraft, site) == AtelierPlan.get().grilles().size(), "Only " + grilles(minecraft, site) + " of "
-                    + AtelierPlan.get().grilles().size() + " grilles dropped along the balcony");
+            expect(grilles(minecraft, site) == grillesPlanned(), "Only " + grilles(minecraft, site) + " of " + grillesPlanned() + " grilles dropped round the hall");
+            expect(!orrery(minecraft, site).isBraked(), "The orrery stayed braked as the Mess woke");
         });
         stand(server, site, CENTRE_X - 6, FOUNDRY_FLOOR + 1, CENTRE_Z + 12, CENTRE_X - 14, GALLERY_FLOOR + 3, CENTRE_Z + 20);
         context.waitTicks(4);
         shot(context, "mess-lockdown-grilles");
+        stand(server, site, CENTRE_X, GALLERY_FLOOR + 1, CENTRE_Z + 24, CENTRE_X, GALLERY_FLOOR + 5, 87);
+        context.waitTicks(4);
+        shot(context, "mess-lockdown-mouth");
+        stand(server, site, 77, GALLERY_FLOOR + 1, 41, 77, GALLERY_FLOOR + 3, 36);
+        context.waitTicks(4);
+        shot(context, "mess-lockdown-side-way");
+        stand(server, site, 32, GALLERY_FLOOR + 1, CENTRE_Z, 26, GALLERY_FLOOR + 3, CENTRE_Z);
+        context.waitTicks(4);
+        shot(context, "mess-lockdown-window");
         calm(server);
     }
 
+    /** Steps onto the star chart in survival and waits for the alarm to sound. */
+    private static void treadTheChart(ClientGameTestContext context, TestServerContext server, AtelierSite site)
+    {
+        stand(server, site, CENTRE_X + 2, FOUNDRY_FLOOR + 1, CENTRE_Z + 7, MESS_X, MESS_Y + 3, MESS_Z);
+        server.runCommand("gamemode survival @a");
+        waitFor(context, server, 20, "Stepping onto the star chart did not sound the alarm", minecraft -> mess(minecraft, site).action() == Action.STIRRING);
+    }
+
+    private static final Direction[] FACING = { Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST };
+
+    /** Flies at each of the hall's grilled ways out by the forward key, near its floor and near its top, and is stopped by every one. */
+    private static void shutToFlyers(ClientGameTestContext context, TestServerContext server, AtelierSite site)
+    {
+        calm(server);
+        for (var way : AtelierPlan.get().ways())
+        {
+            var hall = FACING[site.toWorld(way.front())];
+            var low = Vec3.atBottomCenterOf(AtelierArena.world(site, way.x0(), way.y0(), way.z0()));
+            var high = Vec3.atBottomCenterOf(AtelierArena.world(site, way.x1(), way.y1(), way.z1()));
+            for (double y : new double[] { low.y + 0.2, high.y - 1 })
+            {
+                var centre = new Vec3((low.x + high.x) / 2, y, (low.z + high.z) / 2);
+                var from = centre.add(hall.getStepX() * 3, 0, hall.getStepZ() * 3);
+                server.runOnServer(minecraft ->
+                {
+                    var player = player(minecraft);
+                    player.getAbilities().flying = true;
+                    player.onUpdateAbilities();
+                });
+                server.runCommand("execute in voidheart:daedalus run tp @a " + aimedPose(from.x, from.y, from.z, centre.x, y + 1.62, centre.z));
+                context.waitTicks(3);
+                context.getInput().holdKey(options -> options.keyUp);
+                context.waitTicks(30);
+                context.getInput().releaseKey(options -> options.keyUp);
+                server.runOnServer(minecraft ->
+                {
+                    var at = player(minecraft).position().subtract(centre);
+                    double inward = at.x * hall.getStepX() + at.z * hall.getStepZ();
+                    expect(inward > 0 && inward < 2, "Flying at the way out at " + centre + " left the player " + inward + " blocks inside it");
+                });
+            }
+        }
+    }
+
     /**
-     * Someone fighting the Mess who stands before a shut hall gate from outside, as after falling and coming back, is let through onto the hall's
-     * side; someone who never fought it is kept out.
+     * Someone fighting the Mess who stands before a shut hall gate or a grilled way from outside, as after falling and coming back, is let through
+     * onto the hall's side; someone who never fought it is kept out.
      */
     private static void letBackIn(ClientGameTestContext context, TestServerContext server, AtelierSite site)
     {
         var gate = AtelierPlan.get().gates().stream().filter(AtelierPlan.Gate::lockdown).findFirst().orElseThrow();
-        var low = AtelierArena.world(site, gate.x0(), gate.y0(), gate.z0());
-        var high = AtelierArena.world(site, gate.x1(), gate.y1(), gate.z1());
+        letBackIn(context, server, site, AtelierArena.world(site, gate.x0(), gate.y0(), gate.z0()), AtelierArena.world(site, gate.x1(), gate.y1(), gate.z1()),
+                FACING[site.toWorld(gate.front())]);
+        shot(context, "mess-let-back-in");
+        // The windows open over a rail, so nobody comes back by those on foot
+        for (var way : AtelierPlan.get().ways())
+            if (way.y0() == GALLERY_FLOOR + 1)
+                letBackIn(context, server, site, AtelierArena.world(site, way.x0(), way.y0(), way.z0()), AtelierArena.world(site, way.x1(), way.y1(), way.z1()),
+                        FACING[site.toWorld(way.front())]);
+    }
+
+    private static void letBackIn(ClientGameTestContext context, TestServerContext server, AtelierSite site, BlockPos low, BlockPos high, Direction hall)
+    {
         var centre = new Vec3((low.getX() + high.getX()) / 2.0 + 0.5, Math.min(low.getY(), high.getY()), (low.getZ() + high.getZ()) / 2.0 + 0.5);
-        var hall = new Direction[] { Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST }[site.toWorld(gate.front())];
         var outside = centre.add(-hall.getStepX() * 1.5, 0, -hall.getStepZ() * 1.5);
         String tp = "execute in voidheart:daedalus run tp @a " + outside.x + " " + outside.y + " " + outside.z;
 
@@ -182,7 +275,7 @@ public class KernacianMessClientTest implements FabricClientGameTest
         server.runOnServer(minecraft ->
         {
             var at = player(minecraft).position().subtract(centre);
-            expect(at.x * hall.getStepX() + at.z * hall.getStepZ() < 0, "Someone who never fought the Mess was let through a shut gate");
+            expect(at.x * hall.getStepX() + at.z * hall.getStepZ() < 0, "Someone who never fought the Mess was let through at " + centre);
         });
 
         server.runOnServer(minecraft ->
@@ -195,9 +288,8 @@ public class KernacianMessClientTest implements FabricClientGameTest
         server.runOnServer(minecraft ->
         {
             var at = player(minecraft).position().subtract(centre);
-            expect(at.x * hall.getStepX() + at.z * hall.getStepZ() > 0.5, "A fighter before a shut gate was not let back into the hall, stands at " + at);
+            expect(at.x * hall.getStepX() + at.z * hall.getStepZ() > 0.5, "A fighter outside " + centre + " was not let back into the hall, stands at " + at);
         });
-        shot(context, "mess-let-back-in");
         server.runOnServer(minecraft -> mess(minecraft, site).fightParty().reset());
         calm(server);
     }
@@ -484,8 +576,8 @@ public class KernacianMessClientTest implements FabricClientGameTest
     }
 
     /**
-     * At half its health it kneels, can't be harmed while its chest opens, and stands again with its core bare: blows that find the core do
-     * double damage, the core fires the Dragoon's beam, and after it the core vents. The orrery overhead speeds up.
+     * At half its health it kneels, can't be harmed while its chest opens, and stands again with its iris shut over the core: blows at it do no
+     * more than any other until it is wedged, beams or vents, when they do double. The orrery overhead speeds up.
      */
     private static void coreBared(ClientGameTestContext context, TestServerContext server, AtelierSite site)
     {
@@ -514,7 +606,7 @@ public class KernacianMessClientTest implements FabricClientGameTest
             mess.damageCooldownTime = 0;
             mess.hurtServer(VoidDaedalus.level(minecraft), player(minecraft).damageSources().playerAttack(player(minecraft)), 20);
             expect(mess.getHealth() == before, "The Mess was harmed while its chest opened");
-            expect(mess.coreOpen(), "The core is not counted bare as the chest opens");
+            expect(mess.coreOpen(), "The chest is not counted open as it opens");
         });
         context.waitTicks(CHEST_OPENS_FROM + 6);
         shot(context, "mess-opening-doors");
@@ -522,8 +614,8 @@ public class KernacianMessClientTest implements FabricClientGameTest
         shot(context, "mess-opening-iris");
         waitFor(context, server, OPENING_TICKS, "The Mess never stood again", minecraft -> mess(minecraft, site).action() != Action.OPENING);
         server.runOnServer(minecraft -> mess(minecraft, site).setNoAi(true));
-        context.waitTicks(4);
-        shot(context, "mess-core-bare");
+        context.waitTicks(IRIS_TICKS + 4);
+        shot(context, "mess-core-shut");
         server.runOnServer(minecraft ->
         {
             var level = VoidDaedalus.level(minecraft);
@@ -531,14 +623,26 @@ public class KernacianMessClientTest implements FabricClientGameTest
             expect(orrery instanceof AtelierOrreryTile tile && tile.isHastened(), "The orrery did not speed up as the core was bared");
         });
 
-        // The same swing at its legs and at its core: on the core it does twice the damage before armour
+        // The same swing at its legs and at its core: only on the bare core does it do twice the damage before armour
         server.runCommand("item replace entity @a weapon.mainhand with minecraft:netherite_sword");
+        server.runOnServer(minecraft -> expect(!mess(minecraft, site).coreBare(), "The core is bare while the Mess stalks"));
         float onLegs = blowAt(context, server, site, messAt, front, 0.8);
-        float onCore = blowAt(context, server, site, messAt, front, MessCore.centre(0, 0, 0, 0, Action.STALKING)[1]);
+        float onShut = blowAt(context, server, site, messAt, front, MessCore.centre(0, 0, 0, 0, Action.STALKING)[1]);
         expect(onLegs > 0, "A swing at its legs did no harm");
-        expect(onCore > onLegs * 1.5F, "A swing at the core took " + onCore + ", one at the legs " + onLegs);
+        expect(Math.abs(onShut - onLegs) < onLegs * 0.1F, "A swing at the shut core took " + onShut + ", one at the legs " + onLegs);
+        server.runCommand("effect give @a minecraft:resistance infinite 4 true");
+        server.runCommand("gamemode survival @a");
+        context.waitTicks(2);
+        server.runOnServer(minecraft -> expect(mess(minecraft, site).perform(Action.WEDGED), "The Mess would not be wedged"));
+        context.waitTicks(IRIS_TICKS + 4);
+        shot(context, "mess-core-bare");
+        server.runOnServer(minecraft -> expect(mess(minecraft, site).coreBare(), "The core is not bare while the Mess is wedged"));
+        float onCore = blowAt(context, server, site, messAt, front, MessCore.centre(0, 0, 0, 0, Action.WEDGED)[1]);
+        expect(onCore > onLegs * 1.5F, "A swing at the bare core took " + onCore + ", one at the legs " + onLegs);
         server.runCommand("item replace entity @a weapon.mainhand with minecraft:air");
         server.runOnServer(minecraft -> mess(minecraft, site).setNoAi(false));
+        calm(server);
+        settle(context, server, site);
 
         // Its beam from the core, then the core vents
         float before = strike(context, server, site, 12, Action.BEAM);
@@ -840,10 +944,27 @@ public class KernacianMessClientTest implements FabricClientGameTest
     {
         var level = VoidDaedalus.level(minecraft);
         int down = 0;
-        for (int[] at : AtelierPlan.get().grilles())
-            if (level.getBlockState(AtelierArena.world(site, at[0], at[1], at[2])).is(VoidHeartBlocks.ATELIER_GRILLE))
+        for (var at : AtelierPlan.get().grilles())
+            if (!inGate(at) && level.getBlockState(AtelierArena.world(site, at.x(), at.y(), at.z())).is(VoidHeartBlocks.ATELIER_GRILLE))
                 down++;
         return down;
+    }
+
+    /** @return how many grilles stay once the hall is shut, leaving out those its tube gates take the place of */
+    private static long grillesPlanned()
+    {
+        return AtelierPlan.get().grilles().stream().filter(at -> !inGate(at)).count();
+    }
+
+    private static boolean inGate(AtelierPlan.Grille at)
+    {
+        return AtelierPlan.get().gates().stream().anyMatch(gate -> gate.lockdown() && at.x() >= gate.x0() && at.x() <= gate.x1() && at.y() >= gate.y0() && at.y() <= gate.y1()
+                && at.z() >= gate.z0() && at.z() <= gate.z1());
+    }
+
+    private static AtelierOrreryTile orrery(MinecraftServer minecraft, AtelierSite site)
+    {
+        return (AtelierOrreryTile) VoidDaedalus.level(minecraft).getBlockEntity(AtelierArena.world(site, CENTRE_X, ORRERY_Y, CENTRE_Z));
     }
 
     /**

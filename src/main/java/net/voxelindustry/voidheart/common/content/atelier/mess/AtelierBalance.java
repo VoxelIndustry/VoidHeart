@@ -12,6 +12,10 @@ public final class AtelierBalance
     public static final int EXPERIENCE = 500;
     public static final double RIM_MARGIN = 1.5;
 
+    /** How long someone may tread the star chart before the Mess wakes and the hall shuts, and how many times quicker that runs back once they leave. */
+    public static final int ALARM_TICKS = 120, ALARM_EBB = 2;
+    /** The ticks between the alarm's bells, and between them once so many ticks are left. */
+    public static final int ALARM_BELL = 20, ALARM_BELL_HURRIED = 10, ALARM_HURRIES = 40;
     public static final int WAKE_TICKS = 80;
 
     public static final int TWIN_CUT_WINDUP = 16;
@@ -80,6 +84,8 @@ public final class AtelierBalance
     /** How long a landing's cracks take to run out, in ticks for each block from where it struck. */
     public static final double CRACK_SPREAD = 1.6;
     public static final float CORE_DAMAGE_MULTIPLIER = 2;
+    /** How long the ribs and the iris take to open on the core or shut over it, once the chest's doors stand open for good. */
+    public static final int IRIS_TICKS = 6;
     /** How far a melee blow's line from the attacker's eyes reaches to find the core, and how far round the core's middle counts. */
     public static final double CORE_REACH = 6;
     public static final double CORE_HALF = 0.45;

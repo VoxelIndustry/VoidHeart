@@ -41,6 +41,7 @@ public class AtelierLockTile extends TileBase
     /** How far round the lock looks for its door. */
     private static final int DOOR_REACH = 12;
     private static final long EMPTY = -1;
+    private static final int EMPTY_STEPS = -1;
     /** The air rushes in for this long after the door is open before the first lamp catches. */
     public static final int WAKE_DELAY = 20;
     /** Once the wave has passed, how often lamps in chunks that weren't loaded are seen to. */
@@ -69,10 +70,9 @@ public class AtelierLockTile extends TileBase
     /** Whether the lock holds its own chunk loaded while it retries, so the retries run however far off the player who loads their target is. */
     private boolean holdingChunk;
     private @Nullable AtelierSite site;
-    /** When the balcony's grilles began to drop or rise, a row at a time, and which. */
-    private long grillesSince = EMPTY;
-    private boolean grillesShut;
-    private int grilleRows;
+    /** How many of the grilles' steps are down and how many should be, and when the last one moved. */
+    private int grillesDown, grillesWanted;
+    private long grillesMoved = EMPTY;
 
     public AtelierLockTile(BlockPos pos, BlockState state)
     {
@@ -182,7 +182,7 @@ public class AtelierLockTile extends TileBase
 
     private void holdChunk(ServerLevel server)
     {
-        boolean pending = darkPending || afterTheFightPending || vaultPending || hallPending || grillesSince != EMPTY;
+        boolean pending = darkPending || afterTheFightPending || vaultPending || hallPending || grillesDown != grillesWanted;
         if (pending == holdingChunk)
             return;
         var chunk = ChunkPos.containing(worldPosition);
@@ -246,12 +246,12 @@ public class AtelierLockTile extends TileBase
         }
     }
 
-    /** Starts the balcony's grilles dropping from the top, or rising from the bottom, a row every few ticks. */
-    public void grilles(long now, boolean shut)
+    /** Brings the hall's grilles down to so many of their steps, or back up to it, one step every few ticks. */
+    public void grilles(int steps)
     {
-        grillesSince = now;
-        grillesShut = shut;
-        grilleRows = 0;
+        if (grillesWanted == steps)
+            return;
+        grillesWanted = steps;
         setChanged();
         if (level instanceof ServerLevel server)
             holdChunk(server);
@@ -259,17 +259,15 @@ public class AtelierLockTile extends TileBase
 
     private void moveGrilles(ServerLevel server)
     {
-        if (grillesSince == EMPTY || site(server) == null)
+        if (grillesDown == grillesWanted || site(server) == null || Math.abs(server.getGameTime() - grillesMoved) < AtelierArena.GRILLE_STEP_TICKS)
             return;
-        int due = (int) Math.min(AtelierArena.GRILLE_ROWS, (server.getGameTime() - grillesSince) / AtelierArena.GRILLE_ROW_TICKS + 1);
-        // A row with grilles in unloaded chunks waits, and the rows after it, until all of it is there
-        int was = grilleRows;
-        while (grilleRows < due && AtelierArena.grilleRow(server, site, grillesShut ? AtelierArena.GRILLE_ROWS - 1 - grilleRows : grilleRows, grillesShut))
-            grilleRows++;
-        if (grilleRows >= AtelierArena.GRILLE_ROWS)
-            grillesSince = EMPTY;
-        if (grilleRows != was)
-            setChanged();
+        boolean shut = grillesDown < grillesWanted;
+        // A step with grilles in unloaded chunks waits, and the steps after it, until all of it is there
+        if (!AtelierArena.grilleStep(server, site, shut ? grillesDown : grillesDown - 1, shut))
+            return;
+        grillesDown += shut ? 1 : -1;
+        grillesMoved = server.getGameTime();
+        setChanged();
     }
 
     private void tick(ServerLevel server)
@@ -429,9 +427,15 @@ public class AtelierLockTile extends TileBase
         played = tag.getIntOr("played", -1);
         settled = tag.getBooleanOr("settled", false);
         messStood = tag.getBooleanOr("mess_stood", false);
-        grillesSince = tag.getLongOr("grilles_since", EMPTY);
-        grillesShut = tag.getBooleanOr("grilles_shut", false);
-        grilleRows = tag.getIntOr("grille_rows", 0);
+        grillesDown = tag.getIntOr("grilles_down", EMPTY_STEPS);
+        grillesWanted = tag.getIntOr("grilles_wanted", 0);
+        if (grillesDown == EMPTY_STEPS)
+        {
+            // Saved when only the balcony's railing had grilles: a hall shut then shuts all of its ways now, one still opening goes on
+            boolean shut = tag.getBooleanOr("grilles_shut", false);
+            grillesWanted = shut ? AtelierPlan.GRILLE_STEPS : 0;
+            grillesDown = !shut && tag.getLongOr("grilles_since", EMPTY) != EMPTY ? AtelierPlan.GRILLE_STEPS : 0;
+        }
         afterTheFightPending = tag.getBooleanOr("after_the_fight_pending", false);
         darkPending = tag.getBooleanOr("dark_pending", false);
         vaultPending = tag.getBooleanOr("vault_pending", false);
@@ -448,9 +452,8 @@ public class AtelierLockTile extends TileBase
         tag.putInt("played", played);
         tag.putBoolean("settled", settled);
         tag.putBoolean("mess_stood", messStood);
-        tag.putLong("grilles_since", grillesSince);
-        tag.putBoolean("grilles_shut", grillesShut);
-        tag.putInt("grille_rows", grilleRows);
+        tag.putInt("grilles_down", grillesDown);
+        tag.putInt("grilles_wanted", grillesWanted);
         tag.putBoolean("after_the_fight_pending", afterTheFightPending);
         tag.putBoolean("dark_pending", darkPending);
         tag.putBoolean("vault_pending", vaultPending);
