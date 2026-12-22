@@ -67,6 +67,8 @@
     "MixinLivingEntityWallPassage",
     "MixinPlayerGrafts",
     "MixinPlayerLevitationBelt",
+    "MixinLivingEntityStolenLift",
+    "MixinPlayerStolenLift",
     "MixinEntityOarTide",
     "MixinLivingEntityOarStride",
     "MixinLivingEntityRimeGlaze",

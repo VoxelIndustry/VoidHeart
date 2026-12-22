@@ -18,18 +18,20 @@ import java.util.concurrent.ExecutionException;
 
 /**
  * Where the few keepers left in the palatine halls stand as the halls are written, worked out from the key and the cell's plan alone. Each cell has at
- * most one Pallbearer, on a floor long enough for it to walk, and one Verger, on a pier with a way over to another. Pure and unit tested.
+ * most one Pallbearer, on a floor long enough for it to walk, one Verger, on a pier with a way over to another, and one roost of Nightjars, in a row under a
+ * vault high over a floor. Pure and unit tested.
  */
 public final class PalatinePosts
 {
     public enum Kind
     {
-        PALLBEARER, VERGER
+        PALLBEARER, VERGER, NIGHTJAR
     }
 
     /**
-     * @param yaw the way a Pallbearer faces, the way its floor runs furthest
-     * @param run how far on that way it has room to walk, or how many piers a Verger has a way over to
+     * @param yaw the way a Pallbearer faces, the way its floor runs furthest, or the way a Nightjar's back is turned
+     * @param run how far on that way it has room to walk, how many piers a Verger has a way over to, or how high over the floor the middle one of a roost
+     *            hangs, 0 for the others
      */
     public record Post(Kind kind, int x, int y, int z, float yaw, int run)
     {
@@ -48,6 +50,13 @@ public final class PalatinePosts
     /** How far a Verger's pier keeps from a Pallbearer's post on the same storey. */
     private static final double APART = 40;
     private static final Set<String> FLOORS = Set.of("floor", "gallery", "processional");
+    /** How many in a thousand hold a roost of Nightjars, given a vault for one, how far apart they hang and how high over the floor at least. */
+    private static final int  ROOSTS = 500;
+    private static final long ROOST_SALT = 0x4167_47A2L;
+    private static final int  ROOST_APART = 11;
+    private static final int  ROOST_HIGH = 28, VAULT_REACH = 160;
+    /** How much higher or lower the vault may be over one of a roost than over the next. */
+    private static final int  VAULT_STEP = 6;
     /** How far in from its cell's edge a post stands, so its plan alone says what is round it. */
     private static final int MARGIN = 20;
     private static final int TRIES  = 12;
@@ -79,12 +88,46 @@ public final class PalatinePosts
         var verger = verger(key, node, posts);
         if (verger != null)
             posts.add(verger);
+        posts.addAll(roost(key, node));
         return List.copyOf(posts);
     }
 
     private static long seed(long key, NodePos node, long salt)
     {
         return PalatineRandom.hash(PalatineRandom.hash(key, salt), ((long) node.i() << 32) ^ (node.j() & 0xFFFFFFFFL));
+    }
+
+    private static List<Post> roost(long key, NodePos node)
+    {
+        long seed = seed(key, node, ROOST_SALT);
+        if (Math.floorMod(seed, 1000) >= ROOSTS)
+            return List.of();
+        var plan = PalatinePlans.get(key, node);
+        var ground = ground(plan);
+        int margin = MARGIN + ROOST_APART;
+        var spots = new ArrayList<>(plan.spots.stream().filter(spot -> inside(node, spot.x(), spot.z(), margin) && !isArrival(key, plan, spot.x(), spot.y(), spot.z())).toList());
+        java.util.Collections.shuffle(spots, new java.util.Random(seed));
+        for (var spot : spots)
+        {
+            int vault = NightjarRoost.vaultOver(ground, spot.x(), spot.y(), spot.z(), VAULT_REACH);
+            if (vault < spot.y() + ROOST_HIGH || !NightjarRoost.holds(ground, spot.x(), vault, spot.z()))
+                continue;
+            for (int quarter = 0; quarter < 2; quarter++)
+            {
+                var posts = new ArrayList<Post>();
+                posts.add(new Post(Kind.NIGHTJAR, spot.x(), vault - NightjarBalance.HANG, spot.z(), quarter * 90, vault - NightjarBalance.HANG - spot.y()));
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    int x = spot.x() + (quarter == 0 ? side * ROOST_APART : 0), z = spot.z() + (quarter == 0 ? 0 : side * ROOST_APART);
+                    int over = NightjarRoost.vaultOver(ground, x, vault - VAULT_STEP, z, VAULT_STEP * 2);
+                    if (over != Integer.MIN_VALUE && NightjarRoost.holds(ground, x, over, z))
+                        posts.add(new Post(Kind.NIGHTJAR, x, over - NightjarBalance.HANG, z, quarter * 90, 0));
+                }
+                if (posts.size() == NightjarBalance.ROOST)
+                    return posts;
+            }
+        }
+        return List.of();
     }
 
     private static @Nullable Post verger(long key, NodePos node, List<Post> taken)

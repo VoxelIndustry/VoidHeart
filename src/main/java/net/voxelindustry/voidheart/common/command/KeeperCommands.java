@@ -10,6 +10,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.palatine.keeper.KeeperContent;
+import net.voxelindustry.voidheart.common.content.palatine.keeper.Nightjar;
+import net.voxelindustry.voidheart.common.content.palatine.keeper.NightjarBalance;
 import net.voxelindustry.voidheart.common.content.palatine.keeper.Pallbearer;
 import net.voxelindustry.voidheart.common.content.palatine.keeper.PallbearerGait;
 import net.voxelindustry.voidheart.common.content.palatine.keeper.PalatineKeeper;
@@ -27,8 +29,7 @@ import static net.minecraft.commands.Commands.literal;
 
 /**
  * The keepers of the palatine halls for review, under {@code /voidheart palatine keeper}: before the nearest post of one, or one stood before the player,
- * and the nearest one set on the player, brought to its knees or sent to another pier, sent through the stone to
- * them or slain.
+ * and the nearest one set on the player, brought to its knees or sent to another pier, sent into the stone or slain.
  */
 final class KeeperCommands
 {
@@ -58,19 +59,32 @@ final class KeeperCommands
                         (verger, player) -> verger.crossToward(player.position(), true))))
                 .then(literal("sink").executes(context -> nearest(context, Verger.class, "It sinks, if it may", (verger, player) -> verger.sinkToward(player.position()))))
                 .then(literal("slay").executes(context -> nearest(context, Verger.class, "It is slain",
-                        (verger, player) -> verger.hurtServer(player.level(), player.damageSources().genericKill(), Float.MAX_VALUE)))));
+                        (verger, player) -> verger.hurtServer(player.level(), player.damageSources().genericKill(), Float.MAX_VALUE)))))
+                .then(literal("nightjar").executes(context -> post(context, PalatinePosts.Kind.NIGHTJAR))
+                .then(literal("spawn").executes(KeeperCommands::spawnNightjar))
+                .then(literal("rouse").executes(context -> nearest(context, Nightjar.class, "It is set on you, for as long as you fly in survival", (jar, player) -> jar.setOn(player))))
+                .then(literal("sink").executes(context -> nearest(context, Nightjar.class, "It draws back into its vault, if it hangs there", (jar, player) -> jar.drawBack())))
+                .then(literal("slay").executes(context -> nearest(context, Nightjar.class, "It is slain",
+                        (jar, player) -> jar.hurtServer(player.level(), player.damageSources().genericKill(), Float.MAX_VALUE)))));
     }
 
     private static String name(PalatinePosts.Kind kind)
     {
-        return kind == PalatinePosts.Kind.VERGER ? "Verger" : "Pallbearer";
+        return switch (kind)
+        {
+            case PALLBEARER -> "Pallbearer";
+            case VERGER -> "Verger";
+            case NIGHTJAR -> "Nightjar";
+        };
     }
 
-    /** Where to stand to see one at its post: on the way a Pallbearer goes, or off the corner of a Verger's pier. */
+    /** Where to stand to see one at its post: on the way a Pallbearer goes, off the corner of a Verger's pier or on the floor under a roost. */
     private static Vec3 before(PalatinePosts.Post post)
     {
         if (post.kind() == PalatinePosts.Kind.VERGER)
             return new Vec3(post.x() + PIER_OFF, post.y(), post.z() + PIER_OFF);
+        if (post.kind() == PalatinePosts.Kind.NIGHTJAR)
+            return new Vec3(post.x() + 0.5, post.y() - post.run(), post.z() + 0.5);
         var at = PallbearerGait.place(post.x() + 0.5, post.z() + 0.5, post.yaw(), Math.min(STAND_OFF, post.run()), 0);
         return new Vec3(at[0], post.y(), at[1]);
     }
@@ -85,6 +99,19 @@ final class KeeperCommands
         verger.snapTo(at.x, at.y, at.z, 0, 0);
         player.level().addFreshEntity(verger);
         context.getSource().sendSuccess(() -> Component.literal("A Verger coils before you, round a pier if one stands there"), false);
+        return 1;
+    }
+
+    /** Hangs one from whatever is over the player, or from the air. */
+    private static int spawnNightjar(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var nightjar = KeeperContent.NIGHTJAR.create(player.level(), EntitySpawnReason.COMMAND);
+        if (nightjar == null)
+            return 0;
+        nightjar.snapTo(player.getX(), player.getY() + NightjarBalance.BODY, player.getZ(), player.getYRot(), 0);
+        player.level().addFreshEntity(nightjar);
+        context.getSource().sendSuccess(() -> Component.literal("A Nightjar goes to roost over you"), false);
         return 1;
     }
 
@@ -110,14 +137,14 @@ final class KeeperCommands
                     if (Math.max(Math.abs(i), Math.abs(j)) != ring)
                         continue;
                     best = java.util.stream.Stream.concat(java.util.stream.Stream.ofNullable(best), PalatinePosts.of(key, NodePos.containing(x, z).offset(i, j)).stream())
-                            .filter(post -> post.kind() == kind).min(Comparator.comparingDouble(post -> Math.hypot(post.x() - x, post.z() - z))).orElse(null);
+                            .filter(post -> post.kind() == kind && post.run() > 0).min(Comparator.comparingDouble(post -> Math.hypot(post.x() - x, post.z() - z))).orElse(null);
                 }
             }
             if (best == null)
                 continue;
             var post = best;
             var before = before(post);
-            TeleportUtil.teleport(player, level, before, (float) Math.toDegrees(Math.atan2(before.x - post.x(), post.z() - before.z)), -10);
+            TeleportUtil.teleport(player, level, before, (float) Math.toDegrees(Math.atan2(before.x - post.x(), post.z() - before.z)), kind == PalatinePosts.Kind.NIGHTJAR ? -85 : -10);
             context.getSource().sendSuccess(() -> Component.literal("Before the " + name(kind) + " posted at " + post.x() + " " + post.y() + " " + post.z()), false);
             return 1;
         }

@@ -16,6 +16,7 @@ public final class KeeperContent
 {
     public static EntityType<Pallbearer> PALLBEARER;
     public static EntityType<Verger>     VERGER;
+    public static EntityType<Nightjar>   NIGHTJAR;
     public static EntityType<KeeperPart> PART;
 
     private KeeperContent()
@@ -42,6 +43,15 @@ public final class KeeperContent
                 .fireImmune()
                 .build(vergerKey));
         FabricDefaultAttributeRegistry.register(VERGER, Verger.createAttributes());
+
+        var jarKey = key("nightjar");
+        NIGHTJAR = Registry.register(BuiltInRegistries.ENTITY_TYPE, jarKey, EntityType.Builder.of(Nightjar::new, MobCategory.MONSTER)
+                .sized(NightjarBalance.BODY, NightjarBalance.BODY)
+                .clientTrackingRange(16)
+                .updateInterval(1)
+                .fireImmune()
+                .build(jarKey));
+        FabricDefaultAttributeRegistry.register(NIGHTJAR, Nightjar.createAttributes());
 
         var partKey = key("palatine_keeper_part");
         PART = Registry.register(BuiltInRegistries.ENTITY_TYPE, partKey, EntityType.Builder.<KeeperPart>of(KeeperPart::new, MobCategory.MISC)

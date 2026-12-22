@@ -56,6 +56,7 @@ class MobModelGeometryTest
             new Model("arcane_eye", ArcaneEyeModel::createBodyLayer, "arcane_eye"),
             new Model("pallbearer", PallbearerModel::createBodyLayer, "palatine/pallbearer"),
             new Model("verger", VergerModel::createBodyLayer, "palatine/verger"),
+            new Model("nightjar", NightjarModel::createBodyLayer, "palatine/nightjar"),
             new Model("gorger", GorgerModel::createBodyLayer, "gorger"),
             new Model("jormungandr", JormungandrModel::createBodyLayer, "jormungandr"),
             new Model("jormungandr_segment", WormSegmentModel::createBodyLayer, "jormungandr"),

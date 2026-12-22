@@ -14,7 +14,7 @@ class PalatinePostsTest
     @Test
     void keepersAreFewAndEachHasRoomToStandAndToWalk()
     {
-        int cells = 0, posts = 0, vergers = 0;
+        int cells = 0, posts = 0, vergers = 0, roosts = 0;
         for (int j = -2; j <= 2; j++)
         {
             for (int i = -2; i <= 2; i++)
@@ -22,6 +22,8 @@ class PalatinePostsTest
                 var node = new NodePos(i, j);
                 cells++;
                 var ground = PalatinePosts.ground(PalatinePlans.get(KEY, node));
+                long hung = PalatinePosts.of(KEY, node).stream().filter(post -> post.kind() == PalatinePosts.Kind.NIGHTJAR).count();
+                assertTrue(hung == 0 || hung == NightjarBalance.ROOST, hung + " in a roost at " + node);
                 for (var post : PalatinePosts.of(KEY, node))
                 {
                     assertEquals(node, NodePos.containing(post.x(), post.z()));
@@ -34,6 +36,19 @@ class PalatinePostsTest
                         assertTrue(pier.onFloor(ground) && post.run() > 0, post + " can't be walked up to or has nowhere to go over to");
                         continue;
                     }
+                    if (post.kind() == PalatinePosts.Kind.NIGHTJAR)
+                    {
+                        int vault = post.y() + NightjarBalance.HANG;
+                        assertTrue(NightjarRoost.holds(ground, post.x(), vault, post.z()), post + " has no vault to hang from");
+                        assertEquals(vault, NightjarRoost.vaultOver(ground, post.x(), post.y(), post.z(), NightjarBalance.HANG));
+                        if (post.run() > 0)
+                        {
+                            roosts++;
+                            assertFalse(ground.solid(post.x(), post.y() - post.run(), post.z()), post + " has no floor to be seen from");
+                            assertTrue(ground.solid(post.x(), post.y() - post.run() - 1, post.z()), post + " has no floor to be seen from");
+                        }
+                        continue;
+                    }
                     posts++;
                     for (int run = 0; run <= post.run(); run += 4)
                     {
@@ -43,7 +58,8 @@ class PalatinePostsTest
                 }
             }
         }
-        System.out.println("PALLBEARERS " + posts + " in " + cells + " cells, " + vergers + " vergers");
+        System.out.println("PALLBEARERS " + posts + " in " + cells + " cells, " + vergers + " vergers, " + roosts + " roosts");
+        assertTrue(roosts >= cells / 5 && roosts <= cells * 7 / 10, roosts + " roosts in " + cells + " cells");
         assertTrue(vergers >= cells / 12 && vergers <= cells * 2 / 5, vergers + " vergers in " + cells + " cells");
         assertTrue(posts >= cells / 10 && posts <= cells * 2 / 5, posts + " in " + cells + " cells");
     }

@@ -1175,6 +1175,137 @@
       }
     ]
   },
+  "entity.nightjar.ambient": {
+    "subtitle": "subtitles.voidheart.entity.nightjar.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:entity.phantom.ambient",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.nightjar.hurt": {
+    "subtitle": "subtitles.voidheart.entity.nightjar.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.phantom.hurt",
+        "type": "event",
+        "pitch": 0.55
+      }
+    ]
+  },
+  "entity.nightjar.death": {
+    "subtitle": "subtitles.voidheart.entity.nightjar.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.phantom.death",
+        "type": "event",
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:entity.warden.death",
+        "type": "event",
+        "volume": 0.5,
+        "pitch": 0.9
+      }
+    ]
+  },
+  "entity.nightjar.step": {
+    "subtitle": "subtitles.voidheart.entity.nightjar.step",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ender_dragon.flap",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 0.7
+      }
+    ]
+  },
+  "entity.nightjar.stir": {
+    "subtitle": "subtitles.voidheart.entity.nightjar.stir",
+    "sounds": [
+      {
+        "name": "minecraft:entity.phantom.flap",
+        "type": "event",
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:block.sculk_shrieker.break",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.nightjar.cry": {
+    "subtitle": "subtitles.voidheart.entity.nightjar.cry",
+    "sounds": [
+      {
+        "name": "minecraft:entity.phantom.bite",
+        "type": "event",
+        "pitch": 0.4
+      },
+      {
+        "name": "minecraft:entity.vex.charge",
+        "type": "event",
+        "pitch": 0.4
+      }
+    ]
+  },
+  "entity.nightjar.pass": {
+    "subtitle": "subtitles.voidheart.entity.nightjar.pass",
+    "sounds": [
+      {
+        "name": "minecraft:item.trident.riptide_3",
+        "type": "event",
+        "pitch": 0.55
+      }
+    ]
+  },
+  "entity.nightjar.through": {
+    "subtitle": "subtitles.voidheart.entity.nightjar.through",
+    "sounds": [
+      {
+        "name": "minecraft:entity.illusioner.mirror_move",
+        "type": "event",
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.nightjar.drop": {
+    "subtitle": "subtitles.voidheart.entity.nightjar.drop",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.sonic_boom",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.nightjar.flinch": {
+    "subtitle": "subtitles.voidheart.entity.nightjar.flinch",
+    "sounds": [
+      {
+        "name": "minecraft:entity.phantom.hurt",
+        "type": "event",
+        "pitch": 0.75
+      }
+    ]
+  },
+  "entity.nightjar.sink": {
+    "subtitle": "subtitles.voidheart.entity.nightjar.sink",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.dig",
+        "type": "event",
+        "volume": 0.5,
+        "pitch": 0.9
+      }
+    ]
+  },
   "entity.wraith_beast.ambient": {
     "subtitle": "subtitles.voidheart.entity.wraith_beast.ambient",
     "sounds": [

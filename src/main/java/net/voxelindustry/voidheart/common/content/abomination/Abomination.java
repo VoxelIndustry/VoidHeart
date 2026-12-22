@@ -63,6 +63,7 @@ import net.voxelindustry.voidheart.common.content.abomination.labour.Load;
 import net.voxelindustry.voidheart.common.content.covenant.Covenants;
 import net.voxelindustry.voidheart.common.content.mob.MalignantBoulder;
 import net.voxelindustry.voidheart.common.content.rune.RuneAllies;
+import net.voxelindustry.voidheart.common.content.palatine.keeper.StolenLift;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusReinforcements;
 import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
@@ -1054,7 +1055,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     /** Whether its wings open where it stands, so it flies ridden and glides unridden. */
     public boolean wingsOpen()
     {
-        return design.has(AbominationPart.WINGS) && !WingFold.folds(level().dimension().identifier());
+        return design.has(AbominationPart.WINGS) && !WingFold.folds(level().dimension().identifier()) && !StolenLift.dropped(this);
     }
 
     /** Whether it keeps to the surface of water: all but Metal without fins, which sinks and walks the bottom. */

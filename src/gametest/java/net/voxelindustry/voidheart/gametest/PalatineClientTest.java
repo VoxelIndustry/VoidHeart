@@ -1149,7 +1149,7 @@ public class PalatineClientTest implements FabricClientGameTest
             expect(context.computeOnClient(minecraft -> BreathPass.ran()), "A wave held " + BREATH_ON_LAND + " blocks down the gallery should be drawn on the land");
             holdBreath(context, server, 0.5);
             look(context, server, feet, feet[0] + dx * 300, eye + 4, feet[2] + dz * 300, "palatine-breath-gallery-still");
-            expect(!context.computeOnClient(minecraft -> BreathPass.ran() && !BreathPass.flaring()), "Held between two waves, the land's breath should not be drawn");
+            expect(!context.computeOnClient(minecraft -> BreathPass.ran() && !BreathPass.flaring() && !BreathPass.shading()), "Held between two waves, the land's breath should not be drawn");
 
             context.runOnClient(PalatineClientTest::checkSoundsResolve);
             var ambience = VoidHeartSounds.PALATINE;

@@ -115,6 +115,14 @@ public final class VoidHeartSounds
     public static final SoundEvent VERGER_CROSS      = register("entity.verger.cross");
     public static final SoundEvent VERGER_TURNED     = register("entity.verger.turned");
     public static final SoundEvent VERGER_SINK       = register("entity.verger.sink");
+    public static final MobSounds  NIGHTJAR          = mob("nightjar");
+    public static final SoundEvent NIGHTJAR_STIR     = register("entity.nightjar.stir");
+    public static final SoundEvent NIGHTJAR_CRY      = register("entity.nightjar.cry");
+    public static final SoundEvent NIGHTJAR_PASS     = register("entity.nightjar.pass");
+    public static final SoundEvent NIGHTJAR_THROUGH  = register("entity.nightjar.through");
+    public static final SoundEvent NIGHTJAR_DROP     = register("entity.nightjar.drop");
+    public static final SoundEvent NIGHTJAR_FLINCH   = register("entity.nightjar.flinch");
+    public static final SoundEvent NIGHTJAR_SINK     = register("entity.nightjar.sink");
 
     public static final SoundEvent GHOUL_LUNGE      = register("entity.void_ghoul.lunge");
     public static final SoundEvent WRAITH_WHISPER   = register("entity.wraith.whisper");

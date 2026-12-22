@@ -32,6 +32,16 @@ final class PalatineKeeperSpawner
                 region.addFreshEntity(verger);
                 continue;
             }
+            if (post.kind() == PalatinePosts.Kind.NIGHTJAR)
+            {
+                var nightjar = KeeperContent.NIGHTJAR.create(region.getLevel(), EntitySpawnReason.STRUCTURE);
+                if (nightjar == null)
+                    continue;
+                nightjar.snapTo(post.x() + 0.5, post.y(), post.z() + 0.5, post.yaw(), 90);
+                nightjar.finalizeSpawn(region, region.getCurrentDifficultyAt(pos), EntitySpawnReason.STRUCTURE, null);
+                region.addFreshEntity(nightjar);
+                continue;
+            }
             var bearer = KeeperContent.PALLBEARER.create(region.getLevel(), EntitySpawnReason.STRUCTURE);
             if (bearer == null)
                 continue;
