@@ -20,11 +20,13 @@ import java.util.Optional;
  * or what another research's recipe makes from them, and which the repository then shows a page for under it as it does for what it unlocks. Its grants are
  * pages for what it lets a player use that no recipe makes, such as the reagents an organ takes, listed among what it unlocks. Its offerings are items taken
  * from the player's inventory along with its insights when it is revealed, see {@link Offering}. Its page is the face of the repository it is shown on, see
- * {@link ResearchPage}; a threshold belongs to no constellation, which its file says by naming none, see {@link Constellation#NONE}. */
+ * {@link ResearchPage}; a threshold belongs to no constellation, which its file says by naming none, see {@link Constellation#NONE}. Research on the
+ * star's face is revealed for its breakthrough cost in breakthroughs of its constellation rather than for insights, see {@link Astra}. */
 public record Research(int tier, Constellation constellation, Identifier icon, int insightCost, double knowledgeCost, double knowledgePerSecond,
                        List<Identifier> requires, double passiveBonus, double columnCapacity, double cogitantRate, int strain, List<Identifier> unlocks,
                        List<Identifier> recipes, List<Identifier> hiddenUntil, Optional<Identifier> blueprint, List<Identifier> litanies, List<Glyph> glyphs,
-                       Guide guide, int columnLimit, List<Identifier> pages, List<Identifier> grants, List<Offering> offerings, ResearchPage page)
+                       Guide guide, int columnLimit, List<Identifier> pages, List<Identifier> grants, List<Offering> offerings, ResearchPage page,
+                       int breakthroughCost)
 {
     /**
      * How the map leads a player to a research.
@@ -49,7 +51,7 @@ public record Research(int tier, Constellation constellation, Identifier icon, i
                     Guide guide, int columnLimit, List<Identifier> pages)
     {
         this(tier, constellation, icon, insightCost, knowledgeCost, knowledgePerSecond, requires, passiveBonus, columnCapacity, cogitantRate, strain, unlocks, recipes, hiddenUntil,
-                blueprint, litanies, glyphs, guide, columnLimit, pages, List.of(), List.of(), ResearchPage.EYE);
+                blueprint, litanies, glyphs, guide, columnLimit, pages, List.of(), List.of(), ResearchPage.EYE, 0);
     }
 
     public Research(int tier, Constellation constellation, Identifier icon, int insightCost, double knowledgeCost, double knowledgePerSecond,
@@ -57,7 +59,7 @@ public record Research(int tier, Constellation constellation, Identifier icon, i
                     List<Identifier> recipes, List<Identifier> hiddenUntil, Optional<Identifier> blueprint, List<Identifier> litanies, List<Glyph> glyphs)
     {
         this(tier, constellation, icon, insightCost, knowledgeCost, knowledgePerSecond, requires, passiveBonus, columnCapacity, cogitantRate, strain, unlocks, recipes, hiddenUntil,
-                blueprint, litanies, glyphs, Guide.NONE, 0, List.of(), List.of(), List.of(), ResearchPage.EYE);
+                blueprint, litanies, glyphs, Guide.NONE, 0, List.of(), List.of(), List.of(), ResearchPage.EYE, 0);
     }
 
     public Research(int tier, Constellation constellation, Identifier icon, int insightCost, double knowledgeCost, double knowledgePerSecond,
@@ -122,61 +124,79 @@ public record Research(int tier, Constellation constellation, Identifier icon, i
                     .forGetter(research -> research.pages().stream().filter(page -> !research.grants().contains(page)).toList()),
             Identifier.CODEC.listOf().optionalFieldOf("grants", List.of()).forGetter(Research::grants),
             Offering.LIST_CODEC.optionalFieldOf("offerings", List.of()).forGetter(Research::offerings),
-            ResearchPage.CODEC.optionalFieldOf("page", ResearchPage.EYE).forGetter(Research::page)
-    ).apply(instance, (research, glyphs, beacon, golden, clues, columnLimit, pages, grants, offerings, page) -> research.teaching(glyphs)
+            ResearchPage.CODEC.optionalFieldOf("page", ResearchPage.EYE).forGetter(Research::page),
+            Codec.intRange(0, 1000).optionalFieldOf("breakthrough_cost", 0).forGetter(Research::breakthroughCost)
+    ).apply(instance, (research, glyphs, beacon, golden, clues, columnLimit, pages, grants, offerings, page, breakthroughs) -> research.teaching(glyphs)
             .guided(new Guide(beacon, golden, List.copyOf(clues))).limitingColumns(columnLimit)
-            .describing(java.util.stream.Stream.concat(pages.stream(), grants.stream()).toList()).granting(grants).offering(offerings).onPage(page)))
+            .describing(java.util.stream.Stream.concat(pages.stream(), grants.stream()).toList()).granting(grants).offering(offerings).onPage(page)
+            .costingBreakthroughs(breakthroughs)))
             // Only a threshold may leave its constellation out: anything else that forgets it would lie on the map as a nameless island
             .validate(research -> research.constellation().isNamed() || research.page() == ResearchPage.THRESHOLD ? DataResult.success(research)
-                    : DataResult.error(() -> "A research on the " + research.page().getSerializedName() + " face must name its constellation"));
+                    : DataResult.error(() -> "A research on the " + research.page().getSerializedName() + " face must name its constellation"))
+            // Revealed only for breakthroughs, a research of the star's face asking none would be free
+            .validate(research -> !research.revealedByBreakthroughs() || research.breakthroughCost() > 0 ? DataResult.success(research)
+                    : DataResult.error(() -> "A research on the star's face must ask a breakthrough_cost"));
 
     /** The same research, teaching these glyphs. */
     public Research teaching(List<Glyph> glyphs)
     {
         return new Research(tier, constellation, icon, insightCost, knowledgeCost, knowledgePerSecond, requires, passiveBonus, columnCapacity, cogitantRate, strain, unlocks,
-                recipes, hiddenUntil, blueprint, litanies, List.copyOf(glyphs), guide, columnLimit, pages, grants, offerings, page);
+                recipes, hiddenUntil, blueprint, litanies, List.copyOf(glyphs), guide, columnLimit, pages, grants, offerings, page, breakthroughCost);
     }
 
     /** The same research, led to by this guide. */
     public Research guided(Guide guide)
     {
         return new Research(tier, constellation, icon, insightCost, knowledgeCost, knowledgePerSecond, requires, passiveBonus, columnCapacity, cogitantRate, strain, unlocks,
-                recipes, hiddenUntil, blueprint, litanies, glyphs, guide, columnLimit, pages, grants, offerings, page);
+                recipes, hiddenUntil, blueprint, litanies, glyphs, guide, columnLimit, pages, grants, offerings, page, breakthroughCost);
     }
 
     /** The same research, letting that many Knowledge Columns count. */
     public Research limitingColumns(int columnLimit)
     {
         return new Research(tier, constellation, icon, insightCost, knowledgeCost, knowledgePerSecond, requires, passiveBonus, columnCapacity, cogitantRate, strain, unlocks,
-                recipes, hiddenUntil, blueprint, litanies, glyphs, guide, columnLimit, pages, grants, offerings, page);
+                recipes, hiddenUntil, blueprint, litanies, glyphs, guide, columnLimit, pages, grants, offerings, page, breakthroughCost);
     }
 
     /** The same research, with a page for each of these items besides what it unlocks. */
     public Research describing(List<Identifier> pages)
     {
         return new Research(tier, constellation, icon, insightCost, knowledgeCost, knowledgePerSecond, requires, passiveBonus, columnCapacity, cogitantRate, strain, unlocks,
-                recipes, hiddenUntil, blueprint, litanies, glyphs, guide, columnLimit, List.copyOf(pages), grants, offerings, page);
+                recipes, hiddenUntil, blueprint, litanies, glyphs, guide, columnLimit, List.copyOf(pages), grants, offerings, page, breakthroughCost);
     }
 
     /** The same research, granting these items, each of which it also describes. */
     public Research granting(List<Identifier> grants)
     {
         return new Research(tier, constellation, icon, insightCost, knowledgeCost, knowledgePerSecond, requires, passiveBonus, columnCapacity, cogitantRate, strain, unlocks,
-                recipes, hiddenUntil, blueprint, litanies, glyphs, guide, columnLimit, pages, List.copyOf(grants), offerings, page);
+                recipes, hiddenUntil, blueprint, litanies, glyphs, guide, columnLimit, pages, List.copyOf(grants), offerings, page, breakthroughCost);
     }
 
     /** The same research, asking these offerings when revealed. */
     public Research offering(List<Offering> offerings)
     {
         return new Research(tier, constellation, icon, insightCost, knowledgeCost, knowledgePerSecond, requires, passiveBonus, columnCapacity, cogitantRate, strain, unlocks,
-                recipes, hiddenUntil, blueprint, litanies, glyphs, guide, columnLimit, pages, grants, List.copyOf(offerings), page);
+                recipes, hiddenUntil, blueprint, litanies, glyphs, guide, columnLimit, pages, grants, List.copyOf(offerings), page, breakthroughCost);
     }
 
     /** The same research, shown on this face of the repository. */
     public Research onPage(ResearchPage page)
     {
         return new Research(tier, constellation, icon, insightCost, knowledgeCost, knowledgePerSecond, requires, passiveBonus, columnCapacity, cogitantRate, strain, unlocks,
-                recipes, hiddenUntil, blueprint, litanies, glyphs, guide, columnLimit, pages, grants, offerings, page);
+                recipes, hiddenUntil, blueprint, litanies, glyphs, guide, columnLimit, pages, grants, offerings, page, breakthroughCost);
+    }
+
+    /** The same research, revealed for this many breakthroughs of its constellation, as research on the star's face is. */
+    public Research costingBreakthroughs(int breakthroughCost)
+    {
+        return new Research(tier, constellation, icon, insightCost, knowledgeCost, knowledgePerSecond, requires, passiveBonus, columnCapacity, cogitantRate, strain, unlocks,
+                recipes, hiddenUntil, blueprint, litanies, glyphs, guide, columnLimit, pages, grants, offerings, page, breakthroughCost);
+    }
+
+    /** Whether revealing it spends its constellation's breakthroughs rather than insights: research on the star's face. */
+    public boolean revealedByBreakthroughs()
+    {
+        return page == ResearchPage.STAR;
     }
 
     /** Whether the repository shows a page for this item under it: what it unlocks, and what it describes without making. */

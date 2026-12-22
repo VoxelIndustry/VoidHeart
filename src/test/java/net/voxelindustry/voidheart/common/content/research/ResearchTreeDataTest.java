@@ -63,7 +63,11 @@ class ResearchTreeDataTest
                 case 3 -> assertThat(research.insightCost()).as("price of %s", id).isGreaterThan(8);
                 default ->
                 {
-                    assertThat(research.insightCost()).as("price of %s", id).isBetween(72, 96);
+                    // What lies on the star's face is paid in its constellation's breakthroughs, never insights
+                    if (research.revealedByBreakthroughs())
+                        assertThat(research.breakthroughCost()).as("breakthroughs of %s", id).isBetween(1, 3);
+                    else
+                        assertThat(research.insightCost()).as("price of %s", id).isBetween(72, 96);
                     assertThat(research.knowledgeCost()).as("knowledge of %s", id).isBetween(30_000D, 60_000D);
                     assertThat(research.knowledgePerSecond()).as("pace of %s", id).isBetween(5D, 6D);
                     assertThat(research.strain()).as("strain of %s", id).isBetween(95, 100);
@@ -84,7 +88,8 @@ class ResearchTreeDataTest
         {
             if (research.tier() < 4)
                 return;
-            assertThat(research.insightCost()).as("price of %s", id).isGreaterThan(insights);
+            if (!research.revealedByBreakthroughs())
+                assertThat(research.insightCost()).as("price of %s", id).isGreaterThan(insights);
             assertThat(research.knowledgeCost()).as("knowledge of %s", id).isGreaterThan(knowledge);
             assertThat(research.strain()).as("strain of %s", id).isGreaterThan(strain);
         });
@@ -137,8 +142,17 @@ class ResearchTreeDataTest
     @Test
     void tree_everyConstellationHasResearch()
     {
-        assertThat(TREE.values().stream().map(Research::constellation).filter(Constellation::isNamed).distinct())
-                .containsExactlyInAnyOrderElementsOf(Constellation.BUILT_IN);
+        var pages = TREE.values().stream().filter(research -> research.constellation().isNamed())
+                .collect(Collectors.groupingBy(Research::constellation, Collectors.mapping(Research::page, Collectors.toSet())));
+        assertThat(pages.keySet()).containsAll(Constellation.BUILT_IN);
+        // Past the mod's own on the eye's map, a constellation is the star's alone, and has a look of its own
+        pages.forEach((constellation, on) ->
+        {
+            if (Constellation.BUILT_IN.contains(constellation))
+                return;
+            assertThat(on).as("pages of %s", constellation).containsOnly(ResearchPage.STAR);
+            assertThat(DATA.resolve("voidheart/constellation/" + constellation.id().getPath() + ".json")).as("look of %s", constellation).exists();
+        });
     }
 
     @Test

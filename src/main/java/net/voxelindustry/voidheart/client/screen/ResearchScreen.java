@@ -44,6 +44,8 @@ import net.voxelindustry.voidheart.common.ley.anchor.WroughtAnchorBalance;
 import net.voxelindustry.voidheart.common.content.oil.OilCoating;
 import net.voxelindustry.voidheart.common.content.oil.OilType;
 import net.voxelindustry.voidheart.common.content.oil.SinVessel;
+import net.voxelindustry.voidheart.common.content.research.Astra;
+import net.voxelindustry.voidheart.common.content.research.AstraBalance;
 import net.voxelindustry.voidheart.common.content.research.Constellation;
 import net.voxelindustry.voidheart.common.content.research.GoldenPath;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
@@ -154,6 +156,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     private static final int DETAIL_MIN    = 136;
     private static final int DETAIL_MAX    = 190;
     private static final int DETAIL_GAP    = 18;
+    /** How far a tablet kept clear of an astra stands from its research, past the node and the brackets round it. */
+    private static final int ASTRA_DETAIL_GAP = 28;
     /** How wide the tablet may grow, a step at a time, when its text would otherwise run past the bottom of the window. */
     private static final int DETAIL_WIDE   = 320;
     private static final int DETAIL_STEP   = 24;
@@ -192,6 +196,13 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     private static final long CARD_SHRINK    = 110;
     private static final float CARD_FROM     = 0.35F;
     private static final long FLIGHT_MILLIS  = 850;
+    // How far a flight between the lantern and an astra bends aside, and when another astra stands on its way
+    private static final int  FLIGHT_BOW      = 18;
+    private static final int  FLIGHT_BOW_WIDE = 27;
+    /** How long an insight fed to an astra takes to fly from the lantern to it. */
+    private static final long ASTRA_FLIGHT_MILLIS = 480;
+    /** How far ahead the tooltip looks for when the next breakthrough is made, in seconds. */
+    private static final double ASTRA_LOOKAHEAD = 3600;
     private static final int  FLIGHT_TRAIL   = 5;
 
     private static final Identifier VOID_A = Identifier.fromNamespaceAndPath(MODID, "dynamic/research_void");
@@ -293,6 +304,17 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     private Identifier                 detailScrolledFor;
     private long                       cardTickedAt;
     private long                       flightAt = -1;
+    /** Insights on their way from the lantern to an astra, each flying from when it was fed. */
+    private final List<AstraFlight>    astraFlights   = new ArrayList<>();
+    /** When each astra last made a breakthrough, was last fed, and the breakthroughs it had made when last drawn, so each new one flares once. */
+    private final Map<Constellation, Long>    astraFlaredAt = new HashMap<>();
+    private final Map<Constellation, Long>    astraFedAt    = new HashMap<>();
+    private final Map<Constellation, Integer> astraMade     = new HashMap<>();
+
+    /** @param home whether it flies back from the astra to the lantern, taken back */
+    private record AstraFlight(Constellation constellation, long at, boolean home)
+    {
+    }
     private boolean                    fedOpen;
     private boolean                    discoveriesOpen;
     private Bounds                     discoveryBounds;
@@ -738,7 +760,252 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
 
     static boolean canReveal(Research research, Map<Identifier, Research> tree)
     {
-        return snapshot.insights() >= snapshot.insightPrice(research, tree) && lackingOfferings(research).isEmpty();
+        return affords(research, tree) && lackingOfferings(research).isEmpty();
+    }
+
+    /** Whether what revealing it costs is held: insights, or on the star's face its constellation's breakthroughs. */
+    static boolean affords(Research research, Map<Identifier, Research> tree)
+    {
+        if (research.revealedByBreakthroughs())
+            return snapshot.astra(research.constellation().id()).held() >= breakthroughPrice(research, tree);
+        return snapshot.insights() >= snapshot.insightPrice(research, tree);
+    }
+
+    private static int breakthroughPrice(Research research, Map<Identifier, Research> tree)
+    {
+        var id = tree.entrySet().stream().filter(entry -> entry.getValue() == research).map(Map.Entry::getKey).findFirst();
+        return id.map(found -> snapshot.breakthroughPrice(found, research)).orElse(research.breakthroughCost());
+    }
+
+    /** The astra of a constellation as it stands now: as the server last told it, played forward since. */
+    private Astra astraNow(Constellation constellation)
+    {
+        return snapshot.astra(constellation.id()).advance(secondsSinceSnapshot());
+    }
+
+    /** What the map draws of each astra: as it stands now, its flare and feed, and how it answers the cursor. */
+    private ResearchMapView.AstraShown astraShown(Constellation constellation, Constellation hovered)
+    {
+        long now = Util.getMillis();
+        long flared = astraFlaredAt.getOrDefault(constellation, -1L);
+        long fed = astraFedAt.getOrDefault(constellation, -1L);
+        boolean canFeed = mayAct() && snapshot.insights() > 0;
+        int bracket = 0;
+        if (constellation == hovered)
+            bracket = canFeed ? FRONTIER_COLOR : LACK_COLOR;
+        else if (spentBy(constellation))
+            bracket = canReveal(tree.get(selected), tree) ? FRONTIER_COLOR : LACK_COLOR;
+        return new ResearchMapView.AstraShown(astraNow(constellation), flared < 0 ? -1 : now - flared, fed < 0 ? -1 : now - fed, bracket, canFeed);
+    }
+
+    /** Whether the cursor is on the plate revealing a research of the star's face paid in this constellation's breakthroughs. */
+    private boolean spentBy(Constellation constellation)
+    {
+        if (selected == null || !actionButton.visible || !actionButton.isHovered())
+            return false;
+        var research = tree.get(selected);
+        return research != null && research.revealedByBreakthroughs() && research.constellation() == constellation && stateOf(selected, research) == NodeState.UNKNOWN;
+    }
+
+    /** Each breakthrough made since the astras were last drawn flares once, as it is made on the client's own clock. */
+    private void watchAstras()
+    {
+        for (var constellation : map.astras())
+        {
+            int made = astraNow(constellation).made();
+            var seenMade = astraMade.get(constellation);
+            if (seenMade != null && made > seenMade && !visiting())
+            {
+                astraFlaredAt.put(constellation, Util.getMillis());
+                minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_BLOCK_RESONATE, 1.5F, 0.9F));
+            }
+            astraMade.put(constellation, seenMade == null ? made : Math.max(seenMade, made));
+        }
+    }
+
+    /** The astra under the cursor, when nothing lies over it. */
+    private Optional<Constellation> hoveredAstra(double mouseX, double mouseY)
+    {
+        if (modal() || overTablet(mouseX, mouseY) || underCard(mouseX, mouseY) || overInsightButton(mouseX, mouseY))
+            return Optional.empty();
+        return map.astraAt(mouseX, mouseY);
+    }
+
+    /** Feeds an astra one insight, or ten with shift as the lantern pours, each flying to it from the lantern. Refused with nothing to feed. */
+    private void feedAstra(Constellation constellation)
+    {
+        if (!mayAct())
+        {
+            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BASS.value(), 0.7F));
+            return;
+        }
+        int asked = minecraft.hasControlDown() ? Math.max(1, astraNow(constellation).lacking()) : minecraft.hasShiftDown() ? AstraBalance.SHIFT_FEED : 1;
+        int times = Math.min(asked, snapshot.insights());
+        if (times <= 0)
+        {
+            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BASS.value(), 0.7F));
+            return;
+        }
+        long now = Util.getMillis();
+        for (int i = 0; i < times; i++)
+        {
+            send(Action.Kind.FEED_ASTRA, constellation.id());
+            // A handful fed at once leaves the lantern one after another rather than as one mote
+            astraFlights.add(new AstraFlight(constellation, now + i * 45L, false));
+        }
+        astraFedAt.put(constellation, now + ASTRA_FLIGHT_MILLIS);
+        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_BLOCK_CHIME, 1.2F + minecraft.level.getRandom().nextFloat() * 0.4F, 0.8F));
+    }
+
+    /** Takes back an insight waiting on an astra's orbit, or ten with shift, each flying home to the lantern. Refused with none waiting. */
+    private void withdrawAstra(Constellation constellation)
+    {
+        if (!mayAct())
+        {
+            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BASS.value(), 0.7F));
+            return;
+        }
+        int times = Math.min(minecraft.hasShiftDown() ? AstraBalance.SHIFT_FEED : 1, astraNow(constellation).waiting());
+        if (times <= 0)
+        {
+            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BASS.value(), 0.7F));
+            return;
+        }
+        long now = Util.getMillis();
+        for (int i = 0; i < times; i++)
+        {
+            send(Action.Kind.WITHDRAW_ASTRA, constellation.id());
+            astraFlights.add(new AstraFlight(constellation, now + i * 45L, true));
+        }
+        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_BLOCK_STEP, 0.8F, 0.8F));
+    }
+
+    /** Insights flying from the lantern to the astra they were fed to, along the same curve as one flying to the eye. */
+    private void extractAstraFlights(GuiGraphicsExtractor graphics)
+    {
+        long now = Util.getMillis();
+        astraFlights.removeIf(flight -> now - flight.at() > ASTRA_FLIGHT_MILLIS * 1.2F);
+        for (var flight : astraFlights)
+        {
+            var target = map.astraCenter(flight.constellation());
+            if (target.isEmpty())
+                continue;
+            float t = (now - flight.at()) / (float) ASTRA_FLIGHT_MILLIS;
+            float bow = flightBow(flight.constellation(), target.get());
+            for (int trail = 0; trail < FLIGHT_TRAIL; trail++)
+            {
+                float at = t - trail * 0.05F;
+                if (at <= 0 || at >= 1)
+                    continue;
+                float eased = flight.home() ? 1 - at * at * (3 - 2 * at) : at * at * (3 - 2 * at);
+                float sway = (float) Math.sin(at * Math.PI) * bow;
+                int x = (int) (insightButton.lanternX() + (target.get()[0] - insightButton.lanternX()) * eased + sway);
+                int y = (int) (insightButton.lanternY() + (target.get()[1] - insightButton.lanternY()) * eased);
+                int size = trail == 0 ? 3 : 2;
+                graphics.fill(x, y, x + size, y + size, ARGB.color(240 - trail * 44, FRONTIER_RGB));
+            }
+        }
+    }
+
+    /** How far a flight between the lantern and an astra bends aside: wide of any other astra on its way, which would look fed by it. */
+    private float flightBow(Constellation constellation, int[] target)
+    {
+        for (var other : map.astras())
+        {
+            var center = map.astraCenter(other);
+            if (other == constellation || center.isEmpty() || center.get()[1] <= target[1] || center.get()[1] >= insightButton.lanternY())
+                continue;
+            float along = (insightButton.lanternY() - center.get()[1]) / (float) (insightButton.lanternY() - target[1]);
+            float aside = insightButton.lanternX() + (target[0] - insightButton.lanternX()) * along - center.get()[0];
+            if (Math.abs(aside) < AstraView.REACH + FLIGHT_BOW)
+                return aside < 0 ? -FLIGHT_BOW_WIDE : FLIGHT_BOW_WIDE;
+        }
+        return FLIGHT_BOW;
+    }
+
+    /**
+     * What the cursor on an astra tells: when its next breakthrough comes, or what it still needs, then what a press does about it. What it was fed, how far
+     * it is, how it burns and what it holds are left to its look.
+     */
+    private List<Component> astraTooltip(Constellation constellation)
+    {
+        var astra = astraNow(constellation);
+        var lines = new ArrayList<Component>();
+        lines.add(Component.translatable("voidheart.research.astra", Component.translatable(constellation.nameKey())).withColor(0xFF000000 | ConstellationLook.of(constellation).rgb()));
+
+        int lacking = astra.lacking();
+        int insights = snapshot.insights();
+        if (lacking == 0)
+        {
+            double wait = secondsToNextBreakthrough(astra);
+            if (Double.isFinite(wait))
+                lines.add(Component.translatable("voidheart.research.astra.ready", duration(wait)).withColor(ACTIVE_COLOR));
+        }
+        else
+        {
+            var needs = Component.translatable(lacking == 1 ? "voidheart.research.astra.needs_one" : "voidheart.research.astra.needs", lacking);
+            lines.add(!mayAct() ? needs.withColor(MUTED_COLOR) : insights > 0 ? needs.withColor(FRONTIER_COLOR) : warned(needs));
+            // The one time its burn weighs on the choice: fed before it cools, it works faster than it looks to
+            if (!astra.working() && astra.burn() != Astra.Burn.COLD)
+                lines.add(Component.translatable("voidheart.research.astra.still_hot").withColor(MUTED_COLOR));
+            lines.add(astraHint(lacking, insights).withColor(READOUT_COLOR));
+        }
+        if (mayAct() && astra.waiting() > 0)
+            lines.add(Component.translatable("voidheart.research.astra.take_back").withColor(READOUT_COLOR));
+        return lines;
+    }
+
+    /** How to give an astra what it needs, naming only the presses that would do something of their own now. */
+    private MutableComponent astraHint(int lacking, int insights)
+    {
+        if (visiting())
+            return Component.translatable("voidheart.research.astra.at_owner");
+        if (!mayAct())
+            return Component.translatable("voidheart.research.astra.at_repository");
+        if (insights <= 0)
+            return Component.translatable("voidheart.research.astra.craft");
+        int toNext = Math.min(lacking, insights);
+        if (toNext > AstraBalance.SHIFT_FEED)
+            return Component.translatable("voidheart.research.astra.key_all", AstraBalance.SHIFT_FEED, toNext);
+        return toNext > 1 ? Component.translatable("voidheart.research.astra.key_next", toNext) : Component.translatable("voidheart.research.astra.key");
+    }
+
+    /**
+     * Held beside the astra on the side away from the middle of the map rather than at the cursor, where it would cover the jewels and the name it is there
+     * to explain; on the other side when there is no room.
+     */
+    private void extractAstraTooltip(GuiGraphicsExtractor graphics, Constellation constellation, int mouseX, int mouseY)
+    {
+        var center = map.astraCenter(constellation).orElse(new int[] { mouseX, mouseY });
+        boolean outRight = center[0] >= (left + right) / 2;
+        int reach = AstraView.REACH + TOOLTIP_GAP + 6;
+        graphics.setTooltipForNextFrame(font, wrapped(font, astraTooltip(constellation)), Optional.empty(), (screenWidth, screenHeight, x, y, tooltipWidth, tooltipHeight) ->
+        {
+            int rightOf = center[0] + reach;
+            int leftOf = center[0] - reach - tooltipWidth;
+            boolean fitsRight = rightOf + tooltipWidth <= screenWidth - TOOLTIP_EDGE;
+            boolean fitsLeft = leftOf >= TOOLTIP_EDGE;
+            int tx = outRight ? fitsRight || !fitsLeft ? rightOf : leftOf : fitsLeft || !fitsRight ? leftOf : rightOf;
+            int highest = ResearchSearchPlate.BOTTOM + TOOLTIP_EDGE;
+            int ty = Math.clamp(center[1] - tooltipHeight / 2, highest, Math.max(highest, screenHeight - tooltipHeight - TOOLTIP_EDGE));
+            return new Vector2i(Math.clamp(tx, TOOLTIP_EDGE, Math.max(TOOLTIP_EDGE, screenWidth - tooltipWidth - TOOLTIP_EDGE)), ty);
+        }, mouseX, mouseY, false, null);
+    }
+
+    /** Seconds until the astra makes its next breakthrough from what it was fed, played forward as the server will. */
+    private static double secondsToNextBreakthrough(Astra astra)
+    {
+        int made = astra.made();
+        double seconds = 0;
+        var ahead = astra;
+        while (seconds < ASTRA_LOOKAHEAD && ahead.working())
+        {
+            ahead = ahead.advance(1);
+            seconds += 1;
+            if (ahead.made() > made)
+                return seconds;
+        }
+        return Double.POSITIVE_INFINITY;
     }
 
     /** The offerings revealing it asks that the player does not carry yet. */
@@ -1061,8 +1328,10 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         }
 
         float fullness = snapshot.cap() > 0 ? (float) Math.min(1, shownKnowledge() / snapshot.cap()) : 0;
+        watchAstras();
+        var astraHovered = hoveredAstra(mouseX, mouseY).orElse(null);
         map.extract(graphics, mouseX, mouseY, voidCurrent, height, fullness, !starving(), canRefine(), selected, modal() ? null : hoveredNode(mouseX, mouseY),
-                starOpen(), eyeHovered(mouseX, mouseY), crownFormed());
+                starOpen(), eyeHovered(mouseX, mouseY), crownFormed(), constellation -> astraShown(constellation, astraHovered));
         extractTurn(graphics);
         // The card is drawn over all of this, after the widgets, so what it covers is not lit by a cursor that is on the card
         if (underCard(mouseX, mouseY))
@@ -1077,6 +1346,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         insightButton.visible = !modal() && mayAct();
 
         extractFlight(graphics);
+        extractAstraFlights(graphics);
         extractReadout(graphics, mouseX, mouseY);
         if (!modal())
             extractWhisper(graphics);
@@ -1809,6 +2079,20 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             text = Component.translatable("voidheart.research.whisper.starving");
             color = LACK_COLOR;
         }
+        else if (selected == null && map.page() == ResearchPage.STAR)
+        {
+            // Here insights become breakthroughs before anything is revealed, so the whisper points at the astras until one can pay
+            boolean payable = frontier.stream().anyMatch(id -> stateOf(id, tree.get(id)) == NodeState.UNKNOWN && affords(tree.get(id), tree));
+            boolean working = map.astras().stream().anyMatch(constellation -> astraNow(constellation).working());
+            if (snapshot.active().isEmpty() && frontier.stream().anyMatch(id -> stateOf(id, tree.get(id)) == NodeState.REVEALED))
+                text = Component.translatable("voidheart.research.whisper.begin");
+            else if (payable)
+                text = Component.translatable("voidheart.research.whisper.read");
+            else if (!working && snapshot.insights() > 0 && !map.astras().isEmpty())
+                text = Component.translatable("voidheart.research.whisper.astra");
+            else if (map.astras().stream().map(this::astraNow).anyMatch(astra -> astra.working() && astra.burn() == Astra.Burn.COLD))
+                text = Component.translatable("voidheart.research.whisper.astra_burn");
+        }
         else if (selected == null)
         {
             int cheapest = frontier.stream().filter(id -> stateOf(id, tree.get(id)) == NodeState.UNKNOWN).mapToInt(id -> snapshot.insightPrice(tree.get(id), tree)).min().orElse(Integer.MAX_VALUE);
@@ -2188,6 +2472,9 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         // A long text on a short window first widens the tablet, a step at a time, and only scrolls once it is as wide as the map allows
         int narrow = Math.clamp((int) (width * 0.3F), DETAIL_MIN, DETAIL_MAX);
         int widest = Math.max(narrow, Math.min(DETAIL_WIDE, right - left - 12));
+        // A price in a named constellation's breakthroughs is wider than one in insights: the tablet widens until its plate holds it
+        if (unknown && research.revealedByBreakthroughs())
+            narrow = Math.min(widest, Math.max(narrow, font.width(breakthroughMessage(research)) + PAD * 2 + 10));
         DetailLayout layout = null;
         int x = 0;
         int lowest = 0;
@@ -2207,7 +2494,12 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         int view = boxHeight - PAD * 2 - footer;
         detailScrollMax = Math.max(0, layout.body() - view);
         detailScroll = Math.clamp(detailScroll, 0, detailScrollMax);
-        int y = Math.clamp(map.nodeY(selected) - boxHeight / 2, 6, Math.max(6, lowest + layout.boxHeight() - boxHeight));
+        int lowestY = Math.max(6, lowest + layout.boxHeight() - boxHeight);
+        int y = Math.clamp(map.nodeY(selected) - boxHeight / 2, 6, lowestY);
+        // On the star's face a tablet that could not stand aside from the astra its research is paid from slips under or over it instead
+        var payingAstra = map.astraCenter(research.constellation());
+        if (payingAstra.isPresent())
+            y = clearOfAstra(payingAstra.get(), x, y, boxWidth, boxHeight, lowestY);
 
         var bounds = new Bounds(x, y, boxWidth, boxHeight);
         if (cardOpen > 0 && overlaps(bounds, cardBounds))
@@ -2277,10 +2569,39 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     {
         int nodeX = map.nodeX(selected);
         boolean onRight = nodeX >= (left + right) / 2;
+        // On the star's face it keeps clear of the astra its research is paid from, where that leaves it room, so the jewels to spend stay in sight
+        var astra = map.astraCenter(tree.get(selected).constellation());
+        if (astra.isPresent())
+        {
+            boolean awayFromAstra = astra.get()[0] < nodeX;
+            int away = awayFromAstra ? nodeX + ASTRA_DETAIL_GAP : nodeX - ASTRA_DETAIL_GAP - boxWidth;
+            if (away >= left + 6 && away + boxWidth <= right - 6)
+                return away;
+            // Too wide for that side, it goes against whichever edge of the window leaves the astra out
+            int astraX = astra.get()[0];
+            if (left + 6 + boxWidth <= astraX - AstraView.REACH)
+                return left + 6;
+            if (right - 6 - boxWidth >= astraX + AstraView.REACH)
+                return right - 6 - boxWidth;
+        }
         int x = onRight ? nodeX + DETAIL_GAP : nodeX - DETAIL_GAP - boxWidth;
         if (x < left + 6 || x + boxWidth > right - 6)
             x = onRight ? left + 6 : right - 6 - boxWidth;
         return x;
+    }
+
+    /** A tablet's top moved below or else above an astra it would lie over, where there is room, else left where it was. */
+    private static int clearOfAstra(int[] astra, int x, int y, int boxWidth, int boxHeight, int lowestY)
+    {
+        boolean across = x < astra[0] + AstraView.REACH && x + boxWidth > astra[0] - AstraView.REACH;
+        boolean over = y < astra[1] + AstraView.REACH && y + boxHeight > astra[1] - AstraView.REACH;
+        if (!across || !over)
+            return y;
+        int below = astra[1] + AstraView.REACH + 2;
+        if (below <= lowestY)
+            return below;
+        int above = astra[1] - AstraView.REACH - 2 - boxHeight;
+        return above >= 6 ? above : y;
     }
 
     /** How low a tablet at this place may reach: above the lantern or the readout where it would cover them, otherwise to the bottom of the window. */
@@ -2502,13 +2823,33 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         actionButton.active = state == NodeState.UNKNOWN ? canReveal(research, tree) : !refused;
         actionButton.setMessage(switch (state)
         {
-            case UNKNOWN -> canReveal(research, tree)
+            case UNKNOWN -> research.revealedByBreakthroughs() ? breakthroughMessage(research)
+                    : canReveal(research, tree)
                     ? Component.translatable("voidheart.research.reveal", priced(research.insightCost(), price))
                     : snapshot.insights() >= price ? Component.translatable("voidheart.research.offering_lacking") : heldOf(snapshot.insights(), research.insightCost(), price);
             case ACTIVE -> Component.translatable("voidheart.research.pause");
             case DONE -> Component.translatable("voidheart.research.see_scene");
             default -> refused ? Component.translatable("voidheart.research.too_strained") : Component.translatable(snapshot.progress().getOrDefault(selected, 0D) > 0 ? "voidheart.research.resume" : "voidheart.research.begin");
         });
+    }
+
+    /** What revealing a research of the star's face asks, in its own constellation's breakthroughs, as the plate says it. */
+    private Component breakthroughMessage(Research research)
+    {
+        int price = breakthroughPrice(research, tree);
+        int held = snapshot.astra(research.constellation().id()).held();
+        if (canReveal(research, tree))
+            return Component.translatable("voidheart.research.reveal", breakthroughs(price, research.constellation()));
+        if (held >= price)
+            return Component.translatable("voidheart.research.offering_lacking");
+        return Component.translatable("voidheart.research.held_of", Component.literal(String.valueOf(held)).withColor(LACK_COLOR), breakthroughs(price, research.constellation()));
+    }
+
+    /** A count of one constellation's breakthroughs, named in its colour, since another's never pays. */
+    private static Component breakthroughs(int count, Constellation constellation)
+    {
+        var name = Component.translatable(constellation.nameKey()).withColor(0xFF000000 | ConstellationLook.of(constellation).rgb());
+        return Component.translatable(count == 1 ? "voidheart.research.breakthrough_one" : "voidheart.research.breakthrough_many", count, name);
     }
 
     private void act()
@@ -2675,6 +3016,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         else if (eyeHovered(mouseX, mouseY))
             wrappedTooltip(graphics, font, List.of(Component.translatable(map.page() == ResearchPage.EYE ? "voidheart.research.page.to_star" : "voidheart.research.page.to_eye")),
                     mouseX, mouseY);
+        else
+            hoveredAstra(mouseX, mouseY).ifPresent(astra -> extractAstraTooltip(graphics, astra, mouseX, mouseY));
     }
 
     /**
@@ -2835,6 +3178,17 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         if (underCard(event.x(), event.y()))
             return true;
 
+        // A right press on an astra takes back what waits on its orbit
+        if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT)
+        {
+            var astra = hoveredAstra(event.x(), event.y());
+            if (astra.isPresent())
+            {
+                withdrawAstra(astra.get());
+                return true;
+            }
+        }
+
         if (event.button() != InputConstants.MOUSE_BUTTON_LEFT)
             return super.mouseClicked(event, doubleClick);
 
@@ -2923,6 +3277,14 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         {
             selected = null;
             turnTo(map.page() == ResearchPage.EYE ? ResearchPage.STAR : ResearchPage.EYE, true);
+            return true;
+        }
+
+        var astra = hoveredAstra(event.x(), event.y());
+        if (astra.isPresent())
+        {
+            lastClicked = null;
+            feedAstra(astra.get());
             return true;
         }
 
@@ -3275,6 +3637,31 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     public boolean showsOnFace(Identifier id)
     {
         return map.shows(id);
+    }
+
+    /** Where a constellation's astra stands on screen, or nowhere when it isn't shown, for tests. */
+    public int[] astraPosition(Identifier constellation)
+    {
+        return map.astraCenter(Constellation.of(constellation)).orElse(null);
+    }
+
+    /** A constellation's astra as the screen shows it now, for tests. */
+    public Astra shownAstra(Identifier constellation)
+    {
+        return astraNow(Constellation.of(constellation));
+    }
+
+    /** Whether the research tablet lies over a constellation's astra, for tests. */
+    public boolean coversAstra(Identifier constellation)
+    {
+        var center = map.astraCenter(Constellation.of(constellation));
+        return center.isPresent() && detailBounds != null && detailBounds.contains(center.get()[0], center.get()[1]);
+    }
+
+    /** Whether the action plate can be pressed, for tests. */
+    public boolean actionActive()
+    {
+        return actionButton.active;
     }
 
     public int[] actionPosition()

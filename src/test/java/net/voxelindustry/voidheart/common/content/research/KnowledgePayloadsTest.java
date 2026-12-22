@@ -23,7 +23,7 @@ class KnowledgePayloadsTest
         var columns = new KnowledgePayloads.ColumnInfo(12, 50, 8, 2, 75, 4, 8);
         var pace = new KnowledgePayloads.PaceInfo(2, 3, 4, 1.4, 1.15, 1.01, 1.2);
         var upgrades = new KnowledgePayloads.UpgradeInfo(10, 20, 1, 10, 4, 12, 0.6, true, 3, 1.5, pace);
-        var insight = new KnowledgePayloads.InsightInfo(24, 3, 0.04, 0.5, List.of(research), 7.5);
+        var insight = new KnowledgePayloads.InsightInfo(24, 3, 0.04, 0.5, List.of(research), 7.5, Map.of(id("crown"), new Astra(4.5, 2.25, 3, 1, 8.5)));
         var sent = new KnowledgePayloads.Snapshot(15, 580, 2, 3, insight, Optional.of(research), Map.of(research, 4.25), List.of(research), List.of(),
                 Map.of(clue, 1.5), columns, upgrades, List.of(), new KnowledgePayloads.FoundInfo(List.of(discovery), List.of(clue)));
         var buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), RegistryAccess.EMPTY);
@@ -37,6 +37,8 @@ class KnowledgePayloadsTest
             assertThat(received.discovered()).containsExactly(discovery);
             assertThat(received.noticed()).containsExactly(clue);
             assertThat(received.remainingInsightCost()).isEqualTo(16.5);
+            assertThat(received.astra(id("crown")).held()).isEqualTo(1);
+            assertThat(received.astra(id("elsewhere"))).isEqualTo(Astra.COLD);
             assertThat(received.columns().limited()).isTrue();
             assertThat(received.columns().total()).isEqualTo(550);
             assertThat(buffer.isReadable()).isFalse();

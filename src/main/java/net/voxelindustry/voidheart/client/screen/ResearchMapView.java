@@ -10,6 +10,7 @@ import net.minecraft.util.ARGB;
 import net.minecraft.util.Util;
 import net.minecraft.world.item.ItemStack;
 import net.voxelindustry.voidheart.client.screen.ResearchScreen.NodeState;
+import net.voxelindustry.voidheart.common.content.research.Astra;
 import net.voxelindustry.voidheart.common.content.research.Constellation;
 import net.voxelindustry.voidheart.common.content.research.GoldenPath;
 import net.voxelindustry.voidheart.common.content.research.Research;
@@ -22,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
+import java.util.function.Function;
 import java.util.Set;
 import java.util.TreeMap;
 
@@ -146,6 +148,8 @@ final class ResearchMapView
     private static final int   SIGIL_V         = 132;
     static final int           SIGIL_GAP       = 2;
     private static final int   NAME_REST_ALPHA = 165;
+    /** How far from its core an astra takes the cursor, and how bright its name is at rest. */
+    private static final int   ASTRA_NAME_ALPHA = 215;
 
     private record Link(Identifier parent, Identifier child, boolean bridge, float[] xs, float[] ys, float length)
     {
@@ -237,9 +241,14 @@ final class ResearchMapView
         this.eyeScale = EYE_SCALE;
 
         var nameWidths = new HashMap<Constellation, Integer>();
+        boolean astras = this.page == ResearchPage.STAR;
         for (var constellation : constellations(islands))
-            nameWidths.put(constellation, SIGIL_SIZE + SIGIL_GAP + font.width(Component.translatable(constellation.nameKey())));
-        var frame = new ResearchMapPlan.Frame(eyeHalfWidth(eyeScale), eyeHalfHeight(eyeScale), NODE_SIZE, nameWidths, NAME_HEIGHT);
+        {
+            int text = font.width(Component.translatable(constellation.nameKey()));
+            // On the star's face a constellation's astra stands over its name in place of its sigil, so its place is laid out to hold both
+            nameWidths.put(constellation, astras ? Math.max(text, AstraView.SIZE) : SIGIL_SIZE + SIGIL_GAP + text);
+        }
+        var frame = new ResearchMapPlan.Frame(eyeHalfWidth(eyeScale), eyeHalfHeight(eyeScale), NODE_SIZE, nameWidths, astras ? AstraView.SIZE + NAME_HEIGHT : NAME_HEIGHT);
         var laid = laid(this.page, islands, thresholds, frame);
         this.plan = laid.plan();
         var placed = new HashMap<>(plan.nodes());
@@ -278,7 +287,8 @@ final class ResearchMapView
                     Math.max(bounds.maxY(), mouth.maxY()));
         int viewLeft = left + VIEW_INSET;
         int viewRight = right - VIEW_INSET;
-        int viewTop = VIEW_INSET;
+        // The star's face has an astra near its top, which has to stay clear of the search plate to be worked
+        int viewTop = page == ResearchPage.STAR ? ResearchSearchPlate.BOTTOM : VIEW_INSET;
         int viewBottom = height - INSIGHT_TOP;
         rangeX = ResearchMapPlan.eyeRange(bounds.minX(), bounds.maxX(), viewLeft, viewRight, PAN_MARGIN);
         rangeY = ResearchMapPlan.eyeRange(bounds.minY(), bounds.maxY(), viewTop, viewBottom, PAN_MARGIN);
@@ -569,7 +579,8 @@ final class ResearchMapView
      * @param crown      how far the crown in the star has formed, from 0 to 1
      */
     void extract(GuiGraphicsExtractor graphics, int mouseX, int mouseY, Identifier background, int screenH,
-                 float fullness, boolean flowing, boolean canRefine, Identifier selected, Identifier hovered, boolean eyeOpen, boolean eyeHovered, float crown)
+                 float fullness, boolean flowing, boolean canRefine, Identifier selected, Identifier hovered, boolean eyeOpen, boolean eyeHovered, float crown,
+                 Function<Constellation, AstraShown> astras)
     {
         long now = Util.getMillis();
         glide(now);
@@ -594,7 +605,7 @@ final class ResearchMapView
         extractInsights(graphics, now);
         if (eyeOpen && eyeHovered)
             brackets(graphics, originX(), originY(), SCLERA_W * eyeScale / 2 + 2, SCLERA_H * eyeScale / 2 + 2, ResearchScreen.TEXT_COLOR);
-        extractNames(graphics, selected, hovered);
+        extractNames(graphics, selected, hovered, astras, now);
         tree.forEach((id, research) -> extractNode(graphics, id, research, now));
         extractShadows(graphics);
         extractArcs(graphics, now);
@@ -1271,15 +1282,59 @@ final class ResearchMapView
             graphics.blit(RenderPipelines.GUI_TEXTURED, SPRITES, x, y, look.sigilU(), SIGIL_V, SIGIL_SIZE, SIGIL_SIZE, ATLAS, ATLAS, ARGB.color(alpha, look.rgb()));
     }
 
+    /** Whether a constellation shows on the map yet: once one of its researches does. */
+    private boolean nameShown(Constellation constellation)
+    {
+        return tree.entrySet().stream().anyMatch(entry -> entry.getValue().constellation() == constellation && ResearchScreen.stateOf(entry.getKey(), entry.getValue()) != NodeState.HIDDEN);
+    }
+
+    /** What the screen tells of each astra while it is drawn: the astra as it stands now, and how it should answer the cursor. */
     /**
-     * A constellation goes unnamed until one of its researches shows, and its name wakes while the player looks at something in it.
+     * @param bracket the colour of the brackets drawn round it, when the cursor is on it or on a plate that would spend what it holds, or 0
+     * @param canFeed whether a click would feed it, which turns its orbit teal
      */
-    private void extractNames(GuiGraphicsExtractor graphics, Identifier selected, Identifier hovered)
+    record AstraShown(Astra astra, long flareAge, long feedAge, int bracket, boolean canFeed)
+    {
+    }
+
+    /** Where the core of a constellation's astra is on screen, on the star's face, once its constellation shows. */
+    Optional<int[]> astraCenter(Constellation constellation)
+    {
+        var place = plan.names().get(constellation);
+        if (page != ResearchPage.STAR || place == null || !nameShown(constellation))
+            return Optional.empty();
+        return Optional.of(new int[] { place.x() + originX() + place.width() / 2, place.y() + originY() + AstraView.CORE_DROP });
+    }
+
+    /** The constellation whose astra is under the cursor, on the star's face. */
+    Optional<Constellation> astraAt(double mouseX, double mouseY)
+    {
+        if (page != ResearchPage.STAR || mouseX < left || mouseX >= right)
+            return Optional.empty();
+        for (var constellation : constellations(tree))
+        {
+            var center = astraCenter(constellation);
+            if (center.isPresent() && Math.abs(mouseX - center.get()[0]) <= AstraView.REACH && Math.abs(mouseY - center.get()[1]) <= AstraView.REACH)
+                return Optional.of(constellation);
+        }
+        return Optional.empty();
+    }
+
+    /** The constellations shown with an astra on this face. */
+    List<Constellation> astras()
+    {
+        return page != ResearchPage.STAR ? List.of() : constellations(tree).stream().filter(this::nameShown).toList();
+    }
+
+    /**
+     * A constellation goes unnamed until one of its researches shows, and its name wakes while the player looks at something in it. On the star's face its
+     * astra stands over its name instead of its sigil.
+     */
+    private void extractNames(GuiGraphicsExtractor graphics, Identifier selected, Identifier hovered, Function<Constellation, AstraShown> astras, long now)
     {
         for (var constellation : constellations(tree))
         {
-            boolean shown = tree.entrySet().stream().anyMatch(entry -> entry.getValue().constellation() == constellation && ResearchScreen.stateOf(entry.getKey(), entry.getValue()) != NodeState.HIDDEN);
-            if (!shown)
+            if (!nameShown(constellation))
                 continue;
 
             boolean looked = selected != null && tree.get(selected).constellation() == constellation || hovered != null && tree.get(hovered).constellation() == constellation;
@@ -1291,6 +1346,19 @@ final class ResearchMapView
 
             int x = place.x() + originX();
             int y = place.y() + originY();
+            if (page == ResearchPage.STAR)
+            {
+                var shown = astras.apply(constellation);
+                int centerX = x + place.width() / 2;
+                int coreY = y + AstraView.CORE_DROP;
+                AstraView.extract(graphics, font, AstraForm.of(constellation), centerX, coreY, shown.astra(), look.rgb(), shown.flareAge(), shown.feedAge(), shown.canFeed(), now);
+                if (shown.bracket() != 0)
+                    brackets(graphics, centerX, coreY, AstraView.REACH + 1, shown.bracket());
+                // Its name never fades on this face: the astra is worked from it, not only looked at
+                graphics.centeredText(font, Component.translatable(constellation.nameKey()), centerX, y + AstraView.SIZE + 1,
+                        ARGB.color(shown.bracket() != 0 || looked ? 255 : ASTRA_NAME_ALPHA, look.rgb()));
+                continue;
+            }
             sigil(graphics, constellation, x, y, alpha);
             graphics.text(font, Component.translatable(constellation.nameKey()), x + SIGIL_SIZE + SIGIL_GAP, y + 1, ARGB.color(alpha, look.rgb()));
         }

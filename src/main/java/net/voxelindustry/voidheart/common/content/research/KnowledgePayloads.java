@@ -128,10 +128,12 @@ public class KnowledgePayloads
      *
      * @param mateKnown what covenant mates have finished, which costs less to reveal and to finish
      * @param progress  knowledge already poured into the next insight
+     * @param astras    the astras of the star's face the player has fed, by constellation id, where insights go to become breakthroughs
      */
-    public record InsightInfo(double nextCost, double increment, double resonancePerResearch, double resonanceFloor, List<Identifier> mateKnown, double progress)
+    public record InsightInfo(double nextCost, double increment, double resonancePerResearch, double resonanceFloor, List<Identifier> mateKnown, double progress,
+                              Map<Identifier, Astra> astras)
     {
-        public static final InsightInfo NONE = new InsightInfo(0, 0, 0, 1, List.of(), 0);
+        public static final InsightInfo NONE = new InsightInfo(0, 0, 0, 1, List.of(), 0, Map.of());
 
         public static final StreamCodec<RegistryFriendlyByteBuf, InsightInfo> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.DOUBLE, InsightInfo::nextCost,
@@ -140,6 +142,7 @@ public class KnowledgePayloads
                 ByteBufCodecs.DOUBLE, InsightInfo::resonanceFloor,
                 Identifier.STREAM_CODEC.apply(ByteBufCodecs.list()), InsightInfo::mateKnown,
                 ByteBufCodecs.DOUBLE, InsightInfo::progress,
+                ByteBufCodecs.<RegistryFriendlyByteBuf, Identifier, Astra, Map<Identifier, Astra>>map(HashMap::new, Identifier.STREAM_CODEC, Astra.STREAM_CODEC), InsightInfo::astras,
                 InsightInfo::new);
     }
 
@@ -222,6 +225,18 @@ public class KnowledgePayloads
         {
             return KnowledgeMath.resonantPrice(research.insightCost(), KnowledgeMath.finishedIn(research.constellation(), completed, tree),
                     insight.resonancePerResearch(), insight.resonanceFloor());
+        }
+
+        /** The astra of a constellation as last told, cold until first fed. */
+        public Astra astra(Identifier constellation)
+        {
+            return insight.astras().getOrDefault(constellation, Astra.COLD);
+        }
+
+        /** Breakthroughs of its constellation revealing a research of the star's face costs this player, as the server works it out. */
+        public int breakthroughPrice(Identifier id, Research research)
+        {
+            return KnowledgeMath.mateInsightPrice(research.breakthroughCost(), mateKnows(id));
         }
 
         /** Whether a covenant mate has finished this research, making it cheaper. */
@@ -396,7 +411,11 @@ public class KnowledgePayloads
         {
             BUY_INSIGHT,
             REVEAL,
-            TOGGLE
+            TOGGLE,
+            /** Feeds one insight to the astra of the constellation named in place of a research. */
+            FEED_ASTRA,
+            /** Takes back one insight waiting on the orbit of the astra of the constellation named in place of a research. */
+            WITHDRAW_ASTRA
         }
 
         @Override
@@ -431,6 +450,13 @@ public class KnowledgePayloads
     {
         var research = tree.get(id);
         return research != null && (data.getActive().filter(id::equals).isPresent() || data.canBear(research, Knowledge.rules()));
+    }
+
+    /** Only a constellation of the star's face has an astra, and only once one of its researches is in the player's sight. */
+    static boolean hasAstra(PlayerKnowledge data, Map<Identifier, Research> tree, Identifier constellation)
+    {
+        return tree.values().stream().anyMatch(research -> research.revealedByBreakthroughs() && research.constellation().id().equals(constellation)
+                                                           && research.isInSight(data.getCompleted(), data.getBlueprints()));
     }
 
     public static void register()
@@ -474,6 +500,8 @@ public class KnowledgePayloads
             case BUY_INSIGHT -> data.pourInsight(Knowledge.rules(), data.cap(Knowledge.rules(), tree));
             case REVEAL -> action.research().filter(id -> reveal(player, data, tree, id)).isPresent();
             case TOGGLE -> action.research().filter(id -> mayToggle(data, tree, id) && (action.confirmed() || !losesMomentum(data, id)) && data.toggleActive(id)).isPresent();
+            case FEED_ASTRA -> action.research().filter(constellation -> hasAstra(data, tree, constellation) && data.feedAstra(constellation, 1) > 0).isPresent();
+            case WITHDRAW_ASTRA -> action.research().filter(constellation -> data.withdrawAstra(constellation, 1) > 0).isPresent();
         };
 
         if (changed)

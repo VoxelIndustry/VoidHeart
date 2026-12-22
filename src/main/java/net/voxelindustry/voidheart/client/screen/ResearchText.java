@@ -32,6 +32,9 @@ final class ResearchText
     /** The first sigil of the same font, in the order of the sigils in the research atlas. */
     private static final int FIRST_SIGIL = 0xE104;
     private static final int SIGIL_PITCH = 10;
+    /** The first six sigils sit in one font sheet, the rest from the seventh on in another, laid by {@code star_sigils.lua}. */
+    private static final int SIGILS_IN_FIRST_SHEET = 6;
+    private static final int FIRST_MORE_SIGIL = 0xE111;
 
     private static final String ITEM_PREFIX     = "item|";
     private static final String RESEARCH_PREFIX = "research|";
@@ -221,8 +224,15 @@ final class ResearchText
     static Component unknown(Research research)
     {
         var look = ConstellationLook.of(research.constellation());
-        return Component.literal(Character.toString(FIRST_SIGIL + look.sigilU() / SIGIL_PITCH) + " ").withColor(look.rgb())
+        return Component.literal(Character.toString(sigilChar(look.sigilU())) + " ").withColor(look.rgb())
                 .append(Component.translatable("voidheart.research.link.unknown"));
+    }
+
+    /** The font glyph showing the sigil at this column of the research atlas. */
+    static int sigilChar(int sigilU)
+    {
+        int index = sigilU / SIGIL_PITCH;
+        return index < SIGILS_IN_FIRST_SHEET ? FIRST_SIGIL + index : FIRST_MORE_SIGIL + index - SIGILS_IN_FIRST_SHEET;
     }
 
     /** Where a link is drawn among these lines, for tests. */
