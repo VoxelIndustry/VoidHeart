@@ -360,6 +360,8 @@ public final class GlebeArmedScenes
         scene.label(56, scene.at(again), ground(3.5, 4.6), Component.translatable("voidheart.scene.walking_garden.seconds", GlebeBalance.POT_STRIKE_TICKS / 20));
 
         scene.use("spent", 170, whole, above(first.pos, 1.1F));
+        // The head cut first has ripened again meanwhile
+        scene.place(0, stalk, ripe);
         scene.click(30, above(first.pos, 0.6F));
         first.show(scene.at(32), Potted.GONE);
         scene.flight(32, 12, scene.at(46), spent, above(first.pos, 0.4F), beside.add(HAND));

@@ -8,6 +8,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.CombatRules;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
@@ -80,6 +81,7 @@ public class GlebePotClientTest implements FabricClientGameTest
                 habits(context, server);
                 hung(context, server);
                 saved(server);
+                evictedUnloaded(context, server);
                 unseated(context, server);
             }
             finally
@@ -201,7 +203,8 @@ public class GlebePotClientTest implements FabricClientGameTest
             expect(GlebePots.get(minecraft).standing(player(minecraft).getUUID()).isEmpty(), "a spent pot still counts among those standing");
             return first(minecraft, EntityTypes.HUSK).getHealth();
         });
-        expect(health == 400 - GlebeBalance.POT_STRIKES_PER_HEAD * landed(server), "the husk was left with " + health + " after four strikes");
+        float left = 400 - GlebeBalance.POT_STRIKES_PER_HEAD * landed(server);
+        expect(Math.abs(health - left) < 0.01, "the husk was left with " + health + " after four strikes, not " + left);
         context.takeScreenshot("glebe-pot-spent");
         context.waitTicks(130);
         expect(server.computeOnServer(minecraft -> first(minecraft, EntityTypes.HUSK).getHealth()) == health, "a spent pot struck");
@@ -236,7 +239,8 @@ public class GlebePotClientTest implements FabricClientGameTest
         return server.computeOnServer(minecraft ->
         {
             var husk = first(minecraft, EntityTypes.HUSK);
-            return (400 - husk.getHealth()) / GlebeBalance.POT_STRIKES_PER_HEAD;
+            return CombatRules.getDamageAfterAbsorb(husk, GlebeBalance.STRIKE_THORNED, minecraft.overworld().damageSources().generic(), husk.getArmorValue(),
+                    (float) husk.getAttributeValue(Attributes.ARMOR_TOUGHNESS));
         });
     }
 
@@ -435,6 +439,32 @@ public class GlebePotClientTest implements FabricClientGameTest
             expect(read.plant().equals(pot.plant()) && read.getBoundingBox().equals(pot.getBoundingBox()), "a pot read back is drawn or sized otherwise");
         });
         server.runCommand("kill @e[type=!player]");
+    }
+
+    /** Set aside while it was unloaded, a pot saved with its head up wilts as it loads and never strikes the foe beside it. */
+    private static void evictedUnloaded(ClientGameTestContext context, TestServerContext server)
+    {
+        clear(context, server);
+        server.runOnServer(minecraft ->
+        {
+            var pot = set(minecraft, STAND, Direction.DOWN, full(Allele.CARPET, Allele.LIGHT, Allele.THORNED));
+            var output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, pot.registryAccess());
+            pot.saveWithoutId(output);
+            var tag = output.buildResult();
+            tag.putInt("rooted", GlebeBalance.POT_ROOT_TICKS);
+            tag.putInt("raised", GlebeBalance.POT_STRIKE_TICKS);
+            pot.discard();
+            GlebePots.get(minecraft).gone(player(minecraft).getUUID(), pot.getUUID());
+            foe(minecraft, EntityTypes.HUSK, STAND.getX() + 1.6, FEET, 0.5, true);
+            var read = VoidHeartEntities.GLEBE_POT.create(minecraft.overworld(), EntitySpawnReason.LOAD);
+            read.load(TagValueInput.create(ProblemReporter.DISCARDING, pot.registryAccess(), tag));
+            minecraft.overworld().addFreshEntity(read);
+        });
+        waitFor(context, server, 5, "the pot set aside to wilt as it loads", minecraft -> !pots(minecraft).isEmpty() && pot(minecraft).displaced());
+        context.waitTicks(10);
+        server.runOnServer(minecraft -> expect(pot(minecraft).cutting().full() && first(minecraft, EntityTypes.HUSK).getHealth() == 400,
+                "a pot set aside while unloaded struck, " + pot(minecraft).cutting()));
+        clear(context, server);
     }
 
     /** What it stood on gone, it drops with the strikes it had. */

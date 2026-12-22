@@ -213,7 +213,7 @@ public final class Grafts
         var temper = graft.expressed(Locus.TEMPER);
         for (var near : level.getEntitiesOfClass(LivingEntity.class, body.getBoundingBox().inflate(AbominationBalance.GRAFT_SPORE_REACH),
                 living -> living != body && living.isAlive()))
-            GlebeTempers.lay(level, body.makerId(), TemperTouch.grown(temper, false), near);
+            GlebeTempers.lay(level, body.makerId(), TemperTouch.grown(temper, net.voxelindustry.voidheart.common.content.fight.TerrainFire.shrugsOff(near)), near);
         level.sendParticles(net.minecraft.core.particles.ParticleTypes.SPORE_BLOSSOM_AIR, body.getX(), body.getY() + body.getBbHeight() * 0.7, body.getZ(), 24,
                 body.getBbWidth() * 0.6, body.getBbHeight() * 0.3, body.getBbWidth() * 0.6, 0.02);
     }

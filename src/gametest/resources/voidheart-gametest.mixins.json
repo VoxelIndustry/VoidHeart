@@ -4,6 +4,7 @@
   "package": "net.voxelindustry.voidheart.gametest.fast.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": [
+    "AthanorJadeSeenMixin",
     "ChunkMapAccessor",
     "ForgeJadeSeenMixin",
     "GameOptionsMixin",

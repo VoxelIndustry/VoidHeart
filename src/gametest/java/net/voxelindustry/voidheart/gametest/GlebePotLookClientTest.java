@@ -5,16 +5,20 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.voxelindustry.voidheart.client.glebe.GlebeStrikeRender;
+import net.minecraft.world.phys.AABB;
 import net.voxelindustry.voidheart.common.content.glebe.Allele;
 import net.voxelindustry.voidheart.common.content.glebe.Genome;
+import net.voxelindustry.voidheart.common.content.glebe.Glebe;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeBalance;
+import net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock;
+import net.voxelindustry.voidheart.common.content.glebe.GlebeContent;
 import net.voxelindustry.voidheart.common.content.glebe.GlebePot;
 import net.voxelindustry.voidheart.common.content.glebe.Locus;
 import net.voxelindustry.voidheart.common.content.glebe.PottedCutting;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 
@@ -81,14 +85,17 @@ public class GlebePotLookClientTest implements FabricClientGameTest
             set(server, new BlockPos(i * 2, FEET, z + 6), Direction.DOWN, cutting(HABITS.get(i), great, 0));
         }
         aimFrom(context, server, 4.5, FEET + 0.8, z - 3.2, 4.5, FEET + 0.6, z + 0.5, 10);
+        stand(context, "rooting", z, HABITS.size(), pot -> stage(pot) == Glebe.Stage.SPROUT && !pot.wilted());
         context.takeScreenshot(name + "-rooting");
         context.waitTicks(GlebeBalance.POT_ROOT_TICKS);
+        stand(context, "ripe", z, HABITS.size(), pot -> stage(pot) == Glebe.Stage.RIPE && !pot.wilted());
         context.takeScreenshot(name + "-ripe");
         aimFrom(context, server, 1.5, FEET + 0.5, z - 1.3, 1.5, FEET + 0.7, z + 0.5, 10);
         context.takeScreenshot(name + "-near-left");
         aimFrom(context, server, 7.2, FEET + 0.5, z - 1.5, 7.2, FEET + 0.8, z + 0.5, 10);
         context.takeScreenshot(name + "-near-right");
         aimFrom(context, server, 4.5, FEET + 0.8, z + 2.8, 4.5, FEET + 0.6, z + 6.5, 10);
+        stand(context, "wilted", z + 6, HABITS.size(), GlebePot::wilted);
         context.takeScreenshot(name + "-wilted");
         freezeTime(server, "midnight");
         aimFrom(context, server, 4.5, FEET + 0.8, z - 3.2, 4.5, FEET + 0.6, z + 0.5, 10);
@@ -96,6 +103,18 @@ public class GlebePotLookClientTest implements FabricClientGameTest
         freezeTime(server, "noon");
         server.runCommand("kill @e[type=!player]");
         context.waitTicks(10);
+    }
+
+    /** Has so many pots of a row seen by the client standing as they are to be pictured. */
+    private static void stand(ClientGameTestContext context, String how, int z, int count, Predicate<GlebePot> as)
+    {
+        waitForClient(context, 20, count + " pots should stand " + how + " at " + z, minecraft -> minecraft.level.getEntitiesOfClass(GlebePot.class,
+                new AABB(-2, FEET - 1, z, 60, FEET + 4, z + 1), pot -> pot.blockPosition().getZ() == z && as.test(pot)).size() == count);
+    }
+
+    private static Glebe.Stage stage(GlebePot pot)
+    {
+        return Glebe.Stage.values()[pot.plant().getValue(GlebeCellBlock.STAGE)];
     }
 
     private static void hung(ClientGameTestContext context, TestServerContext server)
@@ -110,6 +129,10 @@ public class GlebePotLookClientTest implements FabricClientGameTest
         }
         context.waitTicks(GlebeBalance.POT_ROOT_TICKS);
         aimFrom(context, server, 31.5, FEET, -5.5, 33.8, FEET + 1.7, -1, 10);
+        stand(context, "ripe on the wall", -1, 2, pot -> pot.against() == Direction.SOUTH && stage(pot) == Glebe.Stage.RIPE && !pot.wilted());
+        stand(context, "wilted on the wall", -1, 1, pot -> pot.against() == Direction.SOUTH && pot.wilted());
+        stand(context, "ripe under the ceiling", -2, 2, pot -> pot.against() == Direction.UP && stage(pot) == Glebe.Stage.RIPE && !pot.wilted());
+        stand(context, "wilted under the ceiling", -2, 1, pot -> pot.against() == Direction.UP && pot.wilted());
         context.takeScreenshot("glebe-pot-look-hung");
         server.runCommand("kill @e[type=!player]");
         context.waitTicks(10);
@@ -130,18 +153,12 @@ public class GlebePotLookClientTest implements FabricClientGameTest
             if (habit == Allele.ROOT)
             {
                 context.waitTicks(35);
+                waitForClient(context, 20, "no thicket rose beside the potted root", minecraft -> BlockPos.betweenClosedStream(foot.offset(-3, 0, -3), foot.offset(3, 2, 3))
+                        .anyMatch(pos -> minecraft.level.getBlockState(pos).is(GlebeContent.GLEBE_THICKET)));
                 context.takeScreenshot(name);
             }
             else
-            {
-                context.waitFor(minecraft -> GlebeStrikeRender.active() > 0);
-                for (int moment : new int[] { 1, 3 })
-                {
-                    context.waitFor(minecraft -> GlebeStrikeRender.age(minecraft.level) >= moment || GlebeStrikeRender.active() == 0);
-                    System.out.println(name + " pictured " + moment + " at " + context.computeOnClient(minecraft -> GlebeStrikeRender.age(minecraft.level)));
-                    context.takeScreenshot(name + "-" + moment);
-                }
-            }
+                GlebeArmedLookClientTest.strike(context, name, new int[] { 1, 3 }, moment -> name + "-" + moment);
             server.runCommand("kill @e[type=!player]");
             context.waitTicks(habit == Allele.ROOT ? GlebeBalance.THICKET_TICKS : 45);
         }

@@ -18,6 +18,7 @@ import net.voxelindustry.voidheart.client.scene.SceneFrame;
 import net.voxelindustry.voidheart.client.screen.ResearchScreen;
 import net.voxelindustry.voidheart.common.content.glebe.Allele;
 import net.voxelindustry.voidheart.common.content.glebe.Glebe;
+import net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeContent;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeState;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeStrikes;
@@ -96,7 +97,10 @@ public class GlebeArmedScenesClientTest implements FabricClientGameTest
         expect(!JadeSeen.cellData.getBooleanOr("leaves_head", true), "Jade was told a lone spent head leaves striking to another");
 
         armed(context, server, CLUMP, "carpet thorned great");
-        look(context, server, head(server, CLUMP), "great");
+        var great = head(server, CLUMP);
+        expect(great.closerThan(CLUMP, 4) && server.computeOnServer(minecraft -> minecraft.overworld().getBlockState(great).getValue(GlebeCellBlock.YIELD)) == GlebeCellBlock.GREAT,
+                "no great head stands at " + CLUMP + ", the nearest is at " + great);
+        look(context, server, great, "great");
 
         armed(context, server, ROOTS, "root thorned");
         var root = head(server, ROOTS);

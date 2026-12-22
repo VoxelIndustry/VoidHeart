@@ -87,11 +87,12 @@ public final class GlebeHewing
         return nearest;
     }
 
-    /** Whether a cell past sprouting stands at the position, for a blow to beat down. */
+    /** Whether an Armed cell past sprouting stands at the position, a head or a spent one, for a blow to beat down. */
     public static boolean stands(ServerLevel level, BlockPos pos)
     {
-        var cell = GlebeState.get(level).glebe().cell(pos.asLong());
-        return cell != null && cell.stage() != Glebe.Stage.SPROUT;
+        var glebe = GlebeState.get(level).glebe();
+        var cell = glebe.cell(pos.asLong());
+        return cell != null && cell.stage() != Glebe.Stage.SPROUT && glebe.planting(cell.planting()).genome().expressed(Locus.YIELD) == Allele.ARMED;
     }
 
     /** Whether a blow from a point reaches the cell with nothing solid between, but the thickets its root raised. */

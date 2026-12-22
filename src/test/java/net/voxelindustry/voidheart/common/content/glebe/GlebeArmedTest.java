@@ -228,6 +228,36 @@ class GlebeArmedTest
         }
     }
 
+    @Test
+    void aClumpsHeadStarvedOnItsWayUpLeavesItToAFedCell()
+    {
+        var field = new GlebeField(16, 16);
+        var clump = List.of(new Glebe.SavedCell(at(4, 4), 0, 14), new Glebe.SavedCell(at(5, 4), 0, GROWN), new Glebe.SavedCell(at(6, 4), 0, GROWN));
+        var lineage = List.of(new Glebe.SavedLineage(0, 3));
+        var planting = List.of(new Glebe.SavedPlanting(0, 0, CLUMP));
+
+        var starved = Glebe.restore(1, 1, lineage, planting, clump);
+        field.feed = (position, allele) -> position != at(4, 4);
+        rounds(starved, field, RELOAD);
+        assertThat(starved.heads(0)).containsExactly(at(5, 4));
+        // Fed again, it doesn't raise a second
+        field.feed = (position, allele) -> true;
+        rounds(starved, field, RELOAD * 2);
+        assertThat(starved.heads(0)).containsExactly(at(5, 4));
+
+        // With nothing in the clump fed, it keeps what it had grown
+        var allStarved = Glebe.restore(1, 1, lineage, planting, clump);
+        field.feed = (position, allele) -> false;
+        rounds(allStarved, field, RELOAD);
+        assertThat(allStarved.cell(at(4, 4)).age()).isEqualTo(14);
+
+        // One already up stays the head, fed or not
+        var up = Glebe.restore(1, 1, lineage, planting, List.of(new Glebe.SavedCell(at(4, 4), 0, RIPE), new Glebe.SavedCell(at(5, 4), 0, GROWN)));
+        field.feed = (position, allele) -> position != at(4, 4);
+        rounds(up, field, RELOAD * 2);
+        assertThat(up.heads(0)).containsExactly(at(4, 4));
+    }
+
     private static long nearestMiddle(Glebe.Planting planting)
     {
         double x = 0;
@@ -306,6 +336,57 @@ class GlebeArmedTest
             rounds(glebe, COLUMN, RELOAD + 1);
             assertThat(glebe.heads(planting.id())).as(spread.name()).containsExactly(BlockPos.asLong(0, 3, 0));
             assertThat(planting.cost()).isZero();
+        }
+    }
+
+    /** A stalk's head stands three under another; carried up it would stand two under it. */
+    @Test
+    void aStalkRisingIntoAnotherHeadsShadowLosesItsOwn()
+    {
+        long foot = BlockPos.asLong(0, 0, 0);
+        long risen = BlockPos.asLong(0, 1, 0);
+        long other = BlockPos.asLong(2, 3, 0);
+        for (boolean near : new boolean[] { true, false })
+        {
+            var ground = new GlebeGround()
+            {
+                @Override
+                public boolean holds(long position, Allele habit, int lineage)
+                {
+                    return position == other ? lineage == 1 : (position == foot || position == risen) && lineage == 0;
+                }
+
+                @Override
+                public boolean barred(long from, long to)
+                {
+                    return false;
+                }
+
+                @Override
+                public boolean fed(long position, Allele feed)
+                {
+                    return true;
+                }
+
+                @Override
+                public boolean samePlanter(int lineage, int with)
+                {
+                    return true;
+                }
+            };
+            var cells = new ArrayList<>(List.of(new Glebe.SavedCell(foot, 0, RIPE)));
+            if (near)
+                cells.add(new Glebe.SavedCell(other, 1, RIPE));
+            var glebe = Glebe.restore(2, 2, List.of(new Glebe.SavedLineage(0, 4), new Glebe.SavedLineage(1, 1)),
+                    List.of(new Glebe.SavedPlanting(0, 0, Genome.pure(STALK, RUNNER, ARMED, THORNED, FIXED)), new Glebe.SavedPlanting(1, 1, RUNNING)), cells);
+            var random = new SplittableRandom(7);
+            for (int step = 0; step < 900; step++)
+            {
+                round(glebe, ground, random);
+                assertSpaced(allHeads(glebe));
+            }
+            assertThat(glebe.cell(risen)).as("the stalk rose").isNotNull();
+            assertThat(allHeads(glebe)).containsExactly(near ? other : risen);
         }
     }
 

@@ -110,22 +110,10 @@ public class GlebeArmedHeadsLookClientTest implements FabricClientGameTest
         if (scene.habit == Allele.ROOT)
             thicket(context, server, scene, at);
         else
-            strike(context, scene);
+            GlebeArmedLookClientTest.strike(context, scene.name(), scene.moments, moment -> scene.name() + "-strike-" + String.format(Locale.ROOT, "%03d", moment));
         server.runCommand("kill @e[type=!player]");
         context.waitTicks(30);
         expect(context.computeOnClient(minecraft -> GlebeStrikeRender.active() == 0), "a strike is still drawn after it ended");
-    }
-
-    private static void strike(ClientGameTestContext context, Scene scene)
-    {
-        context.waitFor(minecraft -> GlebeStrikeRender.active() > 0);
-        for (int moment : scene.moments)
-        {
-            context.waitFor(minecraft -> GlebeStrikeRender.age(minecraft.level) >= moment || GlebeStrikeRender.active() == 0);
-            long age = context.computeOnClient(minecraft -> GlebeStrikeRender.age(minecraft.level));
-            expect(age >= moment, scene.name() + "'s strike was gone at tick " + moment);
-            context.takeScreenshot(scene.name() + "-strike-" + String.format(Locale.ROOT, "%03d", moment));
-        }
     }
 
     /** The briars are blocks of their own, timed from when the client first sees one. */

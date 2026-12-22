@@ -149,6 +149,8 @@ public final class GlebeStrikeRender
     }
 
     private static final List<Strike> STRIKES = new ArrayList<>();
+    /** The age every strike is held at for a game test's capture, or below zero to let them run. */
+    private static int held = -1;
 
     private GlebeStrikeRender()
     {
@@ -168,7 +170,7 @@ public final class GlebeStrikeRender
             var level = client.level;
             if (level == null)
                 STRIKES.clear();
-            else
+            else if (held < 0)
                 STRIKES.removeIf(strike -> level.getGameTime() - strike.start > strike.lasts());
         });
     }
@@ -184,10 +186,18 @@ public final class GlebeStrikeRender
         return STRIKES.size();
     }
 
-    /** How long since the oldest strike being drawn began, in ticks, for game tests; -1 with none. */
+    /** How far into the oldest strike being drawn it is, in ticks, for game tests; -1 with none, or held past its end. */
     public static long age(ClientLevel level)
     {
-        return STRIKES.isEmpty() ? -1 : level.getGameTime() - STRIKES.getFirst().start;
+        if (STRIKES.isEmpty())
+            return -1;
+        return held < 0 ? level.getGameTime() - STRIKES.getFirst().start : held <= STRIKES.getFirst().lasts() ? held : -1;
+    }
+
+    /** Holds every strike at an age, for game tests to picture that very tick; below zero lets them run again. */
+    public static void hold(int age)
+    {
+        held = age;
     }
 
     private static void collectSubmits(LevelRenderContext context)
@@ -201,7 +211,7 @@ public final class GlebeStrikeRender
         var world = StrikeGround.of(level);
         for (var strike : STRIKES)
         {
-            float age = level.getGameTime() - strike.start + partial;
+            float age = held < 0 ? level.getGameTime() - strike.start + partial : held;
             if (age < 0 || age > strike.lasts() || !follow(level, strike, age, partial))
                 continue;
             draw(world, brush, strike, age);

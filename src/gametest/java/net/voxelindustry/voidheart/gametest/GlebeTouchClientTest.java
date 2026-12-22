@@ -46,6 +46,7 @@ public class GlebeTouchClientTest implements FabricClientGameTest
             var server = world.getServer();
             try
             {
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
                 world.getConnection().waitForChunksRender();
                 freezeTime(server, "noon");
                 server.runCommand("gamemode creative @a");

@@ -58,8 +58,9 @@ public class GlebeHarshFruitClientTest implements FabricClientGameTest
                 server.runCommand("gamerule natural_health_regeneration false");
                 picked(context, server);
                 server.runCommand("gamemode survival @a");
-                server.runCommand("effect give @a minecraft:resistance infinite 4 true");
+                // Unshielded, or its own thorns striking the thrower wouldn't show
                 thorns(context, server);
+                server.runCommand("effect give @a minecraft:resistance infinite 4 true");
                 stays(context, server, FruitTaste.CLINGING);
                 stays(context, server, FruitTaste.DROWSY);
                 bait(context, server);

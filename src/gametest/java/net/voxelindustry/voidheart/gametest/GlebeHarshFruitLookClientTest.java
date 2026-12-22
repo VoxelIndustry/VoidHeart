@@ -118,6 +118,7 @@ public class GlebeHarshFruitLookClientTest implements FabricClientGameTest
         for (int moment : moments)
         {
             context.waitFor(minecraft -> FruitBurstRender.age(minecraft.level) >= moment || FruitBurstRender.age(minecraft.level) < 0);
+            expectClient(context, name + " was gone at tick " + moment, minecraft -> FruitBurstRender.age(minecraft.level) >= moment);
             context.takeScreenshot(name + "-" + moment);
         }
         context.waitFor(minecraft -> FruitBurstRender.age(minecraft.level) < 0);
