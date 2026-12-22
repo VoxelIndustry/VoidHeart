@@ -72,8 +72,8 @@ class GlebeField implements GlebeGround
     }
 
     @Override
-    public boolean quickened(long position, Allele allele)
+    public double quickening(long position, Allele allele)
     {
-        return quicken.test(position, allele);
+        return quicken.test(position, allele) ? GlebeBalance.VOID_QUICKENING : 0;
     }
 }

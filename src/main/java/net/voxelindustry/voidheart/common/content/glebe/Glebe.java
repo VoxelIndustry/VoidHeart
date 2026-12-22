@@ -750,7 +750,8 @@ public final class Glebe
                 var before = cell.stage();
                 cell.age++;
                 // The ground is asked first, so a glebe nothing quickens draws the same numbers it always did
-                if (fed && cell.age < GlebeBalance.RIPE_STEPS && ground.quickened(position, feed) && random.nextDouble() < GlebeBalance.VOID_QUICKENING)
+                double quickening = fed && cell.age < GlebeBalance.RIPE_STEPS ? ground.quickening(position, feed) : 0;
+                if (quickening > 0 && random.nextDouble() < quickening)
                     cell.age++;
                 if (cell.stage() != before)
                 {
@@ -786,7 +787,7 @@ public final class Glebe
             if (random.nextDouble() >= GlebeBalance.SPREAD_ODDS * pace * share)
                 continue;
 
-            long target = switch (spread)
+            long target = switch (spread.kind())
             {
                 case SPORE -> jump(position, GlebeBalance.SPORE_RADIUS, habit, planting.lineage, ground, random);
                 case RHIZOME -> jump(position, GlebeBalance.RHIZOME_RADIUS, habit, planting.lineage, ground, random);
@@ -956,7 +957,7 @@ public final class Glebe
     private void sport(Planting planting, RandomGenerator random, List<Change> changes)
     {
         var steadiness = planting.genome.expressed(Locus.STEADINESS);
-        double odds = switch (steadiness)
+        double odds = switch (steadiness.kind())
         {
             case WILD -> GlebeBalance.WILD_SPORT_ODDS;
             case DRIFTING -> GlebeBalance.DRIFT_SPORT_ODDS;
@@ -1100,6 +1101,23 @@ public final class Glebe
         int beats = invader.expressed(Locus.RIVALRY).attack - held.expressed(Locus.RIVALRY).defence + (starved ? 1 : 0)
                 - (cell.stage() == Stage.RIPE ? 1 : 0);
         return Math.min(1, Math.max(0, beats) * GlebeBalance.CONTEST_ODDS);
+    }
+
+    /**
+     * The cells of an Overgrows planting living on seep that take a column of flesh beside them back this step: each ripe, fed one by chance. Whether
+     * flesh lies there is for the level to say.
+     *
+     * @param roll draws in [0, 1)
+     */
+    public long[] reclaimers(int plantingId, GlebeGround ground, java.util.function.DoubleSupplier roll)
+    {
+        var planting = plantings.get(plantingId);
+        if (planting == null || planting.genome.expressed(Locus.RIVALRY) != Allele.OVERGROWS || planting.genome.expressed(Locus.FEED) != Allele.SEEP)
+            return new long[0];
+        return Arrays.stream(planting.cells())
+                .filter(position -> cells.get(position).stage() == Stage.RIPE && roll.getAsDouble() < GlebeBalance.RECLAIM_ODDS
+                                    && ground.fed(position, Allele.SEEP))
+                .toArray();
     }
 
     private void till(int planting, long position, Tilling tilling)

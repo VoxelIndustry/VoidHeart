@@ -5,8 +5,14 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.voxelindustry.voidheart.common.content.shores.BlackBloodPoolBlock;
+import net.voxelindustry.voidheart.common.content.shores.ShoresContent;
 import net.voxelindustry.voidheart.common.energy.VoidEnergy;
 import net.voxelindustry.voidheart.common.energy.fissure.VoidFissures;
+import net.voxelindustry.voidheart.common.energy.ley.LeyGrowers;
+import net.voxelindustry.voidheart.common.invasion.Breaches;
+import net.voxelindustry.voidheart.common.invasion.InvasionContent;
 import net.voxelindustry.voidheart.common.ley.flow.LeyTopology;
 
 import java.util.ArrayDeque;
@@ -16,8 +22,9 @@ import java.util.Map;
 
 /**
  * Whether a strain's feed is met where something carrying it stands, by the glebe's own measures: Light and Dark by the light there, Water in rain or
- * water, Ley on a line or in a Verdant field, Void by drawing from the fields round it or, in a pocket, its owner's reserve, Seep where a fissure leaks and Carrion where a creature died
- * lately. Unlike a glebe's ground it answers in any level, so the deaths it counts are kept here for every level, unsaved, as they last minutes.
+ * water, Ley on a line, in a Verdant field or by a supplied Ley Grower, Void by drawing from the fields round it or, in a pocket, its owner's reserve, Seep where a fissure leaks or
+ * by a standing breach's flesh, Carrion where a creature died
+ * lately and Blood by black blood. Unlike a glebe's ground it answers in any level, so the deaths it counts are kept here for every level, unsaved, as they last minutes.
  */
 public final class GlebeFeeds
 {
@@ -29,6 +36,9 @@ public final class GlebeFeeds
      * once more than this many fell after it in that level within the window, eight a second: a farm's worth, never a fight's.
      */
     private static final int MOST_DEATHS = 1024;
+
+    /** How far from a breach its flesh is still taken for its own, its nexuses' included. */
+    private static final double BREACH_RANGE = 256;
 
     private record Death(BlockPos pos, long time)
     {
@@ -44,17 +54,19 @@ public final class GlebeFeeds
     public static boolean met(ServerLevel level, Entity carrier, Allele feed)
     {
         var pos = carrier.blockPosition();
-        return switch (feed)
+        return switch (feed.kind())
         {
             case LIGHT -> light(level, pos) >= LevelGlebeGround.LIGHT_FEED;
             case DARK -> light(level, pos) <= LevelGlebeGround.DARK_FEED;
             case WATER -> carrier.isInWaterOrRain();
             case LEY -> LeyTopology.get(level).map(topology -> !topology.attachment(pos.getX(), pos.getZ()).isNone()).orElse(false)
-                        || net.voxelindustry.voidheart.common.energy.grid.VoidGrid.inVerdantField(level, pos);
+                        || net.voxelindustry.voidheart.common.energy.grid.VoidGrid.inVerdantField(level, pos)
+                        || LeyGrowers.supplyAt(level, pos) > 0;
             case VOID -> level.dimension() == net.voxelindustry.voidheart.VoidHeart.VOID_WORLD_KEY ? fromReserve(level, carrier)
                     : drawVoid(level, carrier, pos) >= VOID_DRAW * VOID_MET;
-            case SEEP -> VoidFissures.strengthAt(level, pos) > 0;
+            case SEEP -> VoidFissures.strengthAt(level, pos) > 0 || fleshNear(level, pos);
             case CARRION -> diedNear(level, pos);
+            case BLOOD -> poolNear(level, pos) || GlebeState.growsIn(level) && GlebeState.get(level).pouredNear(pos, level.getGameTime());
             default -> false;
         };
     }
@@ -122,6 +134,46 @@ public final class GlebeFeeds
             if (death.pos().distSqr(pos) <= reach)
                 return true;
         return false;
+    }
+
+    /** Whether black blood lies pooled near the position, as water does for a Water feed. What the Weeper's Veil spills feeds nothing. */
+    static boolean poolNear(ServerLevel level, BlockPos pos)
+    {
+        int reach = GlebeBalance.BLOOD_POOL_REACH;
+        for (var at : BlockPos.betweenClosed(pos.offset(-reach, -1, -reach), pos.offset(reach, 1, reach)))
+        {
+            if (!level.isLoaded(at))
+                continue;
+            var state = level.getBlockState(at);
+            if (state.is(ShoresContent.BLACK_BLOOD_POOL) && !state.getValue(BlackBloodPoolBlock.SPILLED))
+                return true;
+        }
+        return false;
+    }
+
+    /** Whether flesh of a breach that still stands lies near the position. Flesh carried off and set down elsewhere feeds nothing. */
+    static boolean fleshNear(ServerLevel level, BlockPos pos)
+    {
+        int reach = GlebeBalance.FLESH_REACH;
+        var breach = level.dimension() == Level.OVERWORLD ? Breaches.nearest(level, pos.getX() + 0.5, pos.getZ() + 0.5) : null;
+        if (breach == null)
+            return false;
+        double dx = pos.getX() - breach.x();
+        double dz = pos.getZ() - breach.z();
+        if (dx * dx + dz * dz > BREACH_RANGE * BREACH_RANGE)
+            return false;
+        for (var at : BlockPos.betweenClosed(pos.offset(-reach, -2, -reach), pos.offset(reach, 1, reach)))
+        {
+            if (level.isLoaded(at) && inGround(level.getBlockState(at)))
+                return true;
+        }
+        return false;
+    }
+
+    /** The flesh a breach turns the ground itself into. */
+    static boolean inGround(BlockState state)
+    {
+        return state.is(InvasionContent.BREACH_FLESH) || state.is(InvasionContent.BREACH_GRISTLE) || state.is(InvasionContent.BREACH_BONE);
     }
 
     private static int light(ServerLevel level, BlockPos pos)

@@ -114,6 +114,9 @@ public final class GlebeBalance
     /** Odds of taking a contested cell for each point attack beats defence by. */
     public static final double CONTEST_ODDS = 0.5;
 
+    /** Odds per step a ripe, fed Overgrows cell living on seep looks to one side of it for a column of flesh to turn back to soil. */
+    public static final double RECLAIM_ODDS = 0.1;
+
     /** Horizontal reach of a spore's jump. */
     public static final int SPORE_RADIUS   = 4;
     /** Horizontal reach of a rhizome's run under the ground. */
@@ -155,6 +158,8 @@ public final class GlebeBalance
     public static final int    POCKET_VOID_TICKS   = 200;
     /** Odds a Void-fed cell whose draw is met ripens one step further on a step, for 1.5 times the pace. */
     public static final double VOID_QUICKENING     = 0.5;
+    /** Those odds for a Ley-fed cell by a Ley Grower at full supply, less in step with a smaller one. */
+    public static final double GROWER_QUICKENING   = 0.5;
 
     /** How long a Nourishing strain's fruit steadies whoever eats it, and how much more slowly their corruption climbs meanwhile. Eating again renews it. */
     public static final int   FRUIT_STEADY_TICKS = 6000;
@@ -189,6 +194,15 @@ public final class GlebeBalance
     /** How near a creature must die to feed a Carrion cell, and how long its death feeds it. */
     public static final int CARRION_REACH = 8;
     public static final int CARRION_TICKS = 2400;
+
+    /** How near a pool of black blood feeds a Blood cell, and how near and how long a bottle poured on its glebe does. */
+    public static final int BLOOD_POOL_REACH = 4;
+    /** How near a standing breach's flesh feeds a Seep strain. */
+    public static final int FLESH_REACH      = 4;
+    public static final int BLOOD_REACH      = 8;
+    public static final int BLOOD_TICKS      = 6000;
+    /** Odds a fed Blood cell ripens one step further on a step: always, for twice the pace, since what feeds it is brought by hand or soon dries. */
+    public static final double BLOOD_QUICKENING = 1;
 
     /** How long a temper's touch lasts on a creature, renewed while it stays. */
     public static final int TEMPER_TICKS = 60;

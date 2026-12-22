@@ -34,7 +34,7 @@ public final class GlebeState extends SavedData
 {
     private record Saved(int nextPlanting, int nextLineage, List<Glebe.SavedLineage> lineages, List<Glebe.SavedPlanting> plantings,
                          List<Glebe.SavedCell> cells, Map<String, UUID> owners, List<Long> trellisAt, List<UUID> trellisOwners, List<Long> unlaid,
-                         List<Glebe.Hedge> hedges)
+                         List<Glebe.Hedge> hedges, List<Poured> poured)
     {
         static final Codec<Saved> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.INT.optionalFieldOf("next_planting", 0).forGetter(Saved::nextPlanting),
@@ -46,7 +46,8 @@ public final class GlebeState extends SavedData
                 Codec.LONG.listOf().optionalFieldOf("trellis_at", List.of()).forGetter(Saved::trellisAt),
                 UUIDUtil.CODEC.listOf().optionalFieldOf("trellis_owners", List.of()).forGetter(Saved::trellisOwners),
                 Codec.LONG.listOf().optionalFieldOf("unlaid", List.of()).forGetter(Saved::unlaid),
-                GlebeCodecs.HEDGE.listOf().optionalFieldOf("hedges", List.of()).forGetter(Saved::hedges)
+                GlebeCodecs.HEDGE.listOf().optionalFieldOf("hedges", List.of()).forGetter(Saved::hedges),
+                Poured.CODEC.listOf().optionalFieldOf("poured", List.of()).forGetter(Saved::poured)
         ).apply(instance, Saved::new));
     }
 
@@ -78,6 +79,8 @@ public final class GlebeState extends SavedData
     private final SplittableRandom             random    = new SplittableRandom();
     /** Deaths lately, unsaved, for Carrion feeds. */
     private final java.util.ArrayDeque<Death> deaths = new java.util.ArrayDeque<>();
+    /** Black blood poured on Blood-fed glebes, until each bottle's worth is drunk. */
+    private final java.util.ArrayList<Poured> poured = new java.util.ArrayList<>();
     private       boolean                      scheduled;
 
     public GlebeState()
@@ -102,6 +105,7 @@ public final class GlebeState extends SavedData
         });
         for (int i = 0; i < Math.min(saved.trellisAt().size(), saved.trellisOwners().size()); i++)
             trellises.put((long) saved.trellisAt().get(i), saved.trellisOwners().get(i));
+        poured.addAll(saved.poured());
         // What was still to be laid when it was saved is laid from the model as it stands, so blocks and cells agree again
         for (long position : saved.unlaid())
             pending.add(reconciling(position));
@@ -124,7 +128,7 @@ public final class GlebeState extends SavedData
         for (var chunk : parked.values())
             unlaid.addAll(chunk);
         return new Saved(glebe.nextPlanting(), glebe.nextLineage(), glebe.savedLineages(), glebe.savedPlantings(), glebe.savedCells(), savedOwners, at, by,
-                unlaid, glebe.hedges());
+                unlaid, glebe.hedges(), List.copyOf(poured));
     }
 
     public static GlebeState get(ServerLevel level)
@@ -348,6 +352,45 @@ public final class GlebeState extends SavedData
         for (var death : deaths)
         {
             if (death.pos.distSqr(pos) <= reach)
+                return true;
+        }
+        return false;
+    }
+
+    /**
+     * Pours black blood on a Blood-fed strain's cell, feeding every such glebe near it a while. False when another strain stands there, or this very spot
+     * was poured on so lately that the bottle would be wasted.
+     */
+    public boolean pour(ServerLevel level, BlockPos pos)
+    {
+        var cell = glebe.cell(pos.asLong());
+        var planting = cell == null ? null : glebe.planting(cell.planting());
+        long now = level.getGameTime();
+        if (planting == null || planting.genome().expressed(Locus.FEED) != Allele.BLOOD || poured.stream().anyMatch(blood ->
+                blood.until() - now > GlebeBalance.BLOOD_TICKS / 2 && blood.at().distSqr(pos) <= GlebeBalance.BLOOD_REACH * GlebeBalance.BLOOD_REACH / 4D))
+            return false;
+        poured.removeIf(blood -> blood.until() <= now);
+        poured.add(new Poured(pos.immutable(), now + GlebeBalance.BLOOD_TICKS));
+        for (var fed : glebe.plantings())
+        {
+            if (fed.genome().expressed(Locus.FEED) != Allele.BLOOD)
+                continue;
+            for (long position : fed.cells())
+            {
+                if (BlockPos.of(position).distSqr(pos) <= GlebeBalance.BLOOD_REACH * GlebeBalance.BLOOD_REACH)
+                    glebe.wake(position);
+            }
+        }
+        setDirty();
+        return true;
+    }
+
+    /** Whether black blood poured near the position still feeds it. */
+    boolean pouredNear(BlockPos pos, long now)
+    {
+        for (var blood : poured)
+        {
+            if (blood.until() > now && blood.at().distSqr(pos) <= GlebeBalance.BLOOD_REACH * GlebeBalance.BLOOD_REACH)
                 return true;
         }
         return false;
@@ -586,6 +629,8 @@ public final class GlebeState extends SavedData
             voidDraw.refresh(level, glebe, planting, GlebeYields.pour(level, this, planting, ground).wanting());
             GlebeTempers.puff(level, this, planting);
             hedge(level, id, ground);
+            GlebeReclaiming.reclaim(level, this, id, ground);
+            GlebeYields.tend(level, this, planting, ground);
             stepped = true;
         }
         if (stepped)
@@ -670,6 +715,8 @@ public final class GlebeState extends SavedData
                 var changes = glebe.step(planting.id(), ground, random);
                 GlebeYields.pour(level, this, planting, ground);
                 GlebeTempers.puff(level, this, planting);
+                GlebeReclaiming.reclaim(level, this, planting.id(), ground);
+                GlebeYields.tend(level, this, planting, ground);
                 changed += changes.size();
                 enqueue(changes, level.getGameTime());
                 while (!pending.isEmpty())
@@ -785,6 +832,14 @@ public final class GlebeState extends SavedData
     private void forgetGoneLineages()
     {
         owners.keySet().removeIf(lineage -> glebe.lineage(lineage) == null);
+    }
+
+    private record Poured(BlockPos at, long until)
+    {
+        static final Codec<Poured> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                BlockPos.CODEC.fieldOf("at").forGetter(Poured::at),
+                Codec.LONG.fieldOf("until").forGetter(Poured::until)
+        ).apply(instance, Poured::new));
     }
 
     private record Death(BlockPos pos, long time)

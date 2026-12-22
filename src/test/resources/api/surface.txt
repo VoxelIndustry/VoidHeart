@@ -1,4 +1,4 @@
-version 1.0.0
+version 1.1.0
 ResearchAccess interface (non-extendable)
 ResearchAccess method abstract boolean exists(net.minecraft.server.MinecraftServer, net.minecraft.resources.Identifier)
 ResearchAccess method abstract boolean isComplete(net.minecraft.server.level.ServerPlayer, net.minecraft.resources.Identifier)
@@ -218,6 +218,8 @@ rune.VoidHeartCarriers final class
 ~ VoidHeartClientRegistrar method abstract void abominationForm(net.minecraft.resources.Identifier, net.voxelindustry.voidheart.api.abomination.BodyContributor)
 ~ VoidHeartRegistrar method abstract net.minecraft.resources.Identifier abominationPart(java.lang.String, net.voxelindustry.voidheart.api.abomination.PartDefinition)
 ~ VoidHeartRegistrar method abstract net.minecraft.resources.Identifier frameForm(java.lang.String, net.voxelindustry.voidheart.api.abomination.FormDefinition)
+~ VoidHeartRegistrar method abstract net.minecraft.resources.Identifier glebeTemper(java.lang.String, net.voxelindustry.voidheart.api.glebe.TemperDefinition)
+~ VoidHeartRegistrar method abstract net.minecraft.resources.Identifier glebeYield(java.lang.String, net.voxelindustry.voidheart.api.glebe.YieldDefinition)
 ~ abomination.BodyBuilder interface (non-extendable)
 ~ abomination.BodyBuilder method abstract void onHead(java.lang.String, net.voxelindustry.voidheart.api.abomination.BodyRegion, float, float, float, float, float, float)
 ~ abomination.BodyBuilder method abstract void onTorso(java.lang.String, net.voxelindustry.voidheart.api.abomination.BodyRegion, float, float, float, float, float, float)
@@ -288,3 +290,33 @@ rune.VoidHeartCarriers final class
 ~ abomination.PartStats component double speed
 ~ abomination.PartStats field public static final net.voxelindustry.voidheart.api.abomination.PartStats NONE
 ~ abomination.PartStats record
+~ glebe.TemperContact component boolean ally
+~ glebe.TemperContact component boolean boss
+~ glebe.TemperContact component boolean ripe
+~ glebe.TemperContact component float strength
+~ glebe.TemperContact component net.minecraft.server.level.ServerLevel level
+~ glebe.TemperContact component net.minecraft.world.entity.LivingEntity creature
+~ glebe.TemperContact component net.voxelindustry.voidheart.api.glebe.TemperContact$Source source
+~ glebe.TemperContact record
+~ glebe.TemperContact$Source constant CELL
+~ glebe.TemperContact$Source constant GRAFT
+~ glebe.TemperContact$Source constant SPORES
+~ glebe.TemperContact$Source constant STRIKE
+~ glebe.TemperContact$Source enum
+~ glebe.TemperDefinition component int colour
+~ glebe.TemperDefinition component int weight
+~ glebe.TemperDefinition component net.minecraft.resources.Identifier research
+~ glebe.TemperDefinition component net.minecraft.tags.TagKey<net.minecraft.world.item.Item> mutagens
+~ glebe.TemperDefinition component net.voxelindustry.voidheart.api.glebe.TemperEffect effect
+~ glebe.TemperDefinition record
+~ glebe.TemperEffect interface
+~ glebe.TemperEffect method abstract void touch(net.voxelindustry.voidheart.api.glebe.TemperContact)
+~ glebe.YieldAbilities interface
+~ glebe.YieldAbilities method default java.util.List<net.minecraft.world.item.ItemStack> harvest(net.minecraft.server.level.ServerLevel, net.minecraft.core.BlockPos, net.minecraft.world.entity.player.Player, net.minecraft.world.item.ItemStack)
+~ glebe.YieldAbilities method default void ripe(net.minecraft.server.level.ServerLevel, net.minecraft.core.BlockPos)
+~ glebe.YieldDefinition component int colour
+~ glebe.YieldDefinition component int weight
+~ glebe.YieldDefinition component net.minecraft.resources.Identifier research
+~ glebe.YieldDefinition component net.minecraft.tags.TagKey<net.minecraft.world.item.Item> mutagens
+~ glebe.YieldDefinition component net.voxelindustry.voidheart.api.glebe.YieldAbilities abilities
+~ glebe.YieldDefinition record

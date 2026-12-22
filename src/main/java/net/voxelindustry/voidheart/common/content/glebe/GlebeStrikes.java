@@ -31,6 +31,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.voxelindustry.voidheart.api.glebe.TemperContact;
 import net.voxelindustry.voidheart.common.content.fight.TerrainFire;
 import net.voxelindustry.voidheart.common.content.oil.OilCoating;
 import net.voxelindustry.voidheart.common.content.rune.RuneAllies;
@@ -253,7 +254,7 @@ public final class GlebeStrikes
     /** Where a strike leaves its head: a stalk's from its tip, a canopy's from under its roof, a creeper's from its mat, the rest from just over the ground. */
     private static Vec3 mouth(HeadStrike strike, BlockPos pos)
     {
-        double height = switch (strike.habit())
+        double height = switch (strike.habit().kind())
         {
             case STALK -> 0.9;
             case CANOPY -> 0.8;
@@ -299,7 +300,7 @@ public final class GlebeStrikes
     private static AABB bounds(HeadStrike strike, BlockPos pos)
     {
         var cell = new AABB(pos);
-        return switch (strike.habit())
+        return switch (strike.habit().kind())
         {
             case STALK, CREEPER -> cell.inflate(strike.reach());
             case CANOPY -> cell.inflate(strike.reach(), 0, strike.reach()).expandTowards(0, -strike.drop(), 0);
@@ -376,6 +377,9 @@ public final class GlebeStrikes
             target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, strike.lullTicks(), 1));
             target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, strike.lullTicks()));
         }
+        var brought = strike.temper().brought();
+        if (brought != null)
+            brought.effect().touch(new TemperContact(level, target, false, true, boss, strike.great() ? GlebeBalance.GREAT_STRENGTH : 1, TemperContact.Source.STRIKE));
         if (strike.harm(boss) <= 0)
             return false;
 
@@ -451,7 +455,7 @@ public final class GlebeStrikes
     /** The sound of a head letting go. */
     private static void sound(ServerLevel level, HeadStrike strike, Vec3 from)
     {
-        var sound = switch (strike.habit())
+        var sound = switch (strike.habit().kind())
         {
             case STALK -> SoundEvents.CROSSBOW_SHOOT;
             case CREEPER -> SoundEvents.PLAYER_ATTACK_SWEEP;

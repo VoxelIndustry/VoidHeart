@@ -20,6 +20,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
+import net.voxelindustry.voidheart.api.glebe.TemperContact;
 import net.voxelindustry.voidheart.common.content.rune.RuneAllies;
 import net.voxelindustry.voidheart.common.content.fight.TerrainFire;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEffects;
@@ -91,7 +92,19 @@ public final class GlebeTempers
             var touch = new TemperTouch(temper, cell.stage() == Glebe.Stage.RIPE, TerrainFire.shrugsOff(living));
             lay(level, owner, touch, living);
             hurt(level, owner, touch, living, pos);
+            brought(level, owner, touch, living, TemperContact.Source.CELL);
         }
+    }
+
+    /** Has an addon's temper do what it does to a creature, the planter's side or a foe it may harm; nothing for the mod's own. */
+    public static void brought(ServerLevel level, @Nullable UUID owner, TemperTouch touch, LivingEntity living, TemperContact.Source source)
+    {
+        var gene = touch.temper().brought();
+        if (gene == null || untouchable(living))
+            return;
+        boolean ally = owner != null && RuneAllies.allied(level, owner, living);
+        if (ally || harms(level, owner, living))
+            gene.effect().touch(new TemperContact(level, living, ally, touch.ripe(), touch.boss(), 1, source));
     }
 
     /** What already lay round a creature over a Hungry cell as it was about to die, so only what it drops is eaten. */
@@ -266,6 +279,7 @@ public final class GlebeTempers
                 var touch = TemperTouch.grown(temper, TerrainFire.shrugsOff(living));
                 lay(level, owner, touch, living);
                 hurt(level, owner, touch, living, pos);
+                brought(level, owner, touch, living, TemperContact.Source.SPORES);
             }
         }
     }

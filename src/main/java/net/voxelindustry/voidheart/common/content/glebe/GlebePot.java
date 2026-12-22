@@ -349,7 +349,7 @@ public class GlebePot extends Mob implements OwnableEntity
     /** Where its strikes leave it, out from what it stands against. */
     Vec3 mouth()
     {
-        double out = switch (cutting.habit())
+        double out = switch (cutting.habit().kind())
         {
             case STALK -> 1.3;
             case CANOPY -> 1.1;

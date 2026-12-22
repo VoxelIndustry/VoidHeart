@@ -45,7 +45,7 @@ public final class GlebeTints
 
     public static int feed(Allele feed)
     {
-        return switch (feed)
+        return switch (feed.kind())
         {
             case LIGHT -> 0xFFC6A6DC;
             case WATER -> 0xFF86AADA;
@@ -54,13 +54,14 @@ public final class GlebeTints
             case VOID -> 0xFFA868F6;
             case SEEP -> 0xFFA83A44;
             case CARRION -> 0xFFC8AA90;
+            case BLOOD -> 0xFF5C2436;
             default -> 0xFF9C6EA2;
         };
     }
 
     public static int yield(Allele yield)
     {
-        return switch (yield)
+        return switch (yield.kind())
         {
             case GLOW -> 0xFFFFF6C0;
             case FRUIT -> 0xFFEFA650;
@@ -69,7 +70,7 @@ public final class GlebeTints
             case SHADE -> 0xFF2A1A34;
             case SPORES -> 0xFFDCD2AE;
             case ARMED -> 0xFFC8485A;
-            default -> 0xFFC99AD0;
+            case null, default -> 0xFFC99AD0;
         };
     }
 

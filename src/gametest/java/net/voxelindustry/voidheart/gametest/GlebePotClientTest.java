@@ -348,7 +348,7 @@ public class GlebePotClientTest implements FabricClientGameTest
             var foot = STAND.east(20);
             tpFlying(server, foot.getX() + 0.5, FEET + 4, -6);
             context.waitTicks(3);
-            double off = switch (habit)
+            double off = switch (habit.kind())
             {
                 case STALK -> 7;
                 case ROOT -> 3;

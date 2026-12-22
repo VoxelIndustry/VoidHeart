@@ -30,9 +30,12 @@ public interface GlebeGround
         return true;
     }
 
-    /** Whether a fed cell here ripens faster than its feed alone would have it, as a Void-fed cell whose draw is met does. */
-    default boolean quickened(long position, Allele feed)
+    /**
+     * The odds a fed cell here ripens one step further on a step, faster than its feed alone would have it, as a Void-fed cell whose draw is met does and
+     * a Ley-fed one by a Ley Grower; 0 for none.
+     */
+    default double quickening(long position, Allele feed)
     {
-        return false;
+        return 0;
     }
 }

@@ -5,40 +5,54 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
 /** How genomes and saved glebes are written, kept apart from the pure rules. */
 public final class GlebeCodecs
 {
-    public static final Codec<Allele> ALLELE = Codec.STRING.comapFlatMap(name ->
-    {
-        try
-        {
-            return DataResult.success(Allele.valueOf(name.toUpperCase(Locale.ROOT)));
-        }
-        catch (IllegalArgumentException unknown)
-        {
-            return DataResult.error(() -> "Unknown allele " + name);
-        }
-    }, allele -> allele.name().toLowerCase(Locale.ROOT));
-
-    public static final Codec<Genome> GENOME = RecordCodecBuilder.<List<List<Allele>>>create(instance -> instance.group(
-                    ALLELE.listOf().fieldOf("first").forGetter(sets -> sets.get(0)),
-                    ALLELE.listOf().fieldOf("second").forGetter(sets -> sets.get(1)))
+    /** A genome as its alleles' names in lower case, the mod's own bare and an addon's by its whole id. */
+    public static final Codec<Genome> GENOME = RecordCodecBuilder.<List<List<String>>>create(instance -> instance.group(
+                    Codec.STRING.listOf().fieldOf("first").forGetter(sets -> sets.get(0)),
+                    Codec.STRING.listOf().fieldOf("second").forGetter(sets -> sets.get(1)))
             .apply(instance, List::of))
-            .comapFlatMap(GlebeCodecs::genome, genome -> List.of(List.of(genome.first()), List.of(genome.second())));
+            .comapFlatMap(GlebeCodecs::genome, genome -> List.of(names(genome.first()), names(genome.second())));
 
-    private static DataResult<Genome> genome(List<List<Allele>> sets)
+    private static List<String> names(Allele[] alleles)
+    {
+        return Arrays.stream(alleles).map(allele -> allele.name().toLowerCase(Locale.ROOT)).toList();
+    }
+
+    private static DataResult<Genome> genome(List<List<String>> sets)
     {
         try
         {
-            return DataResult.success(new Genome(sets.get(0).toArray(Allele[]::new), sets.get(1).toArray(Allele[]::new)));
+            return DataResult.success(new Genome(alleles(sets.get(0)), alleles(sets.get(1))));
         }
         catch (IllegalArgumentException malformed)
         {
             return DataResult.error(malformed::getMessage);
         }
+    }
+
+    /**
+     * A gene of an addon since taken out reads as the plain one at its locus, so the strain, and the whole glebe saved with it, outlives the addon.
+     */
+    private static Allele[] alleles(List<String> names)
+    {
+        var alleles = new Allele[names.size()];
+        for (int i = 0; i < alleles.length; i++)
+        {
+            var name = names.get(i);
+            var allele = Allele.byName(name);
+            if (allele == null && name.contains(":") && i < Locus.values().length)
+                allele = Allele.of(Locus.values()[i]).getFirst();
+            if (allele == null)
+                throw new IllegalArgumentException("Unknown allele " + name);
+            alleles[i] = allele;
+        }
+        return alleles;
     }
 
     static final Codec<Glebe.SavedLineage> LINEAGE = RecordCodecBuilder.create(instance -> instance.group(

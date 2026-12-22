@@ -236,7 +236,7 @@ public final class GlebeFoliage
                 rosette(parts, hearts[r], age, new SplittableRandom(0x50E77EL + shape * 131L + r * 17L));
         }
         if (stage == 2)
-            ornaments(parts, yield, hearts, false, 0, new SplittableRandom(0x0A7E5L + shape * 977L + yield.ordinal() * 31L));
+            ornaments(parts, yield, hearts, false, 0, new SplittableRandom(0x0A7E5L + shape * 977L + seed(yield) * 31L));
         return parts;
     }
 
@@ -791,7 +791,7 @@ public final class GlebeFoliage
                 if (yield == Allele.ARMED)
                     crown(parts, crown, top, new SplittableRandom(0x0B0CL + shape * 977L));
                 else
-                    ornaments(parts, yield, new float[][] { top }, true, yaw, new SplittableRandom(0x0B0BL + shape * 977L + yield.ordinal() * 31L));
+                    ornaments(parts, yield, new float[][] { top }, true, yaw, new SplittableRandom(0x0B0BL + shape * 977L + seed(yield) * 31L));
             }
         }
         return parts;
@@ -917,7 +917,7 @@ public final class GlebeFoliage
             burr(parts, turn(new float[] { 8, nodeY + 1, 9 }, node, 0, yaw, 0), false, yaw, 55);
         }
         else if (stage == 2)
-            yieldAt(parts, yield, new float[] { 8, nodeY, 8 }, Hold.HANG, turn + 60, 1.5F, new SplittableRandom(0x57A2L + shape * 977L + yield.ordinal() * 31L));
+            yieldAt(parts, yield, new float[] { 8, nodeY, 8 }, Hold.HANG, turn + 60, 1.5F, new SplittableRandom(0x57A2L + shape * 977L + seed(yield) * 31L));
         return parts;
     }
 
@@ -976,7 +976,7 @@ public final class GlebeFoliage
                 var hold = holds.get(yieldRandom.nextInt(holds.size()));
                 float drop = 1 + yieldRandom.nextInt(4);
                 yieldAt(parts, yield, new float[] { hold[0] + yieldRandom.nextInt(3) - 1, hold[1] - drop, 1.5F }, Hold.JUT, 0, 1,
-                        new SplittableRandom(0xC1F0L + shape * 977L + i * 13L + yield.ordinal() * 31L));
+                        new SplittableRandom(0xC1F0L + shape * 977L + i * 13L + seed(yield) * 31L));
             }
         }
         return parts;
@@ -1022,7 +1022,7 @@ public final class GlebeFoliage
             coil(parts, new float[] { 8, 14.5F, 8 }, new float[] { 0, -1, 0 }, 4.5F, 6, 1.25F, false, new SplittableRandom(0xCE13L + shape * 977L));
         else if (stage == 2)
         {
-            var yieldRandom = new SplittableRandom(0xCE12L + shape * 977L + yield.ordinal() * 31L);
+            var yieldRandom = new SplittableRandom(0xCE12L + shape * 977L + seed(yield) * 31L);
             for (int i = 0; i < 2 && i < ends.size(); i++)
                 yieldAt(parts, yield, ends.get(i), Hold.HANG, random.nextInt(360), 0.5F, yieldRandom);
         }
@@ -1072,7 +1072,7 @@ public final class GlebeFoliage
             }
             if (yield == Allele.ARMED)
                 hung(parts, false, new SplittableRandom(0xCA72L + shape * 977L));
-            var yieldRandom = new SplittableRandom(0xCA71L + shape * 977L + yield.ordinal() * 31L);
+            var yieldRandom = new SplittableRandom(0xCA71L + shape * 977L + seed(yield) * 31L);
             for (int i = 0; i < 2 && yield != Allele.ARMED; i++)
                 yieldAt(parts, yield, new float[] { 4.5F + yieldRandom.nextInt(8), 14, 4.5F + yieldRandom.nextInt(8) }, Hold.HANG, yieldRandom.nextInt(360),
                         1, yieldRandom);
@@ -1109,6 +1109,12 @@ public final class GlebeFoliage
 
     // What ripe strains yield
 
+    /** What a yield's scatter is seeded by, its place among the yields past a fixed start, so a gene added elsewhere never moves a model. */
+    private static long seed(Allele yield)
+    {
+        return 17 + Allele.of(Locus.YIELD).indexOf(yield);
+    }
+
     /**
      * What a ripe strain yields, set round its hearts: hanging fruit, lanterns on stems lit by themselves, beads of sap, crystal points, hooded pods or
      * puffballs. Over a root every piece keeps the bulb's yaw, off the axes, and lies on the crown, the shoulders or the soil round them.
@@ -1120,7 +1126,7 @@ public final class GlebeFoliage
         {
             var heart = hearts[c];
             float turn = random.nextInt(360);
-            switch (yield)
+            switch (yield.kind())
             {
                 case FRUIT ->
                 {
@@ -1225,7 +1231,7 @@ public final class GlebeFoliage
             case HANG -> 180;
             case JUT -> 90;
         };
-        switch (yield)
+        switch (yield.kind())
         {
             case FRUIT, GLOW ->
             {

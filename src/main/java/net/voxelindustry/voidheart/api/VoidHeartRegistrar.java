@@ -4,6 +4,8 @@ import net.voxelindustry.voidheart.api.abomination.FormDefinition;
 import net.voxelindustry.voidheart.api.abomination.PartDefinition;
 import net.voxelindustry.voidheart.api.essence.Essence;
 import net.voxelindustry.voidheart.api.essence.EssenceDefinition;
+import net.voxelindustry.voidheart.api.glebe.TemperDefinition;
+import net.voxelindustry.voidheart.api.glebe.YieldDefinition;
 import net.voxelindustry.voidheart.api.rune.CarrierDefinition;
 import net.voxelindustry.voidheart.api.rune.GlyphDefinition;
 import net.voxelindustry.voidheart.api.rune.LitanyCast;
@@ -89,4 +91,26 @@ public interface VoidHeartRegistrar
      */
     @ApiStatus.Experimental
     Identifier frameForm(String path, FormDefinition definition);
+
+    /**
+     * Registers a temper of the Glebe's under the addon's own namespace: how a strain treats creatures. VoidHeart holds at most 256 genes, its own
+     * included.
+     *
+     * @return its id
+     * @throws IllegalArgumentException when the addon already registered a gene of that path
+     * @throws IllegalStateException    when there is no room for another gene
+     */
+    @ApiStatus.Experimental
+    Identifier glebeTemper(String path, TemperDefinition definition);
+
+    /**
+     * Registers a yield of the Glebe's under the addon's own namespace: what a strain's ripe cells give. VoidHeart holds at most 256 genes, its own
+     * included.
+     *
+     * @return its id
+     * @throws IllegalArgumentException when the addon already registered a gene of that path
+     * @throws IllegalStateException    when there is no room for another gene
+     */
+    @ApiStatus.Experimental
+    Identifier glebeYield(String path, YieldDefinition definition);
 }

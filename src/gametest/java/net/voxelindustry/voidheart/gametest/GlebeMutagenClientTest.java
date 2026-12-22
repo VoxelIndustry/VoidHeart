@@ -16,6 +16,7 @@ import net.voxelindustry.voidheart.client.screen.GraftingBenchScreen;
 import net.voxelindustry.voidheart.common.content.creation.CreationContent;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
 import net.voxelindustry.voidheart.common.content.glebe.Allele;
+import net.voxelindustry.voidheart.common.content.glebe.Alleles;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeBalance;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeContent;
 import net.voxelindustry.voidheart.common.content.glebe.Genome;
@@ -180,7 +181,7 @@ public class GlebeMutagenClientTest implements FabricClientGameTest
     private static Allele choice(net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext server)
     {
         int choice = server.computeOnServer(minecraft -> tile(minecraft).data().get(GraftingBenchTile.DATA_CHOICE));
-        return choice == 0 ? null : Allele.values()[choice - 1];
+        return choice == 0 ? null : Alleles.byRawId(choice - 1);
     }
 
     private static GraftingBenchTile tile(MinecraftServer minecraft)

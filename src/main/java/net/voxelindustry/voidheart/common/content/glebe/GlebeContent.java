@@ -94,6 +94,7 @@ public final class GlebeContent
 
     public static void register()
     {
+        Alleles.register();
         GENOME = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, Identifier.fromNamespaceAndPath(MODID, "genome"),
                 DataComponentType.<Genome>builder()
                         .persistent(GlebeCodecs.GENOME)
@@ -342,7 +343,7 @@ public final class GlebeContent
     /** The block a habit's cells are. */
     public static Block blockFor(Allele habit)
     {
-        return switch (habit)
+        return switch (habit.kind())
         {
             case STALK -> GLEBE_STALK;
             case CREEPER -> GLEBE_CREEPER;
@@ -365,7 +366,7 @@ public final class GlebeContent
         var state = blockFor(genome.expressed(Locus.HABIT)).defaultBlockState().setValue(GlebeCellBlock.STAGE, stage.ordinal())
                 .setValue(GlebeCellBlock.GLOWING, stage == Glebe.Stage.RIPE && genome.expressed(Locus.YIELD) == Allele.GLOW)
                 .setValue(GlebeCellBlock.FEED, Allele.of(Locus.FEED).indexOf(genome.expressed(Locus.FEED)))
-                .setValue(GlebeCellBlock.YIELD, great ? GlebeCellBlock.GREAT : Allele.of(Locus.YIELD).indexOf(genome.expressed(Locus.YIELD)));
+                .setValue(GlebeCellBlock.YIELD, great ? GlebeCellBlock.GREAT : GlebeCellBlock.yieldValue(genome.expressed(Locus.YIELD)));
         state = GlebeCellBlock.withUndergrowth(state, level, pos);
         if (state.getBlock() instanceof GlebeStalkBlock)
             return GlebeStalkBlock.topped(state, level, pos);
