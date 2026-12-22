@@ -21,10 +21,20 @@ final class PalatineKeeperSpawner
         {
             if (post.x() >> 4 != chunk.x() || post.z() >> 4 != chunk.z())
                 continue;
+            var pos = new BlockPos(post.x(), post.y(), post.z());
+            if (post.kind() == PalatinePosts.Kind.VERGER)
+            {
+                var verger = KeeperContent.VERGER.create(region.getLevel(), EntitySpawnReason.STRUCTURE);
+                if (verger == null)
+                    continue;
+                verger.snapTo(post.x(), post.y(), post.z(), 0, 0);
+                verger.finalizeSpawn(region, region.getCurrentDifficultyAt(pos), EntitySpawnReason.STRUCTURE, null);
+                region.addFreshEntity(verger);
+                continue;
+            }
             var bearer = KeeperContent.PALLBEARER.create(region.getLevel(), EntitySpawnReason.STRUCTURE);
             if (bearer == null)
                 continue;
-            var pos = new BlockPos(post.x(), post.y(), post.z());
             bearer.snapTo(post.x() + 0.5, post.y(), post.z() + 0.5, post.yaw(), 0);
             bearer.setYHeadRot(post.yaw());
             bearer.setYBodyRot(post.yaw());

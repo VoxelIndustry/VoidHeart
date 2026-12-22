@@ -33,6 +33,7 @@ import net.voxelindustry.voidheart.client.model.mob.ConductorModel;
 import net.voxelindustry.voidheart.client.model.mob.CrierModel;
 import net.voxelindustry.voidheart.client.model.mob.DiverModel;
 import net.voxelindustry.voidheart.client.model.mob.PallbearerModel;
+import net.voxelindustry.voidheart.client.model.mob.VergerModel;
 import net.voxelindustry.voidheart.client.model.mob.PendulumModel;
 import net.voxelindustry.voidheart.client.model.mob.RegistrarModel;
 import net.voxelindustry.voidheart.client.model.mob.IngrownModel;
@@ -90,6 +91,7 @@ public final class VoidMobRenderers
         ModelLayerRegistry.registerModelLayer(WraithScarabModel.LAYER, WraithScarabModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(WraithBeastModel.LAYER, WraithBeastModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(PallbearerModel.LAYER, PallbearerModel::createBodyLayer);
+        ModelLayerRegistry.registerModelLayer(VergerModel.LAYER, VergerModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(DullahanModel.LAYER, DullahanModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(CorruptedCrabModel.LAYER, CorruptedCrabModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(CorruptedBarnacleModel.LAYER, CorruptedBarnacleModel::createBodyLayer);
@@ -165,6 +167,7 @@ public final class VoidMobRenderers
         EntityRenderers.register(VoidHeartEntities.WRAITH_SCARAB, WraithScarabRender::new);
         EntityRenderers.register(VoidHeartEntities.WRAITH_BEAST, WraithBeastRender::new);
         EntityRenderers.register(KeeperContent.PALLBEARER, PallbearerRender::new);
+        EntityRenderers.register(KeeperContent.VERGER, VergerRender::new);
         EntityRenderers.register(KeeperContent.PART, NoopRenderer::new);
         EntityRenderers.register(VoidHeartEntities.CORRUPTED_CRAB_SMALL, crab(CorruptedCrab.Size.SMALL));
         EntityRenderers.register(VoidHeartEntities.CORRUPTED_CRAB_MEDIUM, crab(CorruptedCrab.Size.MEDIUM));

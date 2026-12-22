@@ -1059,6 +1059,122 @@
       }
     ]
   },
+  "entity.verger.ambient": {
+    "subtitle": "subtitles.voidheart.entity.verger.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:entity.spider.ambient",
+        "type": "event",
+        "volume": 0.5,
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:block.sculk.charge",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.verger.hurt": {
+    "subtitle": "subtitles.voidheart.entity.verger.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.hurt",
+        "type": "event",
+        "pitch": 0.75
+      }
+    ]
+  },
+  "entity.verger.death": {
+    "subtitle": "subtitles.voidheart.entity.verger.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.death",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ]
+  },
+  "entity.verger.step": {
+    "subtitle": "subtitles.voidheart.entity.verger.step",
+    "sounds": [
+      {
+        "name": "minecraft:block.sculk_shrieker.step",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 0.7
+      }
+    ]
+  },
+  "entity.verger.rouse": {
+    "subtitle": "subtitles.voidheart.entity.verger.rouse",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.tendril_clicks",
+        "type": "event",
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.verger.rear": {
+    "subtitle": "subtitles.voidheart.entity.verger.rear",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ravager.ambient",
+        "type": "event",
+        "pitch": 0.7
+      },
+      {
+        "name": "minecraft:entity.spider.hurt",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 0.4
+      }
+    ]
+  },
+  "entity.verger.strike": {
+    "subtitle": "subtitles.voidheart.entity.verger.strike",
+    "sounds": [
+      {
+        "name": "minecraft:item.mace.smash_ground_heavy",
+        "type": "event",
+        "pitch": 0.75
+      }
+    ]
+  },
+  "entity.verger.cross": {
+    "subtitle": "subtitles.voidheart.entity.verger.cross",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ravager.roar",
+        "type": "event",
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.verger.turned": {
+    "subtitle": "subtitles.voidheart.entity.verger.turned",
+    "sounds": [
+      {
+        "name": "minecraft:item.shield.block",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.verger.sink": {
+    "subtitle": "subtitles.voidheart.entity.verger.sink",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.dig",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 0.7
+      }
+    ]
+  },
   "entity.wraith_beast.ambient": {
     "subtitle": "subtitles.voidheart.entity.wraith_beast.ambient",
     "sounds": [

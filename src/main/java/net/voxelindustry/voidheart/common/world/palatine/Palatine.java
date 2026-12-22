@@ -21,6 +21,9 @@ public final class Palatine
     public static final int DECK = 3;
     public static final int WALL = 4;
 
+    /** The grid the piers holding up hung floors stand on, whatever cell they are in, each with its middle on a crossing. */
+    public static final int DECK_PIER_GRID = 48;
+
     /** Nothing walkable is laid below this: the abyss holds only piers and conduits. */
     public static final int ABYSS_TOP = -256;
 

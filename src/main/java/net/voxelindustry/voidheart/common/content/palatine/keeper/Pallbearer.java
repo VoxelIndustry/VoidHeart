@@ -7,8 +7,6 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
@@ -378,11 +376,6 @@ public class Pallbearer extends PalatineKeeper
     {
         var at = PallbearerBody.mask(getX(), getY(), getZ(), getYRot(), height(), Mth.wrapDegrees(getYHeadRot() - getYRot()));
         return new Vec3(at[0], at[1], at[2]);
-    }
-
-    private void sound(SoundEvent sound, Vec3 at, float volume)
-    {
-        level().playSound(null, at.x, at.y, at.z, sound, SoundSource.HOSTILE, volume, 0.95F + random.nextFloat() * 0.1F);
     }
 
     // Its office

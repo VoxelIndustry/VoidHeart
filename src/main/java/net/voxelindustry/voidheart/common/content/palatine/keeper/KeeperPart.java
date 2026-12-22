@@ -106,7 +106,7 @@ public class KeeperPart extends Entity
     public boolean isPickable()
     {
         var keeper = keeper();
-        return keeper != null && keeper.isPickable();
+        return keeper != null && keeper.limbsOut();
     }
 
     @Override

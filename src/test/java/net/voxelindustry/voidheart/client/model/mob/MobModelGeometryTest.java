@@ -55,6 +55,7 @@ class MobModelGeometryTest
     private static final List<Model> MODELS = java.util.stream.Stream.concat(java.util.stream.Stream.of(
             new Model("arcane_eye", ArcaneEyeModel::createBodyLayer, "arcane_eye"),
             new Model("pallbearer", PallbearerModel::createBodyLayer, "palatine/pallbearer"),
+            new Model("verger", VergerModel::createBodyLayer, "palatine/verger"),
             new Model("gorger", GorgerModel::createBodyLayer, "gorger"),
             new Model("jormungandr", JormungandrModel::createBodyLayer, "jormungandr"),
             new Model("jormungandr_segment", WormSegmentModel::createBodyLayer, "jormungandr"),

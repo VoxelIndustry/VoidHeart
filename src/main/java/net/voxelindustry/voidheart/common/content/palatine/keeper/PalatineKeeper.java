@@ -5,6 +5,8 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
@@ -70,6 +72,12 @@ public abstract class PalatineKeeper extends VoidMonster
     /** A noise that carried to it, told by {@link KeeperHearing}. */
     protected void hear(HallNoise noise, Vec3 at, @Nullable Entity maker)
     {
+    }
+
+    /** Whether its limbs can be struck now. */
+    protected boolean limbsOut()
+    {
+        return isPickable();
     }
 
     /** A blow on one of its limbs. */
@@ -161,6 +169,11 @@ public abstract class PalatineKeeper extends VoidMonster
         for (int left = shards(); left > 0; left -= 64)
             spawnAtLocation(level, new ItemStack(VoidHeartItems.WARP_SHARD, Math.min(64, left)));
         entityData.set(DATA_SHARDS, 0);
+    }
+
+    protected void sound(SoundEvent sound, Vec3 at, float volume)
+    {
+        level().playSound(null, at.x, at.y, at.z, sound, SoundSource.HOSTILE, volume, 0.95F + random.nextFloat() * 0.1F);
     }
 
     protected KeeperPart makePart(ServerLevel level, int slot, float width, float height, Vec3 at)

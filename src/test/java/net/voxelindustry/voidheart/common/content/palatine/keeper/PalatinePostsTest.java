@@ -14,7 +14,7 @@ class PalatinePostsTest
     @Test
     void keepersAreFewAndEachHasRoomToStandAndToWalk()
     {
-        int cells = 0, posts = 0;
+        int cells = 0, posts = 0, vergers = 0;
         for (int j = -2; j <= 2; j++)
         {
             for (int i = -2; i <= 2; i++)
@@ -24,8 +24,17 @@ class PalatinePostsTest
                 var ground = PalatinePosts.ground(PalatinePlans.get(KEY, node));
                 for (var post : PalatinePosts.of(KEY, node))
                 {
-                    posts++;
                     assertEquals(node, NodePos.containing(post.x(), post.z()));
+                    if (post.kind() == PalatinePosts.Kind.VERGER)
+                    {
+                        vergers++;
+                        var pier = Pier.at(ground, post.x(), post.z(), post.y());
+                        assertNotNull(pier, post + " has no pier to hold");
+                        assertEquals(post.y(), pier.base());
+                        assertTrue(pier.onFloor(ground) && post.run() > 0, post + " can't be walked up to or has nowhere to go over to");
+                        continue;
+                    }
+                    posts++;
                     for (int run = 0; run <= post.run(); run += 4)
                     {
                         var at = PallbearerGait.place(post.x() + 0.5, post.z() + 0.5, post.yaw(), run, 0);
@@ -34,7 +43,8 @@ class PalatinePostsTest
                 }
             }
         }
-        System.out.println("PALLBEARERS " + posts + " in " + cells + " cells");
+        System.out.println("PALLBEARERS " + posts + " in " + cells + " cells, " + vergers + " vergers");
+        assertTrue(vergers >= cells / 12 && vergers <= cells * 2 / 5, vergers + " vergers in " + cells + " cells");
         assertTrue(posts >= cells / 10 && posts <= cells * 2 / 5, posts + " in " + cells + " cells");
     }
 }

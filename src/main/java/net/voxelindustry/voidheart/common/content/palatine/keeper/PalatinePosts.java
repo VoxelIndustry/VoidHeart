@@ -4,10 +4,12 @@ import com.google.common.cache.Cache;
 import com.google.common.cache.CacheBuilder;
 import net.voxelindustry.voidheart.common.world.palatine.CellPlan;
 import net.voxelindustry.voidheart.common.world.palatine.NodePos;
+import net.voxelindustry.voidheart.common.world.palatine.Palatine;
 import net.voxelindustry.voidheart.common.world.palatine.PalatineMaterial;
 import net.voxelindustry.voidheart.common.world.palatine.PalatinePlans;
 import net.voxelindustry.voidheart.common.world.palatine.PalatineRandom;
 import net.voxelindustry.voidheart.common.world.palatine.VoidPalatine;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -16,18 +18,18 @@ import java.util.concurrent.ExecutionException;
 
 /**
  * Where the few keepers left in the palatine halls stand as the halls are written, worked out from the key and the cell's plan alone. Each cell has at
- * most one Pallbearer, on a floor long enough for it to walk. Pure and unit tested.
+ * most one Pallbearer, on a floor long enough for it to walk, and one Verger, on a pier with a way over to another. Pure and unit tested.
  */
 public final class PalatinePosts
 {
     public enum Kind
     {
-        PALLBEARER
+        PALLBEARER, VERGER
     }
 
     /**
-     * @param yaw the way it faces, the way its floor runs furthest
-     * @param run how far on that way it has room to walk
+     * @param yaw the way a Pallbearer faces, the way its floor runs furthest
+     * @param run how far on that way it has room to walk, or how many piers a Verger has a way over to
      */
     public record Post(Kind kind, int x, int y, int z, float yaw, int run)
     {
@@ -40,6 +42,11 @@ public final class PalatinePosts
     /** How many cells in a thousand hold a Pallbearer, given a floor for one. */
     private static final int  PALLBEARERS = 250;
     private static final long SALT = 0x9A11_BEA2L;
+    /** How many in a thousand hold a Verger, given a pier for one. */
+    private static final int  VERGERS = 350;
+    private static final long VERGER_SALT = 0x7E26_E211L;
+    /** How far a Verger's pier keeps from a Pallbearer's post on the same storey. */
+    private static final double APART = 40;
     private static final Set<String> FLOORS = Set.of("floor", "gallery", "processional");
     /** How far in from its cell's edge a post stands, so its plan alone says what is round it. */
     private static final int MARGIN = 20;
@@ -68,11 +75,65 @@ public final class PalatinePosts
 
     private static List<Post> plan(long key, NodePos node)
     {
-        long seed = PalatineRandom.hash(PalatineRandom.hash(key, SALT), ((long) node.i() << 32) ^ (node.j() & 0xFFFFFFFFL));
+        var posts = new ArrayList<>(pallbearer(key, node));
+        var verger = verger(key, node, posts);
+        if (verger != null)
+            posts.add(verger);
+        return List.copyOf(posts);
+    }
+
+    private static long seed(long key, NodePos node, long salt)
+    {
+        return PalatineRandom.hash(PalatineRandom.hash(key, salt), ((long) node.i() << 32) ^ (node.j() & 0xFFFFFFFFL));
+    }
+
+    private static @Nullable Post verger(long key, NodePos node, List<Post> taken)
+    {
+        long seed = seed(key, node, VERGER_SALT);
+        if (Math.floorMod(seed, 1000) >= VERGERS)
+            return null;
+        var plan = PalatinePlans.get(key, node);
+        var ground = ground(plan);
+        var piers = new ArrayList<Pier>();
+        int grid = Palatine.DECK_PIER_GRID;
+        for (int x = Math.ceilDiv(node.minX() + MARGIN, grid) * grid; x <= node.maxX() - MARGIN; x += grid)
+        {
+            for (int z = Math.ceilDiv(node.minZ() + MARGIN, grid) * grid; z <= node.maxZ() - MARGIN; z += grid)
+            {
+                for (int y = Math.ceilDiv(Palatine.MIN_Y, Palatine.STOREY) * Palatine.STOREY; y < Palatine.MIN_Y + Palatine.HEIGHT; y += Palatine.STOREY)
+                {
+                    var pier = Pier.at(ground, x, z, y);
+                    // One it can be walked up to, on the floor it stands on
+                    if (pier != null && pier.base() == y && pier.onFloor(ground) && !isArrival(key, plan, x, y, z)
+                            && taken.stream().noneMatch(post -> Math.abs(post.y() - pier.base()) < Palatine.STOREY && pier.distance(post.x(), post.z()) < APART))
+                        piers.add(pier);
+                }
+            }
+        }
+        java.util.Collections.shuffle(piers, new java.util.Random(seed));
+        for (var pier : piers)
+        {
+            int ways = 0;
+            for (var side : Pier.SIDES)
+            {
+                int x = pier.x() + side[0] * grid, z = pier.z() + side[1] * grid;
+                var to = inside(node, x, z, MARGIN) ? Pier.at(ground, x, z, pier.base()) : null;
+                if (to != null && PierCrossing.find(ground, pier.track(), 0, to.track(), to.base() + VergerBalance.BAR_HEIGHT) != null)
+                    ways++;
+            }
+            if (ways > 0)
+                return new Post(Kind.VERGER, pier.x(), pier.base(), pier.z(), 0, ways);
+        }
+        return null;
+    }
+
+    private static List<Post> pallbearer(long key, NodePos node)
+    {
+        long seed = seed(key, node, SALT);
         if (Math.floorMod(seed, 1000) >= PALLBEARERS)
             return List.of();
         var plan = PalatinePlans.get(key, node);
-        var spots = new ArrayList<>(plan.spots.stream().filter(spot -> FLOORS.contains(spot.kindOf()) && inside(node, spot.x(), spot.z(), MARGIN) && !isArrival(key, plan, spot)).toList());
+        var spots = new ArrayList<>(plan.spots.stream().filter(spot -> FLOORS.contains(spot.kindOf()) && inside(node, spot.x(), spot.z(), MARGIN) && !isArrival(key, plan, spot.x(), spot.y(), spot.z())).toList());
         java.util.Collections.shuffle(spots, new java.util.Random(seed));
         var ground = ground(plan);
         Post best = null;
@@ -110,10 +171,10 @@ public final class PalatinePosts
         return x >= node.minX() + margin && x <= node.maxX() - margin && z >= node.minZ() + margin && z <= node.maxZ() - margin;
     }
 
-    /** Whether a spot lies in the hall newcomers enter by, which none keeps. */
-    private static boolean isArrival(long key, CellPlan plan, CellPlan.Spot spot)
+    /** Whether a place lies in the hall newcomers enter by, which none keeps. */
+    private static boolean isArrival(long key, CellPlan plan, int x, int y, int z)
     {
-        return plan.spaces.stream().anyMatch(space -> space.holds(spot.x(), spot.z()) && spot.y() >= space.y0() && spot.y() <= space.y1() && VoidPalatine.isThreshold(key, space));
+        return plan.spaces.stream().anyMatch(space -> space.holds(x, z) && y >= space.y0() && y <= space.y1() && VoidPalatine.isThreshold(key, space));
     }
 
     /** A cell's plan as a keeper's feet know it. */

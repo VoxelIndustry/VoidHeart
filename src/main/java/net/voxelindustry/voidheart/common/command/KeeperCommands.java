@@ -12,7 +12,9 @@ import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.palatine.keeper.KeeperContent;
 import net.voxelindustry.voidheart.common.content.palatine.keeper.Pallbearer;
 import net.voxelindustry.voidheart.common.content.palatine.keeper.PallbearerGait;
+import net.voxelindustry.voidheart.common.content.palatine.keeper.PalatineKeeper;
 import net.voxelindustry.voidheart.common.content.palatine.keeper.PalatinePosts;
+import net.voxelindustry.voidheart.common.content.palatine.keeper.Verger;
 import net.voxelindustry.voidheart.common.util.TeleportUtil;
 import net.voxelindustry.voidheart.common.world.palatine.NodePos;
 import net.voxelindustry.voidheart.common.world.palatine.Palatine;
@@ -25,13 +27,15 @@ import static net.minecraft.commands.Commands.literal;
 
 /**
  * The keepers of the palatine halls for review, under {@code /voidheart palatine keeper}: before the nearest post of one, or one stood before the player,
- * and the nearest one set on the player, brought to its knees, sent through the stone to them or slain.
+ * and the nearest one set on the player, brought to its knees or sent to another pier, sent through the stone to
+ * them or slain.
  */
 final class KeeperCommands
 {
     private static final int    POST_SEARCH = 6;
     private static final int    STAND_OFF   = 30;
     private static final double SPAWN_AHEAD = 28;
+    private static final double PIER_OFF    = 16;
     private static final double NEAR        = 160;
 
     private KeeperCommands()
@@ -40,16 +44,51 @@ final class KeeperCommands
 
     static LiteralArgumentBuilder<CommandSourceStack> build()
     {
-        return literal("keeper").then(literal("pallbearer").executes(KeeperCommands::post)
-                .then(literal("spawn").executes(KeeperCommands::spawn))
-                .then(literal("hear").executes(context -> nearest(context, "It heard you", (bearer, player) -> bearer.setOn(player.position()))))
-                .then(literal("kneel").executes(context -> nearest(context, "It kneels", (bearer, player) -> bearer.fallToKnees())))
-                .then(literal("sink").executes(context -> nearest(context, "It sinks, if it may", (bearer, player) -> bearer.sinkToward(player.position()))))
-                .then(literal("slay").executes(context -> nearest(context, "It is slain",
-                        (bearer, player) -> bearer.hurtServer(player.level(), player.damageSources().genericKill(), Float.MAX_VALUE)))));
+        return literal("keeper").then(literal("pallbearer").executes(context -> post(context, PalatinePosts.Kind.PALLBEARER))
+                .then(literal("spawn").executes(KeeperCommands::spawnPallbearer))
+                .then(literal("hear").executes(context -> nearest(context, Pallbearer.class, "It heard you", (bearer, player) -> bearer.setOn(player.position()))))
+                .then(literal("kneel").executes(context -> nearest(context, Pallbearer.class, "It kneels", (bearer, player) -> bearer.fallToKnees())))
+                .then(literal("sink").executes(context -> nearest(context, Pallbearer.class, "It sinks, if it may", (bearer, player) -> bearer.sinkToward(player.position()))))
+                .then(literal("slay").executes(context -> nearest(context, Pallbearer.class, "It is slain",
+                        (bearer, player) -> bearer.hurtServer(player.level(), player.damageSources().genericKill(), Float.MAX_VALUE)))))
+                .then(literal("verger").executes(context -> post(context, PalatinePosts.Kind.VERGER))
+                .then(literal("spawn").executes(KeeperCommands::spawnVerger))
+                .then(literal("rouse").executes(context -> nearest(context, Verger.class, "It is set on you, if you may be struck", (verger, player) -> verger.setOn(player))))
+                .then(literal("cross").executes(context -> nearest(context, Verger.class, "It goes over to another pier, if there is a way",
+                        (verger, player) -> verger.crossToward(player.position(), true))))
+                .then(literal("sink").executes(context -> nearest(context, Verger.class, "It sinks, if it may", (verger, player) -> verger.sinkToward(player.position()))))
+                .then(literal("slay").executes(context -> nearest(context, Verger.class, "It is slain",
+                        (verger, player) -> verger.hurtServer(player.level(), player.damageSources().genericKill(), Float.MAX_VALUE)))));
     }
 
-    private static int post(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    private static String name(PalatinePosts.Kind kind)
+    {
+        return kind == PalatinePosts.Kind.VERGER ? "Verger" : "Pallbearer";
+    }
+
+    /** Where to stand to see one at its post: on the way a Pallbearer goes, or off the corner of a Verger's pier. */
+    private static Vec3 before(PalatinePosts.Post post)
+    {
+        if (post.kind() == PalatinePosts.Kind.VERGER)
+            return new Vec3(post.x() + PIER_OFF, post.y(), post.z() + PIER_OFF);
+        var at = PallbearerGait.place(post.x() + 0.5, post.z() + 0.5, post.yaw(), Math.min(STAND_OFF, post.run()), 0);
+        return new Vec3(at[0], post.y(), at[1]);
+    }
+
+    private static int spawnVerger(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var verger = KeeperContent.VERGER.create(player.level(), EntitySpawnReason.COMMAND);
+        if (verger == null)
+            return 0;
+        var at = player.position().add(Vec3.directionFromRotation(0, player.getYRot()).scale(SPAWN_AHEAD));
+        verger.snapTo(at.x, at.y, at.z, 0, 0);
+        player.level().addFreshEntity(verger);
+        context.getSource().sendSuccess(() -> Component.literal("A Verger coils before you, round a pier if one stands there"), false);
+        return 1;
+    }
+
+    private static int post(CommandContext<CommandSourceStack> context, PalatinePosts.Kind kind) throws CommandSyntaxException
     {
         var player = context.getSource().getPlayerOrException();
         var level = VoidPalatine.level(context.getSource().getServer());
@@ -71,22 +110,22 @@ final class KeeperCommands
                     if (Math.max(Math.abs(i), Math.abs(j)) != ring)
                         continue;
                     best = java.util.stream.Stream.concat(java.util.stream.Stream.ofNullable(best), PalatinePosts.of(key, NodePos.containing(x, z).offset(i, j)).stream())
-                            .min(Comparator.comparingDouble(post -> Math.hypot(post.x() - x, post.z() - z))).orElse(null);
+                            .filter(post -> post.kind() == kind).min(Comparator.comparingDouble(post -> Math.hypot(post.x() - x, post.z() - z))).orElse(null);
                 }
             }
             if (best == null)
                 continue;
             var post = best;
-            var at = PallbearerGait.place(post.x() + 0.5, post.z() + 0.5, post.yaw(), Math.min(STAND_OFF, post.run()), 0);
-            TeleportUtil.teleport(player, level, new Vec3(at[0], post.y(), at[1]), post.yaw() + 180, -10);
-            context.getSource().sendSuccess(() -> Component.literal("Before the Pallbearer posted at " + post.x() + " " + post.y() + " " + post.z()), false);
+            var before = before(post);
+            TeleportUtil.teleport(player, level, before, (float) Math.toDegrees(Math.atan2(before.x - post.x(), post.z() - before.z)), -10);
+            context.getSource().sendSuccess(() -> Component.literal("Before the " + name(kind) + " posted at " + post.x() + " " + post.y() + " " + post.z()), false);
             return 1;
         }
-        context.getSource().sendFailure(Component.literal("No Pallbearer is posted within " + POST_SEARCH + " cells"));
+        context.getSource().sendFailure(Component.literal("No " + name(kind) + " is posted within " + POST_SEARCH + " cells"));
         return 0;
     }
 
-    private static int spawn(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    private static int spawnPallbearer(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
     {
         var player = context.getSource().getPlayerOrException();
         var bearer = KeeperContent.PALLBEARER.create(player.level(), EntitySpawnReason.COMMAND);
@@ -103,14 +142,15 @@ final class KeeperCommands
         return 1;
     }
 
-    private static int nearest(CommandContext<CommandSourceStack> context, String done, BiConsumer<Pallbearer, ServerPlayer> act) throws CommandSyntaxException
+    private static <T extends PalatineKeeper> int nearest(CommandContext<CommandSourceStack> context, Class<T> kind, String done, BiConsumer<T, ServerPlayer> act)
+            throws CommandSyntaxException
     {
         var player = context.getSource().getPlayerOrException();
-        var bearer = player.level().getEntitiesOfClass(Pallbearer.class, player.getBoundingBox().inflate(NEAR), Pallbearer::isAlive).stream()
+        var bearer = player.level().getEntitiesOfClass(kind, player.getBoundingBox().inflate(NEAR), PalatineKeeper::isAlive).stream()
                 .min(Comparator.comparingDouble(player::distanceToSqr)).orElse(null);
         if (bearer == null)
         {
-            context.getSource().sendFailure(Component.literal("No Pallbearer within " + (int) NEAR + " blocks"));
+            context.getSource().sendFailure(Component.literal("No " + kind.getSimpleName() + " within " + (int) NEAR + " blocks"));
             return 0;
         }
         act.accept(bearer, player);

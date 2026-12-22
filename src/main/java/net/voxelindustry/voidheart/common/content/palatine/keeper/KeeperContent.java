@@ -15,6 +15,7 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 public final class KeeperContent
 {
     public static EntityType<Pallbearer> PALLBEARER;
+    public static EntityType<Verger>     VERGER;
     public static EntityType<KeeperPart> PART;
 
     private KeeperContent()
@@ -32,6 +33,15 @@ public final class KeeperContent
                 .fireImmune()
                 .build(bearerKey));
         FabricDefaultAttributeRegistry.register(PALLBEARER, Pallbearer.createAttributes());
+
+        var vergerKey = key("verger");
+        VERGER = Registry.register(BuiltInRegistries.ENTITY_TYPE, vergerKey, EntityType.Builder.of(Verger::new, MobCategory.MONSTER)
+                .sized(VergerBalance.THICK, VergerBalance.THICK)
+                .clientTrackingRange(16)
+                .updateInterval(1)
+                .fireImmune()
+                .build(vergerKey));
+        FabricDefaultAttributeRegistry.register(VERGER, Verger.createAttributes());
 
         var partKey = key("palatine_keeper_part");
         PART = Registry.register(BuiltInRegistries.ENTITY_TYPE, partKey, EntityType.Builder.<KeeperPart>of(KeeperPart::new, MobCategory.MISC)

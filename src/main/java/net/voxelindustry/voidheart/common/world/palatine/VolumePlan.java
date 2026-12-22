@@ -47,7 +47,7 @@ final class VolumePlan
     /** The steps of landing past the top tread of a flight alongside a deck's edge: to the edge's end, the top tread standing two in from it. */
     static final int ALONGSIDE_LANDING = 2;
     /** Piers under the decks, on one grid for the world. */
-    static final int PIER_GRID = 48;
+    static final int PIER_GRID = Palatine.DECK_PIER_GRID;
     static final int PIER = 6;
     /** How wide a bridge across a cut is. */
     static final int RIFT_SPAN = 8;

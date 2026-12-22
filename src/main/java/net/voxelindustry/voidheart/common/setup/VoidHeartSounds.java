@@ -108,6 +108,13 @@ public final class VoidHeartSounds
     public static final SoundEvent PALLBEARER_RAKE   = register("entity.pallbearer.rake");
     public static final SoundEvent PALLBEARER_KNEEL  = register("entity.pallbearer.kneel");
     public static final SoundEvent PALLBEARER_SINK   = register("entity.pallbearer.sink");
+    public static final MobSounds  VERGER            = mob("verger");
+    public static final SoundEvent VERGER_ROUSE      = register("entity.verger.rouse");
+    public static final SoundEvent VERGER_REAR       = register("entity.verger.rear");
+    public static final SoundEvent VERGER_STRIKE     = register("entity.verger.strike");
+    public static final SoundEvent VERGER_CROSS      = register("entity.verger.cross");
+    public static final SoundEvent VERGER_TURNED     = register("entity.verger.turned");
+    public static final SoundEvent VERGER_SINK       = register("entity.verger.sink");
 
     public static final SoundEvent GHOUL_LUNGE      = register("entity.void_ghoul.lunge");
     public static final SoundEvent WRAITH_WHISPER   = register("entity.wraith.whisper");
