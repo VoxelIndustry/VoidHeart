@@ -1,9 +1,13 @@
 package net.voxelindustry.voidheart.common.world.shores;
 
+import net.voxelindustry.voidheart.common.world.daedalus.Compass;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.SplittableRandom;
 
 import static net.voxelindustry.voidheart.common.world.shores.ShoresBuild.*;
@@ -108,6 +112,33 @@ public final class ShoresCitadel implements ShoresStructure
     /** How many blocks of ashlar a tally stone stands on. */
     public static final int TALLY_STAND = 1;
 
+    /**
+     * The automatons felled in the sealed throne's citadel, each the u, v and {@link Compass} facing of the block that draws it. Those on the hall's floor
+     * lie clear of the way's lanes, the slabs and the stations; the forecourt's lie either side of the way to the gate.
+     */
+    private static final Felled[] FELLED_ON_FLOOR = {
+            new Felled(FelledMess.Pose.KNEELING, -7, 25, Compass.NORTH), new Felled(FelledMess.Pose.TORSO, 8, 26, Compass.WEST),
+            new Felled(FelledMess.Pose.SUPINE, -7, 40, Compass.EAST), new Felled(FelledMess.Pose.KNEELING, 7, 51, Compass.NORTH),
+            new Felled(FelledMess.Pose.TORSO, -8, 50, Compass.EAST), new Felled(FelledMess.Pose.SUPINE, 8, 59, Compass.WEST),
+            new Felled(FelledMess.Pose.PRONE, -5, 67, Compass.NORTH),
+            new Felled(FelledMess.Pose.PRONE, 8, 6, Compass.NORTH), new Felled(FelledMess.Pose.TORSO, -7, 4, Compass.NORTH) };
+    /** The hulks driven into the hall's side walls between its pilasters, and into the west tower's face over the forecourt, the height of each one's feet last. */
+    private static final int[][] HULKS = { { HALL_INNER + 1, 38, Compass.WEST, 1 }, { -HALL_INNER - 1, 54, Compass.EAST, 1 },
+            { -(TOWER_U0 + TOWER_U1) / 2, TOWER_V0, Compass.SOUTH, 10 } };
+    /** Stone broken out of a hulk's wall, lying under it: how far out from the wall and across each block is. */
+    private static final int[][] RUBBLE = { { 1, -2 }, { 1, 2 }, { 2, 1 } };
+    /** How many lie along the way up to the citadel, between its stelae, and how they fell, the lowest first. */
+    static final int FELLED_ON_WAY = 4;
+    private static final FelledMess.Pose[] WAY_POSES = { FelledMess.Pose.SUPINE, FelledMess.Pose.TORSO, FelledMess.Pose.PRONE, FelledMess.Pose.KNEELING };
+
+    private record Felled(FelledMess.Pose pose, int u, int v, int facing)
+    {
+    }
+
+    private record Spot(int x, int y, int z)
+    {
+    }
+
     private static final long WAY_SALT = 0x3A7_5E1L;
 
     private final ShoresPlan plan;
@@ -126,6 +157,9 @@ public final class ShoresCitadel implements ShoresStructure
     private final List<ShoresRelief> friezes = new ArrayList<>();
     private final boolean[]  steleAt;
     private final byte[]     grid;
+    private final List<FelledMess>            felled      = new ArrayList<>();
+    private final Map<Spot, FelledMess.Cell>  felledCells = new HashMap<>();
+    private final Map<Spot, MessImpact.Crack> cracks      = new HashMap<>();
 
     ShoresCitadel(ShoresPlan plan, int dominion)
     {
@@ -147,6 +181,11 @@ public final class ShoresCitadel implements ShoresStructure
             steleAt[stele - WAY_START] = true;
         grid = new byte[(2 * HALF + 1) * LENGTH * (BELOW + ABOVE)];
         paintCitadel();
+        if (bound)
+        {
+            fellInCitadel();
+            fellAlongWay();
+        }
     }
 
     public int dominion()
@@ -197,6 +236,24 @@ public final class ShoresCitadel implements ShoresStructure
         int y = level + DAIS_RISE;
         int z = -(forecourt + LECTERN_V);
         return List.of(new int[] { axis - LECTERN_U, y, z }, new int[] { axis + LECTERN_U, y, z });
+    }
+
+    /** The automatons felled about the sealed throne, the hulks in its walls first and those along its way last; none on any other. */
+    public List<FelledMess> felled()
+    {
+        return Collections.unmodifiableList(felled);
+    }
+
+    /** The part of a felled automaton at a block {@link #at} calls {@link ShoresBuild#FELLED}. */
+    public FelledMess.Cell felledAt(int x, int y, int z)
+    {
+        return felledCells.get(new Spot(x, y, z));
+    }
+
+    /** The place in a hulk's cracks of a block {@link #at} calls {@link ShoresBuild#CRACKED}. */
+    public MessImpact.Crack crackAt(int x, int y, int z)
+    {
+        return cracks.get(new Spot(x, y, z));
     }
 
     /** The height feet stand at on the way's axis at a depth inland, from {@link #WAY_START} to the forecourt, and the forecourt's past it. */
@@ -557,6 +614,8 @@ public final class ShoresCitadel implements ShoresStructure
         int top = feet - 1;
         int h = y - feet;
 
+        if (bound && felledCells.containsKey(new Spot(axis + u, y, -inland)))
+            return FELLED;
         for (int gate : gates)
         {
             if (inland >= gate && inland < gate + GATE_DEPTH)
@@ -828,6 +887,108 @@ public final class ShoresCitadel implements ShoresStructure
             niche(-SPIRE_HALF, SPIRE_V1 - 3, h);
             niche(0, SPIRE_V1, h);
         }
+    }
+
+    // ---- The automatons felled here
+
+    private void fellInCitadel()
+    {
+        for (int i = 0; i < HULKS.length; i++)
+            drive(i % 2 == 0 ? FelledMess.Pose.HUNG : FelledMess.Pose.WRENCHED, HULKS[i][0], HULKS[i][1], HULKS[i][2], HULKS[i][3]);
+        for (var fallen : FELLED_ON_FLOOR)
+            fell(new FelledMess(axis + fallen.u, level, -(forecourt + fallen.v), fallen.pose, fallen.facing));
+    }
+
+    private void fell(FelledMess mess)
+    {
+        felled.add(mess);
+        for (var cell : mess.cells())
+        {
+            felledCells.put(new Spot(cell.x(), cell.y(), cell.z()), cell);
+            if (-cell.z() >= forecourt)
+                set(cell.x() - axis, -cell.z() - forecourt, cell.y() - level, FELLED);
+        }
+    }
+
+    /** Drives a hulk back into the wall whose face is at {@code u} and {@code v}, breaking a hollow round it and cracking the stone about it. */
+    private void drive(FelledMess.Pose pose, int u, int v, int facing, int feet)
+    {
+        // The cracks are drawn on ashlar laid from an even height
+        int foot = feet + (level + feet & 1);
+        int outU = Compass.dx(facing), outV = -Compass.dz(facing);
+        int right = Compass.opposite(facing) + 1 & 3;
+        int rightU = Compass.dx(right), rightV = -Compass.dz(right);
+        for (int depth = -1; depth < MessImpact.DEPTH; depth++)
+            for (int across = -MessImpact.MIDDLE; across <= MessImpact.MIDDLE; across++)
+                for (int up = -MessImpact.FOOT_ROW; up < MessImpact.ROWS - MessImpact.FOOT_ROW; up++)
+                {
+                    int cu = u - outU * depth + rightU * across, cv = v - outV * depth + rightV * across, h = foot + up;
+                    var build = citadelAt(cu, cv, h);
+                    // A niche cut in the wall's far face goes with the stone behind the hollow
+                    boolean behind = depth == 1 && MessImpact.reach(across, up) < 1 && (build == NICHE_BASE || build == NICHE_SHAFT || build == NICHE_ARCH);
+                    if (build != ASHLAR && !behind)
+                        continue;
+                    float roll = ShoresNoise.hash(cu * 31 + h, cv * 17 + depth, plan.seed() + 67);
+                    if (depth == 0 && h >= 0 && MessImpact.hollow(across, up, roll))
+                        set(cu, cv, h, AIR);
+                    else if (behind || MessImpact.cracked(across, up, depth, roll))
+                        crack(cu, cv, h, MessImpact.crack(across, up, facing));
+                }
+        for (int[] block : RUBBLE)
+            crack(u + outU * block[0] + rightU * block[1], v + outV * block[0] + rightV * block[1], 0, MessImpact.crack(block[1], MessImpact.FOOT_ROW, facing));
+        fell(new FelledMess(axis + u, level + foot, -(forecourt + v), pose, facing));
+    }
+
+    private void crack(int u, int v, int h, MessImpact.Crack crack)
+    {
+        set(u, v, h, CRACKED);
+        cracks.put(new Spot(axis + u, level + h, -(forecourt + v)), crack);
+    }
+
+    /** Leaves the first to fall along the way, spread up it from side to side, each on a terrace's levelled shoulder between two stelae. */
+    private void fellAlongWay()
+    {
+        var gaps = new ArrayList<int[]>();
+        for (int i = 0; i + 1 < stelae.size(); i++)
+        {
+            int middle = stelae.get(i) + STELE_EVERY / 2;
+            if (stelae.get(i + 1) - stelae.get(i) != STELE_EVERY)
+                continue;
+            for (int side = -1; side <= 1; side += 2)
+                if (levelBeside(side * STELE_U, middle))
+                    gaps.add(new int[] { side * STELE_U, middle });
+        }
+        int count = Math.min(FELLED_ON_WAY, gaps.size());
+        if (count == 0)
+            return;
+        int lowest = gaps.getFirst()[1];
+        int spread = gaps.getLast()[1] - lowest;
+        // How much further along the way one lies to keep to its side of it
+        int astray = spread / (2 * count);
+        for (int i = 0; i < count; i++)
+        {
+            int side = i % 2 == 0 ? -1 : 1;
+            int middle = lowest + i * spread / Math.max(1, count - 1);
+            int[] gap = Collections.min(gaps, Comparator.comparingInt(each -> Math.abs(each[1] - middle) + (each[0] * side > 0 ? 0 : astray)));
+            gaps.remove(gap);
+            // One on its side lies along the shoulder, facing the way
+            int facing = WAY_POSES[i] != FelledMess.Pose.TORSO ? Compass.NORTH : gap[0] < 0 ? Compass.EAST : Compass.WEST;
+            fell(new FelledMess(axis + gap[0], floorAt(gap[1]), -gap[1], WAY_POSES[i], facing));
+        }
+    }
+
+    private boolean levelBeside(int u, int middle)
+    {
+        for (int inland = middle - FelledMess.LENGTH; inland <= middle + FelledMess.LENGTH; inland++)
+        {
+            int land = ShoresTerrain.top(plan, axis + u, -inland);
+            if (floorAt(inland) != floorAt(middle) || land == ShoresTerrain.NONE || floorAt(inland) - 1 - land > CAUSEWAY_FILL)
+                return false;
+            for (int gate : gates)
+                if (inland >= gate && inland < gate + GATE_DEPTH)
+                    return false;
+        }
+        return true;
     }
 
     /** The plinth: rock filled up to the floor, faced in ashlar down into the land, flagstones over it and a low parapet round its edge. */

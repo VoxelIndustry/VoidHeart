@@ -1,0 +1,2479 @@
+{
+  "variants": {
+    "column=0,facing=east,row=0": {
+      "model": "voidheart:block/citadel_cracked_ashlar_0_0",
+      "y": 90
+    },
+    "column=0,facing=east,row=1": {
+      "model": "voidheart:block/citadel_cracked_ashlar_0_1",
+      "y": 90
+    },
+    "column=0,facing=east,row=10": {
+      "model": "voidheart:block/citadel_cracked_ashlar_0_10",
+      "y": 90
+    },
+    "column=0,facing=east,row=11": {
+      "model": "voidheart:block/citadel_cracked_ashlar_0_11",
+      "y": 90
+    },
+    "column=0,facing=east,row=12": {
+      "model": "voidheart:block/citadel_cracked_ashlar_0_12",
+      "y": 90
+    },
+    "column=0,facing=east,row=13": {
+      "model": "voidheart:block/citadel_cracked_ashlar_0_13",
+      "y": 90
+    },
+    "column=0,facing=east,row=14": {
+      "model": "voidheart:block/citadel_cracked_ashlar_0_14",
+      "y": 90
+    },
+    "column=0,facing=east,row=2": {
+      "model": "voidheart:block/citadel_cracked_ashlar_0_2",
+      "y": 90
+    },
+    "column=0,facing=east,row=3": {
+      "model": "voidheart:block/citadel_cracked_ashlar_0_3",
+      "y": 90
+    },
+    "column=0,facing=east,row=4": {
+      "model": "voidheart:block/citadel_cracked_ashlar_0_4",
+      "y": 90
+    },
+    "column=0,facing=east,row=5": {
+      "model": "voidheart:block/citadel_cracked_ashlar_0_5",
+      "y": 90
+    },
+    "column=0,facing=east,row=6": {
+      "model": "voidheart:block/citadel_cracked_ashlar_0_6",
+      "y": 90
+    },
+    "column=0,facing=east,row=7": {
+      "model": "voidheart:block/citadel_cracked_ashlar_0_7",
+      "y": 90
+    },
+    "column=0,facing=east,row=8": {
+      "model": "voidheart:block/citadel_cracked_ashlar_0_8",
+      "y": 90
+    },
+    "column=0,facing=east,row=9": {
+      "model": "voidheart:block/citadel_cracked_ashlar_0_9",
+      "y": 90
+    },
+    "column=0,facing=north,row=0": {
+      "model": "voidheart:block/citadel_cracked_ashlar_0_0"
+    },
+    "column=0,facing=north,row=1": {
+      "model": "voidheart:block/citadel_cracked_ashlar_0_1"
+    },
+    "column=0,facing=north,row=10": {
+      "model": "voidheart:block/citadel_cracked_ashlar_0_10"
+    },
+    "column=0,facing=north,row=11": {
+      "model": "voidheart:block/citadel_cracked_ashlar_0_11"
+    },
+    "column=0,facing=north,row=12": {
+      "model": "voidheart:block/citadel_cracked_ashlar_0_12"
+    },
+    "column=0,facing=north,row=13": {
+      "model": "voidheart:block/citadel_cracked_ashlar_0_13"
+    },
+    "column=0,facing=north,row=14": {
+      "model": "voidheart:block/citadel_cracked_ashlar_0_14"
+    },
+    "column=0,facing=north,row=2": {
+      "model": "voidheart:block/citadel_cracked_ashlar_0_2"
+    },
+    "column=0,facing=north,row=3": {
+      "model": "voidheart:block/citadel_cracked_ashlar_0_3"
+    },
+    "column=0,facing=north,row=4": {
+      "model": "voidheart:block/citadel_cracked_ashlar_0_4"
+    },
+    "column=0,facing=north,row=5": {
+      "model": "voidheart:block/citadel_cracked_ashlar_0_5"
+    },
+    "column=0,facing=north,row=6": {
+      "model": "voidheart:block/citadel_cracked_ashlar_0_6"
+    },
+    "column=0,facing=north,row=7": {
+      "model": "voidheart:block/citadel_cracked_ashlar_0_7"
+    },
+    "column=0,facing=north,row=8": {
+      "model": "voidheart:block/citadel_cracked_ashlar_0_8"
+    },
+    "column=0,facing=north,row=9": {
+      "model": "voidheart:block/citadel_cracked_ashlar_0_9"
+    },
+    "column=0,facing=south,row=0": {
+      "model": "voidheart:block/citadel_cracked_ashlar_0_0",
+      "y": 180
+    },
+    "column=0,facing=south,row=1": {
+      "model": "voidheart:block/citadel_cracked_ashlar_0_1",
+      "y": 180
+    },
+    "column=0,facing=south,row=10": {
+      "model": "voidheart:block/citadel_cracked_ashlar_0_10",
+      "y": 180
+    },
+    "column=0,facing=south,row=11": {
+      "model": "voidheart:block/citadel_cracked_ashlar_0_11",
+      "y": 180
+    },
+    "column=0,facing=south,row=12": {
+      "model": "voidheart:block/citadel_cracked_ashlar_0_12",
+      "y": 180
+    },
+    "column=0,facing=south,row=13": {
+      "model": "voidheart:block/citadel_cracked_ashlar_0_13",
+      "y": 180
+    },
+    "column=0,facing=south,row=14": {
+      "model": "voidheart:block/citadel_cracked_ashlar_0_14",
+      "y": 180
+    },
+    "column=0,facing=south,row=2": {
+      "model": "voidheart:block/citadel_cracked_ashlar_0_2",
+      "y": 180
+    },
+    "column=0,facing=south,row=3": {
+      "model": "voidheart:block/citadel_cracked_ashlar_0_3",
+      "y": 180
+    },
+    "column=0,facing=south,row=4": {
+      "model": "voidheart:block/citadel_cracked_ashlar_0_4",
+      "y": 180
+    },
+    "column=0,facing=south,row=5": {
+      "model": "voidheart:block/citadel_cracked_ashlar_0_5",
+      "y": 180
+    },
+    "column=0,facing=south,row=6": {
+      "model": "voidheart:block/citadel_cracked_ashlar_0_6",
+      "y": 180
+    },
+    "column=0,facing=south,row=7": {
+      "model": "voidheart:block/citadel_cracked_ashlar_0_7",
+      "y": 180
+    },
+    "column=0,facing=south,row=8": {
+      "model": "voidheart:block/citadel_cracked_ashlar_0_8",
+      "y": 180
+    },
+    "column=0,facing=south,row=9": {
+      "model": "voidheart:block/citadel_cracked_ashlar_0_9",
+      "y": 180
+    },
+    "column=0,facing=west,row=0": {
+      "model": "voidheart:block/citadel_cracked_ashlar_0_0",
+      "y": 270
+    },
+    "column=0,facing=west,row=1": {
+      "model": "voidheart:block/citadel_cracked_ashlar_0_1",
+      "y": 270
+    },
+    "column=0,facing=west,row=10": {
+      "model": "voidheart:block/citadel_cracked_ashlar_0_10",
+      "y": 270
+    },
+    "column=0,facing=west,row=11": {
+      "model": "voidheart:block/citadel_cracked_ashlar_0_11",
+      "y": 270
+    },
+    "column=0,facing=west,row=12": {
+      "model": "voidheart:block/citadel_cracked_ashlar_0_12",
+      "y": 270
+    },
+    "column=0,facing=west,row=13": {
+      "model": "voidheart:block/citadel_cracked_ashlar_0_13",
+      "y": 270
+    },
+    "column=0,facing=west,row=14": {
+      "model": "voidheart:block/citadel_cracked_ashlar_0_14",
+      "y": 270
+    },
+    "column=0,facing=west,row=2": {
+      "model": "voidheart:block/citadel_cracked_ashlar_0_2",
+      "y": 270
+    },
+    "column=0,facing=west,row=3": {
+      "model": "voidheart:block/citadel_cracked_ashlar_0_3",
+      "y": 270
+    },
+    "column=0,facing=west,row=4": {
+      "model": "voidheart:block/citadel_cracked_ashlar_0_4",
+      "y": 270
+    },
+    "column=0,facing=west,row=5": {
+      "model": "voidheart:block/citadel_cracked_ashlar_0_5",
+      "y": 270
+    },
+    "column=0,facing=west,row=6": {
+      "model": "voidheart:block/citadel_cracked_ashlar_0_6",
+      "y": 270
+    },
+    "column=0,facing=west,row=7": {
+      "model": "voidheart:block/citadel_cracked_ashlar_0_7",
+      "y": 270
+    },
+    "column=0,facing=west,row=8": {
+      "model": "voidheart:block/citadel_cracked_ashlar_0_8",
+      "y": 270
+    },
+    "column=0,facing=west,row=9": {
+      "model": "voidheart:block/citadel_cracked_ashlar_0_9",
+      "y": 270
+    },
+    "column=1,facing=east,row=0": {
+      "model": "voidheart:block/citadel_cracked_ashlar_1_0",
+      "y": 90
+    },
+    "column=1,facing=east,row=1": {
+      "model": "voidheart:block/citadel_cracked_ashlar_1_1",
+      "y": 90
+    },
+    "column=1,facing=east,row=10": {
+      "model": "voidheart:block/citadel_cracked_ashlar_1_10",
+      "y": 90
+    },
+    "column=1,facing=east,row=11": {
+      "model": "voidheart:block/citadel_cracked_ashlar_1_11",
+      "y": 90
+    },
+    "column=1,facing=east,row=12": {
+      "model": "voidheart:block/citadel_cracked_ashlar_1_12",
+      "y": 90
+    },
+    "column=1,facing=east,row=13": {
+      "model": "voidheart:block/citadel_cracked_ashlar_1_13",
+      "y": 90
+    },
+    "column=1,facing=east,row=14": {
+      "model": "voidheart:block/citadel_cracked_ashlar_1_14",
+      "y": 90
+    },
+    "column=1,facing=east,row=2": {
+      "model": "voidheart:block/citadel_cracked_ashlar_1_2",
+      "y": 90
+    },
+    "column=1,facing=east,row=3": {
+      "model": "voidheart:block/citadel_cracked_ashlar_1_3",
+      "y": 90
+    },
+    "column=1,facing=east,row=4": {
+      "model": "voidheart:block/citadel_cracked_ashlar_1_4",
+      "y": 90
+    },
+    "column=1,facing=east,row=5": {
+      "model": "voidheart:block/citadel_cracked_ashlar_1_5",
+      "y": 90
+    },
+    "column=1,facing=east,row=6": {
+      "model": "voidheart:block/citadel_cracked_ashlar_1_6",
+      "y": 90
+    },
+    "column=1,facing=east,row=7": {
+      "model": "voidheart:block/citadel_cracked_ashlar_1_7",
+      "y": 90
+    },
+    "column=1,facing=east,row=8": {
+      "model": "voidheart:block/citadel_cracked_ashlar_1_8",
+      "y": 90
+    },
+    "column=1,facing=east,row=9": {
+      "model": "voidheart:block/citadel_cracked_ashlar_1_9",
+      "y": 90
+    },
+    "column=1,facing=north,row=0": {
+      "model": "voidheart:block/citadel_cracked_ashlar_1_0"
+    },
+    "column=1,facing=north,row=1": {
+      "model": "voidheart:block/citadel_cracked_ashlar_1_1"
+    },
+    "column=1,facing=north,row=10": {
+      "model": "voidheart:block/citadel_cracked_ashlar_1_10"
+    },
+    "column=1,facing=north,row=11": {
+      "model": "voidheart:block/citadel_cracked_ashlar_1_11"
+    },
+    "column=1,facing=north,row=12": {
+      "model": "voidheart:block/citadel_cracked_ashlar_1_12"
+    },
+    "column=1,facing=north,row=13": {
+      "model": "voidheart:block/citadel_cracked_ashlar_1_13"
+    },
+    "column=1,facing=north,row=14": {
+      "model": "voidheart:block/citadel_cracked_ashlar_1_14"
+    },
+    "column=1,facing=north,row=2": {
+      "model": "voidheart:block/citadel_cracked_ashlar_1_2"
+    },
+    "column=1,facing=north,row=3": {
+      "model": "voidheart:block/citadel_cracked_ashlar_1_3"
+    },
+    "column=1,facing=north,row=4": {
+      "model": "voidheart:block/citadel_cracked_ashlar_1_4"
+    },
+    "column=1,facing=north,row=5": {
+      "model": "voidheart:block/citadel_cracked_ashlar_1_5"
+    },
+    "column=1,facing=north,row=6": {
+      "model": "voidheart:block/citadel_cracked_ashlar_1_6"
+    },
+    "column=1,facing=north,row=7": {
+      "model": "voidheart:block/citadel_cracked_ashlar_1_7"
+    },
+    "column=1,facing=north,row=8": {
+      "model": "voidheart:block/citadel_cracked_ashlar_1_8"
+    },
+    "column=1,facing=north,row=9": {
+      "model": "voidheart:block/citadel_cracked_ashlar_1_9"
+    },
+    "column=1,facing=south,row=0": {
+      "model": "voidheart:block/citadel_cracked_ashlar_1_0",
+      "y": 180
+    },
+    "column=1,facing=south,row=1": {
+      "model": "voidheart:block/citadel_cracked_ashlar_1_1",
+      "y": 180
+    },
+    "column=1,facing=south,row=10": {
+      "model": "voidheart:block/citadel_cracked_ashlar_1_10",
+      "y": 180
+    },
+    "column=1,facing=south,row=11": {
+      "model": "voidheart:block/citadel_cracked_ashlar_1_11",
+      "y": 180
+    },
+    "column=1,facing=south,row=12": {
+      "model": "voidheart:block/citadel_cracked_ashlar_1_12",
+      "y": 180
+    },
+    "column=1,facing=south,row=13": {
+      "model": "voidheart:block/citadel_cracked_ashlar_1_13",
+      "y": 180
+    },
+    "column=1,facing=south,row=14": {
+      "model": "voidheart:block/citadel_cracked_ashlar_1_14",
+      "y": 180
+    },
+    "column=1,facing=south,row=2": {
+      "model": "voidheart:block/citadel_cracked_ashlar_1_2",
+      "y": 180
+    },
+    "column=1,facing=south,row=3": {
+      "model": "voidheart:block/citadel_cracked_ashlar_1_3",
+      "y": 180
+    },
+    "column=1,facing=south,row=4": {
+      "model": "voidheart:block/citadel_cracked_ashlar_1_4",
+      "y": 180
+    },
+    "column=1,facing=south,row=5": {
+      "model": "voidheart:block/citadel_cracked_ashlar_1_5",
+      "y": 180
+    },
+    "column=1,facing=south,row=6": {
+      "model": "voidheart:block/citadel_cracked_ashlar_1_6",
+      "y": 180
+    },
+    "column=1,facing=south,row=7": {
+      "model": "voidheart:block/citadel_cracked_ashlar_1_7",
+      "y": 180
+    },
+    "column=1,facing=south,row=8": {
+      "model": "voidheart:block/citadel_cracked_ashlar_1_8",
+      "y": 180
+    },
+    "column=1,facing=south,row=9": {
+      "model": "voidheart:block/citadel_cracked_ashlar_1_9",
+      "y": 180
+    },
+    "column=1,facing=west,row=0": {
+      "model": "voidheart:block/citadel_cracked_ashlar_1_0",
+      "y": 270
+    },
+    "column=1,facing=west,row=1": {
+      "model": "voidheart:block/citadel_cracked_ashlar_1_1",
+      "y": 270
+    },
+    "column=1,facing=west,row=10": {
+      "model": "voidheart:block/citadel_cracked_ashlar_1_10",
+      "y": 270
+    },
+    "column=1,facing=west,row=11": {
+      "model": "voidheart:block/citadel_cracked_ashlar_1_11",
+      "y": 270
+    },
+    "column=1,facing=west,row=12": {
+      "model": "voidheart:block/citadel_cracked_ashlar_1_12",
+      "y": 270
+    },
+    "column=1,facing=west,row=13": {
+      "model": "voidheart:block/citadel_cracked_ashlar_1_13",
+      "y": 270
+    },
+    "column=1,facing=west,row=14": {
+      "model": "voidheart:block/citadel_cracked_ashlar_1_14",
+      "y": 270
+    },
+    "column=1,facing=west,row=2": {
+      "model": "voidheart:block/citadel_cracked_ashlar_1_2",
+      "y": 270
+    },
+    "column=1,facing=west,row=3": {
+      "model": "voidheart:block/citadel_cracked_ashlar_1_3",
+      "y": 270
+    },
+    "column=1,facing=west,row=4": {
+      "model": "voidheart:block/citadel_cracked_ashlar_1_4",
+      "y": 270
+    },
+    "column=1,facing=west,row=5": {
+      "model": "voidheart:block/citadel_cracked_ashlar_1_5",
+      "y": 270
+    },
+    "column=1,facing=west,row=6": {
+      "model": "voidheart:block/citadel_cracked_ashlar_1_6",
+      "y": 270
+    },
+    "column=1,facing=west,row=7": {
+      "model": "voidheart:block/citadel_cracked_ashlar_1_7",
+      "y": 270
+    },
+    "column=1,facing=west,row=8": {
+      "model": "voidheart:block/citadel_cracked_ashlar_1_8",
+      "y": 270
+    },
+    "column=1,facing=west,row=9": {
+      "model": "voidheart:block/citadel_cracked_ashlar_1_9",
+      "y": 270
+    },
+    "column=10,facing=east,row=0": {
+      "model": "voidheart:block/citadel_cracked_ashlar_10_0",
+      "y": 90
+    },
+    "column=10,facing=east,row=1": {
+      "model": "voidheart:block/citadel_cracked_ashlar_10_1",
+      "y": 90
+    },
+    "column=10,facing=east,row=10": {
+      "model": "voidheart:block/citadel_cracked_ashlar_10_10",
+      "y": 90
+    },
+    "column=10,facing=east,row=11": {
+      "model": "voidheart:block/citadel_cracked_ashlar_10_11",
+      "y": 90
+    },
+    "column=10,facing=east,row=12": {
+      "model": "voidheart:block/citadel_cracked_ashlar_10_12",
+      "y": 90
+    },
+    "column=10,facing=east,row=13": {
+      "model": "voidheart:block/citadel_cracked_ashlar_10_13",
+      "y": 90
+    },
+    "column=10,facing=east,row=14": {
+      "model": "voidheart:block/citadel_cracked_ashlar_10_14",
+      "y": 90
+    },
+    "column=10,facing=east,row=2": {
+      "model": "voidheart:block/citadel_cracked_ashlar_10_2",
+      "y": 90
+    },
+    "column=10,facing=east,row=3": {
+      "model": "voidheart:block/citadel_cracked_ashlar_10_3",
+      "y": 90
+    },
+    "column=10,facing=east,row=4": {
+      "model": "voidheart:block/citadel_cracked_ashlar_10_4",
+      "y": 90
+    },
+    "column=10,facing=east,row=5": {
+      "model": "voidheart:block/citadel_cracked_ashlar_10_5",
+      "y": 90
+    },
+    "column=10,facing=east,row=6": {
+      "model": "voidheart:block/citadel_cracked_ashlar_10_6",
+      "y": 90
+    },
+    "column=10,facing=east,row=7": {
+      "model": "voidheart:block/citadel_cracked_ashlar_10_7",
+      "y": 90
+    },
+    "column=10,facing=east,row=8": {
+      "model": "voidheart:block/citadel_cracked_ashlar_10_8",
+      "y": 90
+    },
+    "column=10,facing=east,row=9": {
+      "model": "voidheart:block/citadel_cracked_ashlar_10_9",
+      "y": 90
+    },
+    "column=10,facing=north,row=0": {
+      "model": "voidheart:block/citadel_cracked_ashlar_10_0"
+    },
+    "column=10,facing=north,row=1": {
+      "model": "voidheart:block/citadel_cracked_ashlar_10_1"
+    },
+    "column=10,facing=north,row=10": {
+      "model": "voidheart:block/citadel_cracked_ashlar_10_10"
+    },
+    "column=10,facing=north,row=11": {
+      "model": "voidheart:block/citadel_cracked_ashlar_10_11"
+    },
+    "column=10,facing=north,row=12": {
+      "model": "voidheart:block/citadel_cracked_ashlar_10_12"
+    },
+    "column=10,facing=north,row=13": {
+      "model": "voidheart:block/citadel_cracked_ashlar_10_13"
+    },
+    "column=10,facing=north,row=14": {
+      "model": "voidheart:block/citadel_cracked_ashlar_10_14"
+    },
+    "column=10,facing=north,row=2": {
+      "model": "voidheart:block/citadel_cracked_ashlar_10_2"
+    },
+    "column=10,facing=north,row=3": {
+      "model": "voidheart:block/citadel_cracked_ashlar_10_3"
+    },
+    "column=10,facing=north,row=4": {
+      "model": "voidheart:block/citadel_cracked_ashlar_10_4"
+    },
+    "column=10,facing=north,row=5": {
+      "model": "voidheart:block/citadel_cracked_ashlar_10_5"
+    },
+    "column=10,facing=north,row=6": {
+      "model": "voidheart:block/citadel_cracked_ashlar_10_6"
+    },
+    "column=10,facing=north,row=7": {
+      "model": "voidheart:block/citadel_cracked_ashlar_10_7"
+    },
+    "column=10,facing=north,row=8": {
+      "model": "voidheart:block/citadel_cracked_ashlar_10_8"
+    },
+    "column=10,facing=north,row=9": {
+      "model": "voidheart:block/citadel_cracked_ashlar_10_9"
+    },
+    "column=10,facing=south,row=0": {
+      "model": "voidheart:block/citadel_cracked_ashlar_10_0",
+      "y": 180
+    },
+    "column=10,facing=south,row=1": {
+      "model": "voidheart:block/citadel_cracked_ashlar_10_1",
+      "y": 180
+    },
+    "column=10,facing=south,row=10": {
+      "model": "voidheart:block/citadel_cracked_ashlar_10_10",
+      "y": 180
+    },
+    "column=10,facing=south,row=11": {
+      "model": "voidheart:block/citadel_cracked_ashlar_10_11",
+      "y": 180
+    },
+    "column=10,facing=south,row=12": {
+      "model": "voidheart:block/citadel_cracked_ashlar_10_12",
+      "y": 180
+    },
+    "column=10,facing=south,row=13": {
+      "model": "voidheart:block/citadel_cracked_ashlar_10_13",
+      "y": 180
+    },
+    "column=10,facing=south,row=14": {
+      "model": "voidheart:block/citadel_cracked_ashlar_10_14",
+      "y": 180
+    },
+    "column=10,facing=south,row=2": {
+      "model": "voidheart:block/citadel_cracked_ashlar_10_2",
+      "y": 180
+    },
+    "column=10,facing=south,row=3": {
+      "model": "voidheart:block/citadel_cracked_ashlar_10_3",
+      "y": 180
+    },
+    "column=10,facing=south,row=4": {
+      "model": "voidheart:block/citadel_cracked_ashlar_10_4",
+      "y": 180
+    },
+    "column=10,facing=south,row=5": {
+      "model": "voidheart:block/citadel_cracked_ashlar_10_5",
+      "y": 180
+    },
+    "column=10,facing=south,row=6": {
+      "model": "voidheart:block/citadel_cracked_ashlar_10_6",
+      "y": 180
+    },
+    "column=10,facing=south,row=7": {
+      "model": "voidheart:block/citadel_cracked_ashlar_10_7",
+      "y": 180
+    },
+    "column=10,facing=south,row=8": {
+      "model": "voidheart:block/citadel_cracked_ashlar_10_8",
+      "y": 180
+    },
+    "column=10,facing=south,row=9": {
+      "model": "voidheart:block/citadel_cracked_ashlar_10_9",
+      "y": 180
+    },
+    "column=10,facing=west,row=0": {
+      "model": "voidheart:block/citadel_cracked_ashlar_10_0",
+      "y": 270
+    },
+    "column=10,facing=west,row=1": {
+      "model": "voidheart:block/citadel_cracked_ashlar_10_1",
+      "y": 270
+    },
+    "column=10,facing=west,row=10": {
+      "model": "voidheart:block/citadel_cracked_ashlar_10_10",
+      "y": 270
+    },
+    "column=10,facing=west,row=11": {
+      "model": "voidheart:block/citadel_cracked_ashlar_10_11",
+      "y": 270
+    },
+    "column=10,facing=west,row=12": {
+      "model": "voidheart:block/citadel_cracked_ashlar_10_12",
+      "y": 270
+    },
+    "column=10,facing=west,row=13": {
+      "model": "voidheart:block/citadel_cracked_ashlar_10_13",
+      "y": 270
+    },
+    "column=10,facing=west,row=14": {
+      "model": "voidheart:block/citadel_cracked_ashlar_10_14",
+      "y": 270
+    },
+    "column=10,facing=west,row=2": {
+      "model": "voidheart:block/citadel_cracked_ashlar_10_2",
+      "y": 270
+    },
+    "column=10,facing=west,row=3": {
+      "model": "voidheart:block/citadel_cracked_ashlar_10_3",
+      "y": 270
+    },
+    "column=10,facing=west,row=4": {
+      "model": "voidheart:block/citadel_cracked_ashlar_10_4",
+      "y": 270
+    },
+    "column=10,facing=west,row=5": {
+      "model": "voidheart:block/citadel_cracked_ashlar_10_5",
+      "y": 270
+    },
+    "column=10,facing=west,row=6": {
+      "model": "voidheart:block/citadel_cracked_ashlar_10_6",
+      "y": 270
+    },
+    "column=10,facing=west,row=7": {
+      "model": "voidheart:block/citadel_cracked_ashlar_10_7",
+      "y": 270
+    },
+    "column=10,facing=west,row=8": {
+      "model": "voidheart:block/citadel_cracked_ashlar_10_8",
+      "y": 270
+    },
+    "column=10,facing=west,row=9": {
+      "model": "voidheart:block/citadel_cracked_ashlar_10_9",
+      "y": 270
+    },
+    "column=2,facing=east,row=0": {
+      "model": "voidheart:block/citadel_cracked_ashlar_2_0",
+      "y": 90
+    },
+    "column=2,facing=east,row=1": {
+      "model": "voidheart:block/citadel_cracked_ashlar_2_1",
+      "y": 90
+    },
+    "column=2,facing=east,row=10": {
+      "model": "voidheart:block/citadel_cracked_ashlar_2_10",
+      "y": 90
+    },
+    "column=2,facing=east,row=11": {
+      "model": "voidheart:block/citadel_cracked_ashlar_2_11",
+      "y": 90
+    },
+    "column=2,facing=east,row=12": {
+      "model": "voidheart:block/citadel_cracked_ashlar_2_12",
+      "y": 90
+    },
+    "column=2,facing=east,row=13": {
+      "model": "voidheart:block/citadel_cracked_ashlar_2_13",
+      "y": 90
+    },
+    "column=2,facing=east,row=14": {
+      "model": "voidheart:block/citadel_cracked_ashlar_2_14",
+      "y": 90
+    },
+    "column=2,facing=east,row=2": {
+      "model": "voidheart:block/citadel_cracked_ashlar_2_2",
+      "y": 90
+    },
+    "column=2,facing=east,row=3": {
+      "model": "voidheart:block/citadel_cracked_ashlar_2_3",
+      "y": 90
+    },
+    "column=2,facing=east,row=4": {
+      "model": "voidheart:block/citadel_cracked_ashlar_2_4",
+      "y": 90
+    },
+    "column=2,facing=east,row=5": {
+      "model": "voidheart:block/citadel_cracked_ashlar_2_5",
+      "y": 90
+    },
+    "column=2,facing=east,row=6": {
+      "model": "voidheart:block/citadel_cracked_ashlar_2_6",
+      "y": 90
+    },
+    "column=2,facing=east,row=7": {
+      "model": "voidheart:block/citadel_cracked_ashlar_2_7",
+      "y": 90
+    },
+    "column=2,facing=east,row=8": {
+      "model": "voidheart:block/citadel_cracked_ashlar_2_8",
+      "y": 90
+    },
+    "column=2,facing=east,row=9": {
+      "model": "voidheart:block/citadel_cracked_ashlar_2_9",
+      "y": 90
+    },
+    "column=2,facing=north,row=0": {
+      "model": "voidheart:block/citadel_cracked_ashlar_2_0"
+    },
+    "column=2,facing=north,row=1": {
+      "model": "voidheart:block/citadel_cracked_ashlar_2_1"
+    },
+    "column=2,facing=north,row=10": {
+      "model": "voidheart:block/citadel_cracked_ashlar_2_10"
+    },
+    "column=2,facing=north,row=11": {
+      "model": "voidheart:block/citadel_cracked_ashlar_2_11"
+    },
+    "column=2,facing=north,row=12": {
+      "model": "voidheart:block/citadel_cracked_ashlar_2_12"
+    },
+    "column=2,facing=north,row=13": {
+      "model": "voidheart:block/citadel_cracked_ashlar_2_13"
+    },
+    "column=2,facing=north,row=14": {
+      "model": "voidheart:block/citadel_cracked_ashlar_2_14"
+    },
+    "column=2,facing=north,row=2": {
+      "model": "voidheart:block/citadel_cracked_ashlar_2_2"
+    },
+    "column=2,facing=north,row=3": {
+      "model": "voidheart:block/citadel_cracked_ashlar_2_3"
+    },
+    "column=2,facing=north,row=4": {
+      "model": "voidheart:block/citadel_cracked_ashlar_2_4"
+    },
+    "column=2,facing=north,row=5": {
+      "model": "voidheart:block/citadel_cracked_ashlar_2_5"
+    },
+    "column=2,facing=north,row=6": {
+      "model": "voidheart:block/citadel_cracked_ashlar_2_6"
+    },
+    "column=2,facing=north,row=7": {
+      "model": "voidheart:block/citadel_cracked_ashlar_2_7"
+    },
+    "column=2,facing=north,row=8": {
+      "model": "voidheart:block/citadel_cracked_ashlar_2_8"
+    },
+    "column=2,facing=north,row=9": {
+      "model": "voidheart:block/citadel_cracked_ashlar_2_9"
+    },
+    "column=2,facing=south,row=0": {
+      "model": "voidheart:block/citadel_cracked_ashlar_2_0",
+      "y": 180
+    },
+    "column=2,facing=south,row=1": {
+      "model": "voidheart:block/citadel_cracked_ashlar_2_1",
+      "y": 180
+    },
+    "column=2,facing=south,row=10": {
+      "model": "voidheart:block/citadel_cracked_ashlar_2_10",
+      "y": 180
+    },
+    "column=2,facing=south,row=11": {
+      "model": "voidheart:block/citadel_cracked_ashlar_2_11",
+      "y": 180
+    },
+    "column=2,facing=south,row=12": {
+      "model": "voidheart:block/citadel_cracked_ashlar_2_12",
+      "y": 180
+    },
+    "column=2,facing=south,row=13": {
+      "model": "voidheart:block/citadel_cracked_ashlar_2_13",
+      "y": 180
+    },
+    "column=2,facing=south,row=14": {
+      "model": "voidheart:block/citadel_cracked_ashlar_2_14",
+      "y": 180
+    },
+    "column=2,facing=south,row=2": {
+      "model": "voidheart:block/citadel_cracked_ashlar_2_2",
+      "y": 180
+    },
+    "column=2,facing=south,row=3": {
+      "model": "voidheart:block/citadel_cracked_ashlar_2_3",
+      "y": 180
+    },
+    "column=2,facing=south,row=4": {
+      "model": "voidheart:block/citadel_cracked_ashlar_2_4",
+      "y": 180
+    },
+    "column=2,facing=south,row=5": {
+      "model": "voidheart:block/citadel_cracked_ashlar_2_5",
+      "y": 180
+    },
+    "column=2,facing=south,row=6": {
+      "model": "voidheart:block/citadel_cracked_ashlar_2_6",
+      "y": 180
+    },
+    "column=2,facing=south,row=7": {
+      "model": "voidheart:block/citadel_cracked_ashlar_2_7",
+      "y": 180
+    },
+    "column=2,facing=south,row=8": {
+      "model": "voidheart:block/citadel_cracked_ashlar_2_8",
+      "y": 180
+    },
+    "column=2,facing=south,row=9": {
+      "model": "voidheart:block/citadel_cracked_ashlar_2_9",
+      "y": 180
+    },
+    "column=2,facing=west,row=0": {
+      "model": "voidheart:block/citadel_cracked_ashlar_2_0",
+      "y": 270
+    },
+    "column=2,facing=west,row=1": {
+      "model": "voidheart:block/citadel_cracked_ashlar_2_1",
+      "y": 270
+    },
+    "column=2,facing=west,row=10": {
+      "model": "voidheart:block/citadel_cracked_ashlar_2_10",
+      "y": 270
+    },
+    "column=2,facing=west,row=11": {
+      "model": "voidheart:block/citadel_cracked_ashlar_2_11",
+      "y": 270
+    },
+    "column=2,facing=west,row=12": {
+      "model": "voidheart:block/citadel_cracked_ashlar_2_12",
+      "y": 270
+    },
+    "column=2,facing=west,row=13": {
+      "model": "voidheart:block/citadel_cracked_ashlar_2_13",
+      "y": 270
+    },
+    "column=2,facing=west,row=14": {
+      "model": "voidheart:block/citadel_cracked_ashlar_2_14",
+      "y": 270
+    },
+    "column=2,facing=west,row=2": {
+      "model": "voidheart:block/citadel_cracked_ashlar_2_2",
+      "y": 270
+    },
+    "column=2,facing=west,row=3": {
+      "model": "voidheart:block/citadel_cracked_ashlar_2_3",
+      "y": 270
+    },
+    "column=2,facing=west,row=4": {
+      "model": "voidheart:block/citadel_cracked_ashlar_2_4",
+      "y": 270
+    },
+    "column=2,facing=west,row=5": {
+      "model": "voidheart:block/citadel_cracked_ashlar_2_5",
+      "y": 270
+    },
+    "column=2,facing=west,row=6": {
+      "model": "voidheart:block/citadel_cracked_ashlar_2_6",
+      "y": 270
+    },
+    "column=2,facing=west,row=7": {
+      "model": "voidheart:block/citadel_cracked_ashlar_2_7",
+      "y": 270
+    },
+    "column=2,facing=west,row=8": {
+      "model": "voidheart:block/citadel_cracked_ashlar_2_8",
+      "y": 270
+    },
+    "column=2,facing=west,row=9": {
+      "model": "voidheart:block/citadel_cracked_ashlar_2_9",
+      "y": 270
+    },
+    "column=3,facing=east,row=0": {
+      "model": "voidheart:block/citadel_cracked_ashlar_3_0",
+      "y": 90
+    },
+    "column=3,facing=east,row=1": {
+      "model": "voidheart:block/citadel_cracked_ashlar_3_1",
+      "y": 90
+    },
+    "column=3,facing=east,row=10": {
+      "model": "voidheart:block/citadel_cracked_ashlar_3_10",
+      "y": 90
+    },
+    "column=3,facing=east,row=11": {
+      "model": "voidheart:block/citadel_cracked_ashlar_3_11",
+      "y": 90
+    },
+    "column=3,facing=east,row=12": {
+      "model": "voidheart:block/citadel_cracked_ashlar_3_12",
+      "y": 90
+    },
+    "column=3,facing=east,row=13": {
+      "model": "voidheart:block/citadel_cracked_ashlar_3_13",
+      "y": 90
+    },
+    "column=3,facing=east,row=14": {
+      "model": "voidheart:block/citadel_cracked_ashlar_3_14",
+      "y": 90
+    },
+    "column=3,facing=east,row=2": {
+      "model": "voidheart:block/citadel_cracked_ashlar_3_2",
+      "y": 90
+    },
+    "column=3,facing=east,row=3": {
+      "model": "voidheart:block/citadel_cracked_ashlar_3_3",
+      "y": 90
+    },
+    "column=3,facing=east,row=4": {
+      "model": "voidheart:block/citadel_cracked_ashlar_3_4",
+      "y": 90
+    },
+    "column=3,facing=east,row=5": {
+      "model": "voidheart:block/citadel_cracked_ashlar_3_5",
+      "y": 90
+    },
+    "column=3,facing=east,row=6": {
+      "model": "voidheart:block/citadel_cracked_ashlar_3_6",
+      "y": 90
+    },
+    "column=3,facing=east,row=7": {
+      "model": "voidheart:block/citadel_cracked_ashlar_3_7",
+      "y": 90
+    },
+    "column=3,facing=east,row=8": {
+      "model": "voidheart:block/citadel_cracked_ashlar_3_8",
+      "y": 90
+    },
+    "column=3,facing=east,row=9": {
+      "model": "voidheart:block/citadel_cracked_ashlar_3_9",
+      "y": 90
+    },
+    "column=3,facing=north,row=0": {
+      "model": "voidheart:block/citadel_cracked_ashlar_3_0"
+    },
+    "column=3,facing=north,row=1": {
+      "model": "voidheart:block/citadel_cracked_ashlar_3_1"
+    },
+    "column=3,facing=north,row=10": {
+      "model": "voidheart:block/citadel_cracked_ashlar_3_10"
+    },
+    "column=3,facing=north,row=11": {
+      "model": "voidheart:block/citadel_cracked_ashlar_3_11"
+    },
+    "column=3,facing=north,row=12": {
+      "model": "voidheart:block/citadel_cracked_ashlar_3_12"
+    },
+    "column=3,facing=north,row=13": {
+      "model": "voidheart:block/citadel_cracked_ashlar_3_13"
+    },
+    "column=3,facing=north,row=14": {
+      "model": "voidheart:block/citadel_cracked_ashlar_3_14"
+    },
+    "column=3,facing=north,row=2": {
+      "model": "voidheart:block/citadel_cracked_ashlar_3_2"
+    },
+    "column=3,facing=north,row=3": {
+      "model": "voidheart:block/citadel_cracked_ashlar_3_3"
+    },
+    "column=3,facing=north,row=4": {
+      "model": "voidheart:block/citadel_cracked_ashlar_3_4"
+    },
+    "column=3,facing=north,row=5": {
+      "model": "voidheart:block/citadel_cracked_ashlar_3_5"
+    },
+    "column=3,facing=north,row=6": {
+      "model": "voidheart:block/citadel_cracked_ashlar_3_6"
+    },
+    "column=3,facing=north,row=7": {
+      "model": "voidheart:block/citadel_cracked_ashlar_3_7"
+    },
+    "column=3,facing=north,row=8": {
+      "model": "voidheart:block/citadel_cracked_ashlar_3_8"
+    },
+    "column=3,facing=north,row=9": {
+      "model": "voidheart:block/citadel_cracked_ashlar_3_9"
+    },
+    "column=3,facing=south,row=0": {
+      "model": "voidheart:block/citadel_cracked_ashlar_3_0",
+      "y": 180
+    },
+    "column=3,facing=south,row=1": {
+      "model": "voidheart:block/citadel_cracked_ashlar_3_1",
+      "y": 180
+    },
+    "column=3,facing=south,row=10": {
+      "model": "voidheart:block/citadel_cracked_ashlar_3_10",
+      "y": 180
+    },
+    "column=3,facing=south,row=11": {
+      "model": "voidheart:block/citadel_cracked_ashlar_3_11",
+      "y": 180
+    },
+    "column=3,facing=south,row=12": {
+      "model": "voidheart:block/citadel_cracked_ashlar_3_12",
+      "y": 180
+    },
+    "column=3,facing=south,row=13": {
+      "model": "voidheart:block/citadel_cracked_ashlar_3_13",
+      "y": 180
+    },
+    "column=3,facing=south,row=14": {
+      "model": "voidheart:block/citadel_cracked_ashlar_3_14",
+      "y": 180
+    },
+    "column=3,facing=south,row=2": {
+      "model": "voidheart:block/citadel_cracked_ashlar_3_2",
+      "y": 180
+    },
+    "column=3,facing=south,row=3": {
+      "model": "voidheart:block/citadel_cracked_ashlar_3_3",
+      "y": 180
+    },
+    "column=3,facing=south,row=4": {
+      "model": "voidheart:block/citadel_cracked_ashlar_3_4",
+      "y": 180
+    },
+    "column=3,facing=south,row=5": {
+      "model": "voidheart:block/citadel_cracked_ashlar_3_5",
+      "y": 180
+    },
+    "column=3,facing=south,row=6": {
+      "model": "voidheart:block/citadel_cracked_ashlar_3_6",
+      "y": 180
+    },
+    "column=3,facing=south,row=7": {
+      "model": "voidheart:block/citadel_cracked_ashlar_3_7",
+      "y": 180
+    },
+    "column=3,facing=south,row=8": {
+      "model": "voidheart:block/citadel_cracked_ashlar_3_8",
+      "y": 180
+    },
+    "column=3,facing=south,row=9": {
+      "model": "voidheart:block/citadel_cracked_ashlar_3_9",
+      "y": 180
+    },
+    "column=3,facing=west,row=0": {
+      "model": "voidheart:block/citadel_cracked_ashlar_3_0",
+      "y": 270
+    },
+    "column=3,facing=west,row=1": {
+      "model": "voidheart:block/citadel_cracked_ashlar_3_1",
+      "y": 270
+    },
+    "column=3,facing=west,row=10": {
+      "model": "voidheart:block/citadel_cracked_ashlar_3_10",
+      "y": 270
+    },
+    "column=3,facing=west,row=11": {
+      "model": "voidheart:block/citadel_cracked_ashlar_3_11",
+      "y": 270
+    },
+    "column=3,facing=west,row=12": {
+      "model": "voidheart:block/citadel_cracked_ashlar_3_12",
+      "y": 270
+    },
+    "column=3,facing=west,row=13": {
+      "model": "voidheart:block/citadel_cracked_ashlar_3_13",
+      "y": 270
+    },
+    "column=3,facing=west,row=14": {
+      "model": "voidheart:block/citadel_cracked_ashlar_3_14",
+      "y": 270
+    },
+    "column=3,facing=west,row=2": {
+      "model": "voidheart:block/citadel_cracked_ashlar_3_2",
+      "y": 270
+    },
+    "column=3,facing=west,row=3": {
+      "model": "voidheart:block/citadel_cracked_ashlar_3_3",
+      "y": 270
+    },
+    "column=3,facing=west,row=4": {
+      "model": "voidheart:block/citadel_cracked_ashlar_3_4",
+      "y": 270
+    },
+    "column=3,facing=west,row=5": {
+      "model": "voidheart:block/citadel_cracked_ashlar_3_5",
+      "y": 270
+    },
+    "column=3,facing=west,row=6": {
+      "model": "voidheart:block/citadel_cracked_ashlar_3_6",
+      "y": 270
+    },
+    "column=3,facing=west,row=7": {
+      "model": "voidheart:block/citadel_cracked_ashlar_3_7",
+      "y": 270
+    },
+    "column=3,facing=west,row=8": {
+      "model": "voidheart:block/citadel_cracked_ashlar_3_8",
+      "y": 270
+    },
+    "column=3,facing=west,row=9": {
+      "model": "voidheart:block/citadel_cracked_ashlar_3_9",
+      "y": 270
+    },
+    "column=4,facing=east,row=0": {
+      "model": "voidheart:block/citadel_cracked_ashlar_4_0",
+      "y": 90
+    },
+    "column=4,facing=east,row=1": {
+      "model": "voidheart:block/citadel_cracked_ashlar_4_1",
+      "y": 90
+    },
+    "column=4,facing=east,row=10": {
+      "model": "voidheart:block/citadel_cracked_ashlar_4_10",
+      "y": 90
+    },
+    "column=4,facing=east,row=11": {
+      "model": "voidheart:block/citadel_cracked_ashlar_4_11",
+      "y": 90
+    },
+    "column=4,facing=east,row=12": {
+      "model": "voidheart:block/citadel_cracked_ashlar_4_12",
+      "y": 90
+    },
+    "column=4,facing=east,row=13": {
+      "model": "voidheart:block/citadel_cracked_ashlar_4_13",
+      "y": 90
+    },
+    "column=4,facing=east,row=14": {
+      "model": "voidheart:block/citadel_cracked_ashlar_4_14",
+      "y": 90
+    },
+    "column=4,facing=east,row=2": {
+      "model": "voidheart:block/citadel_cracked_ashlar_4_2",
+      "y": 90
+    },
+    "column=4,facing=east,row=3": {
+      "model": "voidheart:block/citadel_cracked_ashlar_4_3",
+      "y": 90
+    },
+    "column=4,facing=east,row=4": {
+      "model": "voidheart:block/citadel_cracked_ashlar_4_4",
+      "y": 90
+    },
+    "column=4,facing=east,row=5": {
+      "model": "voidheart:block/citadel_cracked_ashlar_4_5",
+      "y": 90
+    },
+    "column=4,facing=east,row=6": {
+      "model": "voidheart:block/citadel_cracked_ashlar_4_6",
+      "y": 90
+    },
+    "column=4,facing=east,row=7": {
+      "model": "voidheart:block/citadel_cracked_ashlar_4_7",
+      "y": 90
+    },
+    "column=4,facing=east,row=8": {
+      "model": "voidheart:block/citadel_cracked_ashlar_4_8",
+      "y": 90
+    },
+    "column=4,facing=east,row=9": {
+      "model": "voidheart:block/citadel_cracked_ashlar_4_9",
+      "y": 90
+    },
+    "column=4,facing=north,row=0": {
+      "model": "voidheart:block/citadel_cracked_ashlar_4_0"
+    },
+    "column=4,facing=north,row=1": {
+      "model": "voidheart:block/citadel_cracked_ashlar_4_1"
+    },
+    "column=4,facing=north,row=10": {
+      "model": "voidheart:block/citadel_cracked_ashlar_4_10"
+    },
+    "column=4,facing=north,row=11": {
+      "model": "voidheart:block/citadel_cracked_ashlar_4_11"
+    },
+    "column=4,facing=north,row=12": {
+      "model": "voidheart:block/citadel_cracked_ashlar_4_12"
+    },
+    "column=4,facing=north,row=13": {
+      "model": "voidheart:block/citadel_cracked_ashlar_4_13"
+    },
+    "column=4,facing=north,row=14": {
+      "model": "voidheart:block/citadel_cracked_ashlar_4_14"
+    },
+    "column=4,facing=north,row=2": {
+      "model": "voidheart:block/citadel_cracked_ashlar_4_2"
+    },
+    "column=4,facing=north,row=3": {
+      "model": "voidheart:block/citadel_cracked_ashlar_4_3"
+    },
+    "column=4,facing=north,row=4": {
+      "model": "voidheart:block/citadel_cracked_ashlar_4_4"
+    },
+    "column=4,facing=north,row=5": {
+      "model": "voidheart:block/citadel_cracked_ashlar_4_5"
+    },
+    "column=4,facing=north,row=6": {
+      "model": "voidheart:block/citadel_cracked_ashlar_4_6"
+    },
+    "column=4,facing=north,row=7": {
+      "model": "voidheart:block/citadel_cracked_ashlar_4_7"
+    },
+    "column=4,facing=north,row=8": {
+      "model": "voidheart:block/citadel_cracked_ashlar_4_8"
+    },
+    "column=4,facing=north,row=9": {
+      "model": "voidheart:block/citadel_cracked_ashlar_4_9"
+    },
+    "column=4,facing=south,row=0": {
+      "model": "voidheart:block/citadel_cracked_ashlar_4_0",
+      "y": 180
+    },
+    "column=4,facing=south,row=1": {
+      "model": "voidheart:block/citadel_cracked_ashlar_4_1",
+      "y": 180
+    },
+    "column=4,facing=south,row=10": {
+      "model": "voidheart:block/citadel_cracked_ashlar_4_10",
+      "y": 180
+    },
+    "column=4,facing=south,row=11": {
+      "model": "voidheart:block/citadel_cracked_ashlar_4_11",
+      "y": 180
+    },
+    "column=4,facing=south,row=12": {
+      "model": "voidheart:block/citadel_cracked_ashlar_4_12",
+      "y": 180
+    },
+    "column=4,facing=south,row=13": {
+      "model": "voidheart:block/citadel_cracked_ashlar_4_13",
+      "y": 180
+    },
+    "column=4,facing=south,row=14": {
+      "model": "voidheart:block/citadel_cracked_ashlar_4_14",
+      "y": 180
+    },
+    "column=4,facing=south,row=2": {
+      "model": "voidheart:block/citadel_cracked_ashlar_4_2",
+      "y": 180
+    },
+    "column=4,facing=south,row=3": {
+      "model": "voidheart:block/citadel_cracked_ashlar_4_3",
+      "y": 180
+    },
+    "column=4,facing=south,row=4": {
+      "model": "voidheart:block/citadel_cracked_ashlar_4_4",
+      "y": 180
+    },
+    "column=4,facing=south,row=5": {
+      "model": "voidheart:block/citadel_cracked_ashlar_4_5",
+      "y": 180
+    },
+    "column=4,facing=south,row=6": {
+      "model": "voidheart:block/citadel_cracked_ashlar_4_6",
+      "y": 180
+    },
+    "column=4,facing=south,row=7": {
+      "model": "voidheart:block/citadel_cracked_ashlar_4_7",
+      "y": 180
+    },
+    "column=4,facing=south,row=8": {
+      "model": "voidheart:block/citadel_cracked_ashlar_4_8",
+      "y": 180
+    },
+    "column=4,facing=south,row=9": {
+      "model": "voidheart:block/citadel_cracked_ashlar_4_9",
+      "y": 180
+    },
+    "column=4,facing=west,row=0": {
+      "model": "voidheart:block/citadel_cracked_ashlar_4_0",
+      "y": 270
+    },
+    "column=4,facing=west,row=1": {
+      "model": "voidheart:block/citadel_cracked_ashlar_4_1",
+      "y": 270
+    },
+    "column=4,facing=west,row=10": {
+      "model": "voidheart:block/citadel_cracked_ashlar_4_10",
+      "y": 270
+    },
+    "column=4,facing=west,row=11": {
+      "model": "voidheart:block/citadel_cracked_ashlar_4_11",
+      "y": 270
+    },
+    "column=4,facing=west,row=12": {
+      "model": "voidheart:block/citadel_cracked_ashlar_4_12",
+      "y": 270
+    },
+    "column=4,facing=west,row=13": {
+      "model": "voidheart:block/citadel_cracked_ashlar_4_13",
+      "y": 270
+    },
+    "column=4,facing=west,row=14": {
+      "model": "voidheart:block/citadel_cracked_ashlar_4_14",
+      "y": 270
+    },
+    "column=4,facing=west,row=2": {
+      "model": "voidheart:block/citadel_cracked_ashlar_4_2",
+      "y": 270
+    },
+    "column=4,facing=west,row=3": {
+      "model": "voidheart:block/citadel_cracked_ashlar_4_3",
+      "y": 270
+    },
+    "column=4,facing=west,row=4": {
+      "model": "voidheart:block/citadel_cracked_ashlar_4_4",
+      "y": 270
+    },
+    "column=4,facing=west,row=5": {
+      "model": "voidheart:block/citadel_cracked_ashlar_4_5",
+      "y": 270
+    },
+    "column=4,facing=west,row=6": {
+      "model": "voidheart:block/citadel_cracked_ashlar_4_6",
+      "y": 270
+    },
+    "column=4,facing=west,row=7": {
+      "model": "voidheart:block/citadel_cracked_ashlar_4_7",
+      "y": 270
+    },
+    "column=4,facing=west,row=8": {
+      "model": "voidheart:block/citadel_cracked_ashlar_4_8",
+      "y": 270
+    },
+    "column=4,facing=west,row=9": {
+      "model": "voidheart:block/citadel_cracked_ashlar_4_9",
+      "y": 270
+    },
+    "column=5,facing=east,row=0": {
+      "model": "voidheart:block/citadel_cracked_ashlar_5_0",
+      "y": 90
+    },
+    "column=5,facing=east,row=1": {
+      "model": "voidheart:block/citadel_cracked_ashlar_5_1",
+      "y": 90
+    },
+    "column=5,facing=east,row=10": {
+      "model": "voidheart:block/citadel_cracked_ashlar_5_10",
+      "y": 90
+    },
+    "column=5,facing=east,row=11": {
+      "model": "voidheart:block/citadel_cracked_ashlar_5_11",
+      "y": 90
+    },
+    "column=5,facing=east,row=12": {
+      "model": "voidheart:block/citadel_cracked_ashlar_5_12",
+      "y": 90
+    },
+    "column=5,facing=east,row=13": {
+      "model": "voidheart:block/citadel_cracked_ashlar_5_13",
+      "y": 90
+    },
+    "column=5,facing=east,row=14": {
+      "model": "voidheart:block/citadel_cracked_ashlar_5_14",
+      "y": 90
+    },
+    "column=5,facing=east,row=2": {
+      "model": "voidheart:block/citadel_cracked_ashlar_5_2",
+      "y": 90
+    },
+    "column=5,facing=east,row=3": {
+      "model": "voidheart:block/citadel_cracked_ashlar_5_3",
+      "y": 90
+    },
+    "column=5,facing=east,row=4": {
+      "model": "voidheart:block/citadel_cracked_ashlar_5_4",
+      "y": 90
+    },
+    "column=5,facing=east,row=5": {
+      "model": "voidheart:block/citadel_cracked_ashlar_5_5",
+      "y": 90
+    },
+    "column=5,facing=east,row=6": {
+      "model": "voidheart:block/citadel_cracked_ashlar_5_6",
+      "y": 90
+    },
+    "column=5,facing=east,row=7": {
+      "model": "voidheart:block/citadel_cracked_ashlar_5_7",
+      "y": 90
+    },
+    "column=5,facing=east,row=8": {
+      "model": "voidheart:block/citadel_cracked_ashlar_5_8",
+      "y": 90
+    },
+    "column=5,facing=east,row=9": {
+      "model": "voidheart:block/citadel_cracked_ashlar_5_9",
+      "y": 90
+    },
+    "column=5,facing=north,row=0": {
+      "model": "voidheart:block/citadel_cracked_ashlar_5_0"
+    },
+    "column=5,facing=north,row=1": {
+      "model": "voidheart:block/citadel_cracked_ashlar_5_1"
+    },
+    "column=5,facing=north,row=10": {
+      "model": "voidheart:block/citadel_cracked_ashlar_5_10"
+    },
+    "column=5,facing=north,row=11": {
+      "model": "voidheart:block/citadel_cracked_ashlar_5_11"
+    },
+    "column=5,facing=north,row=12": {
+      "model": "voidheart:block/citadel_cracked_ashlar_5_12"
+    },
+    "column=5,facing=north,row=13": {
+      "model": "voidheart:block/citadel_cracked_ashlar_5_13"
+    },
+    "column=5,facing=north,row=14": {
+      "model": "voidheart:block/citadel_cracked_ashlar_5_14"
+    },
+    "column=5,facing=north,row=2": {
+      "model": "voidheart:block/citadel_cracked_ashlar_5_2"
+    },
+    "column=5,facing=north,row=3": {
+      "model": "voidheart:block/citadel_cracked_ashlar_5_3"
+    },
+    "column=5,facing=north,row=4": {
+      "model": "voidheart:block/citadel_cracked_ashlar_5_4"
+    },
+    "column=5,facing=north,row=5": {
+      "model": "voidheart:block/citadel_cracked_ashlar_5_5"
+    },
+    "column=5,facing=north,row=6": {
+      "model": "voidheart:block/citadel_cracked_ashlar_5_6"
+    },
+    "column=5,facing=north,row=7": {
+      "model": "voidheart:block/citadel_cracked_ashlar_5_7"
+    },
+    "column=5,facing=north,row=8": {
+      "model": "voidheart:block/citadel_cracked_ashlar_5_8"
+    },
+    "column=5,facing=north,row=9": {
+      "model": "voidheart:block/citadel_cracked_ashlar_5_9"
+    },
+    "column=5,facing=south,row=0": {
+      "model": "voidheart:block/citadel_cracked_ashlar_5_0",
+      "y": 180
+    },
+    "column=5,facing=south,row=1": {
+      "model": "voidheart:block/citadel_cracked_ashlar_5_1",
+      "y": 180
+    },
+    "column=5,facing=south,row=10": {
+      "model": "voidheart:block/citadel_cracked_ashlar_5_10",
+      "y": 180
+    },
+    "column=5,facing=south,row=11": {
+      "model": "voidheart:block/citadel_cracked_ashlar_5_11",
+      "y": 180
+    },
+    "column=5,facing=south,row=12": {
+      "model": "voidheart:block/citadel_cracked_ashlar_5_12",
+      "y": 180
+    },
+    "column=5,facing=south,row=13": {
+      "model": "voidheart:block/citadel_cracked_ashlar_5_13",
+      "y": 180
+    },
+    "column=5,facing=south,row=14": {
+      "model": "voidheart:block/citadel_cracked_ashlar_5_14",
+      "y": 180
+    },
+    "column=5,facing=south,row=2": {
+      "model": "voidheart:block/citadel_cracked_ashlar_5_2",
+      "y": 180
+    },
+    "column=5,facing=south,row=3": {
+      "model": "voidheart:block/citadel_cracked_ashlar_5_3",
+      "y": 180
+    },
+    "column=5,facing=south,row=4": {
+      "model": "voidheart:block/citadel_cracked_ashlar_5_4",
+      "y": 180
+    },
+    "column=5,facing=south,row=5": {
+      "model": "voidheart:block/citadel_cracked_ashlar_5_5",
+      "y": 180
+    },
+    "column=5,facing=south,row=6": {
+      "model": "voidheart:block/citadel_cracked_ashlar_5_6",
+      "y": 180
+    },
+    "column=5,facing=south,row=7": {
+      "model": "voidheart:block/citadel_cracked_ashlar_5_7",
+      "y": 180
+    },
+    "column=5,facing=south,row=8": {
+      "model": "voidheart:block/citadel_cracked_ashlar_5_8",
+      "y": 180
+    },
+    "column=5,facing=south,row=9": {
+      "model": "voidheart:block/citadel_cracked_ashlar_5_9",
+      "y": 180
+    },
+    "column=5,facing=west,row=0": {
+      "model": "voidheart:block/citadel_cracked_ashlar_5_0",
+      "y": 270
+    },
+    "column=5,facing=west,row=1": {
+      "model": "voidheart:block/citadel_cracked_ashlar_5_1",
+      "y": 270
+    },
+    "column=5,facing=west,row=10": {
+      "model": "voidheart:block/citadel_cracked_ashlar_5_10",
+      "y": 270
+    },
+    "column=5,facing=west,row=11": {
+      "model": "voidheart:block/citadel_cracked_ashlar_5_11",
+      "y": 270
+    },
+    "column=5,facing=west,row=12": {
+      "model": "voidheart:block/citadel_cracked_ashlar_5_12",
+      "y": 270
+    },
+    "column=5,facing=west,row=13": {
+      "model": "voidheart:block/citadel_cracked_ashlar_5_13",
+      "y": 270
+    },
+    "column=5,facing=west,row=14": {
+      "model": "voidheart:block/citadel_cracked_ashlar_5_14",
+      "y": 270
+    },
+    "column=5,facing=west,row=2": {
+      "model": "voidheart:block/citadel_cracked_ashlar_5_2",
+      "y": 270
+    },
+    "column=5,facing=west,row=3": {
+      "model": "voidheart:block/citadel_cracked_ashlar_5_3",
+      "y": 270
+    },
+    "column=5,facing=west,row=4": {
+      "model": "voidheart:block/citadel_cracked_ashlar_5_4",
+      "y": 270
+    },
+    "column=5,facing=west,row=5": {
+      "model": "voidheart:block/citadel_cracked_ashlar_5_5",
+      "y": 270
+    },
+    "column=5,facing=west,row=6": {
+      "model": "voidheart:block/citadel_cracked_ashlar_5_6",
+      "y": 270
+    },
+    "column=5,facing=west,row=7": {
+      "model": "voidheart:block/citadel_cracked_ashlar_5_7",
+      "y": 270
+    },
+    "column=5,facing=west,row=8": {
+      "model": "voidheart:block/citadel_cracked_ashlar_5_8",
+      "y": 270
+    },
+    "column=5,facing=west,row=9": {
+      "model": "voidheart:block/citadel_cracked_ashlar_5_9",
+      "y": 270
+    },
+    "column=6,facing=east,row=0": {
+      "model": "voidheart:block/citadel_cracked_ashlar_6_0",
+      "y": 90
+    },
+    "column=6,facing=east,row=1": {
+      "model": "voidheart:block/citadel_cracked_ashlar_6_1",
+      "y": 90
+    },
+    "column=6,facing=east,row=10": {
+      "model": "voidheart:block/citadel_cracked_ashlar_6_10",
+      "y": 90
+    },
+    "column=6,facing=east,row=11": {
+      "model": "voidheart:block/citadel_cracked_ashlar_6_11",
+      "y": 90
+    },
+    "column=6,facing=east,row=12": {
+      "model": "voidheart:block/citadel_cracked_ashlar_6_12",
+      "y": 90
+    },
+    "column=6,facing=east,row=13": {
+      "model": "voidheart:block/citadel_cracked_ashlar_6_13",
+      "y": 90
+    },
+    "column=6,facing=east,row=14": {
+      "model": "voidheart:block/citadel_cracked_ashlar_6_14",
+      "y": 90
+    },
+    "column=6,facing=east,row=2": {
+      "model": "voidheart:block/citadel_cracked_ashlar_6_2",
+      "y": 90
+    },
+    "column=6,facing=east,row=3": {
+      "model": "voidheart:block/citadel_cracked_ashlar_6_3",
+      "y": 90
+    },
+    "column=6,facing=east,row=4": {
+      "model": "voidheart:block/citadel_cracked_ashlar_6_4",
+      "y": 90
+    },
+    "column=6,facing=east,row=5": {
+      "model": "voidheart:block/citadel_cracked_ashlar_6_5",
+      "y": 90
+    },
+    "column=6,facing=east,row=6": {
+      "model": "voidheart:block/citadel_cracked_ashlar_6_6",
+      "y": 90
+    },
+    "column=6,facing=east,row=7": {
+      "model": "voidheart:block/citadel_cracked_ashlar_6_7",
+      "y": 90
+    },
+    "column=6,facing=east,row=8": {
+      "model": "voidheart:block/citadel_cracked_ashlar_6_8",
+      "y": 90
+    },
+    "column=6,facing=east,row=9": {
+      "model": "voidheart:block/citadel_cracked_ashlar_6_9",
+      "y": 90
+    },
+    "column=6,facing=north,row=0": {
+      "model": "voidheart:block/citadel_cracked_ashlar_6_0"
+    },
+    "column=6,facing=north,row=1": {
+      "model": "voidheart:block/citadel_cracked_ashlar_6_1"
+    },
+    "column=6,facing=north,row=10": {
+      "model": "voidheart:block/citadel_cracked_ashlar_6_10"
+    },
+    "column=6,facing=north,row=11": {
+      "model": "voidheart:block/citadel_cracked_ashlar_6_11"
+    },
+    "column=6,facing=north,row=12": {
+      "model": "voidheart:block/citadel_cracked_ashlar_6_12"
+    },
+    "column=6,facing=north,row=13": {
+      "model": "voidheart:block/citadel_cracked_ashlar_6_13"
+    },
+    "column=6,facing=north,row=14": {
+      "model": "voidheart:block/citadel_cracked_ashlar_6_14"
+    },
+    "column=6,facing=north,row=2": {
+      "model": "voidheart:block/citadel_cracked_ashlar_6_2"
+    },
+    "column=6,facing=north,row=3": {
+      "model": "voidheart:block/citadel_cracked_ashlar_6_3"
+    },
+    "column=6,facing=north,row=4": {
+      "model": "voidheart:block/citadel_cracked_ashlar_6_4"
+    },
+    "column=6,facing=north,row=5": {
+      "model": "voidheart:block/citadel_cracked_ashlar_6_5"
+    },
+    "column=6,facing=north,row=6": {
+      "model": "voidheart:block/citadel_cracked_ashlar_6_6"
+    },
+    "column=6,facing=north,row=7": {
+      "model": "voidheart:block/citadel_cracked_ashlar_6_7"
+    },
+    "column=6,facing=north,row=8": {
+      "model": "voidheart:block/citadel_cracked_ashlar_6_8"
+    },
+    "column=6,facing=north,row=9": {
+      "model": "voidheart:block/citadel_cracked_ashlar_6_9"
+    },
+    "column=6,facing=south,row=0": {
+      "model": "voidheart:block/citadel_cracked_ashlar_6_0",
+      "y": 180
+    },
+    "column=6,facing=south,row=1": {
+      "model": "voidheart:block/citadel_cracked_ashlar_6_1",
+      "y": 180
+    },
+    "column=6,facing=south,row=10": {
+      "model": "voidheart:block/citadel_cracked_ashlar_6_10",
+      "y": 180
+    },
+    "column=6,facing=south,row=11": {
+      "model": "voidheart:block/citadel_cracked_ashlar_6_11",
+      "y": 180
+    },
+    "column=6,facing=south,row=12": {
+      "model": "voidheart:block/citadel_cracked_ashlar_6_12",
+      "y": 180
+    },
+    "column=6,facing=south,row=13": {
+      "model": "voidheart:block/citadel_cracked_ashlar_6_13",
+      "y": 180
+    },
+    "column=6,facing=south,row=14": {
+      "model": "voidheart:block/citadel_cracked_ashlar_6_14",
+      "y": 180
+    },
+    "column=6,facing=south,row=2": {
+      "model": "voidheart:block/citadel_cracked_ashlar_6_2",
+      "y": 180
+    },
+    "column=6,facing=south,row=3": {
+      "model": "voidheart:block/citadel_cracked_ashlar_6_3",
+      "y": 180
+    },
+    "column=6,facing=south,row=4": {
+      "model": "voidheart:block/citadel_cracked_ashlar_6_4",
+      "y": 180
+    },
+    "column=6,facing=south,row=5": {
+      "model": "voidheart:block/citadel_cracked_ashlar_6_5",
+      "y": 180
+    },
+    "column=6,facing=south,row=6": {
+      "model": "voidheart:block/citadel_cracked_ashlar_6_6",
+      "y": 180
+    },
+    "column=6,facing=south,row=7": {
+      "model": "voidheart:block/citadel_cracked_ashlar_6_7",
+      "y": 180
+    },
+    "column=6,facing=south,row=8": {
+      "model": "voidheart:block/citadel_cracked_ashlar_6_8",
+      "y": 180
+    },
+    "column=6,facing=south,row=9": {
+      "model": "voidheart:block/citadel_cracked_ashlar_6_9",
+      "y": 180
+    },
+    "column=6,facing=west,row=0": {
+      "model": "voidheart:block/citadel_cracked_ashlar_6_0",
+      "y": 270
+    },
+    "column=6,facing=west,row=1": {
+      "model": "voidheart:block/citadel_cracked_ashlar_6_1",
+      "y": 270
+    },
+    "column=6,facing=west,row=10": {
+      "model": "voidheart:block/citadel_cracked_ashlar_6_10",
+      "y": 270
+    },
+    "column=6,facing=west,row=11": {
+      "model": "voidheart:block/citadel_cracked_ashlar_6_11",
+      "y": 270
+    },
+    "column=6,facing=west,row=12": {
+      "model": "voidheart:block/citadel_cracked_ashlar_6_12",
+      "y": 270
+    },
+    "column=6,facing=west,row=13": {
+      "model": "voidheart:block/citadel_cracked_ashlar_6_13",
+      "y": 270
+    },
+    "column=6,facing=west,row=14": {
+      "model": "voidheart:block/citadel_cracked_ashlar_6_14",
+      "y": 270
+    },
+    "column=6,facing=west,row=2": {
+      "model": "voidheart:block/citadel_cracked_ashlar_6_2",
+      "y": 270
+    },
+    "column=6,facing=west,row=3": {
+      "model": "voidheart:block/citadel_cracked_ashlar_6_3",
+      "y": 270
+    },
+    "column=6,facing=west,row=4": {
+      "model": "voidheart:block/citadel_cracked_ashlar_6_4",
+      "y": 270
+    },
+    "column=6,facing=west,row=5": {
+      "model": "voidheart:block/citadel_cracked_ashlar_6_5",
+      "y": 270
+    },
+    "column=6,facing=west,row=6": {
+      "model": "voidheart:block/citadel_cracked_ashlar_6_6",
+      "y": 270
+    },
+    "column=6,facing=west,row=7": {
+      "model": "voidheart:block/citadel_cracked_ashlar_6_7",
+      "y": 270
+    },
+    "column=6,facing=west,row=8": {
+      "model": "voidheart:block/citadel_cracked_ashlar_6_8",
+      "y": 270
+    },
+    "column=6,facing=west,row=9": {
+      "model": "voidheart:block/citadel_cracked_ashlar_6_9",
+      "y": 270
+    },
+    "column=7,facing=east,row=0": {
+      "model": "voidheart:block/citadel_cracked_ashlar_7_0",
+      "y": 90
+    },
+    "column=7,facing=east,row=1": {
+      "model": "voidheart:block/citadel_cracked_ashlar_7_1",
+      "y": 90
+    },
+    "column=7,facing=east,row=10": {
+      "model": "voidheart:block/citadel_cracked_ashlar_7_10",
+      "y": 90
+    },
+    "column=7,facing=east,row=11": {
+      "model": "voidheart:block/citadel_cracked_ashlar_7_11",
+      "y": 90
+    },
+    "column=7,facing=east,row=12": {
+      "model": "voidheart:block/citadel_cracked_ashlar_7_12",
+      "y": 90
+    },
+    "column=7,facing=east,row=13": {
+      "model": "voidheart:block/citadel_cracked_ashlar_7_13",
+      "y": 90
+    },
+    "column=7,facing=east,row=14": {
+      "model": "voidheart:block/citadel_cracked_ashlar_7_14",
+      "y": 90
+    },
+    "column=7,facing=east,row=2": {
+      "model": "voidheart:block/citadel_cracked_ashlar_7_2",
+      "y": 90
+    },
+    "column=7,facing=east,row=3": {
+      "model": "voidheart:block/citadel_cracked_ashlar_7_3",
+      "y": 90
+    },
+    "column=7,facing=east,row=4": {
+      "model": "voidheart:block/citadel_cracked_ashlar_7_4",
+      "y": 90
+    },
+    "column=7,facing=east,row=5": {
+      "model": "voidheart:block/citadel_cracked_ashlar_7_5",
+      "y": 90
+    },
+    "column=7,facing=east,row=6": {
+      "model": "voidheart:block/citadel_cracked_ashlar_7_6",
+      "y": 90
+    },
+    "column=7,facing=east,row=7": {
+      "model": "voidheart:block/citadel_cracked_ashlar_7_7",
+      "y": 90
+    },
+    "column=7,facing=east,row=8": {
+      "model": "voidheart:block/citadel_cracked_ashlar_7_8",
+      "y": 90
+    },
+    "column=7,facing=east,row=9": {
+      "model": "voidheart:block/citadel_cracked_ashlar_7_9",
+      "y": 90
+    },
+    "column=7,facing=north,row=0": {
+      "model": "voidheart:block/citadel_cracked_ashlar_7_0"
+    },
+    "column=7,facing=north,row=1": {
+      "model": "voidheart:block/citadel_cracked_ashlar_7_1"
+    },
+    "column=7,facing=north,row=10": {
+      "model": "voidheart:block/citadel_cracked_ashlar_7_10"
+    },
+    "column=7,facing=north,row=11": {
+      "model": "voidheart:block/citadel_cracked_ashlar_7_11"
+    },
+    "column=7,facing=north,row=12": {
+      "model": "voidheart:block/citadel_cracked_ashlar_7_12"
+    },
+    "column=7,facing=north,row=13": {
+      "model": "voidheart:block/citadel_cracked_ashlar_7_13"
+    },
+    "column=7,facing=north,row=14": {
+      "model": "voidheart:block/citadel_cracked_ashlar_7_14"
+    },
+    "column=7,facing=north,row=2": {
+      "model": "voidheart:block/citadel_cracked_ashlar_7_2"
+    },
+    "column=7,facing=north,row=3": {
+      "model": "voidheart:block/citadel_cracked_ashlar_7_3"
+    },
+    "column=7,facing=north,row=4": {
+      "model": "voidheart:block/citadel_cracked_ashlar_7_4"
+    },
+    "column=7,facing=north,row=5": {
+      "model": "voidheart:block/citadel_cracked_ashlar_7_5"
+    },
+    "column=7,facing=north,row=6": {
+      "model": "voidheart:block/citadel_cracked_ashlar_7_6"
+    },
+    "column=7,facing=north,row=7": {
+      "model": "voidheart:block/citadel_cracked_ashlar_7_7"
+    },
+    "column=7,facing=north,row=8": {
+      "model": "voidheart:block/citadel_cracked_ashlar_7_8"
+    },
+    "column=7,facing=north,row=9": {
+      "model": "voidheart:block/citadel_cracked_ashlar_7_9"
+    },
+    "column=7,facing=south,row=0": {
+      "model": "voidheart:block/citadel_cracked_ashlar_7_0",
+      "y": 180
+    },
+    "column=7,facing=south,row=1": {
+      "model": "voidheart:block/citadel_cracked_ashlar_7_1",
+      "y": 180
+    },
+    "column=7,facing=south,row=10": {
+      "model": "voidheart:block/citadel_cracked_ashlar_7_10",
+      "y": 180
+    },
+    "column=7,facing=south,row=11": {
+      "model": "voidheart:block/citadel_cracked_ashlar_7_11",
+      "y": 180
+    },
+    "column=7,facing=south,row=12": {
+      "model": "voidheart:block/citadel_cracked_ashlar_7_12",
+      "y": 180
+    },
+    "column=7,facing=south,row=13": {
+      "model": "voidheart:block/citadel_cracked_ashlar_7_13",
+      "y": 180
+    },
+    "column=7,facing=south,row=14": {
+      "model": "voidheart:block/citadel_cracked_ashlar_7_14",
+      "y": 180
+    },
+    "column=7,facing=south,row=2": {
+      "model": "voidheart:block/citadel_cracked_ashlar_7_2",
+      "y": 180
+    },
+    "column=7,facing=south,row=3": {
+      "model": "voidheart:block/citadel_cracked_ashlar_7_3",
+      "y": 180
+    },
+    "column=7,facing=south,row=4": {
+      "model": "voidheart:block/citadel_cracked_ashlar_7_4",
+      "y": 180
+    },
+    "column=7,facing=south,row=5": {
+      "model": "voidheart:block/citadel_cracked_ashlar_7_5",
+      "y": 180
+    },
+    "column=7,facing=south,row=6": {
+      "model": "voidheart:block/citadel_cracked_ashlar_7_6",
+      "y": 180
+    },
+    "column=7,facing=south,row=7": {
+      "model": "voidheart:block/citadel_cracked_ashlar_7_7",
+      "y": 180
+    },
+    "column=7,facing=south,row=8": {
+      "model": "voidheart:block/citadel_cracked_ashlar_7_8",
+      "y": 180
+    },
+    "column=7,facing=south,row=9": {
+      "model": "voidheart:block/citadel_cracked_ashlar_7_9",
+      "y": 180
+    },
+    "column=7,facing=west,row=0": {
+      "model": "voidheart:block/citadel_cracked_ashlar_7_0",
+      "y": 270
+    },
+    "column=7,facing=west,row=1": {
+      "model": "voidheart:block/citadel_cracked_ashlar_7_1",
+      "y": 270
+    },
+    "column=7,facing=west,row=10": {
+      "model": "voidheart:block/citadel_cracked_ashlar_7_10",
+      "y": 270
+    },
+    "column=7,facing=west,row=11": {
+      "model": "voidheart:block/citadel_cracked_ashlar_7_11",
+      "y": 270
+    },
+    "column=7,facing=west,row=12": {
+      "model": "voidheart:block/citadel_cracked_ashlar_7_12",
+      "y": 270
+    },
+    "column=7,facing=west,row=13": {
+      "model": "voidheart:block/citadel_cracked_ashlar_7_13",
+      "y": 270
+    },
+    "column=7,facing=west,row=14": {
+      "model": "voidheart:block/citadel_cracked_ashlar_7_14",
+      "y": 270
+    },
+    "column=7,facing=west,row=2": {
+      "model": "voidheart:block/citadel_cracked_ashlar_7_2",
+      "y": 270
+    },
+    "column=7,facing=west,row=3": {
+      "model": "voidheart:block/citadel_cracked_ashlar_7_3",
+      "y": 270
+    },
+    "column=7,facing=west,row=4": {
+      "model": "voidheart:block/citadel_cracked_ashlar_7_4",
+      "y": 270
+    },
+    "column=7,facing=west,row=5": {
+      "model": "voidheart:block/citadel_cracked_ashlar_7_5",
+      "y": 270
+    },
+    "column=7,facing=west,row=6": {
+      "model": "voidheart:block/citadel_cracked_ashlar_7_6",
+      "y": 270
+    },
+    "column=7,facing=west,row=7": {
+      "model": "voidheart:block/citadel_cracked_ashlar_7_7",
+      "y": 270
+    },
+    "column=7,facing=west,row=8": {
+      "model": "voidheart:block/citadel_cracked_ashlar_7_8",
+      "y": 270
+    },
+    "column=7,facing=west,row=9": {
+      "model": "voidheart:block/citadel_cracked_ashlar_7_9",
+      "y": 270
+    },
+    "column=8,facing=east,row=0": {
+      "model": "voidheart:block/citadel_cracked_ashlar_8_0",
+      "y": 90
+    },
+    "column=8,facing=east,row=1": {
+      "model": "voidheart:block/citadel_cracked_ashlar_8_1",
+      "y": 90
+    },
+    "column=8,facing=east,row=10": {
+      "model": "voidheart:block/citadel_cracked_ashlar_8_10",
+      "y": 90
+    },
+    "column=8,facing=east,row=11": {
+      "model": "voidheart:block/citadel_cracked_ashlar_8_11",
+      "y": 90
+    },
+    "column=8,facing=east,row=12": {
+      "model": "voidheart:block/citadel_cracked_ashlar_8_12",
+      "y": 90
+    },
+    "column=8,facing=east,row=13": {
+      "model": "voidheart:block/citadel_cracked_ashlar_8_13",
+      "y": 90
+    },
+    "column=8,facing=east,row=14": {
+      "model": "voidheart:block/citadel_cracked_ashlar_8_14",
+      "y": 90
+    },
+    "column=8,facing=east,row=2": {
+      "model": "voidheart:block/citadel_cracked_ashlar_8_2",
+      "y": 90
+    },
+    "column=8,facing=east,row=3": {
+      "model": "voidheart:block/citadel_cracked_ashlar_8_3",
+      "y": 90
+    },
+    "column=8,facing=east,row=4": {
+      "model": "voidheart:block/citadel_cracked_ashlar_8_4",
+      "y": 90
+    },
+    "column=8,facing=east,row=5": {
+      "model": "voidheart:block/citadel_cracked_ashlar_8_5",
+      "y": 90
+    },
+    "column=8,facing=east,row=6": {
+      "model": "voidheart:block/citadel_cracked_ashlar_8_6",
+      "y": 90
+    },
+    "column=8,facing=east,row=7": {
+      "model": "voidheart:block/citadel_cracked_ashlar_8_7",
+      "y": 90
+    },
+    "column=8,facing=east,row=8": {
+      "model": "voidheart:block/citadel_cracked_ashlar_8_8",
+      "y": 90
+    },
+    "column=8,facing=east,row=9": {
+      "model": "voidheart:block/citadel_cracked_ashlar_8_9",
+      "y": 90
+    },
+    "column=8,facing=north,row=0": {
+      "model": "voidheart:block/citadel_cracked_ashlar_8_0"
+    },
+    "column=8,facing=north,row=1": {
+      "model": "voidheart:block/citadel_cracked_ashlar_8_1"
+    },
+    "column=8,facing=north,row=10": {
+      "model": "voidheart:block/citadel_cracked_ashlar_8_10"
+    },
+    "column=8,facing=north,row=11": {
+      "model": "voidheart:block/citadel_cracked_ashlar_8_11"
+    },
+    "column=8,facing=north,row=12": {
+      "model": "voidheart:block/citadel_cracked_ashlar_8_12"
+    },
+    "column=8,facing=north,row=13": {
+      "model": "voidheart:block/citadel_cracked_ashlar_8_13"
+    },
+    "column=8,facing=north,row=14": {
+      "model": "voidheart:block/citadel_cracked_ashlar_8_14"
+    },
+    "column=8,facing=north,row=2": {
+      "model": "voidheart:block/citadel_cracked_ashlar_8_2"
+    },
+    "column=8,facing=north,row=3": {
+      "model": "voidheart:block/citadel_cracked_ashlar_8_3"
+    },
+    "column=8,facing=north,row=4": {
+      "model": "voidheart:block/citadel_cracked_ashlar_8_4"
+    },
+    "column=8,facing=north,row=5": {
+      "model": "voidheart:block/citadel_cracked_ashlar_8_5"
+    },
+    "column=8,facing=north,row=6": {
+      "model": "voidheart:block/citadel_cracked_ashlar_8_6"
+    },
+    "column=8,facing=north,row=7": {
+      "model": "voidheart:block/citadel_cracked_ashlar_8_7"
+    },
+    "column=8,facing=north,row=8": {
+      "model": "voidheart:block/citadel_cracked_ashlar_8_8"
+    },
+    "column=8,facing=north,row=9": {
+      "model": "voidheart:block/citadel_cracked_ashlar_8_9"
+    },
+    "column=8,facing=south,row=0": {
+      "model": "voidheart:block/citadel_cracked_ashlar_8_0",
+      "y": 180
+    },
+    "column=8,facing=south,row=1": {
+      "model": "voidheart:block/citadel_cracked_ashlar_8_1",
+      "y": 180
+    },
+    "column=8,facing=south,row=10": {
+      "model": "voidheart:block/citadel_cracked_ashlar_8_10",
+      "y": 180
+    },
+    "column=8,facing=south,row=11": {
+      "model": "voidheart:block/citadel_cracked_ashlar_8_11",
+      "y": 180
+    },
+    "column=8,facing=south,row=12": {
+      "model": "voidheart:block/citadel_cracked_ashlar_8_12",
+      "y": 180
+    },
+    "column=8,facing=south,row=13": {
+      "model": "voidheart:block/citadel_cracked_ashlar_8_13",
+      "y": 180
+    },
+    "column=8,facing=south,row=14": {
+      "model": "voidheart:block/citadel_cracked_ashlar_8_14",
+      "y": 180
+    },
+    "column=8,facing=south,row=2": {
+      "model": "voidheart:block/citadel_cracked_ashlar_8_2",
+      "y": 180
+    },
+    "column=8,facing=south,row=3": {
+      "model": "voidheart:block/citadel_cracked_ashlar_8_3",
+      "y": 180
+    },
+    "column=8,facing=south,row=4": {
+      "model": "voidheart:block/citadel_cracked_ashlar_8_4",
+      "y": 180
+    },
+    "column=8,facing=south,row=5": {
+      "model": "voidheart:block/citadel_cracked_ashlar_8_5",
+      "y": 180
+    },
+    "column=8,facing=south,row=6": {
+      "model": "voidheart:block/citadel_cracked_ashlar_8_6",
+      "y": 180
+    },
+    "column=8,facing=south,row=7": {
+      "model": "voidheart:block/citadel_cracked_ashlar_8_7",
+      "y": 180
+    },
+    "column=8,facing=south,row=8": {
+      "model": "voidheart:block/citadel_cracked_ashlar_8_8",
+      "y": 180
+    },
+    "column=8,facing=south,row=9": {
+      "model": "voidheart:block/citadel_cracked_ashlar_8_9",
+      "y": 180
+    },
+    "column=8,facing=west,row=0": {
+      "model": "voidheart:block/citadel_cracked_ashlar_8_0",
+      "y": 270
+    },
+    "column=8,facing=west,row=1": {
+      "model": "voidheart:block/citadel_cracked_ashlar_8_1",
+      "y": 270
+    },
+    "column=8,facing=west,row=10": {
+      "model": "voidheart:block/citadel_cracked_ashlar_8_10",
+      "y": 270
+    },
+    "column=8,facing=west,row=11": {
+      "model": "voidheart:block/citadel_cracked_ashlar_8_11",
+      "y": 270
+    },
+    "column=8,facing=west,row=12": {
+      "model": "voidheart:block/citadel_cracked_ashlar_8_12",
+      "y": 270
+    },
+    "column=8,facing=west,row=13": {
+      "model": "voidheart:block/citadel_cracked_ashlar_8_13",
+      "y": 270
+    },
+    "column=8,facing=west,row=14": {
+      "model": "voidheart:block/citadel_cracked_ashlar_8_14",
+      "y": 270
+    },
+    "column=8,facing=west,row=2": {
+      "model": "voidheart:block/citadel_cracked_ashlar_8_2",
+      "y": 270
+    },
+    "column=8,facing=west,row=3": {
+      "model": "voidheart:block/citadel_cracked_ashlar_8_3",
+      "y": 270
+    },
+    "column=8,facing=west,row=4": {
+      "model": "voidheart:block/citadel_cracked_ashlar_8_4",
+      "y": 270
+    },
+    "column=8,facing=west,row=5": {
+      "model": "voidheart:block/citadel_cracked_ashlar_8_5",
+      "y": 270
+    },
+    "column=8,facing=west,row=6": {
+      "model": "voidheart:block/citadel_cracked_ashlar_8_6",
+      "y": 270
+    },
+    "column=8,facing=west,row=7": {
+      "model": "voidheart:block/citadel_cracked_ashlar_8_7",
+      "y": 270
+    },
+    "column=8,facing=west,row=8": {
+      "model": "voidheart:block/citadel_cracked_ashlar_8_8",
+      "y": 270
+    },
+    "column=8,facing=west,row=9": {
+      "model": "voidheart:block/citadel_cracked_ashlar_8_9",
+      "y": 270
+    },
+    "column=9,facing=east,row=0": {
+      "model": "voidheart:block/citadel_cracked_ashlar_9_0",
+      "y": 90
+    },
+    "column=9,facing=east,row=1": {
+      "model": "voidheart:block/citadel_cracked_ashlar_9_1",
+      "y": 90
+    },
+    "column=9,facing=east,row=10": {
+      "model": "voidheart:block/citadel_cracked_ashlar_9_10",
+      "y": 90
+    },
+    "column=9,facing=east,row=11": {
+      "model": "voidheart:block/citadel_cracked_ashlar_9_11",
+      "y": 90
+    },
+    "column=9,facing=east,row=12": {
+      "model": "voidheart:block/citadel_cracked_ashlar_9_12",
+      "y": 90
+    },
+    "column=9,facing=east,row=13": {
+      "model": "voidheart:block/citadel_cracked_ashlar_9_13",
+      "y": 90
+    },
+    "column=9,facing=east,row=14": {
+      "model": "voidheart:block/citadel_cracked_ashlar_9_14",
+      "y": 90
+    },
+    "column=9,facing=east,row=2": {
+      "model": "voidheart:block/citadel_cracked_ashlar_9_2",
+      "y": 90
+    },
+    "column=9,facing=east,row=3": {
+      "model": "voidheart:block/citadel_cracked_ashlar_9_3",
+      "y": 90
+    },
+    "column=9,facing=east,row=4": {
+      "model": "voidheart:block/citadel_cracked_ashlar_9_4",
+      "y": 90
+    },
+    "column=9,facing=east,row=5": {
+      "model": "voidheart:block/citadel_cracked_ashlar_9_5",
+      "y": 90
+    },
+    "column=9,facing=east,row=6": {
+      "model": "voidheart:block/citadel_cracked_ashlar_9_6",
+      "y": 90
+    },
+    "column=9,facing=east,row=7": {
+      "model": "voidheart:block/citadel_cracked_ashlar_9_7",
+      "y": 90
+    },
+    "column=9,facing=east,row=8": {
+      "model": "voidheart:block/citadel_cracked_ashlar_9_8",
+      "y": 90
+    },
+    "column=9,facing=east,row=9": {
+      "model": "voidheart:block/citadel_cracked_ashlar_9_9",
+      "y": 90
+    },
+    "column=9,facing=north,row=0": {
+      "model": "voidheart:block/citadel_cracked_ashlar_9_0"
+    },
+    "column=9,facing=north,row=1": {
+      "model": "voidheart:block/citadel_cracked_ashlar_9_1"
+    },
+    "column=9,facing=north,row=10": {
+      "model": "voidheart:block/citadel_cracked_ashlar_9_10"
+    },
+    "column=9,facing=north,row=11": {
+      "model": "voidheart:block/citadel_cracked_ashlar_9_11"
+    },
+    "column=9,facing=north,row=12": {
+      "model": "voidheart:block/citadel_cracked_ashlar_9_12"
+    },
+    "column=9,facing=north,row=13": {
+      "model": "voidheart:block/citadel_cracked_ashlar_9_13"
+    },
+    "column=9,facing=north,row=14": {
+      "model": "voidheart:block/citadel_cracked_ashlar_9_14"
+    },
+    "column=9,facing=north,row=2": {
+      "model": "voidheart:block/citadel_cracked_ashlar_9_2"
+    },
+    "column=9,facing=north,row=3": {
+      "model": "voidheart:block/citadel_cracked_ashlar_9_3"
+    },
+    "column=9,facing=north,row=4": {
+      "model": "voidheart:block/citadel_cracked_ashlar_9_4"
+    },
+    "column=9,facing=north,row=5": {
+      "model": "voidheart:block/citadel_cracked_ashlar_9_5"
+    },
+    "column=9,facing=north,row=6": {
+      "model": "voidheart:block/citadel_cracked_ashlar_9_6"
+    },
+    "column=9,facing=north,row=7": {
+      "model": "voidheart:block/citadel_cracked_ashlar_9_7"
+    },
+    "column=9,facing=north,row=8": {
+      "model": "voidheart:block/citadel_cracked_ashlar_9_8"
+    },
+    "column=9,facing=north,row=9": {
+      "model": "voidheart:block/citadel_cracked_ashlar_9_9"
+    },
+    "column=9,facing=south,row=0": {
+      "model": "voidheart:block/citadel_cracked_ashlar_9_0",
+      "y": 180
+    },
+    "column=9,facing=south,row=1": {
+      "model": "voidheart:block/citadel_cracked_ashlar_9_1",
+      "y": 180
+    },
+    "column=9,facing=south,row=10": {
+      "model": "voidheart:block/citadel_cracked_ashlar_9_10",
+      "y": 180
+    },
+    "column=9,facing=south,row=11": {
+      "model": "voidheart:block/citadel_cracked_ashlar_9_11",
+      "y": 180
+    },
+    "column=9,facing=south,row=12": {
+      "model": "voidheart:block/citadel_cracked_ashlar_9_12",
+      "y": 180
+    },
+    "column=9,facing=south,row=13": {
+      "model": "voidheart:block/citadel_cracked_ashlar_9_13",
+      "y": 180
+    },
+    "column=9,facing=south,row=14": {
+      "model": "voidheart:block/citadel_cracked_ashlar_9_14",
+      "y": 180
+    },
+    "column=9,facing=south,row=2": {
+      "model": "voidheart:block/citadel_cracked_ashlar_9_2",
+      "y": 180
+    },
+    "column=9,facing=south,row=3": {
+      "model": "voidheart:block/citadel_cracked_ashlar_9_3",
+      "y": 180
+    },
+    "column=9,facing=south,row=4": {
+      "model": "voidheart:block/citadel_cracked_ashlar_9_4",
+      "y": 180
+    },
+    "column=9,facing=south,row=5": {
+      "model": "voidheart:block/citadel_cracked_ashlar_9_5",
+      "y": 180
+    },
+    "column=9,facing=south,row=6": {
+      "model": "voidheart:block/citadel_cracked_ashlar_9_6",
+      "y": 180
+    },
+    "column=9,facing=south,row=7": {
+      "model": "voidheart:block/citadel_cracked_ashlar_9_7",
+      "y": 180
+    },
+    "column=9,facing=south,row=8": {
+      "model": "voidheart:block/citadel_cracked_ashlar_9_8",
+      "y": 180
+    },
+    "column=9,facing=south,row=9": {
+      "model": "voidheart:block/citadel_cracked_ashlar_9_9",
+      "y": 180
+    },
+    "column=9,facing=west,row=0": {
+      "model": "voidheart:block/citadel_cracked_ashlar_9_0",
+      "y": 270
+    },
+    "column=9,facing=west,row=1": {
+      "model": "voidheart:block/citadel_cracked_ashlar_9_1",
+      "y": 270
+    },
+    "column=9,facing=west,row=10": {
+      "model": "voidheart:block/citadel_cracked_ashlar_9_10",
+      "y": 270
+    },
+    "column=9,facing=west,row=11": {
+      "model": "voidheart:block/citadel_cracked_ashlar_9_11",
+      "y": 270
+    },
+    "column=9,facing=west,row=12": {
+      "model": "voidheart:block/citadel_cracked_ashlar_9_12",
+      "y": 270
+    },
+    "column=9,facing=west,row=13": {
+      "model": "voidheart:block/citadel_cracked_ashlar_9_13",
+      "y": 270
+    },
+    "column=9,facing=west,row=14": {
+      "model": "voidheart:block/citadel_cracked_ashlar_9_14",
+      "y": 270
+    },
+    "column=9,facing=west,row=2": {
+      "model": "voidheart:block/citadel_cracked_ashlar_9_2",
+      "y": 270
+    },
+    "column=9,facing=west,row=3": {
+      "model": "voidheart:block/citadel_cracked_ashlar_9_3",
+      "y": 270
+    },
+    "column=9,facing=west,row=4": {
+      "model": "voidheart:block/citadel_cracked_ashlar_9_4",
+      "y": 270
+    },
+    "column=9,facing=west,row=5": {
+      "model": "voidheart:block/citadel_cracked_ashlar_9_5",
+      "y": 270
+    },
+    "column=9,facing=west,row=6": {
+      "model": "voidheart:block/citadel_cracked_ashlar_9_6",
+      "y": 270
+    },
+    "column=9,facing=west,row=7": {
+      "model": "voidheart:block/citadel_cracked_ashlar_9_7",
+      "y": 270
+    },
+    "column=9,facing=west,row=8": {
+      "model": "voidheart:block/citadel_cracked_ashlar_9_8",
+      "y": 270
+    },
+    "column=9,facing=west,row=9": {
+      "model": "voidheart:block/citadel_cracked_ashlar_9_9",
+      "y": 270
+    }
+  }
+}

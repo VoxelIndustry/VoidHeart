@@ -69,7 +69,11 @@ public enum ShoresBuild
     /** A border hold's toll box or an upturned stair at its gate's arch, which the hold itself says. */
     HOLD,
     /** A cairn or stake of the atelier's maker's survey, which the survey itself says. */
-    SURVEY;
+    SURVEY,
+    /** A block of one of the automatons felled in the sealed throne's citadel or on its way, which the citadel itself says the part of. */
+    FELLED,
+    /** Ashlar cracked where one of them was driven into a wall, which the citadel itself says the place in the cracks of. */
+    CRACKED;
 
     private static final ShoresBuild[] VALUES = values();
 
