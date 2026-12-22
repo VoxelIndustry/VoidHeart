@@ -101,6 +101,14 @@ public final class VoidHeartSounds
     public static final MobSounds WRAITH_SCARAB     = mob("wraith_scarab");
     public static final MobSounds WRAITH_BEAST      = mob("wraith_beast");
 
+    public static final MobSounds  PALLBEARER        = mob("pallbearer");
+    public static final SoundEvent PALLBEARER_LISTEN = register("entity.pallbearer.listen");
+    public static final SoundEvent PALLBEARER_REAR   = register("entity.pallbearer.rear");
+    public static final SoundEvent PALLBEARER_SLAM   = register("entity.pallbearer.slam");
+    public static final SoundEvent PALLBEARER_RAKE   = register("entity.pallbearer.rake");
+    public static final SoundEvent PALLBEARER_KNEEL  = register("entity.pallbearer.kneel");
+    public static final SoundEvent PALLBEARER_SINK   = register("entity.pallbearer.sink");
+
     public static final SoundEvent GHOUL_LUNGE      = register("entity.void_ghoul.lunge");
     public static final SoundEvent WRAITH_WHISPER   = register("entity.wraith.whisper");
     public static final SoundEvent WRAITH_EMERGE    = register("entity.wraith.emerge");

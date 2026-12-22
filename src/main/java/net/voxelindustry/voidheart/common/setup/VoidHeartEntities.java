@@ -1145,6 +1145,8 @@ public class VoidHeartEntities
                 .noSave()
                 .noSummon()
                 .noLootTable());
+
+        net.voxelindustry.voidheart.common.content.palatine.keeper.KeeperContent.register();
     }
 
     private static EntityType<CorruptedCrab> registerCrab(String name, CorruptedCrab.Size size)

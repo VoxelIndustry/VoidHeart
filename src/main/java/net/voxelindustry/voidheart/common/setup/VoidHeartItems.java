@@ -339,6 +339,7 @@ public class VoidHeartItems
         registerSpawnEgg("gyre", VoidHeartEntities.GYRE);
         registerSpawnEgg("votary", VoidHeartEntities.VOTARY);
         registerSpawnEgg("usher", VoidHeartEntities.USHER);
+        registerSpawnEgg("pallbearer", net.voxelindustry.voidheart.common.content.palatine.keeper.KeeperContent.PALLBEARER);
         registerSpawnEgg("treant", VoidHeartEntities.TREANT);
         registerSpawnEgg("marionette_soldier", VoidHeartEntities.MARIONETTE_SOLDIER);
         registerSpawnEgg("marionette_dancer", VoidHeartEntities.MARIONETTE_DANCER);

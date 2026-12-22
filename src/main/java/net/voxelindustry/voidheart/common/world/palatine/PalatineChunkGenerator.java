@@ -32,7 +32,8 @@ import java.util.concurrent.CompletableFuture;
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * The palatine halls. Everything happens at the terrain step from the cell plans, and every later step is empty.
+ * The palatine halls. Everything happens at the terrain step from the cell plans, and every later step is empty but
+ * the last, where the halls' keepers take their posts.
  */
 public final class PalatineChunkGenerator extends EmptyChunkGenerator
 {
@@ -89,6 +90,12 @@ public final class PalatineChunkGenerator extends EmptyChunkGenerator
     @Override
     public void applyBiomeDecoration(WorldGenLevel level, ChunkAccess chunk, StructureManager structureManager)
     {
+    }
+
+    @Override
+    public void spawnOriginalMobs(WorldGenRegion region)
+    {
+        PalatineKeeperSpawner.spawn(region);
     }
 
     @Override

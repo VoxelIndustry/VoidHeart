@@ -6,6 +6,7 @@
   "mixins": [
     "FireBlockOddsAccessor",
     "MixinLevelAlliciumShade",
+    "MixinServerLevelHallNoise",
     "MixinServerLevelStillAir",
     "MixinLightEngineAllicium",
     "MixinLevelChunkKnittingWalls",

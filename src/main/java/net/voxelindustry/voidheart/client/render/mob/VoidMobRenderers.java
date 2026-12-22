@@ -32,6 +32,7 @@ import net.voxelindustry.voidheart.client.model.mob.FallenElderModel;
 import net.voxelindustry.voidheart.client.model.mob.ConductorModel;
 import net.voxelindustry.voidheart.client.model.mob.CrierModel;
 import net.voxelindustry.voidheart.client.model.mob.DiverModel;
+import net.voxelindustry.voidheart.client.model.mob.PallbearerModel;
 import net.voxelindustry.voidheart.client.model.mob.PendulumModel;
 import net.voxelindustry.voidheart.client.model.mob.RegistrarModel;
 import net.voxelindustry.voidheart.client.model.mob.IngrownModel;
@@ -53,6 +54,7 @@ import net.voxelindustry.voidheart.client.model.mob.WraithScarabModel;
 import net.voxelindustry.voidheart.client.model.mob.WraithBeastModel;
 import net.voxelindustry.voidheart.client.model.mob.DullahanModel;
 import net.voxelindustry.voidheart.common.content.mob.CorruptedCrab;
+import net.voxelindustry.voidheart.common.content.palatine.keeper.KeeperContent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
@@ -87,6 +89,7 @@ public final class VoidMobRenderers
         ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.model.mob.ColonyBellSacModel.LAYER, net.voxelindustry.voidheart.client.model.mob.ColonyBellSacModel::createSacLayer);
         ModelLayerRegistry.registerModelLayer(WraithScarabModel.LAYER, WraithScarabModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(WraithBeastModel.LAYER, WraithBeastModel::createBodyLayer);
+        ModelLayerRegistry.registerModelLayer(PallbearerModel.LAYER, PallbearerModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(DullahanModel.LAYER, DullahanModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(CorruptedCrabModel.LAYER, CorruptedCrabModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(CorruptedBarnacleModel.LAYER, CorruptedBarnacleModel::createBodyLayer);
@@ -161,6 +164,8 @@ public final class VoidMobRenderers
         AbominationRender.register();
         EntityRenderers.register(VoidHeartEntities.WRAITH_SCARAB, WraithScarabRender::new);
         EntityRenderers.register(VoidHeartEntities.WRAITH_BEAST, WraithBeastRender::new);
+        EntityRenderers.register(KeeperContent.PALLBEARER, PallbearerRender::new);
+        EntityRenderers.register(KeeperContent.PART, NoopRenderer::new);
         EntityRenderers.register(VoidHeartEntities.CORRUPTED_CRAB_SMALL, crab(CorruptedCrab.Size.SMALL));
         EntityRenderers.register(VoidHeartEntities.CORRUPTED_CRAB_MEDIUM, crab(CorruptedCrab.Size.MEDIUM));
         EntityRenderers.register(VoidHeartEntities.CORRUPTED_CRAB_LARGE, crab(CorruptedCrab.Size.LARGE));

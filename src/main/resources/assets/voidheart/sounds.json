@@ -951,6 +951,114 @@
       }
     ]
   },
+  "entity.pallbearer.ambient": {
+    "subtitle": "subtitles.voidheart.entity.pallbearer.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.ambient",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:entity.phantom.ambient",
+        "type": "event",
+        "volume": 0.5,
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.pallbearer.hurt": {
+    "subtitle": "subtitles.voidheart.entity.pallbearer.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.hurt",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.pallbearer.death": {
+    "subtitle": "subtitles.voidheart.entity.pallbearer.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.death",
+        "type": "event",
+        "pitch": 0.55
+      }
+    ]
+  },
+  "entity.pallbearer.step": {
+    "subtitle": "subtitles.voidheart.entity.pallbearer.step",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.step",
+        "type": "event",
+        "pitch": 0.55
+      }
+    ]
+  },
+  "entity.pallbearer.listen": {
+    "subtitle": "subtitles.voidheart.entity.pallbearer.listen",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.listening",
+        "type": "event",
+        "pitch": 0.55
+      }
+    ]
+  },
+  "entity.pallbearer.rear": {
+    "subtitle": "subtitles.voidheart.entity.pallbearer.rear",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ravager.ambient",
+        "type": "event",
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.pallbearer.slam": {
+    "subtitle": "subtitles.voidheart.entity.pallbearer.slam",
+    "sounds": [
+      {
+        "name": "minecraft:item.mace.smash_ground_heavy",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.pallbearer.rake": {
+    "subtitle": "subtitles.voidheart.entity.pallbearer.rake",
+    "sounds": [
+      {
+        "name": "minecraft:block.grindstone.use",
+        "type": "event",
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.pallbearer.kneel": {
+    "subtitle": "subtitles.voidheart.entity.pallbearer.kneel",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ravager.stunned",
+        "type": "event",
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.pallbearer.sink": {
+    "subtitle": "subtitles.voidheart.entity.pallbearer.sink",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.dig",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 0.6
+      }
+    ]
+  },
   "entity.wraith_beast.ambient": {
     "subtitle": "subtitles.voidheart.entity.wraith_beast.ambient",
     "sounds": [

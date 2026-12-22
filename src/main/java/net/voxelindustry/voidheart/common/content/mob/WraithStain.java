@@ -38,6 +38,8 @@ public class WraithStain extends Entity
     private static final EntityDataAccessor<Boolean>   DATA_OPENS  = SynchedEntityData.defineId(WraithStain.class, EntityDataSerializers.BOOLEAN);
 
     private static final double WALL_GAP = 0.02;
+    /** How far off a mark is drawn for each block it is wide, as vanilla has it for an entity's box. */
+    private static final double SEEN_PER_BLOCK = 64;
     private static final int WHISPER_INTERVAL = 20;
     private static final float WHISPER_VOLUME = 1.2F;
 
@@ -153,6 +155,14 @@ public class WraithStain extends Entity
         builder.define(DATA_HALF_U, RADIUS);
         builder.define(DATA_HALF_V, RADIUS);
         builder.define(DATA_OPENS, false);
+    }
+
+    /** Seen from as far as what it covers is, not from as far as its own small box. */
+    @Override
+    public boolean shouldRenderAtSqrDistance(double distance)
+    {
+        double reach = SEEN_PER_BLOCK * 2 * Math.max(halfU(), halfV()) * getViewScale();
+        return distance < reach * reach || super.shouldRenderAtSqrDistance(distance);
     }
 
     @Override
