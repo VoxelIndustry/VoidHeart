@@ -45,6 +45,15 @@ class AlleleTest
     }
 
     @Test
+    void anAddonsTemper_leavesFruitAndSapPlain()
+    {
+        var salt = brought("salt", Locus.TEMPER);
+        var showing = Genome.pure(Allele.CARPET, Allele.RUNNER, Allele.LIGHT, Allele.FRUIT, salt, Allele.YIELDS, Allele.FIXED);
+        assertThat(FruitTaste.of(showing)).isNull();
+        assertThat(SapTemper.of(showing)).isNull();
+    }
+
+    @Test
     void aStrainWaitsOnTheResearchOfAnAddonsGeneItShows()
     {
         var salt = brought("salt", Locus.TEMPER);
