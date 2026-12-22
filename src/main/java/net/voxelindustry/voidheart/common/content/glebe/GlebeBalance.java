@@ -33,6 +33,11 @@ public final class GlebeBalance
     /** Ripe cells a planting needs before it throws a sport. */
     public static final int    SPORT_RIPE_CELLS = 8;
 
+    /** Odds per step that two bordering strains of one planter raise a hedge cross, about once in an hour. */
+    public static final double HEDGE_ODDS  = 1D / 400;
+    /** The most neighbours of one planting whose odds count in full. */
+    public static final int    HEDGE_PAIRS = 8;
+
     /** How much harder a cell holds while a ripe Symbiont of its habit, of another planting, stands beside it. A Symbiont also ripens it unfed. */
     public static final int    SYMBIONT_HOLD   = 1;
     /** Odds per step a ripe Parasitic cell drains a ripe rival beside it back to grown, feeding on it. */

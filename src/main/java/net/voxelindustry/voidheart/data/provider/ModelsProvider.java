@@ -589,6 +589,18 @@ public class ModelsProvider extends FabricModelProvider
         generator.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(thicket,
                 plainVariant(ModelTemplates.PARTICLE_ONLY.create(thicket, TextureMapping.particle(thicket), generator.modelOutput))));
         generator.createCrossBlock(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.VOID_WEED, BlockModelGenerators.PlantType.NOT_TINTED);
+        var hedge = net.voxelindustry.voidheart.common.content.glebe.GlebeContent.HEDGE_CROSS;
+        var hedges = new ArrayList<Variant>();
+        for (int shape = 0; shape < net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.SHAPES; shape++)
+        {
+            var location = ModelLocationUtils.getModelLocation(hedge, "_" + shape);
+            var json = glebeCellModel("voidheart:block/glebe_carpet_2_" + (shape % 2), List.of());
+            appendFoliage(json, net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.hedgeCross(shape));
+            generator.modelOutput.accept(location, () -> json);
+            for (var turn : GLEBE_TURNS)
+                hedges.add(plainModel(location).with(turn));
+        }
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(hedge, BlockModelGenerators.variants(hedges.toArray(Variant[]::new))));
         for (var growth : net.voxelindustry.voidheart.common.content.glebe.GlebeContent.PLACE_GROWTHS.values())
         {
             PLACE_GROWTH_TEMPLATE.create(growth, new TextureMapping().put(GROWTH_PATCH, TextureMapping.getBlockTexture(growth))

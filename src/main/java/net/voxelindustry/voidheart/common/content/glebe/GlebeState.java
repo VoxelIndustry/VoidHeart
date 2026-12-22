@@ -33,7 +33,8 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 public final class GlebeState extends SavedData
 {
     private record Saved(int nextPlanting, int nextLineage, List<Glebe.SavedLineage> lineages, List<Glebe.SavedPlanting> plantings,
-                         List<Glebe.SavedCell> cells, Map<String, UUID> owners, List<Long> trellisAt, List<UUID> trellisOwners, List<Long> unlaid)
+                         List<Glebe.SavedCell> cells, Map<String, UUID> owners, List<Long> trellisAt, List<UUID> trellisOwners, List<Long> unlaid,
+                         List<Glebe.Hedge> hedges)
     {
         static final Codec<Saved> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.INT.optionalFieldOf("next_planting", 0).forGetter(Saved::nextPlanting),
@@ -44,7 +45,8 @@ public final class GlebeState extends SavedData
                 Codec.unboundedMap(Codec.STRING, UUIDUtil.CODEC).optionalFieldOf("owners", Map.of()).forGetter(Saved::owners),
                 Codec.LONG.listOf().optionalFieldOf("trellis_at", List.of()).forGetter(Saved::trellisAt),
                 UUIDUtil.CODEC.listOf().optionalFieldOf("trellis_owners", List.of()).forGetter(Saved::trellisOwners),
-                Codec.LONG.listOf().optionalFieldOf("unlaid", List.of()).forGetter(Saved::unlaid)
+                Codec.LONG.listOf().optionalFieldOf("unlaid", List.of()).forGetter(Saved::unlaid),
+                GlebeCodecs.HEDGE.listOf().optionalFieldOf("hedges", List.of()).forGetter(Saved::hedges)
         ).apply(instance, Saved::new));
     }
 
@@ -85,7 +87,7 @@ public final class GlebeState extends SavedData
 
     private GlebeState(Saved saved)
     {
-        glebe = Glebe.restore(saved.nextPlanting(), saved.nextLineage(), saved.lineages(), saved.plantings(), saved.cells());
+        glebe = Glebe.restore(saved.nextPlanting(), saved.nextLineage(), saved.lineages(), saved.plantings(), saved.cells(), saved.hedges());
         saved.owners().forEach((lineage, owner) ->
         {
             try
@@ -122,7 +124,7 @@ public final class GlebeState extends SavedData
         for (var chunk : parked.values())
             unlaid.addAll(chunk);
         return new Saved(glebe.nextPlanting(), glebe.nextLineage(), glebe.savedLineages(), glebe.savedPlantings(), glebe.savedCells(), savedOwners, at, by,
-                unlaid);
+                unlaid, glebe.hedges());
     }
 
     public static GlebeState get(ServerLevel level)
@@ -442,6 +444,47 @@ public final class GlebeState extends SavedData
         setDirty();
     }
 
+    /** Raises a hedge cross between a planting and a neighbour now and then, one standing at a time, and forgets one whose block is gone. */
+    private void hedge(ServerLevel level, int id, LevelGlebeGround ground)
+    {
+        var standing = glebe.hedgeOf(id);
+        if (standing == null)
+            stand(level, glebe.hedge(id, ground, random));
+        else if (level.isLoaded(BlockPos.of(standing.position())) && !level.getBlockState(BlockPos.of(standing.position())).is(GlebeContent.HEDGE_CROSS))
+            glebe.clearHedge(standing.position());
+    }
+
+    /** Raises a hedge cross between a planting and the first neighbour it can at once, for review; null when it borders none. */
+    @Nullable BlockPos hedgeNow(ServerLevel level, int id)
+    {
+        var hedge = glebe.hedge(id, 0, new LevelGlebeGround(level, this), random);
+        stand(level, hedge);
+        return hedge == null ? null : BlockPos.of(hedge.position());
+    }
+
+    private void stand(ServerLevel level, Glebe.@Nullable Hedge hedge)
+    {
+        if (hedge == null)
+            return;
+        level.setBlock(BlockPos.of(hedge.position()), HedgeCrossBlock.between(glebe.planting(hedge.mother()).genome(), glebe.planting(hedge.father()).genome()),
+                Block.UPDATE_ALL);
+        setDirty();
+    }
+
+    /** The cross a hedge cross standing here carries, or null when the glebe knows of none. */
+    public @Nullable Genome crossAt(BlockPos pos)
+    {
+        var hedge = glebe.hedgeAt(pos.asLong());
+        return hedge == null ? null : hedge.genome();
+    }
+
+    /** Forgets a hedge cross whose block went, freeing its ground. */
+    void hedgeGone(BlockPos pos)
+    {
+        if (glebe.clearHedge(pos.asLong()) != null)
+            setDirty();
+    }
+
     public void wake(BlockPos pos)
     {
         glebe.wake(pos.asLong());
@@ -542,6 +585,7 @@ public final class GlebeState extends SavedData
             enqueue(glebe.step(id, ground, random), now);
             voidDraw.refresh(level, glebe, planting, GlebeYields.pour(level, this, planting, ground).wanting());
             GlebeTempers.puff(level, this, planting);
+            hedge(level, id, ground);
             stepped = true;
         }
         if (stepped)

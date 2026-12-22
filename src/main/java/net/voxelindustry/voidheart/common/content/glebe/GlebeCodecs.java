@@ -52,6 +52,13 @@ public final class GlebeCodecs
             GENOME.fieldOf("genome").forGetter(Glebe.SavedPlanting::genome)
     ).apply(instance, Glebe.SavedPlanting::new));
 
+    static final Codec<Glebe.Hedge> HEDGE = RecordCodecBuilder.create(instance -> instance.group(
+            Codec.LONG.fieldOf("position").forGetter(Glebe.Hedge::position),
+            GENOME.fieldOf("genome").forGetter(Glebe.Hedge::genome),
+            Codec.INT.fieldOf("mother").forGetter(Glebe.Hedge::mother),
+            Codec.INT.fieldOf("father").forGetter(Glebe.Hedge::father)
+    ).apply(instance, Glebe.Hedge::new));
+
     /** Cells as three flat lists, so a large glebe saves as arrays rather than one compound per cell. */
     static final Codec<List<Glebe.SavedCell>> CELLS = RecordCodecBuilder.<List<Glebe.SavedCell>>create(instance -> instance.group(
             Codec.LONG_STREAM.xmap(stream -> stream.boxed().toList(), list -> list.stream().mapToLong(Long::longValue))

@@ -58,6 +58,7 @@ public final class GlebeRei
 
         var cuts = new ArrayList<Component>();
         cuts.add(line("glebe.weeds"));
+        cuts.add(line("glebe.hedge", Math.round(GlebeBalance.STEP_TICKS / GlebeBalance.HEDGE_ODDS / 1200)));
         for (var source : WildStock.Source.values())
         {
             if (source == WildStock.Source.WEED)

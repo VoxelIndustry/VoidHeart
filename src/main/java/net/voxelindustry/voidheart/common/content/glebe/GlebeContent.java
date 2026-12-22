@@ -71,6 +71,7 @@ public final class GlebeContent
     /** What a Glebe Pot holds of the strain it was filled from. */
     public static DataComponentType<PottedCutting> POTTED;
     public static Block                     VOID_WEED;
+    public static Block                     HEDGE_CROSS;
     /** Each far place's wild growth. */
     public static final java.util.Map<PlaceGrowth, Block> PLACE_GROWTHS = new java.util.EnumMap<>(PlaceGrowth.class);
     public static Block                     TRELLIS;
@@ -175,6 +176,14 @@ public final class GlebeContent
                 .offsetType(BlockBehaviour.OffsetType.XZ)
                 .pushReaction(PushReaction.POPPED)
                 .sound(SoundType.GRASS));
+        HEDGE_CROSS = registerBare("hedge_cross", HedgeCrossBlock::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.COLOR_PURPLE)
+                .noCollision()
+                .noOcclusion()
+                .instabreak()
+                .noLootTable()
+                .pushReaction(PushReaction.POPPED)
+                .sound(SoundType.AZALEA));
         for (var growth : PlaceGrowth.values())
             PLACE_GROWTHS.put(growth, registerBare(growth.id, properties -> new PlaceGrowthBlock(growth, properties), BlockBehaviour.Properties.of()
                     .mapColor(MapColor.COLOR_GREEN)

@@ -41,6 +41,7 @@
       "net.voxelindustry.voidheart.gametest.GlebePotAnchorClientTest",
       "net.voxelindustry.voidheart.gametest.GlebeWildStockClientTest",
       "net.voxelindustry.voidheart.gametest.GlebePlaceStockClientTest",
+      "net.voxelindustry.voidheart.gametest.GlebeHedgeClientTest",
       "net.voxelindustry.voidheart.gametest.AbominationGraftClientTest",
       "net.voxelindustry.voidheart.gametest.AbominationPerennialClientTest",
       "net.voxelindustry.voidheart.gametest.GlebeTieScenesClientTest",

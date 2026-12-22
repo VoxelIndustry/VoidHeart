@@ -173,6 +173,17 @@ final class LevelGlebeGround implements GlebeGround
     }
 
     @Override
+    public boolean sprouts(long position)
+    {
+        var pos = BlockPos.of(position);
+        if (!level.isLoaded(pos))
+            return false;
+        var here = level.getBlockState(pos);
+        return GlebeContent.isCell(here) && !here.is(GlebeContent.GLEBE_ROOT) && !(level.getBlockState(pos.above()).getBlock() instanceof GlebeStalkBlock)
+               && GlebeContent.HEDGE_CROSS.defaultBlockState().canSurvive(level, pos);
+    }
+
+    @Override
     public boolean quickened(long position, Allele feed)
     {
         return feed == Allele.VOID && fed(position, feed);

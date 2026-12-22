@@ -9,7 +9,7 @@ import java.util.function.BiPredicate;
  * A made-up field for tests and the preview: flat ground at {@link #GROUND}, cells standing on it from {@code (0, 0)} to {@code (width, depth)}, with salted
  * blocks no strain crosses and a feed rule per position.
  */
-final class GlebeField implements GlebeGround
+class GlebeField implements GlebeGround
 {
     static final int GROUND = 64;
     static final int SURFACE = GROUND + 1;

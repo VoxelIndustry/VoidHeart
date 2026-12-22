@@ -24,6 +24,12 @@ public interface GlebeGround
         return lineage == other;
     }
 
+    /** Whether a weed could stand where this cell does: on the ground, in the open and with nothing of its stalk over it. */
+    default boolean sprouts(long position)
+    {
+        return true;
+    }
+
     /** Whether a fed cell here ripens faster than its feed alone would have it, as a Void-fed cell whose draw is met does. */
     default boolean quickened(long position, Allele feed)
     {
