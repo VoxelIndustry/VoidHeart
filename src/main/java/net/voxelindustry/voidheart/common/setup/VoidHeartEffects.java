@@ -9,6 +9,7 @@ import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationBalance;
+import net.voxelindustry.voidheart.common.content.glebe.DrowsyEffect;
 import net.voxelindustry.voidheart.common.content.kleinstar.RadiantEffect;
 import net.voxelindustry.voidheart.common.energy.fissure.VoidSicknessEffect;
 
@@ -133,6 +134,24 @@ public final class VoidHeartEffects
                             AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
                     .addAttributeModifier(Attributes.JUMP_STRENGTH, Identifier.fromNamespaceAndPath(MODID, "effect.rooted"), -1,
                             AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+
+    private static final int DROWSY_COLOR = 0x9AA8E8;
+
+    /**
+     * Drowsy, from a ripe Soporific glebe: a mob sees nobody past a few blocks and loses whoever it hunted from further.
+     */
+    public static final Holder<MobEffect> DROWSY = Registry.registerForHolder(BuiltInRegistries.MOB_EFFECT,
+            Identifier.fromNamespaceAndPath(MODID, "drowsy"),
+            new DrowsyEffect(DROWSY_COLOR));
+
+    private static final int BARBED_COLOR = 0xC8A98A;
+
+    /**
+     * Barbed, by Barbed Oil: thorns left in the wound hurt their bearer as it moves.
+     */
+    public static final Holder<MobEffect> BARBED = Registry.registerForHolder(BuiltInRegistries.MOB_EFFECT,
+            Identifier.fromNamespaceAndPath(MODID, "barbed"),
+            new net.voxelindustry.voidheart.common.content.oil.BarbedEffect(BARBED_COLOR));
 
     private VoidHeartEffects()
     {

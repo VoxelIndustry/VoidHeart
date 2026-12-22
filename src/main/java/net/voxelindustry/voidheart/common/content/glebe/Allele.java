@@ -40,6 +40,8 @@ public enum Allele
     ESSENCE(Locus.YIELD, 3),
     SHADE(Locus.YIELD, 3),
     SPORES(Locus.YIELD, 3),
+    /** Its ripe cells are heads that strike, far apart from each other; see {@link Glebe#strike}. */
+    ARMED(Locus.YIELD, 3),
 
     INERT(Locus.TEMPER, 0),
     SNARING(Locus.TEMPER, 1),

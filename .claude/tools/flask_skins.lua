@@ -41,5 +41,17 @@ sap({ main = "#5A3663", mid = "#3E2446", dark = "#3E2446", light = "#7A4E82", gl
 sap({ main = "#5E6A28", mid = "#3A3F1A", dark = "#3A3F1A", light = "#8C9A44", glint = "#E2EEF2" }, "sour_sap",
     { { 5, 1, "#D8E27A" }, { 3, 5, "#B8C46A" }, { 6, 3, "#B8C46A" }, { 5, 7, "#8C9A44" }, { 12, 14, "#8C9A44" } })
 
+-- Glebe Sap keeping a temper, in its icon's colours and with its icon's mark on every side: a strand, thorns, a pale bloom, a warm drop, a split like a mouth
+local function tempered(temper, light, main, dark, glint, flecks)
+  local marks = { { 5, 1, glint }, { 13, 13, glint } }
+  for _, fleck in ipairs(flecks) do marks[#marks + 1] = fleck end
+  sap({ main = main, mid = dark, dark = dark, light = light, glint = "#E2EEF2" }, "glebe_sap_" .. temper, marks)
+end
+tempered("snaring", "#AE8C54", "#8A6A3A", "#5C4424", "#E8D69A", { { 3, 2, "#5C4424" }, { 4, 3, "#5C4424" }, { 4, 4, "#5C4424" }, { 5, 5, "#5C4424" }, { 6, 6, "#5C4424" } })
+tempered("thorned", "#E0D0B8", "#BFA88E", "#857060", "#F6EEDD", { { 3, 4, "#5E4A40" }, { 4, 3, "#5E4A40" }, { 6, 5, "#5E4A40" }, { 7, 4, "#5E4A40" }, { 4, 6, "#5E4A40" } })
+tempered("soporific", "#AEB7EC", "#8791CE", "#5661A0", "#E4E8FF", { { 2, 2, "#C6CEF6" }, { 3, 2, "#C6CEF6" }, { 4, 2, "#C6CEF6" }, { 6, 2, "#C6CEF6" }, { 7, 2, "#C6CEF6" }, { 6, 3, "#C6CEF6" } })
+tempered("nourishing", "#F0B4C0", "#D98A9C", "#A85C74", "#FFE8DC", { { 4, 4, "#F0B4C0" }, { 5, 4, "#F0B4C0" }, { 4, 5, "#F0B4C0" } })
+tempered("hungry", "#C9505F", "#9E3347", "#651C30", "#F2C8A8", { { 3, 4, "#F2E4D4" }, { 4, 4, "#3A0E1C" }, { 5, 4, "#F2E4D4" }, { 6, 4, "#3A0E1C" }, { 3, 5, "#3A0E1C" }, { 4, 5, "#F2E4D4" }, { 5, 5, "#3A0E1C" }, { 6, 5, "#F2E4D4" } })
+
 recolour("insight_elixir", { main = "#8A3DF0", mid = "#5B22A8", dark = "#44197E", light = "#D9C8FF", glint = "#FFFFFF", glass = "#A9C6CF", shine = "#DDEFF3", cork = "#261B29", corktop = "#45464B" },
          { main = "#BFA9E8", mid = "#8F78B8", dark = "#44346E", light = "#E9DDFF" }, "contravoid_ampoule")

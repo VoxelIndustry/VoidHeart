@@ -15,7 +15,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * A brew of the athanor: the base set in its core, one reagent from each crucible in any order, and the aspects its intake gathers first.
+ * A brew of the athanor: the base set in its core, one reagent from each crucible in any order, and the aspects its intake gathers first. A reagent given
+ * with components, such as a glebe's sap of one temper, is only answered by one with the same; any other by the item whatever it carries.
  */
 public class AthanorRecipe extends RecipeBase
 {
@@ -38,7 +39,7 @@ public class AthanorRecipe extends RecipeBase
 
         var reagentIngredients = new ItemStackRecipeIngredient[reagents.length];
         for (int i = 0; i < reagents.length; i++)
-            reagentIngredients[i] = new ItemStackRecipeIngredient(reagents[i], false);
+            reagentIngredients[i] = new ItemStackRecipeIngredient(reagents[i], !reagents[i].getComponentsPatch().isEmpty());
 
         addInputs(ItemStack.class, new ItemStackRecipeIngredient(base, false), reagentIngredients);
         addOutputs(ItemStack.class, new ItemStackRecipeIngredient(output, false));

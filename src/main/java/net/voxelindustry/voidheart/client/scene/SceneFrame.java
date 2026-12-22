@@ -44,6 +44,9 @@ import java.util.Map;
  * @param pearls   Collapsing Rubrum Pearls on their chains
  * @param cradles  Crystal Cradles with what grows in them
  * @param lenses   pearls pressing essence onto a vessel
+ * @param strikes  heads of an Armed glebe striking
+ * @param thickets briars a root head threw up
+ * @param pots     potted cuttings
  * @param beam     how formed the beam is, 0 when there is none to draw
  * @param forming  whether the beam is coming or going, which it draws differently
  * @param warm     ticks since the altar's void began warming, 0 when it does not show
@@ -53,7 +56,8 @@ import java.util.Map;
 public record SceneFrame(List<ShownBlock> blocks, List<ShownBlock> ghosts, List<Lit> highlights, List<ShownItem> items,
                          List<ShownReach> reaches, List<ShownLink> links, List<ShownOutline> outlines, List<ShownLabel> labels, List<ShownClick> clicks, List<ShownActor> actors,
                          List<ShownKey> keys, List<ShownCreature> creatures, List<ShownSpell> spells, List<ShownParticle> particles,
-                         List<ShownComplex> complexes, List<ShownSeeThrough> seeThroughs, List<ShownPearl> pearls, List<ShownCradle> cradles, List<Scene.Lens> lenses, float beam, boolean forming, int warm, int cool, @Nullable ShownRings rings)
+                         List<ShownComplex> complexes, List<ShownSeeThrough> seeThroughs, List<ShownPearl> pearls, List<ShownCradle> cradles, List<Scene.Lens> lenses,
+                         List<ShownStrike> strikes, List<ShownThicket> thickets, List<Scene.Pot> pots, float beam, boolean forming, int warm, int cool, @Nullable ShownRings rings)
 {
     private static final float APPEAR_TICKS    = 10;
     private static final float GHOST_FADE      = 12;
@@ -85,8 +89,23 @@ public record SceneFrame(List<ShownBlock> blocks, List<ShownBlock> ghosts, List<
     private static final float FIRING_SHOWN_TICKS  = 100;
     // A scene's pearls fall into step with their choir faster than the minute the game takes, since it shows hours in seconds
     private static final float CHOIR_SYNC_TICKS    = 40;
+    // Longer than any strike of a glebe's head takes to land and wilt, which its renderer ends itself
+    private static final float STRIKE_SHOWN_TICKS  = 40;
     // As a cradle's pool eases toward its supply
     private static final float POOL_TICKS          = 20;
+
+    /** @param age ticks since its head let go */
+    public record ShownStrike(Scene.Strike strike, float age)
+    {
+    }
+
+    /**
+     * @param age  ticks since it rose
+     * @param left ticks before it falls apart
+     */
+    public record ShownThicket(Scene.Thicket thicket, float age, float left)
+    {
+    }
 
     /**
      * A pearl as its renderer needs it.
@@ -297,6 +316,9 @@ public record SceneFrame(List<ShownBlock> blocks, List<ShownBlock> ghosts, List<
         var pearls = new ArrayList<ShownPearl>();
         var cradles = new ArrayList<ShownCradle>();
         var lenses = new ArrayList<Scene.Lens>();
+        var strikes = new ArrayList<ShownStrike>();
+        var thickets = new ArrayList<ShownThicket>();
+        var pots = new ArrayList<Scene.Pot>();
 
         for (int index = 0; index < scene.cues().size(); index++)
         {
@@ -431,6 +453,24 @@ public record SceneFrame(List<ShownBlock> blocks, List<ShownBlock> ghosts, List<
                     if (ticks >= lens.from().resolve(timeline) && ticks < lens.to().resolve(timeline))
                         lenses.add(lens);
                 }
+                case Scene.Strike strike ->
+                {
+                    float age = ticks - strike.at().resolve(timeline);
+                    if (age >= 0 && age < STRIKE_SHOWN_TICKS)
+                        strikes.add(new ShownStrike(strike, age));
+                }
+                case Scene.Thicket thicket ->
+                {
+                    float age = ticks - thicket.from().resolve(timeline);
+                    float left = thicket.to().resolve(timeline) - ticks;
+                    if (age >= 0 && left > 0)
+                        thickets.add(new ShownThicket(thicket, age, left));
+                }
+                case Scene.Pot pot ->
+                {
+                    if (ticks >= pot.from().resolve(timeline) && ticks < pot.to().resolve(timeline))
+                        pots.add(pot);
+                }
                 case Scene.Cradle cradle ->
                 {
                     var shown = cradle(cradle, timeline, ticks);
@@ -465,7 +505,7 @@ public record SceneFrame(List<ShownBlock> blocks, List<ShownBlock> ghosts, List<
         }
 
         var rings = scene.rings() == null ? null : rings(scene.rings(), timeline, ticks);
-        return new SceneFrame(List.copyOf(blocks.values()), ghosts, highlights, items, reaches, links, outlines, labels, clicks, actors, keys, creatures, spells, particles, complexes, seeThroughs, pearls, cradles, lenses, beam, forming, warm, cool,
+        return new SceneFrame(List.copyOf(blocks.values()), ghosts, highlights, items, reaches, links, outlines, labels, clicks, actors, keys, creatures, spells, particles, complexes, seeThroughs, pearls, cradles, lenses, strikes, thickets, pots, beam, forming, warm, cool,
                 rings);
     }
 

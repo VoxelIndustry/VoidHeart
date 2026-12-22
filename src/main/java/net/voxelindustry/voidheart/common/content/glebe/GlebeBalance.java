@@ -48,6 +48,64 @@ public final class GlebeBalance
     /** How young, in ticks, the drops round a creature dying on a Hungry cell are to count as its corpse. */
     public static final int    CORPSE_DROP_AGE = 5;
 
+    /** The fewest blocks an Armed planter's heads stand apart, less one: no other cell this near one ripens. */
+    public static final int    ARMED_SPACING   = 2;
+    /** Grown cells a Sessile Armed clump needs for its head to be a great plant's. */
+    public static final int    GREAT_CELLS     = 5;
+    /** The age an offering or bone meal brings a grown Armed cell to, half of the way to ripe, and never past. */
+    public static final int    ARMED_QUICKENED = GROWN_STEPS + (RIPE_STEPS - GROWN_STEPS) / 2;
+
+    /** How often a planting's heads look for something to strike, in ticks, which is also how long a creature just struck is left to other heads. */
+    public static final int    STRIKE_LOOK_TICKS   = 10;
+    /** The most heads that strike in one tick of a level. */
+    public static final int    STRIKES_PER_TICK    = 8;
+    /** How far past its own cell a carpet's head snaps, and how far a stalk's shoots and a creeper's lashes. */
+    public static final double CARPET_STRIKE_REACH  = 1;
+    public static final double STALK_STRIKE_REACH   = 12;
+    public static final double CREEPER_STRIKE_REACH = 4;
+    /** How far round its head a canopy's pod bursts, and how far under it. */
+    public static final double CANOPY_STRIKE_REACH  = 2;
+    public static final int    CANOPY_DROP          = 4;
+    /** How near a foe comes before a root's head throws its thicket up, how long that stands, and how many columns to each side and blocks high. */
+    public static final double ROOT_STRIKE_REACH    = 2;
+    public static final int    THICKET_TICKS        = 120;
+    public static final int    THICKET_SIDE         = 1;
+    public static final int    THICKET_HEIGHT       = 2;
+    public static final int    GREAT_THICKET_SIDE   = 2;
+    public static final int    GREAT_THICKET_HEIGHT = 3;
+    /** How long after its head lets go a strike lands, in ticks, a stalk's thorn taking the longer the further it flies. */
+    public static final int    CARPET_STRIKE_TICKS = 2;
+    public static final int    STALK_STRIKE_TICKS  = 3;
+    public static final int    CREEPER_STRIKE_TICKS = 3;
+    public static final int    CANOPY_STRIKE_TICKS = 5;
+    /** How much further and harder a great plant's head strikes. */
+    public static final double GREAT_REACH         = 1.5;
+    public static final float  GREAT_STRENGTH      = 2.5F;
+    /** What a strike does by its temper: harm, health given back, ticks rooted or lulled, and how hard it throws back. */
+    public static final float  STRIKE_THORNED      = 6;
+    public static final float  STRIKE_HUNGRY       = 3;
+    public static final float  STRIKE_MEND         = 4;
+    public static final int    STRIKE_ROOT_TICKS   = 40;
+    public static final int    STRIKE_LULL_TICKS   = 100;
+    public static final double STRIKE_PUSH         = 0.9;
+    /** The share of its health under which a Hungry strike devours its foe whole. */
+    public static final float  DEVOUR_BELOW        = 0.1F;
+    /** The share of a strike's harm a boss takes. */
+    public static final float  STRIKE_BOSS_SHARE   = 0.15F;
+
+    /** The strikes a pot holds, all of which a great plant's head gives, and those any other head gives. */
+    public static final int    POT_STRIKES          = 12;
+    public static final int    POT_STRIKES_PER_HEAD = 4;
+    /** How long a pot takes to root where it is set, and to raise its head again after a strike, in ticks, and how much faster where it is fed. */
+    public static final int    POT_ROOT_TICKS       = 60;
+    public static final int    POT_STRIKE_TICKS     = 100;
+    public static final int    POT_FED_PACE         = 2;
+    /** The most pots of one player that stand at once, and what each can take before it breaks. */
+    public static final int    POTS_STANDING        = 3;
+    public static final double POT_HEALTH           = 20;
+    /** How long a creature with nobody else to fight hunts the pot that struck it, in ticks. */
+    public static final int    POT_HUNT_TICKS       = 200;
+
     /** Odds of taking a contested cell for each point attack beats defence by. */
     public static final double CONTEST_ODDS = 0.5;
 
@@ -99,6 +157,26 @@ public final class GlebeBalance
     /** Points of corruption a Nourishing strain's fruit grown on seep takes away at once. It never lowers a depth's ceiling. */
     public static final int   FRUIT_DRAWS_OFF    = 5;
 
+    /** How many harsh fruit stack, and the ticks between two throws of those that burst, and of bait, which outlasts one lying out. */
+    public static final int FRUIT_STACK      = 16;
+    public static final int FRUIT_REST_TICKS = 40;
+    public static final int BAIT_REST_TICKS  = 300;
+    /** What a Thorned strain's fruit takes from each foe within its burst, which armour turns, and how far that reaches. */
+    public static final float  FRUIT_THORNS       = 4;
+    public static final double FRUIT_THORNS_REACH = 2;
+    /** How far a Snaring strain's runners spread and how far down they fall to the ground, and how far a Soporific strain's spores hang. */
+    public static final double FRUIT_RUNNERS_REACH = 2;
+    public static final double FRUIT_RUNNERS_FALL  = 8;
+    public static final double FRUIT_SPORES_REACH  = 2.5;
+    /** How long either stays, and how often it touches whoever is in it. */
+    public static final int FRUIT_STAYS_TICKS = 100;
+    public static final int FRUIT_TOUCH_EVERY = 10;
+    /** A Hungry strain's fruit as bait: its health, how long it lies out, how far off it draws monsters and how often. */
+    public static final double BAIT_HEALTH = 10;
+    public static final int    BAIT_TICKS  = 160;
+    public static final double BAIT_REACH  = 12;
+    public static final int    BAIT_EVERY  = 10;
+
     /** How long what befell a lineage waits for a Tilth rune to answer it, and the most kept for one lineage. */
     public static final int TILLAGE_TICKS = 200;
     public static final int TILLAGES_KEPT = 32;
@@ -109,8 +187,21 @@ public final class GlebeBalance
 
     /** How long a temper's touch lasts on a creature, renewed while it stays. */
     public static final int TEMPER_TICKS = 60;
-    /** What a Thorned cell does to whoever pushes through it. */
-    public static final float THORN_DAMAGE = 1;
+    /** What a Thorned cell takes, through armour, from whoever moves through it, grown and ripe, and the ticks between two pricks. */
+    public static final float THORN_PRICK      = 1;
+    public static final float THORN_PRICK_RIPE = 2;
+    public static final int   PRICK_EVERY      = 10;
+    /** What a ripe Hungry cell takes, through armour, from whoever stands in it, the ticks between, and how much of one creature feeds it as a death does. */
+    public static final float GNAW             = 1;
+    public static final int   GNAW_EVERY       = 40;
+    public static final float GNAW_FEEDS       = 10;
+    /**
+     * How far off a drowsy mob still sees anyone, how often it looks whether it lost whom it hunts, and how many ticks it minds whoever struck it, however
+     * far off.
+     */
+    public static final double DROWSY_SIGHT      = 8;
+    public static final int    DROWSY_LOOK_EVERY = 10;
+    public static final int    DROWSY_MINDS_BLOW = 100;
     /** How long an item lies on a Hungry cell before it is eaten, so a dropped stack can still be picked up. */
     public static final int HUNGRY_ITEM_AGE = 600;
     /** The odds a ripe Spores cell puffs on a step, and how far its cloud reaches. */

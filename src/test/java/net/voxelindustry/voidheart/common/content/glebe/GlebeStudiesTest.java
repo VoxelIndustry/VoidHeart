@@ -24,6 +24,8 @@ class GlebeStudiesTest
     {
         assertThat(GlebeStudies.unstudied(Genome.pure(STALK, RUNNER, LIGHT, NOTHING, INERT, YIELDS, FIXED), Set.of())).isEqualTo(GlebeStudies.CLIMBING_THINGS);
         assertThat(GlebeStudies.unstudied(Genome.pure(CARPET, RUNNER, LIGHT, SPORES, INERT, YIELDS, FIXED), Set.of())).isEqualTo(GlebeStudies.LAMMAS);
+        assertThat(GlebeStudies.unstudied(Genome.pure(CARPET, RUNNER, LIGHT, ARMED, INERT, YIELDS, FIXED), List.of(GlebeStudies.LAMMAS, GlebeStudies.ROGATION)))
+                .isEqualTo(GlebeStudies.THORNS_AND_THISTLES);
         assertThat(GlebeStudies.unstudied(Genome.pure(CARPET, RUNNER, LIGHT, NOTHING, THORNED, YIELDS, FIXED), Set.of())).isEqualTo(GlebeStudies.ROGATION);
         assertThat(GlebeStudies.unstudied(Genome.pure(CARPET, RUNNER, LIGHT, NOTHING, INERT, OVERGROWS, FIXED), Set.of())).isEqualTo(GlebeStudies.TARES);
         assertThat(GlebeStudies.unstudied(Genome.pure(CARPET, RUNNER, CARRION, NOTHING, INERT, YIELDS, FIXED), Set.of())).isEqualTo(GlebeStudies.HUNGRY_GROUND);

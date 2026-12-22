@@ -66,7 +66,7 @@ final class LevelGlebeGround implements GlebeGround
             case STALK -> anchors(level, state, pos, Direction.DOWN, owner) || stalkBelow(level, pos) < STALK_HEIGHT && stalkBelow(level, pos) > 0;
             case CREEPER -> GlebeCreeperBlock.CLINGS.stream().anyMatch(face -> anchors(level, state, pos, face, owner));
             case CANOPY -> open(level, pos.below()) && open(level, pos.below(2)) && anchors(level, state, pos.below(CANOPY_HEIGHT - 1), Direction.DOWN, owner);
-            case ROOT -> nearSurface(level, pos);
+            case ROOT -> surfaceOver(level, pos) != null;
             default -> false;
         };
     }
@@ -89,23 +89,26 @@ final class LevelGlebeGround implements GlebeGround
         return count;
     }
 
+    /** Whether nothing solid stands there, a thicket gone in seconds aside. */
     private static boolean open(ServerLevel level, BlockPos pos)
     {
-        return level.getBlockState(pos).getCollisionShape(level, pos).isEmpty();
+        var state = level.getBlockState(pos);
+        return state.is(GlebeContent.GLEBE_THICKET) || state.getCollisionShape(level, pos).isEmpty();
     }
 
-    private static boolean nearSurface(ServerLevel level, BlockPos pos)
+    /** The open air over a root, through no more than so much soil, or null when it lies too deep or under a floor. */
+    static @Nullable BlockPos surfaceOver(ServerLevel level, BlockPos pos)
     {
         // Only through soil: a root never creeps under a floor laid over it
         for (int up = 1; up <= ROOT_DEPTH; up++)
         {
             var above = pos.above(up);
             if (open(level, above))
-                return true;
+                return above;
             if (!GlebeContent.roomFor(Allele.ROOT, level.getBlockState(above)))
-                return false;
+                return null;
         }
-        return false;
+        return null;
     }
 
     @Override
@@ -158,6 +161,15 @@ final class LevelGlebeGround implements GlebeGround
             case CARRION -> state.carrionNear(pos, level.getGameTime());
             default -> false;
         };
+    }
+
+    @Override
+    public boolean samePlanter(int lineage, int other)
+    {
+        if (lineage == other)
+            return true;
+        var owner = state.ownerOf(lineage);
+        return owner != null && owner.equals(state.ownerOf(other));
     }
 
     @Override

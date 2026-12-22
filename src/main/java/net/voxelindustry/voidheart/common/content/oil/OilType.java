@@ -19,8 +19,11 @@ public enum OilType implements StringRepresentable
     CONCUSSIVE(DragoonAdaptation.Kind.BLUNT, 48, 0xC2A272),
     ARCANE(DragoonAdaptation.Kind.MAGIC, 48, 0x5E8BFF),
     KERNACIAN(DragoonAdaptation.Kind.KERNACIAN, 48, 0x9B5CF6),
-    // Brewed from a glebe's sap: it roots what it strikes, and adds no kind of its own to teach the Dragoon
-    ROOTING(null, 48, 0x8FA34A);
+    // Brewed from a Snaring glebe's sap: it roots what it strikes, and adds no kind of its own to teach the Dragoon
+    ROOTING(null, 48, 0x8FA34A),
+    // Of a Thorned strain's sap and a Soporific one's, likewise of no kind
+    BARBED(null, 48, 0xC8A98A),
+    LULLING(null, 48, 0xA79FDC);
 
     public static final Codec<OilType> CODEC = StringRepresentable.fromEnum(OilType::values);
 

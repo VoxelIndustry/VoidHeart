@@ -147,6 +147,8 @@ public class VoidHeartItems
     public static Item ARCANE_OIL;
     public static Item KERNACIAN_OIL;
     public static Item ROOTING_OIL;
+    public static Item BARBED_OIL;
+    public static Item LULLING_OIL;
     public static Item ARROGANT_IRON_FLASK;
     public static Item RAVENOUS_GOLD_FLASK;
     public static Item SEETHING_STEEL_FLASK;
@@ -275,6 +277,8 @@ public class VoidHeartItems
         SEARING_OIL = registerItem("searing_oil", properties -> new OilFlaskItem(properties.stacksTo(16), OilType.SEARING, "voidheart.searing_oil.lore", "voidheart.oil_flask.lore"));
         CONCUSSIVE_OIL = registerItem("concussive_oil", properties -> new OilFlaskItem(properties.stacksTo(16), OilType.CONCUSSIVE, "voidheart.concussive_oil.lore", "voidheart.oil_flask.lore"));
         ROOTING_OIL = registerItem("rooting_oil", properties -> new OilFlaskItem(properties.stacksTo(16), OilType.ROOTING, "voidheart.rooting_oil.lore", "voidheart.oil_flask.lore"));
+        BARBED_OIL = registerItem("barbed_oil", properties -> new OilFlaskItem(properties.stacksTo(16), OilType.BARBED, "voidheart.barbed_oil.lore", "voidheart.oil_flask.lore"));
+        LULLING_OIL = registerItem("lulling_oil", properties -> new OilFlaskItem(properties.stacksTo(16), OilType.LULLING, "voidheart.lulling_oil.lore", "voidheart.oil_flask.lore"));
         ARROGANT_IRON_FLASK = registerFlask(SinVessel.ARROGANT_IRON);
         RAVENOUS_GOLD_FLASK = registerFlask(SinVessel.RAVENOUS_GOLD);
         SEETHING_STEEL_FLASK = registerFlask(SinVessel.SEETHING_STEEL);

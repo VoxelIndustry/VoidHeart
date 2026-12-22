@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.content.research;
 
+import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -71,11 +72,25 @@ public record RecipeSheet(Kind kind, List<Part> inputs, Optional<Part> output, i
         SMITHING
     }
 
-    public record Part(Identifier item, int count)
+    /**
+     * @param components what sets the item apart from a plain one, such as the temper of a glebe's sap
+     */
+    public record Part(Identifier item, int count, DataComponentPatch components)
     {
+        public Part(Identifier item, int count)
+        {
+            this(item, count, DataComponentPatch.EMPTY);
+        }
+
+        public ItemStack stack()
+        {
+            return new ItemStack(BuiltInRegistries.ITEM.wrapAsHolder(BuiltInRegistries.ITEM.getValue(item)), count, components);
+        }
+
         static final StreamCodec<RegistryFriendlyByteBuf, Part> STREAM_CODEC = StreamCodec.composite(
                 Identifier.STREAM_CODEC, Part::item,
                 ByteBufCodecs.VAR_INT, Part::count,
+                DataComponentPatch.STREAM_CODEC, Part::components,
                 Part::new);
     }
 
@@ -176,7 +191,8 @@ public record RecipeSheet(Kind kind, List<Part> inputs, Optional<Part> output, i
      */
     private static RecipeSheet athanorSheet(AthanorRecipe recipe, Optional<Identifier> research)
     {
-        var inputs = recipe.getRecipeInputs(ItemStack.class).stream().map(ingredient -> partOf(ingredient.getRaw())).toList();
+        var inputs = recipe.getRecipeInputs(ItemStack.class).stream().map(ingredient -> ingredient.getRaw())
+                .map(stack -> new Part(BuiltInRegistries.ITEM.getKey(stack.getItem()), stack.getCount(), stack.getComponentsPatch())).toList();
         var output = recipe.getOutput();
         // Ordered by name, so the same recipe reads the same on every page
         var aspects = new LinkedHashMap<Identifier, Integer>();

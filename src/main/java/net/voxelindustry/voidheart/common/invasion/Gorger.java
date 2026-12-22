@@ -28,6 +28,10 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.glebe.Glebe;
+import net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock;
+import net.voxelindustry.voidheart.common.content.glebe.GlebeContent;
+import net.voxelindustry.voidheart.common.content.glebe.GlebeState;
 import net.voxelindustry.voidheart.common.content.mob.VoidMonster;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds.MobSounds;
 import org.jspecify.annotations.Nullable;
@@ -35,10 +39,10 @@ import org.jspecify.annotations.Nullable;
 import java.util.EnumSet;
 
 /**
- * What a breach sends out to feed it: a low, six-legged thing that is mostly a mouth. It grazes the land round the tear, grass to dirt and plants away,
- * and hunts the animals there, swelling with all it eats, and once full it hurries back and bursts beside the tear, which takes in its mass. Killed on
- * the way, it takes its mass with it. It leaves players be until one hurts it. Sent out by a breach over water, it is a raider: it swims slowly across
- * to the nearest coast in its raid range ({@link BreachCoasts}), grazes there, and swims home full.
+ * What a breach sends out to feed it: a low, six-legged thing that is mostly a mouth. It grazes the land round the tear, grass to dirt, plants away and a
+ * glebe down to its sprouts, and hunts the animals there, swelling with all it eats, and once full it hurries back and bursts beside the tear, which takes
+ * in its mass. Killed on the way, it takes its mass with it. It leaves players be until one hurts it. Sent out by a breach over water, it is a raider: it
+ * swims slowly across to the nearest coast in its raid range ({@link BreachCoasts}), grazes there, and swims home full.
  */
 public class Gorger extends VoidMonster
 {
@@ -491,13 +495,13 @@ public class Gorger extends VoidMonster
     }
 
     /**
-     * What the gorger eats of a block, if anything: grass, crops, plants and leaves.
+     * What the gorger eats of a block, if anything: grass, crops, plants and leaves, and a glebe's cells past sprouting.
      */
     static float massOf(BlockState state)
     {
         if (state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.MOSS_BLOCK))
             return InvasionBalance.MASS_GRASS;
-        if (state.is(BlockTags.CROPS))
+        if (state.is(BlockTags.CROPS) || GlebeContent.isCell(state) && state.getValue(GlebeCellBlock.STAGE) != Glebe.Stage.SPROUT.ordinal())
             return InvasionBalance.MASS_CROP;
         if (state.is(BlockTags.LEAVES) || state.is(BlockTags.FLOWERS) || state.is(BlockTags.SAPLINGS) || state.is(BlockTags.REPLACEABLE_BY_TREES))
             return InvasionBalance.MASS_PLANT;
@@ -1012,6 +1016,9 @@ public class Gorger extends VoidMonster
             server.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), spot.getX() + 0.5, spot.getY() + 0.8, spot.getZ() + 0.5, 12, 0.3, 0.2, 0.3, 0.05);
             if (state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.MOSS_BLOCK))
                 server.setBlockAndUpdate(spot, Blocks.COARSE_DIRT.defaultBlockState());
+            // A glebe is grazed down to a sprout, and grows back
+            else if (GlebeContent.isCell(state))
+                GlebeState.get(server).hew(server, spot);
             else
                 server.destroyBlock(spot, false);
             eat(mass);

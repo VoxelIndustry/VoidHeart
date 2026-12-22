@@ -13,6 +13,7 @@ public final class GlebeStudies
     public static final Identifier ROGATION = Identifier.fromNamespaceAndPath(MODID, "rogation");
     public static final Identifier TARES = Identifier.fromNamespaceAndPath(MODID, "tares");
     public static final Identifier HUNGRY_GROUND = Identifier.fromNamespaceAndPath(MODID, "hungry_ground");
+    public static final Identifier THORNS_AND_THISTLES = Identifier.fromNamespaceAndPath(MODID, "thorns_and_thistles");
     public static final Identifier SPORT = Identifier.fromNamespaceAndPath(MODID, "sport");
 
     private GlebeStudies()
@@ -21,7 +22,7 @@ public final class GlebeStudies
 
     /**
      * The first research a planter still lacks before a strain takes, or null when they have every one it waits on: Climbing Things for every habit but
-     * the carpet and for spores and rhizomes, Lammas for sap, essence and spores yields, Rogation for the border tempers and Symbiont, Tares for Overgrows
+     * the carpet and for spores and rhizomes, Lammas for sap, essence and spores yields, Thorns and Thistles for the Armed one, Rogation for the border tempers and Symbiont, Tares for Overgrows
      * and Parasitic, Hungry Ground for the Carrion feed and the Hungry temper, Sport for the Wild steadiness. Drifting, which weeds show, waits on none. What a weed shows never waits on any.
      */
     public static @Nullable Identifier unstudied(Genome genome, java.util.Collection<Identifier> completed)
@@ -42,6 +43,7 @@ public final class GlebeStudies
             new Gate(CLIMBING_THINGS, Locus.HABIT, java.util.EnumSet.of(Allele.CREEPER, Allele.STALK, Allele.CANOPY, Allele.ROOT)),
             new Gate(CLIMBING_THINGS, Locus.SPREAD, java.util.EnumSet.of(Allele.SPORE, Allele.RHIZOME)),
             new Gate(LAMMAS, Locus.YIELD, java.util.EnumSet.of(Allele.SAP, Allele.ESSENCE, Allele.SPORES)),
+            new Gate(THORNS_AND_THISTLES, Locus.YIELD, java.util.EnumSet.of(Allele.ARMED)),
             new Gate(ROGATION, Locus.TEMPER, java.util.EnumSet.of(Allele.THORNED, Allele.SOPORIFIC, Allele.NOURISHING)),
             new Gate(ROGATION, Locus.RIVALRY, java.util.EnumSet.of(Allele.SYMBIONT)),
             new Gate(TARES, Locus.RIVALRY, java.util.EnumSet.of(Allele.OVERGROWS, Allele.PARASITIC)),

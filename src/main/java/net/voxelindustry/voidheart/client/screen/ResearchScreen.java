@@ -1485,6 +1485,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             case "concussive_charges" -> wholeNumber(OilType.CONCUSSIVE.charges());
             case "arcane_charges" -> wholeNumber(OilType.ARCANE.charges());
             case "rooting_charges" -> wholeNumber(OilType.ROOTING.charges());
+            case "barbed_charges" -> wholeNumber(OilType.BARBED.charges());
+            case "lulling_charges" -> wholeNumber(OilType.LULLING.charges());
             case "kernacian_charges" -> wholeNumber(OilType.KERNACIAN.charges());
             case "construct_percent" -> wholeNumber(Math.round(OilCoating.CONSTRUCT_BONUS * 100));
             case "arrows_per_flask" -> wholeNumber(OilCoating.ARROWS_PER_FLASK);
@@ -4121,9 +4123,11 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         return texts;
     }
 
+    /** The researches the face shown has on its map, but for the hidden ones, for tests. */
     public List<Identifier> shownNodes()
     {
-        return tree.entrySet().stream().filter(entry -> stateOf(entry.getKey(), entry.getValue()) != NodeState.HIDDEN).map(Map.Entry::getKey).sorted().toList();
+        return tree.entrySet().stream().filter(entry -> map.shows(entry.getKey()) && stateOf(entry.getKey(), entry.getValue()) != NodeState.HIDDEN)
+                .map(Map.Entry::getKey).sorted().toList();
     }
 
     private static boolean overlaps(Bounds first, Bounds second)

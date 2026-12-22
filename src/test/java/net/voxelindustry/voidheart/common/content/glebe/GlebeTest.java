@@ -302,13 +302,13 @@ class GlebeTest
     {
         var glebe = new Glebe();
         long seed = glebe.plant(Genome.pure(CARPET, SESSILE, LIGHT, FRUIT, INERT, YIELDS, FIXED), at(8, 8)).cells()[0];
-        assertThat(glebe.quicken(at(1, 1))).as("bare ground").isNull();
+        assertThat(glebe.quicken(at(1, 1), new GlebeField(16, 16))).as("bare ground").isNull();
 
-        var change = glebe.quicken(seed);
+        var change = glebe.quicken(seed, new GlebeField(16, 16));
         assertThat(change).isNotNull();
         assertThat(change.stage()).as("a sprout quickened").isEqualTo(Glebe.Stage.GROWN);
-        assertThat(glebe.quicken(seed).stage()).as("a grown cell quickened").isEqualTo(Glebe.Stage.RIPE);
-        assertThat(glebe.quicken(seed)).as("a ripe cell has no stage left").isNull();
+        assertThat(glebe.quicken(seed, new GlebeField(16, 16)).stage()).as("a grown cell quickened").isEqualTo(Glebe.Stage.RIPE);
+        assertThat(glebe.quicken(seed, new GlebeField(16, 16))).as("a ripe cell has no stage left").isNull();
         assertThat(glebe.harvest(seed)).as("a quickened cell gives its yield").isNotNull();
     }
 

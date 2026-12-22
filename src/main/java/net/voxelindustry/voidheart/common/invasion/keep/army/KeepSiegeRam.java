@@ -15,6 +15,7 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.glebe.GlebeHewing;
 import net.voxelindustry.voidheart.common.content.mob.VoidMonster;
 import net.voxelindustry.voidheart.common.invasion.keep.KeepBalance;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
@@ -79,6 +80,13 @@ public class KeepSiegeRam extends KeepTroop
         return 1.1;
     }
 
+    /** It rolls over a glebe rather than stopping to hew at it. */
+    @Override
+    protected boolean hewsHeads()
+    {
+        return false;
+    }
+
     @Override
     public boolean isPushable()
     {
@@ -122,6 +130,8 @@ public class KeepSiegeRam extends KeepTroop
     protected void customServerAiStep(ServerLevel level)
     {
         super.customServerAiStep(level);
+        if (tickCount % KeepBalance.RAM_CRUSH_EVERY == 0)
+            GlebeHewing.crush(level, getBoundingBox());
         if (swingTicks < 0)
             return;
         if (++swingTicks == KeepBalance.RAM_STRIKE_AT)

@@ -106,8 +106,12 @@ final class ResearchItemPage
         }
     }
 
-    private record Slot(Identifier item, Rect bounds)
+    private record Slot(RecipeSheet.Part part, Rect bounds)
     {
+        Identifier item()
+        {
+            return part.item();
+        }
     }
 
     /** What the player has of each item for a pinned card: on them, and on them together with the container they opened. */
@@ -786,7 +790,7 @@ final class ResearchItemPage
             }
 
             var part = cell.get();
-            var shown = new ItemStack(BuiltInRegistries.ITEM.getValue(part.item()), part.count());
+            var shown = part.stack();
             boolean hovered = bounds.contains(mouseX, mouseY);
             graphics.fill(bounds.x(), bounds.y(), bounds.x() + bounds.width(), bounds.y() + bounds.height(), SLOT_PLATE);
             if (hovered && hasPage.test(part.item()))
@@ -803,13 +807,14 @@ final class ResearchItemPage
                 if (notYetFound.test(part.item()))
                     graphics.fill(bounds.x(), bounds.y(), bounds.x() + bounds.width(), bounds.y() + bounds.height(), NOT_FOUND_SHADE);
             }
-            if (held != null && concealed.isEmpty() && wanted.containsKey(part.item()))
+            // What is held is counted by item alone, which says nothing of one kind of it
+            if (held != null && concealed.isEmpty() && part.components().isEmpty() && wanted.containsKey(part.item()))
             {
                 int needed = wanted.get(part.item());
                 int mark = held.carried(part.item()) >= needed ? CARRIED_COLOR : held.reachable(part.item()) >= needed ? REACHABLE_COLOR : ResearchScreen.LACK_COLOR;
                 graphics.fill(bounds.x(), bounds.y() + bounds.height() - 1, bounds.x() + bounds.width(), bounds.y() + bounds.height(), mark);
             }
-            slots.add(new Slot(part.item(), bounds));
+            slots.add(new Slot(part, bounds));
         }
         if (section.shape() == Shape.ATHANOR)
         {
@@ -1069,7 +1074,7 @@ final class ResearchItemPage
         for (var slot : slots)
         {
             if (slot.bounds().contains(mouseX, mouseY) && concealedIn.apply(slot.item()).isEmpty())
-                return Optional.of(new ItemStack(BuiltInRegistries.ITEM.getValue(slot.item())));
+                return Optional.of(slot.part().stack().copyWithCount(1));
         }
         return Optional.empty();
     }
@@ -1137,7 +1142,7 @@ final class ResearchItemPage
             if (concealedIn.apply(slot.item()).isPresent())
                 return List.of(Component.translatable("voidheart.research.link.unknown"));
 
-            var name = new ItemStack(BuiltInRegistries.ITEM.getValue(slot.item())).getHoverName();
+            var name = slot.part().stack().getHoverName();
             if (notYetFound.test(slot.item()))
                 return List.of(name, Component.translatable("voidheart.research.not_found").withColor(MUTED_COLOR));
             return hasPage.test(slot.item()) ? List.of(name, Component.translatable("voidheart.page.read").withColor(MUTED_COLOR)) : List.of(name);

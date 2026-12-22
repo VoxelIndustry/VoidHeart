@@ -190,6 +190,9 @@ public class VoidHeartEntities
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.Standard> STANDARD;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.RuneBanner> RUNE_BANNER;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.banner.CovenantBanner> COVENANT_BANNER;
+    public static EntityType<net.voxelindustry.voidheart.common.content.glebe.GlebePot> GLEBE_POT;
+    public static EntityType<net.voxelindustry.voidheart.common.content.glebe.ThrownGlebeFruit> THROWN_GLEBE_FRUIT;
+    public static EntityType<net.voxelindustry.voidheart.common.content.glebe.GapingBait> GAPING_BAIT;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.dredge.Grapnel> GRAPNEL;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.Novice> NOVICE;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.NoviceRune> NOVICE_RUNE;
@@ -388,6 +391,25 @@ public class VoidHeartEntities
                 .clientTrackingRange(10)
                 .noLootTable());
         FabricDefaultAttributeRegistry.register(COVENANT_BANNER, net.voxelindustry.voidheart.common.content.shores.banner.CovenantBanner.createAttributes());
+        GLEBE_POT = register("glebe_pot", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.glebe.GlebePot::new, MobCategory.MISC)
+                .sized(0.75F, 1.25F)
+                .clientTrackingRange(8)
+                .noLootTable());
+        FabricDefaultAttributeRegistry.register(GLEBE_POT, net.voxelindustry.voidheart.common.content.glebe.GlebePot.createAttributes());
+        THROWN_GLEBE_FRUIT = register("thrown_glebe_fruit", EntityType.Builder.<net.voxelindustry.voidheart.common.content.glebe.ThrownGlebeFruit>of(
+                        net.voxelindustry.voidheart.common.content.glebe.ThrownGlebeFruit::new, MobCategory.MISC)
+                .sized(0.25F, 0.25F)
+                .clientTrackingRange(4)
+                .updateInterval(10)
+                .noSave()
+                .noLootTable());
+        GAPING_BAIT = register("gaping_bait", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.glebe.GapingBait::new, MobCategory.MISC)
+                .sized(0.6F, 0.5F)
+                .eyeHeight(0.3F)
+                .clientTrackingRange(8)
+                .noSave()
+                .noLootTable());
+        FabricDefaultAttributeRegistry.register(GAPING_BAIT, net.voxelindustry.voidheart.common.content.glebe.GapingBait.createAttributes());
         GRAPNEL = register("grapnel", EntityType.Builder.<net.voxelindustry.voidheart.common.content.shores.dredge.Grapnel>of(
                         net.voxelindustry.voidheart.common.content.shores.dredge.Grapnel::new, MobCategory.MISC)
                 .sized(0.25F, 0.25F)
