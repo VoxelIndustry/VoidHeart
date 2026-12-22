@@ -12,7 +12,7 @@ import net.voxelindustry.voidheart.common.item.LoreItem;
 
 import java.util.SplittableRandom;
 
-/** Cuts a scion from wild growth, a void-touched weed or a dungeon's flora, or from a glebe's cell, taking what it cut with it. */
+/** Cuts a scion from wild growth, a void-touched weed or a dungeon's flora, from a hedge cross or from a glebe's cell, taking what it cut with it. */
 public class SickleItem extends LoreItem
 {
     public SickleItem(Properties properties, String... loreKeys)
@@ -40,14 +40,21 @@ public class SickleItem extends LoreItem
         // Ember mycelium is a floor, cut from its live growth only and left as ash to grow back
         if (wild == WildStock.Source.EMBER_MYCELIUM && state.getValue(EmberMyceliumBlock.PHASE) != EmberMyceliumBlock.Phase.DORMANT)
             return InteractionResult.PASS;
-        boolean weed = wild != null;
+        boolean hedge = state.is(GlebeContent.HEDGE_CROSS);
+        boolean weed = wild != null || hedge;
         if (!weed && !GlebeContent.isCell(state))
             return InteractionResult.PASS;
         if (!(level instanceof ServerLevel server))
             return InteractionResult.SUCCESS;
 
         Genome genome;
-        if (weed)
+        if (hedge)
+        {
+            // One no glebe raised, set by hand, is only a weed
+            var cross = GlebeState.growsIn(server) ? GlebeState.get(server).crossAt(pos) : null;
+            genome = cross != null ? cross : WildStock.cut(new SplittableRandom(server.getRandom().nextLong()));
+        }
+        else if (weed)
             genome = WildStock.cut(wild, new SplittableRandom(server.getRandom().nextLong()));
         else
         {

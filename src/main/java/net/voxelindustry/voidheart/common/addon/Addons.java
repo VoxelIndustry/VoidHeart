@@ -121,6 +121,22 @@ public final class Addons
         }
 
         @Override
+        public Identifier glebeTemper(String path, net.voxelindustry.voidheart.api.glebe.TemperDefinition definition)
+        {
+            var id = Identifier.fromNamespaceAndPath(addonId, path);
+            AddonGenes.register(id, definition);
+            return id;
+        }
+
+        @Override
+        public Identifier glebeYield(String path, net.voxelindustry.voidheart.api.glebe.YieldDefinition definition)
+        {
+            var id = Identifier.fromNamespaceAndPath(addonId, path);
+            AddonGenes.register(id, definition);
+            return id;
+        }
+
+        @Override
         public Identifier runeCarrier(String path, CarrierDefinition definition)
         {
             var id = Identifier.fromNamespaceAndPath(addonId, path);

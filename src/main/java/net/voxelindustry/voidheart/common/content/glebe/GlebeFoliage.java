@@ -103,6 +103,10 @@ public final class GlebeFoliage
     public static final Sprite SPIKE_TIP  = new Sprite(BRIAR, 10, 0, 1, 5);
     public static final Sprite GREAT_SPIKE = new Sprite(BRIAR, 11, 0, 3, 7);
 
+    // A hedge cross's bud, its sides and its top
+    public static final Sprite BUD     = new Sprite("hedge_cross_bud", 0, 0, 4, 4);
+    public static final Sprite BUD_TOP = new Sprite("hedge_cross_bud", 4, 0, 4, 4);
+
     /**
      * Where a canopy's burr hangs from, in from its block's north-west corner and under its roof, and a great one's, in pixels. It keeps clear of a trunk
      * under its cell, and is never turned, so a strike starts where it hung.
@@ -232,7 +236,7 @@ public final class GlebeFoliage
                 rosette(parts, hearts[r], age, new SplittableRandom(0x50E77EL + shape * 131L + r * 17L));
         }
         if (stage == 2)
-            ornaments(parts, yield, hearts, false, 0, new SplittableRandom(0x0A7E5L + shape * 977L + yield.ordinal() * 31L));
+            ornaments(parts, yield, hearts, false, 0, new SplittableRandom(0x0A7E5L + shape * 977L + seed(yield) * 31L));
         return parts;
     }
 
@@ -675,6 +679,58 @@ public final class GlebeFoliage
         return parts;
     }
 
+    /** How high a hedge cross's vines climb before its bud, how far they wind round its middle and how many turns of each stretch, in pixels and degrees. */
+    private static final int   HEDGE_VINES  = 4;
+    private static final float HEDGE_RISE   = 2.9F;
+    private static final float HEDGE_RADIUS = 1.9F;
+    private static final float HEDGE_WIND   = 75;
+
+    /**
+     * A hedge cross: over a ripe carpet's litter, two vines wound round each other up to one pale bud, each in leaf to its own side. One vine takes the
+     * first layer's tint and the other the second's, which its block gives the feeds of the two strains it came up between.
+     */
+    public static List<Part> hedgeCross(int shape)
+    {
+        var parts = new ArrayList<Part>();
+        var faces = new EnumMap<Direction, Face>(Direction.class);
+        faces.put(Direction.UP, new Face("glebe_carpet_2_" + (shape % 2), 0, 0, 16, 16));
+        parts.add(new Part(new float[] { 0, 0.25F, 0 }, new float[] { 16, 0.25F, 16 }, new float[3], 0, 0, 0, faces, Tint.FEED, 0));
+        var random = new SplittableRandom(0x4ED6EL + shape * 5003L);
+        float turn = random.nextInt(360);
+        for (int vine = 0; vine < 2; vine++)
+        {
+            var tint = vine == 0 ? Tint.FEED : Tint.YIELD;
+            var grown = new ArrayList<Part>();
+            float side = turn + vine * 180;
+            // Broad leaves at its foot, spread over half of the ground
+            for (int i = -1; i <= 1; i++)
+                arch(grown, i == 0 ? BROAD : WIDE, 4, around(new float[] { 8, 0, 8 }, 1.5F, side), 34 + random.nextInt(16), -4 + random.nextInt(12),
+                        leafward(side + i * 58 + random.nextInt(17) - 8));
+            var from = around(new float[] { 8, 0, 8 }, HEDGE_RADIUS, side);
+            for (int step = 1; step <= HEDGE_VINES; step++)
+            {
+                float heading = side + step * HEDGE_WIND;
+                var to = around(new float[] { 8, step * HEDGE_RISE, 8 }, step == HEDGE_VINES ? 0.9F : HEDGE_RADIUS, heading);
+                grown.add(rod(from, to, CANE, tint, false));
+                // A leaf off each bend, smaller toward the bud, the last lying out under it
+                var leaf = step < 3 ? MEDIUM : SMALL;
+                grown.add(leaf(leaf, 0, leaf.h(), to, step == HEDGE_VINES ? random.nextInt(9) - 14 : 28 + random.nextInt(22),
+                        leafward(heading + random.nextInt(31) - 15)));
+                from = to;
+            }
+            for (var part : grown)
+                parts.add(new Part(part.from(), part.to(), part.origin(), part.pitch(), part.yaw(), part.roll(), part.faces(), tint, part.light()));
+        }
+        parts.add(box(new float[] { 8, HEDGE_VINES * HEDGE_RISE, 8 }, new float[] { 4, 4, 4 }, turn, 0, BUD, BUD_TOP, 0, Tint.NONE, CRYSTAL_LIGHT, true));
+        return parts;
+    }
+
+    /** The yaw that lays a leaf, its tip north unturned, toward a heading on the ground plane. */
+    private static float leafward(float heading)
+    {
+        return -90 - heading;
+    }
+
     /**
      * A root's growth above its soil: a nub, then a bulb's shoulder with clods of broken soil round it and a fan of arching blades from its crown, ripe a
      * pixel or two taller with more blades and what it yields on it.
@@ -735,7 +791,7 @@ public final class GlebeFoliage
                 if (yield == Allele.ARMED)
                     crown(parts, crown, top, new SplittableRandom(0x0B0CL + shape * 977L));
                 else
-                    ornaments(parts, yield, new float[][] { top }, true, yaw, new SplittableRandom(0x0B0BL + shape * 977L + yield.ordinal() * 31L));
+                    ornaments(parts, yield, new float[][] { top }, true, yaw, new SplittableRandom(0x0B0BL + shape * 977L + seed(yield) * 31L));
             }
         }
         return parts;
@@ -861,7 +917,7 @@ public final class GlebeFoliage
             burr(parts, turn(new float[] { 8, nodeY + 1, 9 }, node, 0, yaw, 0), false, yaw, 55);
         }
         else if (stage == 2)
-            yieldAt(parts, yield, new float[] { 8, nodeY, 8 }, Hold.HANG, turn + 60, 1.5F, new SplittableRandom(0x57A2L + shape * 977L + yield.ordinal() * 31L));
+            yieldAt(parts, yield, new float[] { 8, nodeY, 8 }, Hold.HANG, turn + 60, 1.5F, new SplittableRandom(0x57A2L + shape * 977L + seed(yield) * 31L));
         return parts;
     }
 
@@ -920,7 +976,7 @@ public final class GlebeFoliage
                 var hold = holds.get(yieldRandom.nextInt(holds.size()));
                 float drop = 1 + yieldRandom.nextInt(4);
                 yieldAt(parts, yield, new float[] { hold[0] + yieldRandom.nextInt(3) - 1, hold[1] - drop, 1.5F }, Hold.JUT, 0, 1,
-                        new SplittableRandom(0xC1F0L + shape * 977L + i * 13L + yield.ordinal() * 31L));
+                        new SplittableRandom(0xC1F0L + shape * 977L + i * 13L + seed(yield) * 31L));
             }
         }
         return parts;
@@ -966,7 +1022,7 @@ public final class GlebeFoliage
             coil(parts, new float[] { 8, 14.5F, 8 }, new float[] { 0, -1, 0 }, 4.5F, 6, 1.25F, false, new SplittableRandom(0xCE13L + shape * 977L));
         else if (stage == 2)
         {
-            var yieldRandom = new SplittableRandom(0xCE12L + shape * 977L + yield.ordinal() * 31L);
+            var yieldRandom = new SplittableRandom(0xCE12L + shape * 977L + seed(yield) * 31L);
             for (int i = 0; i < 2 && i < ends.size(); i++)
                 yieldAt(parts, yield, ends.get(i), Hold.HANG, random.nextInt(360), 0.5F, yieldRandom);
         }
@@ -1016,7 +1072,7 @@ public final class GlebeFoliage
             }
             if (yield == Allele.ARMED)
                 hung(parts, false, new SplittableRandom(0xCA72L + shape * 977L));
-            var yieldRandom = new SplittableRandom(0xCA71L + shape * 977L + yield.ordinal() * 31L);
+            var yieldRandom = new SplittableRandom(0xCA71L + shape * 977L + seed(yield) * 31L);
             for (int i = 0; i < 2 && yield != Allele.ARMED; i++)
                 yieldAt(parts, yield, new float[] { 4.5F + yieldRandom.nextInt(8), 14, 4.5F + yieldRandom.nextInt(8) }, Hold.HANG, yieldRandom.nextInt(360),
                         1, yieldRandom);
@@ -1053,6 +1109,12 @@ public final class GlebeFoliage
 
     // What ripe strains yield
 
+    /** What a yield's scatter is seeded by, its place among the yields past a fixed start, so a gene added elsewhere never moves a model. */
+    private static long seed(Allele yield)
+    {
+        return 17 + Allele.of(Locus.YIELD).indexOf(yield);
+    }
+
     /**
      * What a ripe strain yields, set round its hearts: hanging fruit, lanterns on stems lit by themselves, beads of sap, crystal points, hooded pods or
      * puffballs. Over a root every piece keeps the bulb's yaw, off the axes, and lies on the crown, the shoulders or the soil round them.
@@ -1064,7 +1126,7 @@ public final class GlebeFoliage
         {
             var heart = hearts[c];
             float turn = random.nextInt(360);
-            switch (yield)
+            switch (yield.kind())
             {
                 case FRUIT ->
                 {
@@ -1169,7 +1231,7 @@ public final class GlebeFoliage
             case HANG -> 180;
             case JUT -> 90;
         };
-        switch (yield)
+        switch (yield.kind())
         {
             case FRUIT, GLOW ->
             {

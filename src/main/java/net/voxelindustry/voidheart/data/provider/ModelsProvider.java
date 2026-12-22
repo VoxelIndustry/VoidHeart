@@ -437,7 +437,7 @@ public class ModelsProvider extends FabricModelProvider
         // A stalk's segment by its stage, its yield once ripe and whether it tops its column, its foot undergrown where a carpet borders it
         var stalk = net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_STALK;
         var stalkParts = MultiPartGenerator.multiPart(stalk);
-        int yields = net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock.GREAT + 1;
+        int yields = net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock.BROUGHT + 1;
         for (boolean top : new boolean[] { false, true })
             for (int stage = 0; stage <= 2; stage++)
                 for (int yield = stage < 2 ? -1 : 0; yield < (stage < 2 ? 0 : yields); yield++)
@@ -589,6 +589,18 @@ public class ModelsProvider extends FabricModelProvider
         generator.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(thicket,
                 plainVariant(ModelTemplates.PARTICLE_ONLY.create(thicket, TextureMapping.particle(thicket), generator.modelOutput))));
         generator.createCrossBlock(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.VOID_WEED, BlockModelGenerators.PlantType.NOT_TINTED);
+        var hedge = net.voxelindustry.voidheart.common.content.glebe.GlebeContent.HEDGE_CROSS;
+        var hedges = new ArrayList<Variant>();
+        for (int shape = 0; shape < net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.SHAPES; shape++)
+        {
+            var location = ModelLocationUtils.getModelLocation(hedge, "_" + shape);
+            var json = glebeCellModel("voidheart:block/glebe_carpet_2_" + (shape % 2), List.of());
+            appendFoliage(json, net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.hedgeCross(shape));
+            generator.modelOutput.accept(location, () -> json);
+            for (var turn : GLEBE_TURNS)
+                hedges.add(plainModel(location).with(turn));
+        }
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(hedge, BlockModelGenerators.variants(hedges.toArray(Variant[]::new))));
         for (var growth : net.voxelindustry.voidheart.common.content.glebe.GlebeContent.PLACE_GROWTHS.values())
         {
             PLACE_GROWTH_TEMPLATE.create(growth, new TextureMapping().put(GROWTH_PATCH, TextureMapping.getBlockTexture(growth))
@@ -618,6 +630,9 @@ public class ModelsProvider extends FabricModelProvider
     private MultiVariant glebeGrowth(Block block, String kind, int stage, int yield, List<VariantMutator> turns,
                                      java.util.function.BiFunction<Integer, net.voxelindustry.voidheart.common.content.glebe.Allele, com.google.gson.JsonObject> model)
     {
+        // Every addon's yield bears the puffballs of a Spores strain, tinted plain
+        if (yield == net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock.BROUGHT)
+            yield = net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock.yieldValue(net.voxelindustry.voidheart.common.content.glebe.Allele.SPORES);
         boolean great = stage == 2 && yield == net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock.GREAT;
         // Null for a great plant's head, which grows as its habit's own
         var allele = great ? null : net.voxelindustry.voidheart.common.content.glebe.Allele.of(net.voxelindustry.voidheart.common.content.glebe.Locus.YIELD).get(stage < 2 ? 0 : yield);
@@ -639,7 +654,7 @@ public class ModelsProvider extends FabricModelProvider
 
     private static boolean glebeArmed(int yield)
     {
-        return yield == net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock.GREAT || net.voxelindustry.voidheart.common.content.glebe.Allele.of(net.voxelindustry.voidheart.common.content.glebe.Locus.YIELD).get(yield) == net.voxelindustry.voidheart.common.content.glebe.Allele.ARMED;
+        return yield == net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock.GREAT || yield == net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock.yieldValue(net.voxelindustry.voidheart.common.content.glebe.Allele.ARMED);
     }
 
     /** The undergrowth a carpet draws round what stands in it, one model per shape, made once and turned four ways at random. */

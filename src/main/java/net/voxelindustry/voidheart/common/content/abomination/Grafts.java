@@ -5,6 +5,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.voxelindustry.voidheart.api.glebe.TemperContact;
 import net.voxelindustry.voidheart.common.content.glebe.Allele;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeFeeds;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeTempers;
@@ -44,7 +45,7 @@ public final class Grafts
         yieldTick(level, body, graft.expressed(Locus.YIELD), graft.expressed(Locus.FEED));
         sow(level, body, graft);
         var temper = graft.expressed(Locus.TEMPER);
-        switch (temper)
+        switch (temper.kind())
         {
             case THORNED ->
             {
@@ -69,7 +70,7 @@ public final class Grafts
                             item -> edible(level, item)))
                         item.discard();
             }
-            default ->
+            case null, default ->
             {
             }
         }
@@ -110,7 +111,7 @@ public final class Grafts
         var graft = body.design().graft();
         if (graft == null || !body.graftFed())
             return;
-        switch (graft.expressed(Locus.TEMPER))
+        switch (graft.expressed(Locus.TEMPER).kind())
         {
             case SNARING -> target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, AbominationBalance.GRAFT_SNARE_TICKS, 1), body);
             case SOPORIFIC ->
@@ -118,9 +119,8 @@ public final class Grafts
                 target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, AbominationBalance.GRAFT_SOPOR_TICKS, 0), body);
                 target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, AbominationBalance.GRAFT_SOPOR_TICKS, 0), body);
             }
-            default ->
-            {
-            }
+            case null, default -> GlebeTempers.brought(level, body.makerId(), TemperTouch.grown(graft.expressed(Locus.TEMPER), false), target,
+                    TemperContact.Source.GRAFT);
         }
     }
 
@@ -134,7 +134,7 @@ public final class Grafts
 
     private static void yieldTick(ServerLevel level, Abomination body, Allele yield, Allele feed)
     {
-        switch (yield)
+        switch (yield.kind())
         {
             case FRUIT, SAP ->
             {
@@ -146,7 +146,7 @@ public final class Grafts
                 if (body.tickCount % AbominationBalance.GRAFT_ESSENCE_TICKS == 0 && body.keepsHome())
                     pour(level, body, net.voxelindustry.voidheart.common.content.glebe.GlebeYields.essenceOf(feed));
             }
-            default ->
+            case null, default ->
             {
             }
         }
@@ -213,7 +213,11 @@ public final class Grafts
         var temper = graft.expressed(Locus.TEMPER);
         for (var near : level.getEntitiesOfClass(LivingEntity.class, body.getBoundingBox().inflate(AbominationBalance.GRAFT_SPORE_REACH),
                 living -> living != body && living.isAlive()))
-            GlebeTempers.lay(level, body.makerId(), TemperTouch.grown(temper, net.voxelindustry.voidheart.common.content.fight.TerrainFire.shrugsOff(near)), near);
+        {
+            var touch = TemperTouch.grown(temper, net.voxelindustry.voidheart.common.content.fight.TerrainFire.shrugsOff(near));
+            GlebeTempers.lay(level, body.makerId(), touch, near);
+            GlebeTempers.brought(level, body.makerId(), touch, near, TemperContact.Source.SPORES);
+        }
         level.sendParticles(net.minecraft.core.particles.ParticleTypes.SPORE_BLOSSOM_AIR, body.getX(), body.getY() + body.getBbHeight() * 0.7, body.getZ(), 24,
                 body.getBbWidth() * 0.6, body.getBbHeight() * 0.3, body.getBbWidth() * 0.6, 0.02);
     }

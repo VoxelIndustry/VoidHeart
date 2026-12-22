@@ -71,6 +71,7 @@ public final class GlebeContent
     /** What a Glebe Pot holds of the strain it was filled from. */
     public static DataComponentType<PottedCutting> POTTED;
     public static Block                     VOID_WEED;
+    public static Block                     HEDGE_CROSS;
     /** Each far place's wild growth. */
     public static final java.util.Map<PlaceGrowth, Block> PLACE_GROWTHS = new java.util.EnumMap<>(PlaceGrowth.class);
     public static Block                     TRELLIS;
@@ -93,6 +94,7 @@ public final class GlebeContent
 
     public static void register()
     {
+        Alleles.register();
         GENOME = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, Identifier.fromNamespaceAndPath(MODID, "genome"),
                 DataComponentType.<Genome>builder()
                         .persistent(GlebeCodecs.GENOME)
@@ -175,6 +177,14 @@ public final class GlebeContent
                 .offsetType(BlockBehaviour.OffsetType.XZ)
                 .pushReaction(PushReaction.POPPED)
                 .sound(SoundType.GRASS));
+        HEDGE_CROSS = registerBare("hedge_cross", HedgeCrossBlock::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.COLOR_PURPLE)
+                .noCollision()
+                .noOcclusion()
+                .instabreak()
+                .noLootTable()
+                .pushReaction(PushReaction.POPPED)
+                .sound(SoundType.AZALEA));
         for (var growth : PlaceGrowth.values())
             PLACE_GROWTHS.put(growth, registerBare(growth.id, properties -> new PlaceGrowthBlock(growth, properties), BlockBehaviour.Properties.of()
                     .mapColor(MapColor.COLOR_GREEN)
@@ -333,7 +343,7 @@ public final class GlebeContent
     /** The block a habit's cells are. */
     public static Block blockFor(Allele habit)
     {
-        return switch (habit)
+        return switch (habit.kind())
         {
             case STALK -> GLEBE_STALK;
             case CREEPER -> GLEBE_CREEPER;
@@ -356,7 +366,7 @@ public final class GlebeContent
         var state = blockFor(genome.expressed(Locus.HABIT)).defaultBlockState().setValue(GlebeCellBlock.STAGE, stage.ordinal())
                 .setValue(GlebeCellBlock.GLOWING, stage == Glebe.Stage.RIPE && genome.expressed(Locus.YIELD) == Allele.GLOW)
                 .setValue(GlebeCellBlock.FEED, Allele.of(Locus.FEED).indexOf(genome.expressed(Locus.FEED)))
-                .setValue(GlebeCellBlock.YIELD, great ? GlebeCellBlock.GREAT : Allele.of(Locus.YIELD).indexOf(genome.expressed(Locus.YIELD)));
+                .setValue(GlebeCellBlock.YIELD, great ? GlebeCellBlock.GREAT : GlebeCellBlock.yieldValue(genome.expressed(Locus.YIELD)));
         state = GlebeCellBlock.withUndergrowth(state, level, pos);
         if (state.getBlock() instanceof GlebeStalkBlock)
             return GlebeStalkBlock.topped(state, level, pos);

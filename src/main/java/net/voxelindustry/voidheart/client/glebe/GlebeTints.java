@@ -11,6 +11,7 @@ import net.minecraft.world.level.block.state.properties.Property;
 import net.voxelindustry.voidheart.common.content.glebe.Allele;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeContent;
+import net.voxelindustry.voidheart.common.content.glebe.HedgeCrossBlock;
 import net.voxelindustry.voidheart.common.content.glebe.Locus;
 
 import java.util.List;
@@ -44,7 +45,7 @@ public final class GlebeTints
 
     public static int feed(Allele feed)
     {
-        return switch (feed)
+        return switch (feed.kind())
         {
             case LIGHT -> 0xFFC6A6DC;
             case WATER -> 0xFF86AADA;
@@ -53,13 +54,14 @@ public final class GlebeTints
             case VOID -> 0xFFA868F6;
             case SEEP -> 0xFFA83A44;
             case CARRION -> 0xFFC8AA90;
+            case BLOOD -> 0xFF5C2436;
             default -> 0xFF9C6EA2;
         };
     }
 
     public static int yield(Allele yield)
     {
-        return switch (yield)
+        return switch (yield.kind())
         {
             case GLOW -> 0xFFFFF6C0;
             case FRUIT -> 0xFFEFA650;
@@ -68,8 +70,24 @@ public final class GlebeTints
             case SHADE -> 0xFF2A1A34;
             case SPORES -> 0xFFDCD2AE;
             case ARMED -> 0xFFC8485A;
-            default -> 0xFFC99AD0;
+            case null, default -> 0xFFC99AD0;
         };
+    }
+
+    /** One half of a hedge cross, in the hue of the strain it takes after. */
+    private record Half(Property<Integer> feed) implements BlockTintSource
+    {
+        @Override
+        public int color(BlockState state)
+        {
+            return GlebeTints.feed(Allele.of(Locus.FEED).get(state.getValue(feed)));
+        }
+
+        @Override
+        public Set<Property<?>> relevantProperties()
+        {
+            return Set.of(feed);
+        }
     }
 
     private record Layer(Property<Integer> property, boolean body) implements BlockTintSource
@@ -127,6 +145,7 @@ public final class GlebeTints
         var yield = new Layer(GlebeCellBlock.YIELD, false);
         BlockColorRegistry.register(List.of(feed, yield), GlebeContent.GLEBE_CARPET, GlebeContent.GLEBE_CANOPY, GlebeContent.GLEBE_ROOT);
         BlockColorRegistry.register(List.of(feed, yield, new Undergrowth()), GlebeContent.GLEBE_STALK, GlebeContent.GLEBE_CREEPER);
+        BlockColorRegistry.register(List.of(new Half(HedgeCrossBlock.MOTHER), new Half(HedgeCrossBlock.FATHER)), GlebeContent.HEDGE_CROSS);
         // A trunk yields nothing, so its second layer is left plain
         BlockColorRegistry.register(List.of(feed, BlockTintSources.constant(0xFFFFFFFF), new Undergrowth()), GlebeContent.GLEBE_TRUNK);
     }

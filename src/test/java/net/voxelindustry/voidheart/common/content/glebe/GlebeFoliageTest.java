@@ -62,7 +62,10 @@ class GlebeFoliageTest
         HABITS.forEach(habit -> all.addAll(every(habit)));
         all.add(GlebeFoliage.trunk());
         for (int shape = 0; shape < GlebeFoliage.SHAPES; shape++)
+        {
             all.add(GlebeFoliage.undergrowth(shape));
+            all.add(GlebeFoliage.hedgeCross(shape));
+        }
         for (var parts : all)
             for (var part : parts)
             {
@@ -185,7 +188,10 @@ class GlebeFoliageTest
         all.addAll(everyGreat());
         all.add(GlebeFoliage.trunk());
         for (int shape = 0; shape < GlebeFoliage.SHAPES; shape++)
+        {
             all.add(GlebeFoliage.undergrowth(shape));
+            all.add(GlebeFoliage.hedgeCross(shape));
+        }
         for (var parts : all)
             for (var part : parts)
                 for (var entry : part.faces().entrySet())

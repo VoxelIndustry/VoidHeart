@@ -18,7 +18,7 @@ public record HeadStrike(Allele habit, Allele temper, boolean great)
 
     private static double baseReach(Allele habit)
     {
-        return switch (habit)
+        return switch (habit.kind())
         {
             case STALK -> GlebeBalance.STALK_STRIKE_REACH;
             case CREEPER -> GlebeBalance.CREEPER_STRIKE_REACH;
@@ -43,7 +43,7 @@ public record HeadStrike(Allele habit, Allele temper, boolean great)
     /** How many ticks after its head lets go it lands on a target this far off. A root's thicket lands on whoever touches it instead. */
     public int landsAfter(double distance)
     {
-        return switch (habit)
+        return switch (habit.kind())
         {
             case STALK -> Math.clamp((int) Math.ceil(distance / reach() * GlebeBalance.STALK_STRIKE_TICKS), 1, GlebeBalance.STALK_STRIKE_TICKS);
             case CREEPER -> GlebeBalance.CREEPER_STRIKE_TICKS;
@@ -80,11 +80,11 @@ public record HeadStrike(Allele habit, Allele temper, boolean great)
     /** The harm it deals, before armour. */
     public float harm(boolean boss)
     {
-        float base = switch (temper)
+        float base = switch (temper.kind())
         {
             case THORNED -> GlebeBalance.STRIKE_THORNED;
             case HUNGRY -> GlebeBalance.STRIKE_HUNGRY;
-            default -> 0;
+            case null, default -> 0;
         };
         return base * strength() * (boss ? GlebeBalance.STRIKE_BOSS_SHARE : 1);
     }

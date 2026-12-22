@@ -31,6 +31,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.voxelindustry.voidheart.api.glebe.TemperContact;
 import net.voxelindustry.voidheart.common.content.fight.TerrainFire;
 import net.voxelindustry.voidheart.common.content.oil.OilCoating;
 import net.voxelindustry.voidheart.common.content.rune.RuneAllies;
@@ -64,7 +65,7 @@ public final class GlebeStrikes
     private static final Map<LivingEntity, Long> STRUCK = new WeakHashMap<>();
 
     /** A strike on its way, from a glebe's head or a potted one. */
-    private record Flying(HeadStrike strike, BlockPos head, @Nullable GlebePot pot, Vec3 from, LivingEntity target, long lands)
+    private record Flying(HeadStrike strike, @Nullable UUID owner, BlockPos head, @Nullable GlebePot pot, Vec3 from, LivingEntity target, long lands)
     {
     }
 
@@ -105,7 +106,7 @@ public final class GlebeStrikes
             var target = strike.target;
             if (strike.strike.bursts() && burst.add(strike.head))
                 level.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.SWEET_BERRY_BUSH_BREAK, SoundSource.BLOCKS, 1, 0.7F);
-            if (!target.isAlive() || target.isRemoved() || target.level() != level)
+            if (!target.isAlive() || target.isRemoved() || target.level() != level || !stillMeant(level, strike, target))
                 continue;
             if (strike.strike.habit() == Allele.STALK)
                 level.playSound(null, target.getX(), target.getY(0.5), target.getZ(), SoundEvents.ARROW_HIT, SoundSource.BLOCKS, 0.6F, 1.3F);
@@ -114,6 +115,14 @@ public final class GlebeStrikes
                 feast(level, strike.head, strike.pot);
             answer(strike.strike, strike.head, strike.pot, target);
         }
+    }
+
+    /** Whether a strike may still land on whom it was let go at, who may have changed sides, game mode or been shielded by the world's rules meanwhile. */
+    private static boolean stillMeant(ServerLevel level, Flying strike, LivingEntity target)
+    {
+        if (target.isInvulnerable())
+            return false;
+        return strike.strike.mends() ? !target.isSpectator() && allied(level, strike.owner, target) : !spared(level, strike.owner, target);
     }
 
     /** Ripens the head that devoured a foe again, a potted one or a glebe's. */
@@ -182,7 +191,7 @@ public final class GlebeStrikes
                     continue;
             }
             else
-                loose(level, strike, pos, null, planting.genome().expressed(Locus.FEED), from, targets, now);
+                loose(level, owner, strike, pos, null, planting.genome().expressed(Locus.FEED), from, targets, now);
             state.strike(level, pos);
             struck++;
         }
@@ -210,12 +219,13 @@ public final class GlebeStrikes
             return false;
         if (strike.habit() == Allele.ROOT)
             return raise(level, owner, pot.cutting().feed(), strike, foot, pot, foot, targets, now);
-        loose(level, strike, foot, pot, pot.cutting().feed(), from, targets, now);
+        loose(level, owner, strike, foot, pot, pot.cutting().feed(), from, targets, now);
         return true;
     }
 
     /** Lets a head's strike go at the nearest of its targets, or at all of them for one that bursts. */
-    private static void loose(ServerLevel level, HeadStrike strike, BlockPos head, @Nullable GlebePot pot, Allele feed, Vec3 from, List<LivingEntity> targets, long now)
+    private static void loose(ServerLevel level, @Nullable UUID owner, HeadStrike strike, BlockPos head, @Nullable GlebePot pot, Allele feed, Vec3 from,
+                              List<LivingEntity> targets, long now)
     {
         sound(level, strike, from);
         for (var target : strike.bursts() ? targets : targets.subList(0, 1))
@@ -225,7 +235,7 @@ public final class GlebeStrikes
             // A pod bursts once, however many it falls among
             if (target == targets.getFirst())
                 show(level, strike, head, pot, feed, target, after);
-            FLYING.computeIfAbsent(level, any -> new ArrayList<>()).add(new Flying(strike, head, pot, from, target, now + after));
+            FLYING.computeIfAbsent(level, any -> new ArrayList<>()).add(new Flying(strike, owner, head, pot, from, target, now + after));
         }
     }
 
@@ -253,7 +263,7 @@ public final class GlebeStrikes
     /** Where a strike leaves its head: a stalk's from its tip, a canopy's from under its roof, a creeper's from its mat, the rest from just over the ground. */
     private static Vec3 mouth(HeadStrike strike, BlockPos pos)
     {
-        double height = switch (strike.habit())
+        double height = switch (strike.habit().kind())
         {
             case STALK -> 0.9;
             case CANOPY -> 0.8;
@@ -299,7 +309,7 @@ public final class GlebeStrikes
     private static AABB bounds(HeadStrike strike, BlockPos pos)
     {
         var cell = new AABB(pos);
-        return switch (strike.habit())
+        return switch (strike.habit().kind())
         {
             case STALK, CREEPER -> cell.inflate(strike.reach());
             case CANOPY -> cell.inflate(strike.reach(), 0, strike.reach()).expandTowards(0, -strike.drop(), 0);
@@ -376,6 +386,9 @@ public final class GlebeStrikes
             target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, strike.lullTicks(), 1));
             target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, strike.lullTicks()));
         }
+        var brought = strike.temper().brought();
+        if (brought != null)
+            brought.effect().touch(new TemperContact(level, target, false, true, boss, strike.great() ? GlebeBalance.GREAT_STRENGTH : 1, TemperContact.Source.STRIKE));
         if (strike.harm(boss) <= 0)
             return false;
 
@@ -438,20 +451,26 @@ public final class GlebeStrikes
         return living.getHealth() < living.getMaxHealth() && !living.isSpectator() && allied(level, owner, living);
     }
 
+    /** Whether a planter's heads may not harm it: one of their side, or a player no strike of theirs may reach. Heads nobody planted harm no player. */
+    private static boolean spared(ServerLevel level, @Nullable UUID owner, LivingEntity living)
+    {
+        if (allied(level, owner, living))
+            return true;
+        return living instanceof Player player && (owner == null || player.isCreative() || player.isSpectator() || !RuneAllies.mayHarm(level, owner, player));
+    }
+
     /** Whether a planter's heads strike it. Heads nobody planted strike no player. */
     public static boolean foe(ServerLevel level, @Nullable UUID owner, LivingEntity living)
     {
-        if (allied(level, owner, living))
+        if (spared(level, owner, living))
             return false;
-        if (living instanceof Player player)
-            return owner != null && !player.isCreative() && !player.isSpectator() && RuneAllies.mayHarm(level, owner, player);
-        return living instanceof Enemy || living instanceof Mob mob && mob.getTarget() != null && allied(level, owner, mob.getTarget());
+        return living instanceof Player || living instanceof Enemy || living instanceof Mob mob && mob.getTarget() != null && allied(level, owner, mob.getTarget());
     }
 
     /** The sound of a head letting go. */
     private static void sound(ServerLevel level, HeadStrike strike, Vec3 from)
     {
-        var sound = switch (strike.habit())
+        var sound = switch (strike.habit().kind())
         {
             case STALK -> SoundEvents.CROSSBOW_SHOOT;
             case CREEPER -> SoundEvents.PLAYER_ATTACK_SWEEP;

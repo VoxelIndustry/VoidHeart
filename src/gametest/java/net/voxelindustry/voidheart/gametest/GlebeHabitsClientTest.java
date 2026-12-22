@@ -220,7 +220,7 @@ public class GlebeHabitsClientTest implements FabricClientGameTest
         int count = 0;
         for (var planting : GlebeState.get(minecraft.overworld()).glebe().plantings())
         {
-            int home = switch (planting.genome().expressed(Locus.HABIT))
+            int home = switch (planting.genome().expressed(Locus.HABIT).kind())
             {
                 case STALK -> STALK_X;
                 case CREEPER -> CREEPER_X;

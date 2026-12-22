@@ -18,7 +18,7 @@ import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
 /**
- * {@code /voidheart glebe info|grow <steps>|scion [wild]|weed|armed <habit> <temper> [great]|pot <habit> <temper> [great]|fruit [taste]|sap [temper]}: reviews the glebes near the
+ * {@code /voidheart glebe info|grow <steps>|scion [wild]|weed|hedge|armed <habit> <temper> [great]|pot <habit> <temper> [great]|fruit [taste]|sap [temper]}: reviews the glebes near the
  * caller without waiting on their clock, and hands out filled pots.
  */
 public final class GlebeCommands
@@ -47,7 +47,8 @@ public final class GlebeCommands
                                 grow(context, IntegerArgumentType.getInteger(context, "steps")))))
                 .then(literal("scion").executes(context -> scion(context, false))
                         .then(literal("wild").executes(context -> scion(context, true))))
-                .then(literal("weed").executes(GlebeCommands::weed)));
+                .then(literal("weed").executes(GlebeCommands::weed))
+                .then(literal("hedge").executes(GlebeCommands::hedge)));
     }
 
     @FunctionalInterface
@@ -85,17 +86,7 @@ public final class GlebeCommands
         int shown = 0;
         for (var planting : glebe.plantings())
         {
-            var cells = planting.cells();
-            boolean near = false;
-            for (long cell : cells)
-            {
-                if (BlockPos.of(cell).closerThan(here, INFO_REACH))
-                {
-                    near = true;
-                    break;
-                }
-            }
-            if (!near)
+            if (!near(planting, here))
                 continue;
             var lineage = glebe.lineage(planting.lineage());
             shown++;
@@ -107,6 +98,34 @@ public final class GlebeCommands
         int count = shown;
         source.sendSuccess(() -> Component.literal(count + " plantings within " + INFO_REACH + " blocks, " + glebe.plantings().size() + " in the level"), false);
         return count;
+    }
+
+    private static boolean near(Glebe.Planting planting, BlockPos here)
+    {
+        for (long cell : planting.cells())
+        {
+            if (BlockPos.of(cell).closerThan(here, INFO_REACH))
+                return true;
+        }
+        return false;
+    }
+
+    /** Raises a hedge cross at once between the first two strains of one planter near the caller that border each other ripe. */
+    private static int hedge(CommandContext<CommandSourceStack> context)
+    {
+        var source = context.getSource();
+        var state = GlebeState.get(source.getLevel());
+        var here = BlockPos.containing(source.getPosition());
+        for (var planting : state.glebe().plantings())
+        {
+            var at = near(planting, here) ? state.hedgeNow(source.getLevel(), planting.id()) : null;
+            if (at == null)
+                continue;
+            source.sendSuccess(() -> Component.literal("A hedge cross came up at " + at.toShortString() + " carrying " + state.crossAt(at)), true);
+            return 1;
+        }
+        source.sendFailure(Component.literal("No two strains of one planter border each other ripe here without a hedge cross standing"));
+        return 0;
     }
 
     private static int grow(CommandContext<CommandSourceStack> context, int steps)

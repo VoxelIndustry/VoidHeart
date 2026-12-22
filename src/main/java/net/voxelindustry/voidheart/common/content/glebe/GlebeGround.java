@@ -24,9 +24,18 @@ public interface GlebeGround
         return lineage == other;
     }
 
-    /** Whether a fed cell here ripens faster than its feed alone would have it, as a Void-fed cell whose draw is met does. */
-    default boolean quickened(long position, Allele feed)
+    /** Whether a weed could stand where this cell does: on the ground, in the open and with nothing of its stalk over it. */
+    default boolean sprouts(long position)
     {
-        return false;
+        return true;
+    }
+
+    /**
+     * The odds a fed cell here ripens one step further on a step, faster than its feed alone would have it, as a Void-fed cell whose draw is met does and
+     * a Ley-fed one by a Ley Grower; 0 for none.
+     */
+    default double quickening(long position, Allele feed)
+    {
+        return 0;
     }
 }

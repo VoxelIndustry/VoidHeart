@@ -122,7 +122,7 @@ public class GraftingBenchMenu extends AbstractContainerMenu
     public @org.jspecify.annotations.Nullable Allele strandChoice()
     {
         int choice = data.get(GraftingBenchTile.DATA_CHOICE);
-        return choice <= 0 || choice > Allele.values().length ? null : Allele.values()[choice - 1];
+        return choice <= 0 ? null : Alleles.byRawId(choice - 1);
     }
 
     public float progress()

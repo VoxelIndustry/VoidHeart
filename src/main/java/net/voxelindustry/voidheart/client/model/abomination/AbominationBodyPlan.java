@@ -466,7 +466,7 @@ public final class AbominationBodyPlan
                                float width, float height, Head head, float @Nullable [] seat, boolean flesh)
     {
         var cubes = new ArrayList<Cube>();
-        switch (habit)
+        switch (habit.kind())
         {
             case CARPET ->
             {

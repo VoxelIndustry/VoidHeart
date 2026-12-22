@@ -30,11 +30,11 @@ public record TemperTouch(Allele temper, boolean ripe, boolean boss)
     {
         if (boss)
             return 0;
-        return switch (temper)
+        return switch (temper.kind())
         {
             case SNARING -> ripe ? 3 : 2;
             case SOPORIFIC -> 1;
-            default -> 0;
+            case null, default -> 0;
         };
     }
 

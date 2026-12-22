@@ -41,11 +41,14 @@ public record GlebeStrikePayload(BlockPos head, Optional<Direction> potted, int 
             ByteBufCodecs.INT, GlebeStrikePayload::seed,
             GlebeStrikePayload::new);
 
-    /** One gene of a locus, as its place among them. */
+    /** One gene of a locus, by its id in the registry. */
     private static StreamCodec<io.netty.buffer.ByteBuf, Allele> allele(Locus locus)
     {
-        var alleles = Allele.of(locus);
-        return ByteBufCodecs.idMapper(id -> alleles.get(Math.clamp(id, 0, alleles.size() - 1)), alleles::indexOf);
+        return ByteBufCodecs.VAR_INT.map(id ->
+        {
+            var allele = Alleles.byRawId(id);
+            return allele != null && allele.locus == locus ? allele : Allele.of(locus).getFirst();
+        }, Alleles::rawId);
     }
 
     static void register()

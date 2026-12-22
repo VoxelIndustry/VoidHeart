@@ -138,7 +138,7 @@ public final class GlebeStrikeRender
 
         float lasts()
         {
-            return payload.lands() + switch (strike.habit())
+            return payload.lands() + switch (strike.habit().kind())
             {
                 case CARPET -> TRAP_HOLD + TRAP_WILT;
                 case CREEPER, CANOPY -> Math.max(DOWN_TICKS, POD_LIES);
@@ -222,7 +222,7 @@ public final class GlebeStrikeRender
 
     private static void draw(StrikeGround world, GlebeBrush brush, Strike strike, float age)
     {
-        switch (strike.strike.habit())
+        switch (strike.strike.habit().kind())
         {
             case CARPET -> trap(world, brush, strike, age);
             case CREEPER -> lash(world, brush, strike, age);

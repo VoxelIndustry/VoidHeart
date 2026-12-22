@@ -16,7 +16,6 @@ import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.content.research.Research;
 import org.jspecify.annotations.Nullable;
 
-import java.util.Locale;
 import java.util.function.Consumer;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
@@ -111,6 +110,6 @@ public class ScionItem extends Item
 
     public static String traitKey(Allele allele)
     {
-        return MODID + ".glebe.trait." + allele.name().toLowerCase(Locale.ROOT);
+        return allele.traitKey();
     }
 }

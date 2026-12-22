@@ -30,6 +30,9 @@ public final class GlebeRei
                 line("glebe.reach", GlebeBalance.FULL_REACH, GlebeBalance.LIGHT_WEIGHT, number(GlebeBalance.HALVING_WEIGHT), GlebeBalance.LEAST_REACH),
                 line("glebe.feeds", LevelGlebeGround.LIGHT_FEED, LevelGlebeGround.DARK_FEED, LevelGlebeGround.WATER_REACH, GlebeBalance.CARRION_REACH,
                         GlebeBalance.CARRION_TICKS / 20),
+                line("glebe.blood", GlebeBalance.BLOOD_POOL_REACH, GlebeBalance.BLOOD_REACH, GlebeBalance.BLOOD_TICKS / 1200),
+                line("glebe.grower"),
+                line("glebe.reclaim", Math.round(GlebeBalance.RECLAIM_ODDS * 100)),
                 line("glebe.spread", GlebeBalance.SPORE_RADIUS, GlebeBalance.RHIZOME_RADIUS, Math.round(GlebeBalance.CONTEST_ODDS * 100)),
                 line("glebe.sports", number(GlebeBalance.DRIFT_SPORT_ODDS * 100), number(GlebeBalance.WILD_SPORT_ODDS * 100), GlebeBalance.SPORT_RIPE_CELLS),
                 line("glebe.genes", GlebeBalance.SESSILE_CELLS, GlebeBalance.SESSILE_HOLD, Math.round(GlebeBalance.RHIZOME_REGROW_ODDS * 100),
@@ -58,6 +61,7 @@ public final class GlebeRei
 
         var cuts = new ArrayList<Component>();
         cuts.add(line("glebe.weeds"));
+        cuts.add(line("glebe.hedge", Math.round(GlebeBalance.STEP_TICKS / GlebeBalance.HEDGE_ODDS / 1200)));
         for (var source : WildStock.Source.values())
         {
             if (source == WildStock.Source.WEED)
@@ -68,7 +72,7 @@ public final class GlebeRei
             {
                 if (!first)
                     genes.append(", ");
-                genes.append(Component.translatable(MODID + ".glebe.allele." + allele.name().toLowerCase(Locale.ROOT)));
+                genes.append(Component.translatable(allele.nameKey()));
                 first = false;
             }
             var name = Component.translatable(MODID + ".rei.glebe.source." + source.name().toLowerCase(Locale.ROOT));
@@ -118,7 +122,7 @@ public final class GlebeRei
 
     private static Component allele(Allele allele)
     {
-        return Component.translatable(MODID + ".glebe.allele." + allele.name().toLowerCase(Locale.ROOT));
+        return Component.translatable(allele.nameKey());
     }
 
     private static String number(double value)

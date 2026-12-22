@@ -21,7 +21,7 @@ import static org.assertj.core.api.Assertions.fail;
 /**
  * Holds the API to its version. Every public type and member of the api package is written to {@code api/surface.txt}, and a change to them must move
  * {@link VoidHeartApi#VERSION} as semver asks: anything taken away or changed needs a new major version, anything added a new minor one. What is
- * still experimental, the abomination package and whatever names its types, may change in a minor version. The {@code ApiStatus} annotations aren't kept
+ * still experimental, the abomination and glebe packages and whatever names their types, may change in a minor version. The {@code ApiStatus} annotations aren't kept
  * at run time, so internal members and non-extendable types are read from the sources. Once the version is right, rewrite the file with
  * {@code API_SURFACE_WRITE=true ./gradlew test --tests '*ApiSurfaceTest'}.
  */
@@ -30,6 +30,8 @@ class ApiSurfaceTest
     private static final Path   SOURCES      = Path.of("src/main/java/net/voxelindustry/voidheart/api");
     private static final Path   SURFACE      = Path.of("src/test/resources/api/surface.txt");
     private static final String EXPERIMENTAL = "~ ";
+
+    private static final List<String> EXPERIMENTAL_PACKAGES = List.of("abomination", "glebe");
 
     @Test
     void surface_isTheOneItsVersionWasWrittenWith() throws IOException
@@ -93,7 +95,8 @@ class ApiSurfaceTest
         }
         var marked = new TreeSet<String>();
         for (var line : lines)
-            marked.add((line.startsWith("abomination.") || line.contains("net.voxelindustry.voidheart.api.abomination.") ? EXPERIMENTAL : "") + line);
+            marked.add((EXPERIMENTAL_PACKAGES.stream().anyMatch(name -> line.startsWith(name + ".") || line.contains("net.voxelindustry.voidheart.api." + name + "."))
+                    ? EXPERIMENTAL : "") + line);
         return marked;
     }
 

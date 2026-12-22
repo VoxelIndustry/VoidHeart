@@ -31,14 +31,14 @@ public enum FruitTaste implements StringRepresentable
     /** The taste of fruit picked from this genome, or null for plain fruit. */
     public static @Nullable FruitTaste of(Genome genome)
     {
-        return switch (genome.expressed(Locus.TEMPER))
+        return switch (genome.expressed(Locus.TEMPER).kind())
         {
             case NOURISHING -> genome.expressed(Locus.FEED) == Allele.SEEP ? DRAWN : STILL;
             case THORNED -> BARBED;
             case SNARING -> CLINGING;
             case SOPORIFIC -> DROWSY;
             case HUNGRY -> GAPING;
-            default -> null;
+            case null, default -> null;
         };
     }
 

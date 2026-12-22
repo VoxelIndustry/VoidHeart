@@ -29,6 +29,7 @@ public class GlebeCellProvider implements IBlockComponentProvider
 {
     private static final String FED = "fed";
     private static final String LEAVES_HEAD = "leaves_head";
+    private static final String BROUGHT = "brought";
 
     private static final Identifier UID = Identifier.fromNamespaceAndPath(MODID, "glebe_cell");
 
@@ -48,6 +49,10 @@ public class GlebeCellProvider implements IBlockComponentProvider
         else if (stage > 0 && yield != Allele.NOTHING)
             tooltip.add(Component.translatable("voidheart.jade.glebe.yield", allele(yield)).withStyle(ChatFormatting.GRAY));
         var data = accessor.getServerData();
+        // The state can't name an addon's yield, so the server does
+        var brought = Allele.byName(data.getStringOr(BROUGHT, ""));
+        if (stage > 0 && brought != null)
+            tooltip.add(Component.translatable("voidheart.jade.glebe.yield", allele(brought)).withStyle(ChatFormatting.GRAY));
         if (data.contains(FED) && !data.getBooleanOr(FED, true))
             tooltip.add(Component.translatable(feed == Allele.VOID ? "voidheart.jade.glebe.unfed.void" : "voidheart.jade.glebe.unfed").withStyle(ChatFormatting.RED));
     }
@@ -74,6 +79,10 @@ public class GlebeCellProvider implements IBlockComponentProvider
                 var fed = GlebeState.get(level).fedAt(level, accessor.getPosition());
                 if (fed != null)
                     tag.putBoolean(FED, fed);
+                var cell = GlebeState.get(level).glebe().cell(accessor.getPosition().asLong());
+                var planting = cell == null ? null : GlebeState.get(level).glebe().planting(cell.planting());
+                if (planting != null && planting.genome().expressed(Locus.YIELD).brought() != null)
+                    tag.putString(BROUGHT, planting.genome().expressed(Locus.YIELD).name());
                 var leavesHead = GlebeState.get(level).leavesHeadAt(level, accessor.getPosition());
                 if (leavesHead != null)
                     tag.putBoolean(LEAVES_HEAD, leavesHead);
@@ -89,7 +98,7 @@ public class GlebeCellProvider implements IBlockComponentProvider
 
     private static Component allele(Allele allele)
     {
-        return Component.translatable("voidheart.glebe.allele." + allele.name().toLowerCase(Locale.ROOT));
+        return Component.translatable(allele.nameKey());
     }
 
     @Override

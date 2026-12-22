@@ -59,7 +59,7 @@ public final class GlebePotLook
     /** How large a habit's plant stands in a pot against one in the ground. */
     private static float scale(Allele habit)
     {
-        return switch (habit)
+        return switch (habit.kind())
         {
             case CARPET -> 0.75F;
             case STALK -> 0.8F;
