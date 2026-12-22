@@ -2,7 +2,7 @@
 -- a frieze of the halls' own glyphs (glyph_<k>, upright glyph_col_<k>, each with a _glow overlay of its lit strokes), raised bands outlined by lit
 -- grooves for every join of a face (carved_<ports>, ports 1 left, 2 right, 4 top, 8 bottom, with carved_<ports>_glow), the same bands cut
 -- dark (carved_dark_<ports>), reeded stone, malachite in a 4x4 module, steel in 2x2 panels, three mosaics in four variants each, the socket in its
--- lit cartouche and its hollow kindled (socket_kindled, laid over it by the client), the light strips for every join of a face (light_<ports>, a filament in dark glass, with light_<ports>_glow), obsidian glass and
+-- lit cartouche and its hollow kindled (socket_kindled, laid over it by the client), a lampadarium's lamp kindled (lamp_kindled, a 48x48 face of its whole body, laid over its glass by the client), the light strips for every join of a face (light_<ports>, a filament in dark glass, with light_<ports>_glow), obsidian glass and
 -- the conduits'.
 -- Params: out=<dir> (textures/block/palatine), optional boards=<dir> for 10x10 samples, a wall elevation and a floor, each lit and in the dark
 local out = app.params["out"]
@@ -537,6 +537,34 @@ local function glass(name, r, alpha, streakEvery, ribs)
   T[name] = img
 end
 
+-- A lampadarium's lamp kindled: one face of its body, three blocks wide, as a lamp hung lit shows it, a filament round it half a block in, over dark
+-- glass in which a light has woken, in flat steps from its heart out whose edges wander
+local WOKEN = ramp({ "#040908", "#06120E", "#091C15", "#0D291E", "#123829", "#184A36", "#1F5F45", "#28795A" })
+local function lampKindled()
+  reseed(41)
+  local size = 48
+  local img = newImage(size, size)
+  local cloud = noise(size, size, 8)
+  for y = 0, size - 1 do
+    for x = 0, size - 1 do
+      local px, py = x + 0.5 - size / 2, y + 0.5 - size / 2
+      -- A square ring with its corners rounded by 3
+      local qx, qy = math.abs(px) - 13, math.abs(py) - 13
+      local d = math.abs(math.sqrt(math.max(qx, 0) ^ 2 + math.max(qy, 0) ^ 2) + math.min(math.max(qx, qy), 0) - 3)
+      if d < FILAMENT_CORE then
+        img:drawPixel(x, y, col(FILAMENT, 4.4 + (rand() < 0.14 and 1 or 0) - (rand() < 0.1 and 1 or 0)))
+      elseif d < FILAMENT_HALO then
+        img:drawPixel(x, y, col(FILAMENT, 2))
+      else
+        local r = math.sqrt(px * px + py * py) + (cloud(x, y) - 0.5) * 7
+        local streak = ((x + 2 * y) % 9 == 0) and 0.6 or 0
+        img:drawPixel(x, y, col(WOKEN, 8.4 - r / 3.3 + streak))
+      end
+    end
+  end
+  T.lamp_kindled = img
+end
+
 -- Draw everything
 
 ashlar()
@@ -563,6 +591,7 @@ socket()
 for ports = 0, 15 do strip(ports) end
 glass("glass", GLASS, 214, 9, false)
 glass("conduit", CONDUIT_GLASS, 200, 13, true)
+lampKindled()
 
 local function lit(img)
   for px in img:pixels() do

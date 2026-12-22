@@ -8409,6 +8409,41 @@
       }
     ]
   },
+  "palatine.lamp_kindle": {
+    "subtitle": "subtitles.voidheart.palatine.lamp_kindle",
+    "sounds": [
+      {
+        "name": "minecraft:block/amethyst/resonate2",
+        "pitch": 0.9,
+        "volume": 0.25
+      },
+      {
+        "name": "minecraft:block/amethyst/resonate4",
+        "pitch": 0.9,
+        "volume": 0.25
+      },
+      {
+        "name": "minecraft:block/amethyst/shimmer",
+        "pitch": 0.9,
+        "volume": 0.2
+      }
+    ]
+  },
+  "palatine.confluence_beat": {
+    "subtitle": "subtitles.voidheart.palatine.confluence_beat",
+    "sounds": [
+      {
+        "name": "minecraft:block/respawn_anchor/charge1",
+        "pitch": 0.5,
+        "volume": 0.4
+      },
+      {
+        "name": "minecraft:block/respawn_anchor/charge2",
+        "pitch": 0.5,
+        "volume": 0.4
+      }
+    ]
+  },
   "ambient.palatine.breath": {
     "subtitle": "subtitles.voidheart.ambient.palatine.breath",
     "sounds": [

@@ -24,10 +24,14 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.voxelindustry.voidheart.client.palatine.PalatineBreathClient;
 import net.voxelindustry.voidheart.client.palatine.PalatineAbyssClient;
+import net.voxelindustry.voidheart.client.palatine.ConfluenceBeatClient;
+import net.voxelindustry.voidheart.client.palatine.LampWakeClient;
 import net.voxelindustry.voidheart.client.palatine.SocketWakeClient;
 import net.voxelindustry.voidheart.client.particle.PalatineMoteParticle;
 import net.voxelindustry.voidheart.client.render.palatine.BreathPass;
 import net.voxelindustry.voidheart.client.render.palatine.ConduitLightRender;
+import net.voxelindustry.voidheart.client.render.palatine.ConfluenceBeatRender;
+import net.voxelindustry.voidheart.client.render.palatine.LampWakeRender;
 import net.voxelindustry.voidheart.common.content.daedalus.KnittingWalls;
 import net.voxelindustry.voidheart.common.content.palatine.PalatineContent;
 import net.voxelindustry.voidheart.common.content.palatine.JoiningBlock;
@@ -125,6 +129,8 @@ public class PalatineClientTest implements FabricClientGameTest
     private static final double SOCKET_NEAREST = 0.95;
     private static final double SOCKET_WIDE_BACK = 12;
     private static final int SOCKET_TIMEOUT_TICKS = 200;
+    /** Long enough for a confluence to be worked out and for the longest wait for a moment of its beat. */
+    private static final int CONFLUENCE_TIMEOUT_TICKS = 900;
     // A sealed door seen from its gallery's far wall: looking up from its floor at this slope, then straight on from halfway up with the widest view
     private static final int DOOR_FAR_WALL = 1;
     private static final double DOOR_LOOK_UP = 0.7;
@@ -842,12 +848,68 @@ public class PalatineClientTest implements FabricClientGameTest
                 server.runCommand("effect clear @a");
                 double[] middle = { hall.centreX() + 0.5, bridge[1], hall.centreZ() + 0.5 };
                 look(context, server, bridge, middle[0] + (middle[0] - bridge[0]) * 2, bridge[1] + 6, middle[2] + (middle[2] - bridge[2]) * 2, "palatine-lampadarium-dark");
+                lampsKindle(context, server, hall);
                 server.runCommand("effect give @a minecraft:night_vision 600 0 true");
             }
             default ->
             {
             }
         }
+    }
+
+    /**
+     * A lampadarium seen from its bridge in the dark: its lamps kindle round a warp shard, caught as the ripple runs out and once it has, one close by,
+     * and go dark once it is carried away.
+     */
+    private static void lampsKindle(ClientGameTestContext context, TestServerContext server, PalatineVolumes.Volume hall)
+    {
+        expect(context.computeOnClient(minecraft -> LampWakeClient.kindled()) == 0, "No lamp should kindle with no shard borne");
+        server.runCommand("give @a voidheart:warp_shard");
+        waitForClient(context, SOCKET_TIMEOUT_TICKS, "The lamps nearest a shard's bearer should kindle", minecraft -> LampWakeClient.kindled() > 0);
+        context.waitTicks(16);
+        context.takeScreenshot("palatine-lampadarium-ripple");
+        context.waitTicks(80);
+        int kindled = context.computeOnClient(minecraft -> LampWakeClient.kindled());
+        expect(context.computeOnClient(minecraft -> LampWakeRender.drawn()) >= kindled, "Every kindled lamp should be drawn");
+        context.takeScreenshot("palatine-lampadarium-kindled");
+        var feet = feet(server);
+        double[] lamp = context.computeOnClient(minecraft -> LampWakeClient.lamps().stream()
+                .min(java.util.Comparator.comparingDouble(each -> each.middle.distToCenterSqr(feet[0], feet[1] + 1.62, feet[2])))
+                .map(each -> new double[] { each.middle.getX() + 0.5, each.middle.getY() + 0.5, each.middle.getZ() + 0.5 }).orElseThrow());
+        look(context, server, feet, lamp[0], lamp[1], lamp[2], "palatine-lampadarium-lamp");
+        System.out.printf("Palatine lamps: %d kindled round a warp shard, the nearest %.1f off%n", kindled,
+                Math.sqrt(Math.pow(lamp[0] - feet[0], 2) + Math.pow(lamp[1] - feet[1] - 1.62, 2) + Math.pow(lamp[2] - feet[2], 2)));
+        // From the hall's middle, looking along it, the lamps come out all round
+        double[] hung = { (hall.x0() + hall.x1()) / 2.0, feet[1] + 8, (hall.z0() + hall.z1()) / 2.0 };
+        boolean alongX = hall.x1() - hall.x0() >= hall.z1() - hall.z0();
+        aimInHalls(context, server, hung, hung[0] + (alongX ? 60 : 8), hung[1] + 10, hung[2] + (alongX ? 8 : 60));
+        context.waitTicks(60);
+        context.takeScreenshot("palatine-lampadarium-middle");
+        aimInHalls(context, server, hung, hung[0] - (alongX ? 60 : 8), hung[1] - 40, hung[2] - (alongX ? 8 : 60));
+        context.waitTicks(4);
+        context.takeScreenshot("palatine-lampadarium-middle-down");
+        server.runCommand("clear @a voidheart:warp_shard");
+        waitForClient(context, SOCKET_TIMEOUT_TICKS, "Carried away, the lamps should go dark", minecraft -> LampWakeClient.lamps().isEmpty());
+    }
+
+    /** A confluence's beat, seen level with its bulb: at rest with its drops falling, as they gather, and as its core beats. */
+    private static void confluenceBeats(ClientGameTestContext context, TestServerContext server, double[] beside, int[] middle)
+    {
+        aimInHalls(context, server, beside, middle[0] + 0.5, middle[1] + 4, middle[2] + 0.5);
+        waitForClient(context, CONFLUENCE_TIMEOUT_TICKS, "The confluence should be worked out and drawn", minecraft -> ConfluenceBeatRender.drawn() > 0);
+        waitForClient(context, CONFLUENCE_TIMEOUT_TICKS, "The confluence should come to rest", minecraft -> beatIn(minecraft, middle, 9, 10));
+        context.takeScreenshot("palatine-confluence-rest");
+        waitForClient(context, CONFLUENCE_TIMEOUT_TICKS, "Its drops should gather", minecraft -> beatIn(minecraft, middle, 14.9, 15.2));
+        context.takeScreenshot("palatine-confluence-gather");
+        waitForClient(context, CONFLUENCE_TIMEOUT_TICKS, "Its core should beat", minecraft -> beatIn(minecraft, middle, 0.25, 0.7));
+        context.takeScreenshot("palatine-confluence-beat");
+    }
+
+    private static boolean beatIn(Minecraft minecraft, int[] middle, double from, double to)
+    {
+        double seconds = net.voxelindustry.voidheart.common.world.palatine.PalatineBreath.seconds(minecraft.level.getGameTime(), 0);
+        return ConfluenceBeatClient.hearts().stream().filter(heart -> heart.x() == middle[0] && heart.z() == middle[2]).map(heart -> heart.since(seconds))
+                .anyMatch(since -> since >= from && since <= to);
     }
 
     /** A spot of a kind the plans hold in a space, as feet {x, y, z}, or null. */
@@ -1727,6 +1789,8 @@ public class PalatineClientTest implements FabricClientGameTest
             String suffix = lit ? "-lit" : "-dark";
             look(context, server, tier, middle[0] + 0.5, middle[1], middle[2] + 0.5, "palatine-confluence" + suffix);
             look(context, server, beside, middle[0] + 0.5, middle[1], middle[2] + 0.5, "palatine-confluence-level" + suffix);
+            if (!lit)
+                confluenceBeats(context, server, beside, middle);
         }
         server.runCommand("effect clear @a");
     }
@@ -1741,7 +1805,8 @@ public class PalatineClientTest implements FabricClientGameTest
     {
         var random = RandomSource.create(17);
         var ambience = VoidHeartSounds.PALATINE;
-        for (var event : List.of(ambience.loop(), ambience.mood(), ambience.additions(), VoidHeartSounds.PALATINE_BREATH, VoidHeartSounds.PALATINE_SOCKET_KINDLE))
+        for (var event : List.of(ambience.loop(), ambience.mood(), ambience.additions(), VoidHeartSounds.PALATINE_BREATH, VoidHeartSounds.PALATINE_SOCKET_KINDLE,
+                VoidHeartSounds.PALATINE_LAMP_KINDLE, VoidHeartSounds.PALATINE_CONFLUENCE_BEAT))
         {
             var events = minecraft.getSoundManager().getSoundEvent(event.location());
             if (events == null)

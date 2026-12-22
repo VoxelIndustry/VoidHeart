@@ -36,10 +36,15 @@ public final class SocketWake
     /** How bright a socket kindles this far from the bearer, the nearest wholly, none past reach. */
     public static double brightness(double distance)
     {
-        if (distance > REACH)
+        return brightness(distance, REACH, NEAR, FARTHEST);
+    }
+
+    static double brightness(double distance, double reach, double near, double farthest)
+    {
+        if (distance > reach)
             return 0;
-        double t = Math.clamp((REACH - distance) / (REACH - NEAR), 0, 1);
-        return FARTHEST + (1 - FARTHEST) * t * t * (3 - 2 * t);
+        double t = Math.clamp((reach - distance) / (reach - near), 0, 1);
+        return farthest + (1 - farthest) * t * t * (3 - 2 * t);
     }
 
     /** A socket's light a moment later, kindling toward what it should hold or going dark. */

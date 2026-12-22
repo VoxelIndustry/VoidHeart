@@ -86,7 +86,7 @@ public final class ConduitLightRender
     }
 
     /** A drop as the four sides of a box round the core, in rows from under its head to the end of its tail, each row lit as the fall-off has it. */
-    private static void drawDrop(PoseStack.Pose pose, VertexConsumer buffer, float x, float z, double head, double floor, double top)
+    static void drawDrop(PoseStack.Pose pose, VertexConsumer buffer, float x, float z, double head, double floor, double top)
     {
         double from = Math.max(head - ConduitLight.LEAD, floor);
         double to = Math.min(head + ConduitLight.TAIL, top);

@@ -1242,7 +1242,8 @@ final class VolumePlan
                     continue;
                 int h = PIER / 2;
                 if (onFlight(x - h, surface + 1, z - h, x + h - 1, under, z + h - 1) || inInterior(x - h, surface + 1, z - h, x + h - 1, under, z + h - 1)
-                        || onColossus(x - h, surface + 1, z - h, x + h - 1, under, z + h - 1))
+                        || onColossus(x - h, surface + 1, z - h, x + h - 1, under, z + h - 1)
+                        || inConfluence(x - h, surface + 1, z - h, x + h - 1, under, z + h - 1))
                     continue;
                 if (x >= minX - PIER && x <= maxX + PIER && z >= minZ - PIER && z <= maxZ + PIER)
                 {
@@ -1360,6 +1361,18 @@ final class VolumePlan
     private boolean inShaft(int x, int z)
     {
         return rects.any(x - PIER, z - PIER, x + PIER, z + PIER, v -> v.kind() == Kind.SHAFT);
+    }
+
+    /** Whether a pier in this box would stand through a confluence hung in one of the wells there. */
+    private boolean inConfluence(int x0, int y0, int z0, int x1, int y1, int z1)
+    {
+        for (var well : rects.near(x0, z0, x1, z1))
+        {
+            var confluence = well.kind() == Kind.WELL ? Confluence.in(seed, well) : null;
+            if (confluence != null && confluence.meets(x0, y0, z0, x1, y1, z1))
+                return true;
+        }
+        return false;
     }
 
     /** Whether a pier standing on the surface given would be cut by a rift. */

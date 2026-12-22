@@ -478,6 +478,10 @@ public final class VoidHeartSounds
     public static final Ambience PALATINE                = ambience("palatine");
     public static final SoundEvent PALATINE_BREATH       = register("ambient.palatine.breath");
     public static final SoundEvent PALATINE_SOCKET_KINDLE = register("palatine.socket_kindle");
+    /** A lampadarium's dark lamp kindling round a warp shard's bearer, higher and thinner than a socket. */
+    public static final SoundEvent PALATINE_LAMP_KINDLE = register("palatine.lamp_kindle");
+    /** A confluence's core beating as the drops gather in it. */
+    public static final SoundEvent PALATINE_CONFLUENCE_BEAT = register("palatine.confluence_beat");
 
     // A rite at the Void Altar, low and breathing; the second of a pair is layered under the first and has no subtitle of its own
     public static final SoundEvent ALTAR_IGNITE          = register("block.void_altar.ignite");

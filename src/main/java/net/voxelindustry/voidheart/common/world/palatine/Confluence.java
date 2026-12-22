@@ -175,6 +175,13 @@ public record Confluence(Volume well, int cx, int cy, int cz, int radius, int to
         return Math.max(4, radius / 2 - 1);
     }
 
+    /** Whether a box would stand in its bulb, its rings or among its conduits, from the foot of its outflows to the top of its feeders. */
+    boolean meets(int x0, int y0, int z0, int x1, int y1, int z1)
+    {
+        int reach = radius + HOLD;
+        return x0 <= cx + reach && x1 >= cx - reach && z0 <= cz + reach && z1 >= cz - reach && y0 <= top && y1 >= foot;
+    }
+
     /** Where the conduits stand round the bulb's axis, {x, z} of each tube's least corner, the feeders then the outflows. */
     int[][] tubes()
     {
@@ -190,6 +197,15 @@ public record Confluence(Volume well, int cx, int cy, int cz, int radius, int to
             tubes[n] = new int[] { x, z };
         }
         return tubes;
+    }
+
+    /** The lowest and the highest block of one of its {@link #tubes}: a feeder's from the bulb's crown up, an outflow's from its foot down. */
+    int[] span(int tube)
+    {
+        int[] at = tubes()[tube];
+        double half = VolumeOrnament.CONDUIT_TUBE / 2.0;
+        int enters = surface(Math.hypot(at[0] + half - cx, at[1] + half - cz) + half) - SHELL;
+        return tube < FEEDERS ? new int[] { cy + enters, top } : new int[] { foot, cy - enters - 1 };
     }
 
     /** How high the bulb's glass reaches over its middle at a distance out from its axis. */
@@ -272,10 +288,9 @@ public record Confluence(Volume well, int cx, int cy, int cz, int radius, int to
         {
             int tx = tubes[n][0];
             int tz = tubes[n][1];
-            double out = Math.hypot(tx + tube / 2.0 - cx, tz + tube / 2.0 - cz);
-            int enters = surface(out + tube / 2.0) - SHELL;
-            int y0 = n < FEEDERS ? cy + enters : foot;
-            int y1 = n < FEEDERS ? top : cy - enters - 1;
+            int[] span = span(n);
+            int y0 = span[0];
+            int y1 = span[1];
             carving.add(PlanBox.of(tx, y0, tz, tx + tube - 1, y1, tz + tube - 1, CONDUIT));
             carving.add(PlanBox.of(tx + 1, y0, tz + 1, tx + 2, y1, tz + 2, LIGHT));
         }
