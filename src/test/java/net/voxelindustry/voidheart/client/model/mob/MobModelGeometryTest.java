@@ -138,6 +138,7 @@ class MobModelGeometryTest
             new Model("wreckbound", WreckboundModel::createLayer, "shores/wreckbound/overworld"),
             new Model("unraised_husk", UnraisedHuskModel::createLayer, "shores/unraised_husk"),
             new Model("sealed_apparatus", net.voxelindustry.voidheart.client.render.shores.SealedApparatusModel::createLayer, "shores/sealed_apparatus"),
+            new Model("felled_hulk", net.voxelindustry.voidheart.client.render.atelier.FelledMessModel::createHulkLayer, "shores/felled_mess"),
             new Model("void_ghoul", VoidGhoulModel::createBodyLayer, "void_ghoul"),
             new Model("void_skeleton", VoidSkeletonModel::createBodyLayer, "void_skeleton"),
             new Model("wraith", WraithModel::createBodyLayer, "wraith"),

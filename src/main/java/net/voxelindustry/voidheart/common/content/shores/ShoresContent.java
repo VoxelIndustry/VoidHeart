@@ -16,6 +16,7 @@ import net.voxelindustry.voidheart.common.content.shores.pilgrim.SealedApparatus
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.SealedApparatusTile;
 import net.voxelindustry.voidheart.common.content.shores.tomb.PaleSarcophagusBlock;
 import net.voxelindustry.voidheart.common.content.shores.tomb.PaleSarcophagusTile;
+import net.voxelindustry.voidheart.common.world.shores.FelledMess;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 
@@ -50,12 +51,18 @@ public final class ShoresContent
     public static Block CITADEL_RUNE_ASHLAR;
     public static Block CITADEL_FLAGSTONE;
     public static Block CITADEL_NICHE;
+    /** Cracked where a hulk was driven into the sealed throne's walls. */
+    public static Block CITADEL_CRACKED_ASHLAR;
 
     // What the Weeping leaves on open ground, drying once it stops
     public static Block BLACK_BLOOD_POOL;
     public static Block BLOOD_VEIL;
     public static Block PRECENTOR_GRILLE;
     public static Block SEALED_APPARATUS;
+    // The automatons felled about the sealed throne: those on the floors, and the heavier ones driven into the walls
+    public static Block FELLED_MESS;
+    public static Block FELLED_HULK;
+    public static BlockEntityType<FelledMessTile> FELLED_MESS_TILE;
     public static MooringChainBlock MOORING_CHAIN;
     public static Block TIDE_GLASS_PANE;
     public static BlockEntityType<TideWindowTile> TIDE_WINDOW_TILE;
@@ -170,6 +177,7 @@ public final class ShoresContent
         CITADEL_RUNE_ASHLAR = VoidHeartBlocks.registerBlock("citadel_rune_ashlar", Block::new, citadelStone().lightLevel(state -> RUNE_LIGHT), false);
         CITADEL_FLAGSTONE = VoidHeartBlocks.registerBlock("citadel_flagstone", Block::new, citadelStone(), false);
         CITADEL_NICHE = VoidHeartBlocks.registerBlock("citadel_niche", PaleNicheBlock::new, citadelStone(), false);
+        CITADEL_CRACKED_ASHLAR = VoidHeartBlocks.registerBlock("citadel_cracked_ashlar", ImpactAshlarBlock::new, citadelStone(), false);
 
         BLACK_BLOOD_POOL = VoidHeartBlocks.registerBlock("black_blood_pool", BlackBloodPoolBlock::new, BlockBehaviour.Properties.of()
                 .mapColor(MapColor.COLOR_BLACK)
@@ -214,6 +222,10 @@ public final class ShoresContent
                         .pushReaction(PushReaction.IMMOVEABLE), false);
         VoidHeartTiles.registerTile(SEALED_APPARATUS_TILE = FabricBlockEntityTypeBuilder.create(SealedApparatusTile::new, SEALED_APPARATUS).build(),
                 "sealed_apparatus");
+
+        FELLED_MESS = VoidHeartBlocks.registerBlock("felled_mess", properties -> new FelledMessBlock(properties, FelledMess.Pose.KNEELING), felledMess(), false);
+        FELLED_HULK = VoidHeartBlocks.registerBlock("felled_hulk", properties -> new FelledMessBlock(properties, FelledMess.Pose.HUNG), felledMess(), false);
+        VoidHeartTiles.registerTile(FELLED_MESS_TILE = FabricBlockEntityTypeBuilder.create(FelledMessTile::new, FELLED_MESS, FELLED_HULK).build(), "felled_mess");
 
         PALE_SARCOPHAGUS = VoidHeartBlocks.registerBlock("pale_sarcophagus", PaleSarcophagusBlock::new,
                 BlockBehaviour.Properties.of()
@@ -446,6 +458,18 @@ public final class ShoresContent
                 .sound(SoundType.CALCITE)
                 .strength(-1.0F, 3600000.0F)
                 .noLootTable()
+                .pushReaction(PushReaction.IMMOVEABLE);
+    }
+
+    private static BlockBehaviour.Properties felledMess()
+    {
+        return BlockBehaviour.Properties.of()
+                .mapColor(MapColor.COLOR_GRAY)
+                .sound(SoundType.NETHERITE_BLOCK)
+                .strength(-1, 3600000)
+                .noOcclusion()
+                .noLootTable()
+                .isValidSpawn((state, level, pos, type) -> false)
                 .pushReaction(PushReaction.IMMOVEABLE);
     }
 

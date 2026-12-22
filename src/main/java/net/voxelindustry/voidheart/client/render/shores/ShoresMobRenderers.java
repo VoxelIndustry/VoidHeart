@@ -48,6 +48,10 @@ public final class ShoresMobRenderers
         ModelLayerRegistry.registerModelLayer(SealedApparatusModel.LAYER, SealedApparatusModel::createLayer);
         net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.shores.ShoresContent.SEALED_APPARATUS_TILE,
                 SealedApparatusRender::new);
+        ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.render.atelier.FelledMessModel.HULK,
+                net.voxelindustry.voidheart.client.render.atelier.FelledMessModel::createHulkLayer);
+        net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.shores.ShoresContent.FELLED_MESS_TILE,
+                net.voxelindustry.voidheart.client.render.atelier.FelledMessRender::new);
         net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.shores.ShoresContent.TIDE_WINDOW_TILE,
                 TideWindowRender::new);
         ModelLayerRegistry.registerModelLayer(GreatBellRender.LAYER, GreatBellRender::createLayer);

@@ -1,7 +1,9 @@
 package net.voxelindustry.voidheart.common.world.shores;
 
+import net.voxelindustry.voidheart.common.world.daedalus.Compass;
 import org.junit.jupiter.api.Test;
 
+import java.util.HashSet;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -191,6 +193,99 @@ class ShoresCitadelTest
                     if (u == 0)
                         assertThat(feet).as("seed %d dominion %d stands before the throne", seed, dominion).isEqualTo(before[1]);
                 }
+            }
+        }
+    }
+
+    /**
+     * Only the sealed throne's citadel holds felled automatons, in its hall, before it and along its way, every one of their blocks where the citadel says and
+     * none standing in another. The walk to the throne above goes past them all.
+     */
+    @Test
+    void automatonsLieFelledAboutTheSealedThroneAlone()
+    {
+        for (long seed : SEEDS)
+        {
+            var plan = ShoresPlan.of(seed);
+            for (int dominion = 0; dominion < ShoresPlan.DOMINIONS; dominion++)
+            {
+                var citadel = plan.citadel(dominion);
+                var where = "seed " + seed + " dominion " + dominion;
+                if (!citadel.bound())
+                {
+                    assertThat(citadel.felled()).as(where).isEmpty();
+                    continue;
+                }
+                int onWay = 0;
+                int inHall = 0;
+                var taken = new HashSet<List<Integer>>();
+                for (var mess : citadel.felled())
+                {
+                    if (-mess.z() < citadel.forecourt())
+                        onWay++;
+                    else if (citadel.inHall(mess.x() + 0.5, mess.y(), mess.z() + 0.5))
+                        inHall++;
+                    for (var cell : mess.cells())
+                    {
+                        var at = where + " " + mess + " " + cell.part() + " at " + cell.x() + " " + cell.y() + " " + cell.z();
+                        assertThat(taken.add(List.of(cell.x(), cell.y(), cell.z()))).as(at + " in no other").isTrue();
+                        assertThat(citadel.at(cell.x(), cell.y(), cell.z(), land(plan, cell.x(), -cell.z()))).as(at).isEqualTo(ShoresBuild.FELLED);
+                        assertThat(citadel.felledAt(cell.x(), cell.y(), cell.z())).as(at).isEqualTo(cell);
+                        if (!mess.pose().hulk() && cell.y() == mess.y())
+                            assertThat(solid(plan, citadel, cell.x(), cell.y() - 1, -cell.z())).as(at + " on the ground").isTrue();
+                    }
+                }
+                assertThat(onWay).as(where + " along the way").isBetween(1, ShoresCitadel.FELLED_ON_WAY);
+                assertThat(inHall).as(where + " on the hall's floor").isGreaterThanOrEqualTo(7);
+            }
+        }
+    }
+
+    /** Each hulk is sunk in a hollow of its wall, which stays shut behind it, with cracked stone all round it and every crack where the citadel says. */
+    @Test
+    void hulksAreDrivenIntoWallsCrackedAllRoundThem()
+    {
+        for (long seed : SEEDS)
+        {
+            var plan = ShoresPlan.of(seed);
+            var citadel = plan.citadel(ShoresLanding.SEALED);
+            var hulks = citadel.felled().stream().filter(mess -> mess.pose().hulk()).toList();
+            assertThat(hulks).as("seed %d", seed).hasSize(3);
+            for (var hulk : hulks)
+            {
+                var where = "seed " + seed + " " + hulk;
+                int right = Compass.opposite(hulk.facing()) + 1 & 3;
+                int left = 0, rightward = 0, over = 0, under = 0;
+                for (int across = -MessImpact.MIDDLE; across <= MessImpact.MIDDLE; across++)
+                {
+                    int x = hulk.x() + across * Compass.dx(right);
+                    int z = hulk.z() + across * Compass.dz(right);
+                    for (int up = -MessImpact.FOOT_ROW; up < MessImpact.ROWS - MessImpact.FOOT_ROW; up++)
+                    {
+                        int y = hulk.y() + up;
+                        if (up >= 0 && MessImpact.reach(across, up) < 1)
+                            assertThat(citadel.at(x - Compass.dx(hulk.facing()), y, z - Compass.dz(hulk.facing()), 0).solid())
+                                    .as(where + " wall behind at " + across + " " + up).isTrue();
+                        if (citadel.at(x, y, z, 0) != ShoresBuild.CRACKED)
+                            continue;
+                        var crack = citadel.crackAt(x, y, z);
+                        assertThat(crack).as(where).isEqualTo(MessImpact.crack(across, up, hulk.facing()));
+                        assertThat(crack.row() + 1 & 1).as(where + " its courses in line with the wall's").isEqualTo(y & 1);
+                        if (across < -1)
+                            left++;
+                        if (across > 1)
+                            rightward++;
+                        if (up > 7)
+                            over++;
+                        if (up < 0)
+                            under++;
+                    }
+                }
+                assertThat(left).as(where + " cracked to its left").isGreaterThan(10);
+                assertThat(rightward).as(where + " cracked to its right").isGreaterThan(10);
+                assertThat(over).as(where + " cracked over it").isGreaterThan(5);
+                if (hulk.y() > citadel.level() + MessImpact.FOOT_ROW)
+                    assertThat(under).as(where + " cracked under it").isGreaterThan(3);
             }
         }
     }
