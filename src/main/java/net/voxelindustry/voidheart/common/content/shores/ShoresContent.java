@@ -6,6 +6,7 @@ import net.minecraft.world.level.block.Block;
 import net.voxelindustry.voidheart.common.block.CustomStairsBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.TransparentBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
@@ -51,6 +52,8 @@ public final class ShoresContent
     public static Block CITADEL_RUNE_ASHLAR;
     public static Block CITADEL_FLAGSTONE;
     public static Block CITADEL_NICHE;
+    /** Dark glass in a throne hall's lancets, letting the low sun through and nobody. */
+    public static Block CITADEL_GLASS;
     /** Cracked where a hulk was driven into the sealed throne's walls. */
     public static Block CITADEL_CRACKED_ASHLAR;
 
@@ -177,6 +180,15 @@ public final class ShoresContent
         CITADEL_RUNE_ASHLAR = VoidHeartBlocks.registerBlock("citadel_rune_ashlar", Block::new, citadelStone().lightLevel(state -> RUNE_LIGHT), false);
         CITADEL_FLAGSTONE = VoidHeartBlocks.registerBlock("citadel_flagstone", Block::new, citadelStone(), false);
         CITADEL_NICHE = VoidHeartBlocks.registerBlock("citadel_niche", PaleNicheBlock::new, citadelStone(), false);
+        CITADEL_GLASS = VoidHeartBlocks.registerBlock("citadel_glass", TransparentBlock::new, citadelStone()
+                .mapColor(MapColor.COLOR_BLACK)
+                .instrument(NoteBlockInstrument.HAT)
+                .sound(SoundType.GLASS)
+                .noOcclusion()
+                .isValidSpawn((state, level, pos, type) -> false)
+                .isRedstoneConductor((state, level, pos) -> false)
+                .isSuffocating((state, level, pos) -> false)
+                .isViewBlocking((state, level, pos, box) -> false), false);
         CITADEL_CRACKED_ASHLAR = VoidHeartBlocks.registerBlock("citadel_cracked_ashlar", ImpactAshlarBlock::new, citadelStone(), false);
 
         BLACK_BLOOD_POOL = VoidHeartBlocks.registerBlock("black_blood_pool", BlackBloodPoolBlock::new, BlockBehaviour.Properties.of()

@@ -235,6 +235,24 @@ public final class SecurityBalance
     public static final int GUNLAYER_CLUB_TICKS = 8;
     public static final int GUNLAYER_BACK_OFF_TICKS = 30;
 
+    // The kick a walled-in walker brings a wall down with
+    /** How long it draws its foot back before the kick lands, which is the tell, and how long the whole kick takes. */
+    public static final int KICK_WIND_TICKS = 12;
+    public static final int KICK_TICKS = 20;
+    /** The hardest block one kick breaks, such as planks, stone and cobblestone; each as much again takes one more, as obsidian does up to the most. */
+    public static final float KICK_BREAKS = 3;
+    public static final int KICKS_MOST = 6;
+    /** How often it looks for a way through while walled in, how long it waits after finding none, and how long it gives itself to walk up to a wall. */
+    public static final int KICK_LOOK_EVERY = 20;
+    public static final int KICK_GIVE_UP_TICKS = 3 * SECOND;
+    public static final int KICK_WALK_TICKS = 8 * SECOND;
+    /** How near someone out of sight must be for it to come through a wall at them. */
+    public static final double KICK_HEARS = 16;
+    /** How fast a kicked block flies, in blocks a tick, and its blow, as raw damage against armour, a little under a thrust of an Automaton's lance. */
+    public static final double KICK_FLIGHT = 1.1;
+    public static final float KICK_BLOCK_DAMAGE = 28;
+    public static final double KICK_BLOCK_KNOCKBACK = 1.4;
+
     private SecurityBalance()
     {
     }

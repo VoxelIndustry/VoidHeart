@@ -4,6 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.util.ARGB;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 import net.voxelindustry.voidheart.common.energy.fold.FoldRelief;
 import org.jspecify.annotations.Nullable;
 
@@ -66,16 +67,18 @@ public final class FoldMiniature
         {
             if (tops[index] == FoldRelief.NONE)
                 continue;
-            var state = Block.stateById(relief.states()[index]);
-            var entry = OculusPalette.of(state);
-            int color;
-            if (entry.filled())
-                color = entry.tint() == null ? entry.color() : ARGB.multiply(entry.color(), entry.tint().color(state));
-            else
-                color = state.getMapColor(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).col;
-            colors[index] = ARGB.opaque(color);
+            colors[index] = colorOf(Block.stateById(relief.states()[index]));
         }
         return new Relief(relief.center(), relief.surface(), tops, colors);
+    }
+
+    /** The one opaque colour a block takes in a miniature. Main thread only. */
+    public static int colorOf(BlockState state)
+    {
+        var entry = OculusPalette.of(state);
+        if (!entry.filled())
+            return ARGB.opaque(state.getMapColor(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).col);
+        return ARGB.opaque(entry.tint() == null ? entry.color() : ARGB.multiply(entry.color(), entry.tint().color(state)));
     }
 
     public static void clear()

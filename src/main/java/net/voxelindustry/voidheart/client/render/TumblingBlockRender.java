@@ -1,4 +1,4 @@
-package net.voxelindustry.voidheart.client.render.shores;
+package net.voxelindustry.voidheart.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -10,10 +10,13 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.core.BlockPos;
-import net.voxelindustry.voidheart.common.content.shores.army.WreckDebris;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.block.state.BlockState;
 
-/** A piece a Wreck-engine hurled, drawn as the block of a wreck it was, a little shrunk, tumbling end over end about a leaning axis of its own. */
-public class WreckDebrisRender extends EntityRenderer<WreckDebris, WreckDebrisRender.State>
+import java.util.function.Function;
+
+/** A block sent flying, such as a piece a Wreck-engine hurled or a block a machine kicked out of a wall, drawn a little shrunk, tumbling end over end about a leaning axis of its own. */
+public class TumblingBlockRender<T extends Entity> extends EntityRenderer<T, TumblingBlockRender.State>
 {
     /** Degrees a tick it turns, how far its axis leans off level, and how big it is against a whole block. */
     private static final float TUMBLE_SPEED = 14;
@@ -27,9 +30,12 @@ public class WreckDebrisRender extends EntityRenderer<WreckDebris, WreckDebrisRe
         public float heading;
     }
 
-    public WreckDebrisRender(EntityRendererProvider.Context context)
+    private final Function<T, BlockState> block;
+
+    public TumblingBlockRender(EntityRendererProvider.Context context, Function<T, BlockState> block)
     {
         super(context);
+        this.block = block;
         shadowRadius = 0.4F;
     }
 
@@ -40,13 +46,13 @@ public class WreckDebrisRender extends EntityRenderer<WreckDebris, WreckDebrisRe
     }
 
     @Override
-    public void extractRenderState(WreckDebris debris, State state, float partialTicks)
+    public void extractRenderState(T debris, State state, float partialTicks)
     {
         super.extractRenderState(debris, state, partialTicks);
         var pos = BlockPos.containing(debris.getX(), debris.getBoundingBox().maxY, debris.getZ());
         state.block.randomSeedPos = pos;
         state.block.blockPos = pos;
-        state.block.blockState = debris.state();
+        state.block.blockState = block.apply(debris);
         if (debris.level() instanceof ClientLevel level)
         {
             state.block.biome = level.getBiome(pos);

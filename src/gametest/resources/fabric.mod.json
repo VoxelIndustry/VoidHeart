@@ -10,6 +10,7 @@
   "entrypoints": {
     "fabric-client-gametest": [
       "net.voxelindustry.voidheart.gametest.AddonApiClientTest",
+      "net.voxelindustry.voidheart.gametest.HeldItemsJadeClientTest",
       "net.voxelindustry.voidheart.gametest.AddonEssenceClientTest",
       "net.voxelindustry.voidheart.gametest.AddonGlyphClientTest",
       "net.voxelindustry.voidheart.gametest.AddonCarrierClientTest",
@@ -197,6 +198,7 @@
       "net.voxelindustry.voidheart.gametest.TrawlVotaryClientTest",
       "net.voxelindustry.voidheart.gametest.TrawlUsherClientTest",
       "net.voxelindustry.voidheart.gametest.TrawlHaulClientTest",
+      "net.voxelindustry.voidheart.gametest.TrawlHarvestBubbleClientTest",
       "net.voxelindustry.voidheart.gametest.ReckoningClientTest",
       "net.voxelindustry.voidheart.gametest.AspectPassageClientTest",
       "net.voxelindustry.voidheart.gametest.StrandOfCreationClientTest",
@@ -377,6 +379,7 @@
       "net.voxelindustry.voidheart.gametest.UnderwayHeadsClientTest",
       "net.voxelindustry.voidheart.gametest.UnderwayAmbienceClientTest",
       "net.voxelindustry.voidheart.gametest.UnderwayMachinesClientTest",
+      "net.voxelindustry.voidheart.gametest.UnderwayKickClientTest",
       "net.voxelindustry.voidheart.gametest.UnderwayDetailsClientTest",
       "net.voxelindustry.voidheart.gametest.UnderwayTempleClientTest",
       "net.voxelindustry.voidheart.gametest.UnderwayHintsClientTest",

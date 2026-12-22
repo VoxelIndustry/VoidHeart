@@ -49,6 +49,8 @@ public abstract class SecurityMob extends Monster
     private static final EntityDataAccessor<Vector3fc> DATA_AIM = SynchedEntityData.defineId(SecurityMob.class, EntityDataSerializers.VECTOR3);
     private static final EntityDataAccessor<Vector3fc> DATA_SHOT = SynchedEntityData.defineId(SecurityMob.class, EntityDataSerializers.VECTOR3);
     private static final EntityDataAccessor<Integer> DATA_SHOTS = SynchedEntityData.defineId(SecurityMob.class, EntityDataSerializers.INT);
+    // Kicks it has thrown, each shown from its start
+    private static final EntityDataAccessor<Integer> DATA_KICKS = SynchedEntityData.defineId(SecurityMob.class, EntityDataSerializers.INT);
 
     private static final double AT_POST = 1.5;
     private static final double RETURN_SPEED = 0.8;
@@ -65,6 +67,8 @@ public abstract class SecurityMob extends Monster
     public int tracer;
     public float wake;
     public float wakeO;
+    /** Kept by the client for show: ticks left of the kick it throws. */
+    private int kicking;
 
     protected SecurityMob(EntityType<? extends SecurityMob> type, Level level)
     {
@@ -123,6 +127,7 @@ public abstract class SecurityMob extends Monster
         entityData.define(DATA_AIM, new Vector3f());
         entityData.define(DATA_SHOT, new Vector3f());
         entityData.define(DATA_SHOTS, 0);
+        entityData.define(DATA_KICKS, 0);
     }
 
     public boolean isAwake()
@@ -186,6 +191,8 @@ public abstract class SecurityMob extends Monster
             wake = Math.clamp(wake + (isAwake() ? 1F / wakeTicks() : -1F / wakeTicks()), 0, 1);
             if (tracer > 0)
                 tracer--;
+            if (kicking > 0)
+                kicking--;
             clientTick();
             return;
         }
@@ -206,6 +213,7 @@ public abstract class SecurityMob extends Monster
         {
             entityData.set(DATA_AWAKE, false);
             entityData.set(DATA_READY, false);
+            stopKicking();
             setNoAi(true);
         }
         if (isAwake() && !isUnderPressure())
@@ -305,6 +313,7 @@ public abstract class SecurityMob extends Monster
         super.die(source);
         if (level() instanceof ServerLevel level)
         {
+            stopKicking();
             wreck(level);
             net.voxelindustry.voidheart.common.content.chthonian.Salvage.wrecked(level, this, source);
         }
@@ -351,12 +360,36 @@ public abstract class SecurityMob extends Monster
         entityData.set(DATA_SHOTS, entityData.get(DATA_SHOTS) + 1);
     }
 
+    /** Lets go of the wall it kicks and clears its cracks. Its goals stand still once it sleeps or falls, and would keep both. */
+    private void stopKicking()
+    {
+        for (var goal : goalSelector.getAvailableGoals())
+        {
+            if (goal.getGoal() instanceof KickGoal && goal.isRunning())
+                goal.stop();
+        }
+    }
+
+    /** Starts showing a kick. */
+    void showKick()
+    {
+        entityData.set(DATA_KICKS, entityData.get(DATA_KICKS) + 1);
+    }
+
+    /** @return how far through a kick it is, on the client, from 0 to 1, or 0 when it throws none */
+    public float kickProgress(float partialTicks)
+    {
+        return kicking <= 0 ? 0 : Math.clamp((SecurityBalance.KICK_TICKS - kicking + partialTicks) / SecurityBalance.KICK_TICKS, 0, 1);
+    }
+
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> accessor)
     {
         super.onSyncedDataUpdated(accessor);
         if (DATA_SHOTS.equals(accessor) && level().isClientSide())
             tracer = TRACER_TICKS;
+        if (DATA_KICKS.equals(accessor) && level().isClientSide() && tickCount > 0)
+            kicking = SecurityBalance.KICK_TICKS;
     }
 
     @Override

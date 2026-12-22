@@ -14,9 +14,9 @@ import java.util.Map;
  * <p>
  * The cage is a ribcage of polished voidstone over the armillary's rings. A low collar lips the open middle; from its corners four posts climb, stepping
  * inward, to the top layer, where four arches carry them to the crown in the middle like a sternum. Four legs hold it up from the ground, one at each
- * corner two blocks out from the core, clear of the rings: each leans inward a pixel every half block and ends in a bracket that bites the collar's
- * corner. Ravenous Gold shows only as thin inlays at the joints: along the collar's inner lip, at each knuckle where a post meets its arches, a band
- * round each leg's foot and a pin on its bracket, and as a ring round the crown's socket, which holds the one small void glint.
+ * corner two blocks out from the core, clear of the rings: each is a shaft ten pixels thick on a stepped plinth, leaning inward a pixel every half block
+ * past a knuckle at its knee, and ends in a broad head whose bracket bites the collar's corner. Ravenous Gold shows only as thin inlays at the joints: along the collar's inner lip, at each knuckle where a post meets its arches, a band
+ * round each leg's foot and knee and a pin on its head, and as a ring round the crown's socket, which holds the one small void glint.
  * <p>
  * Each piece is laid out once, for its place north of the middle or at its north-west corner, and turned to the others: the blocks' facing turns them the
  * way a blockstate's y rotation does. Every box lies in one block: its own, or for a leg's bracket the neighbours it reaches into toward the collar,
@@ -85,6 +85,8 @@ public final class TrawlerGeometry
 
     /** How far a leg's bracket reaches past its block's inner corner, in pixels: into the collar's slab, which starts three pixels in. */
     public static final int BRACKET_REACH = 4;
+    /** A leg's shaft, in pixels a side. */
+    private static final int LEG_THICKNESS = 10;
 
     static
     {
@@ -123,23 +125,28 @@ public final class TrawlerGeometry
 
         // The legs stand at the north-west corner, the collar's corner block diagonally south-east of them. Each leans a pixel inward every half block
         CANONICAL.put(Piece.LEG_FOOT, List.of(
-                new Box(0, 0, 0, 10, 2, 10, Skin.VOID),
-                new Box(2, 2, 2, 8, 5, 8, Skin.VOID),
-                new Box(2, 5, 2, 8, 6, 8, Skin.GOLD),
-                new Box(2, 6, 2, 8, 8, 8, Skin.VOID),
-                new Box(3, 8, 3, 9, 16, 9, Skin.VOID)));
-        CANONICAL.put(Piece.LEG_LOW, leg(4));
-        CANONICAL.put(Piece.LEG_MID, leg(6));
-        CANONICAL.put(Piece.LEG_HIGH, leg(8));
+                new Box(0, 0, 0, 14, 3, 14, Skin.VOID),
+                new Box(1, 3, 1, 13, 6, 13, Skin.VOID),
+                new Box(2, 6, 2, 12, 7, 12, Skin.GOLD),
+                new Box(2, 7, 2, 12, 16, 12, Skin.VOID)));
+        // The knee: a knuckle wider than the shaft, over a gold band
+        CANONICAL.put(Piece.LEG_LOW, List.of(
+                new Box(2, 0, 2, 12, 8, 12, Skin.VOID),
+                new Box(3, 8, 3, 13, 11, 13, Skin.VOID),
+                new Box(3, 11, 3, 13, 12, 13, Skin.GOLD),
+                new Box(2, 12, 2, 14, 16, 14, Skin.VOID)));
+        CANONICAL.put(Piece.LEG_MID, leg(4));
+        CANONICAL.put(Piece.LEG_HIGH, leg(5));
 
-        // The bracket leaves the leg's head as a plate and reaches over the block's corner into the collar's slab, a pixel up from its underside so no
-        // face lies on one of the slab's
+        // The bracket leaves the leg's head as a broad plate and reaches over the block's corner into the collar's slab, a pixel up from its underside so
+        // no face lies on one of the slab's
         CANONICAL.put(Piece.LEG_HEAD, List.of(
-                new Box(10, 0, 10, 16, 4, 16, Skin.VOID),
-                new Box(16, 1, 10, 16 + BRACKET_REACH, 4, 16, Skin.VOID),
-                new Box(10, 1, 16, 16, 4, 16 + BRACKET_REACH, Skin.VOID),
+                new Box(5, 0, 5, 16, 6, 16, Skin.VOID),
+                new Box(16, 1, 7, 16 + BRACKET_REACH, 4, 16, Skin.VOID),
+                new Box(7, 1, 16, 16, 4, 16 + BRACKET_REACH, Skin.VOID),
                 new Box(16, 1, 16, 16 + BRACKET_REACH, 4, 16 + BRACKET_REACH, Skin.VOID),
-                new Box(12, 4, 12, 15, 5, 15, Skin.GOLD)));
+                new Box(7, 6, 7, 14, 8, 14, Skin.VOID),
+                new Box(9, 8, 9, 12, 9, 12, Skin.GOLD)));
 
         // A knot with an arm to each arch, a cap, and under it the socket: a gold ring round the glint the grapple's line hangs from
         CANONICAL.put(Piece.CROWN, List.of(
@@ -162,8 +169,8 @@ public final class TrawlerGeometry
     private static List<Box> leg(int inset)
     {
         return List.of(
-                new Box(inset, 0, inset, inset + 6, 8, inset + 6, Skin.VOID),
-                new Box(inset + 1, 8, inset + 1, inset + 7, 16, inset + 7, Skin.VOID));
+                new Box(inset, 0, inset, inset + LEG_THICKNESS, 8, inset + LEG_THICKNESS, Skin.VOID),
+                new Box(inset + 1, 8, inset + 1, inset + 1 + LEG_THICKNESS, 16, inset + 1 + LEG_THICKNESS, Skin.VOID));
     }
 
     /** Whether a box lies in its own block, not a neighbour a bracket reaches into. */

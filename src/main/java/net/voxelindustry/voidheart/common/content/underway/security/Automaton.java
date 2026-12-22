@@ -67,7 +67,8 @@ public class Automaton extends SecurityMob
         goalSelector.addGoal(1, new OpenDoorGoal(this, true));
         goalSelector.addGoal(2, new BoltGoal(SecurityBalance.AUTOMATON_CHARGE_RANGE, SecurityBalance.AUTOMATON_SHOT_RANGE, SecurityBalance.AUTOMATON_AIM_TICKS, SecurityBalance.AUTOMATON_LOCK_TICKS,
                 1, 1, SecurityBalance.AUTOMATON_RELOAD_TICKS, SecurityBalance.AUTOMATON_SHOT_DAMAGE));
-        goalSelector.addGoal(3, new MeleeAttackGoal(this, 1.0, true));
+        goalSelector.addGoal(3, new KickGoal(this, true));
+        goalSelector.addGoal(4, new MeleeAttackGoal(this, 1.0, true));
         goalSelector.addGoal(5, new ReturnToPostGoal());
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8));
         targetSelector.addGoal(1, new HurtByTargetGoal(this));

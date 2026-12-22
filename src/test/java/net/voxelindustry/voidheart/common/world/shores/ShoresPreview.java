@@ -653,6 +653,7 @@ class ShoresPreview
             case SURVEY -> 0xC0503C;
             case FELLED -> 0x4F6FA0;
             case CRACKED -> 0x9A7F66;
+            case GLASS -> 0x221D2A;
             case EMPTY, AIR -> VOID;
         };
     }

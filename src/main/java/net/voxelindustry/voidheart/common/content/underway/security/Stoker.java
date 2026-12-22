@@ -138,8 +138,9 @@ public class Stoker extends SecurityMob implements PartyBoss
     protected void registerGoals()
     {
         goalSelector.addGoal(2, new RamGoal());
+        goalSelector.addGoal(3, new KickGoal(this, false));
         // It walks up to whoever it hunts, and only its ram strikes
-        goalSelector.addGoal(3, new MeleeAttackGoal(this, 1.0, true)
+        goalSelector.addGoal(4, new MeleeAttackGoal(this, 1.0, true)
         {
             @Override
             protected void checkAndPerformAttack(LivingEntity target)
