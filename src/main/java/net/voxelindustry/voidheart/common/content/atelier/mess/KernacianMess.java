@@ -436,6 +436,12 @@ public class KernacianMess extends Automaton implements PartyBoss
             return false;
         // Only once the action is sure to be taken up, which leaves the leap behind
         endFlight();
+        // Its alarm cut short, the hall shuts as if it had woken, or opens again if it is put back dormant
+        if (action() == Action.STIRRING && action != Action.STIRRING && site(level) != null)
+        {
+            AtelierArena.lockdown(level, site, action != Action.DORMANT);
+            AtelierArena.brakeOrrery(level, site, false);
+        }
         if (action == Action.OPENING)
             open(level);
         else if (strike)

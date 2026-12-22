@@ -73,6 +73,8 @@ public class AtelierLockTile extends TileBase
     /** How many of the grilles' steps are down and how many should be, and when the last one moved. */
     private int grillesDown, grillesWanted;
     private long grillesMoved = EMPTY;
+    /** Whether the railing's grilles all still stand from an older save's lockdown while the steps are gone through again for the other ways out. */
+    private boolean oldGrilles;
 
     public AtelierLockTile(BlockPos pos, BlockState state)
     {
@@ -251,6 +253,12 @@ public class AtelierLockTile extends TileBase
     {
         if (grillesWanted == steps)
             return;
+        // Lifted before every step was gone through again, all of them are raised, or the old ones past there would stay
+        if (oldGrilles && steps < grillesWanted)
+        {
+            grillesDown = AtelierPlan.GRILLE_STEPS;
+            oldGrilles = false;
+        }
         grillesWanted = steps;
         setChanged();
         if (level instanceof ServerLevel server)
@@ -266,6 +274,8 @@ public class AtelierLockTile extends TileBase
         if (!AtelierArena.grilleStep(server, site, shut ? grillesDown : grillesDown - 1, shut))
             return;
         grillesDown += shut ? 1 : -1;
+        if (grillesDown == grillesWanted)
+            oldGrilles = false;
         grillesMoved = server.getGameTime();
         setChanged();
     }
@@ -429,10 +439,12 @@ public class AtelierLockTile extends TileBase
         messStood = tag.getBooleanOr("mess_stood", false);
         grillesDown = tag.getIntOr("grilles_down", EMPTY_STEPS);
         grillesWanted = tag.getIntOr("grilles_wanted", 0);
+        oldGrilles = tag.getBooleanOr("old_grilles", false);
         if (grillesDown == EMPTY_STEPS)
         {
             // Saved when only the balcony's railing had grilles: a hall shut then shuts all of its ways now, one still opening goes on
             boolean shut = tag.getBooleanOr("grilles_shut", false);
+            oldGrilles = shut;
             grillesWanted = shut ? AtelierPlan.GRILLE_STEPS : 0;
             grillesDown = !shut && tag.getLongOr("grilles_since", EMPTY) != EMPTY ? AtelierPlan.GRILLE_STEPS : 0;
         }
@@ -454,6 +466,7 @@ public class AtelierLockTile extends TileBase
         tag.putBoolean("mess_stood", messStood);
         tag.putInt("grilles_down", grillesDown);
         tag.putInt("grilles_wanted", grillesWanted);
+        tag.putBoolean("old_grilles", oldGrilles);
         tag.putBoolean("after_the_fight_pending", afterTheFightPending);
         tag.putBoolean("dark_pending", darkPending);
         tag.putBoolean("vault_pending", vaultPending);

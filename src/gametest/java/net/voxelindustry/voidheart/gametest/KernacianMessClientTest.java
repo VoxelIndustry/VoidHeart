@@ -105,6 +105,7 @@ public class KernacianMessClientTest implements FabricClientGameTest
             staysOnTheChart(context, server, site);
             coreBared(context, server, site);
             laidOutAgain(context, server, site);
+            oldLockdown(context, server, site);
             fallAndRewards(context, server, site);
 
             server.runCommand("effect clear @a");
@@ -157,6 +158,20 @@ public class KernacianMessClientTest implements FabricClientGameTest
         waitFor(context, server, ALARM_TICKS, "The alarm never ran back once the chart was left", minecraft -> mess(minecraft, site).action() == Action.DORMANT);
         waitFor(context, server, 60, "The grilles stayed down after the alarm ran back", minecraft -> grilles(minecraft, site) == 0);
         server.runOnServer(minecraft -> expect(!orrery(minecraft, site).isBraked(), "The orrery stayed braked after the alarm ran back"));
+
+        // Made to strike by command in the middle of it, the Mess leaves no alarm half run
+        treadTheChart(context, server, site);
+        context.waitTicks(ALARM_TICKS / 2);
+        server.runOnServer(minecraft ->
+        {
+            expect(mess(minecraft, site).perform(Action.TWIN_CUT), "The Mess would not strike during its alarm");
+            expect(!orrery(minecraft, site).isBraked(), "The orrery stayed braked as the Mess struck during its alarm");
+        });
+        waitFor(context, server, 60, "The hall did not shut as the Mess struck during its alarm", minecraft -> grilles(minecraft, site) == grillesPlanned()
+                && shutGates(minecraft, site, true) == AtelierPlan.get().gates().stream().filter(AtelierPlan.Gate::lockdown).count());
+        server.runCommand("gamemode creative @a");
+        server.runCommand("execute as @a run voidheart atelier mess reset");
+        waitFor(context, server, 120, "The hall stayed shut after a reset", minecraft -> grilles(minecraft, site) == 0 && blockedGates(minecraft, site, true) == 0);
 
         // Stayed on, it wakes the Mess, and nothing put in a way out keeps it open: the count of grilles below takes these two in
         server.runOnServer(minecraft ->
@@ -224,13 +239,13 @@ public class KernacianMessClientTest implements FabricClientGameTest
             {
                 var centre = new Vec3((low.x + high.x) / 2, y, (low.z + high.z) / 2);
                 var from = centre.add(hall.getStepX() * 3, 0, hall.getStepZ() * 3);
+                server.runCommand("execute in voidheart:daedalus run tp @a " + aimedPose(from.x, from.y, from.z, centre.x, y + 1.62, centre.z));
                 server.runOnServer(minecraft ->
                 {
                     var player = player(minecraft);
                     player.getAbilities().flying = true;
                     player.onUpdateAbilities();
                 });
-                server.runCommand("execute in voidheart:daedalus run tp @a " + aimedPose(from.x, from.y, from.z, centre.x, y + 1.62, centre.z));
                 context.waitTicks(3);
                 context.getInput().holdKey(options -> options.keyUp);
                 context.waitTicks(30);
@@ -255,11 +270,12 @@ public class KernacianMessClientTest implements FabricClientGameTest
         letBackIn(context, server, site, AtelierArena.world(site, gate.x0(), gate.y0(), gate.z0()), AtelierArena.world(site, gate.x1(), gate.y1(), gate.z1()),
                 FACING[site.toWorld(gate.front())]);
         shot(context, "mess-let-back-in");
-        // The windows open over a rail, so nobody comes back by those on foot
+        // Outside the windows is the drop into the factory's halls, so whoever comes back by those is flying
+        server.runOnServer(minecraft -> player(minecraft).setNoGravity(true));
         for (var way : AtelierPlan.get().ways())
-            if (way.y0() == GALLERY_FLOOR + 1)
-                letBackIn(context, server, site, AtelierArena.world(site, way.x0(), way.y0(), way.z0()), AtelierArena.world(site, way.x1(), way.y1(), way.z1()),
-                        FACING[site.toWorld(way.front())]);
+            letBackIn(context, server, site, AtelierArena.world(site, way.x0(), way.y0(), way.z0()), AtelierArena.world(site, way.x1(), way.y1(), way.z1()),
+                    FACING[site.toWorld(way.front())]);
+        server.runOnServer(minecraft -> player(minecraft).setNoGravity(false));
     }
 
     private static void letBackIn(ClientGameTestContext context, TestServerContext server, AtelierSite site, BlockPos low, BlockPos high, Direction hall)
@@ -689,6 +705,44 @@ public class KernacianMessClientTest implements FabricClientGameTest
             expect(blockedGates(minecraft, site, true) == 0, "The hall's gates stayed shut after the reset");
             expect(grilles(minecraft, site) == 0, grilles(minecraft, site) + " grilles stayed down after the reset");
         });
+    }
+
+    /**
+     * A lock saved in a lockdown from when only the railing had grilles shuts every way out once loaded, and lifted before it is done leaves none of
+     * the old ones standing.
+     */
+    private static void oldLockdown(ClientGameTestContext context, TestServerContext server, AtelierSite site)
+    {
+        loadOldLockdown(server, site);
+        waitFor(context, server, 80, "An older save's lockdown never shut every way out", minecraft -> grilles(minecraft, site) == grillesPlanned());
+        server.runOnServer(minecraft -> lock(minecraft, site).grilles(0));
+        waitFor(context, server, 80, "An older save's lockdown never lifted", minecraft -> grilles(minecraft, site) == 0);
+
+        loadOldLockdown(server, site);
+        server.runOnServer(minecraft -> lock(minecraft, site).grilles(0));
+        waitFor(context, server, 80, "Lifted at once, an older save's lockdown left grilles standing", minecraft -> grilles(minecraft, site) == 0);
+    }
+
+    private static void loadOldLockdown(TestServerContext server, AtelierSite site)
+    {
+        server.runOnServer(minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            for (var at : AtelierPlan.get().grilles())
+                if (at.front() == AtelierPlan.ON_RAILING)
+                    level.setBlockAndUpdate(AtelierArena.world(site, at.x(), at.y(), at.z()), VoidHeartBlocks.ATELIER_GRILLE.defaultBlockState());
+            var lock = lock(minecraft, site);
+            var tag = lock.saveWithoutMetadata(level.registryAccess());
+            for (var key : new String[] { "grilles_down", "grilles_wanted", "old_grilles" })
+                tag.remove(key);
+            tag.putBoolean("grilles_shut", true);
+            lock.loadWithComponents(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess(), tag));
+        });
+    }
+
+    private static AtelierLockTile lock(MinecraftServer minecraft, AtelierSite site)
+    {
+        return (AtelierLockTile) VoidDaedalus.level(minecraft).getBlockEntity(AtelierArena.world(site, LOCK_X, LOCK_Y, LOCK_Z));
     }
 
     /**
