@@ -5,6 +5,7 @@ import it.unimi.dsi.fastutil.longs.LongSet;
 import it.unimi.dsi.fastutil.longs.LongSets;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -12,6 +13,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUtils;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.voxelindustry.voidheart.common.content.covenant.Covenants;
@@ -38,7 +40,7 @@ public final class GlebeYields
     /** The essence an Essence strain makes from what feeds it. */
     public static EssenceType essenceOf(Allele feed)
     {
-        return switch (feed)
+        return switch (feed.kind())
         {
             case LIGHT -> EssenceRegistry.FIERY;
             case WATER, DARK -> EssenceRegistry.STILLNESS;
@@ -64,8 +66,52 @@ public final class GlebeYields
         if (genome == null || genome.expressed(Locus.YIELD) != Allele.SAP || !GlebeState.get(level).harvest(level, pos))
             return false;
         var held = player.getItemInHand(hand);
-        player.setItemInHand(hand, ItemUtils.createFilledResult(held, player, new ItemStack(GlebeContent.GLEBE_SAP)));
+        player.setItemInHand(hand, ItemUtils.createFilledResult(held, player, GlebeSapItem.of(genome)));
         level.playSound(null, pos, SoundEvents.BOTTLE_FILL, SoundSource.BLOCKS, 1F, 0.8F);
+        return true;
+    }
+
+    /** Takes what a ripe cell of an addon's yield gives for what is held, setting it back to grown; false when it gives nothing for that. */
+    static boolean gather(ServerLevel level, BlockPos pos, Player player, InteractionHand hand)
+    {
+        var state = GlebeState.get(level);
+        var cell = state.glebe().cell(pos.asLong());
+        var genome = genomeAt(level, pos);
+        var brought = genome == null || cell.stage() != Glebe.Stage.RIPE ? null : genome.expressed(Locus.YIELD).brought();
+        if (brought == null)
+            return false;
+        var given = brought.gives().harvest(level, pos, player, player.getItemInHand(hand));
+        if (given.isEmpty() || !state.harvest(level, pos))
+            return false;
+        for (var stack : given)
+            Block.popResource(level, pos, stack);
+        return true;
+    }
+
+    /** Lets each ripe, fed cell of a planting with an addon's yield do what that yield does each step. */
+    static void tend(ServerLevel level, GlebeState state, Glebe.@Nullable Planting planting, GlebeGround ground)
+    {
+        var brought = planting == null ? null : planting.genome().expressed(Locus.YIELD).brought();
+        if (brought == null)
+            return;
+        var feed = planting.genome().expressed(Locus.FEED);
+        for (long position : planting.cells())
+        {
+            var cell = state.glebe().cell(position);
+            var pos = BlockPos.of(position);
+            if (cell != null && cell.stage() == Glebe.Stage.RIPE && level.isLoaded(pos) && ground.fed(position, feed))
+                brought.gives().ripe(level, pos);
+        }
+    }
+
+    /** Pours a held bottle of black blood over a Blood-fed cell, leaving the bottle. */
+    static boolean pourBlood(ServerLevel level, BlockPos pos, Player player, InteractionHand hand)
+    {
+        if (!GlebeState.growsIn(level) || !GlebeState.get(level).pour(level, pos))
+            return false;
+        player.setItemInHand(hand, ItemUtils.createFilledResult(player.getItemInHand(hand), player, new ItemStack(Items.GLASS_BOTTLE)));
+        level.playSound(null, pos, SoundEvents.BOTTLE_EMPTY, SoundSource.BLOCKS, 0.8F, 0.7F);
+        level.sendParticles(new DustParticleOptions(0x2A0A10, 1.2F), pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 24, 0.8, 0.2, 0.8, 0);
         return true;
     }
 

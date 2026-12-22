@@ -71,10 +71,10 @@ class WraithStalkTest
     }
 
     @Test
-    void creeps_afterTwentySecondsUnnoticed()
+    void creeps_afterFifteenSecondsUnnoticed()
     {
-        assertThat(WraithStalk.creeps(399)).isFalse();
-        assertThat(WraithStalk.creeps(400)).isTrue();
+        assertThat(WraithStalk.creeps(299)).isFalse();
+        assertThat(WraithStalk.creeps(300)).isTrue();
     }
 
     @Test

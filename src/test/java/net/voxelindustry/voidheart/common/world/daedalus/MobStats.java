@@ -31,7 +31,7 @@ public final class MobStats
             entry("MARIONETTE_DANCER", new double[] { 20, 5 }),
             entry("MARIONETTE_JESTER", new double[] { 24, 6 }),
             entry("SENTINEL_STATUE", new double[] { 40, 7 }),
-            entry("STALKING_WRAITH", new double[] { 70, 20 }),
+            entry("STALKING_WRAITH", new double[] { 100, 28 }),
             entry("FALLEN_BISHOP", new double[] { 120, 16 }),
             entry("MALIGNANT_BOULDER", new double[] { 240, 20 }),
             entry("LEGIONARY", new double[] { 70, 18 }),

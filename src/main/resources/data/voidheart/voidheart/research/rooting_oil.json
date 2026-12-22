@@ -12,9 +12,13 @@
     "voidheart:sulfur_rite"
   ],
   "unlocks": [
-    "voidheart:rooting_oil"
+    "voidheart:rooting_oil",
+    "voidheart:barbed_oil",
+    "voidheart:lulling_oil"
   ],
   "recipes": [
-    "voidheart:athanor/rooting_oil"
+    "voidheart:athanor/rooting_oil",
+    "voidheart:athanor/barbed_oil",
+    "voidheart:athanor/lulling_oil"
   ]
 }

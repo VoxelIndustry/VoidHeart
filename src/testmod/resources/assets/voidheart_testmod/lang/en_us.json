@@ -23,6 +23,10 @@
   "research.voidheart_testmod.crust_lore.desc": "A fourth research of the addon's, teaching its abomination part.",
   "voidheart_testmod.abomination.part.barnacle_crust": "Barnacle Crust",
   "voidheart_testmod.abomination.form.coral": "Coral",
+  "voidheart_testmod.glebe.allele.brackish": "Brackish",
+  "voidheart_testmod.glebe.trait.brackish": "Soaks and slows foes that touch it, and lets its planter breathe under water",
+  "voidheart_testmod.glebe.allele.pearl_dew": "Pearl Dew",
+  "voidheart_testmod.glebe.trait.pearl_dew": "Ripe, gives a prismarine shard to an empty hand, or two to shears",
   "item.voidheart_testmod.small_coral_frame": "Small Coral Frame",
   "item.voidheart_testmod.medium_coral_frame": "Medium Coral Frame",
   "item.voidheart_testmod.large_coral_frame": "Large Coral Frame"

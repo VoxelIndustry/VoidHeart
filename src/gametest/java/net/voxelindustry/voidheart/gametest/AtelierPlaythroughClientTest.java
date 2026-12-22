@@ -22,7 +22,6 @@ import net.voxelindustry.voidheart.client.screen.LeafScreen;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierArena;
 import net.voxelindustry.voidheart.common.content.atelier.mess.AtelierBalance;
 import net.voxelindustry.voidheart.common.content.atelier.mess.KernacianMess;
-import net.voxelindustry.voidheart.common.content.atelier.mess.MessCore;
 import net.voxelindustry.voidheart.common.content.atelier.mess.MessTactics.Action;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.common.world.atelier.AtelierSite;
@@ -191,7 +190,11 @@ public class AtelierPlaythroughClientTest implements FabricClientGameTest
                     guards.add(entity);
             guards.forEach(net.minecraft.world.entity.Entity::discard);
         });
-        waitFor(context, server, 100, "Treading the star chart did not wake the Mess", minecraft -> mess(minecraft) != null && mess(minecraft).action() != Action.DORMANT);
+        long trodden = time(server);
+        waitFor(context, server, 100, "Treading the star chart sounded no alarm", minecraft -> mess(minecraft) != null && mess(minecraft).action() != Action.DORMANT);
+        shot(context, "fight-alarm");
+        waitFor(context, server, AtelierBalance.ALARM_TICKS + 40, "Staying on the star chart did not wake the Mess", minecraft -> mess(minecraft).action() == Action.WAKING);
+        notes.add("warned for " + (time(server) - trodden) / 20 + " s before it woke");
         if (!listening)
         {
             listening = true;
@@ -224,6 +227,7 @@ public class AtelierPlaythroughClientTest implements FabricClientGameTest
         int deaths = 0, swings = 0, sinceSwing = SWING_TICKS;
         float bar = BAR, dealt = 0;
         long bared = -1;
+        int openChest = 0, bareCore = 0;
         boolean leaptUnder = false;
         var input = context.getInput();
         boolean forward = false, back = false;
@@ -257,7 +261,7 @@ public class AtelierPlaythroughClientTest implements FabricClientGameTest
                 var last = player.getLastDamageSource();
                 float hurt = player.getMaxHealth() - player.getHealth();
                 player.setHealth(player.getMaxHealth());
-                return new Sample(hurt, mess == null ? 0 : mess.getHealth(), mess == null ? "gone" : mess.action().name(), mess != null && mess.coreOpen(),
+                return new Sample(hurt, mess == null ? 0 : mess.getHealth(), mess == null ? "gone" : mess.action().name(), mess != null && mess.coreOpen(), mess != null && mess.coreBare(),
                         last == null ? "none" : last.type().msgId(), mess == null || mess.isDeadOrDying(), mess != null && mess.action() == Action.CROUCH && mess.underGantry());
             });
             if (sample.messHealth() < messBefore)
@@ -281,10 +285,14 @@ public class AtelierPlaythroughClientTest implements FabricClientGameTest
                 leaptUnder = true;
                 notes.add("leapt from under its gantry at " + (time(server) - start) / 20 + " s");
             }
+            if (sample.coreOpen())
+                openChest++;
+            if (sample.coreBare())
+                bareCore++;
             if (bared < 0 && sample.coreOpen())
             {
                 bared = time(server) - start;
-                notes.add("core bared after " + bared / 20 + " s");
+                notes.add("chest opened after " + bared / 20 + " s");
                 shot(context, "fight-core-bared");
             }
             if (tick % SHOT_EVERY == 0)
@@ -296,6 +304,7 @@ public class AtelierPlaythroughClientTest implements FabricClientGameTest
         key(context, back, false, false);
         long took = time(server) - start;
         notes.add("fight: " + took / 20 + " s, " + swings + " swings, " + Math.round(dealt) + " dealt, " + deaths + " deaths of a 20 health player");
+        notes.add("core bare for " + bareCore + " of the " + openChest + " turns its chest stood open");
         notes.add("damage taken by kind " + rounded(taken));
         notes.add("blows reaching the Mess by what it was doing " + rounded(attacked) + ", let through by kind " + rounded(allowed) + ", taken by kind " + rounded(dealtTo));
         notes.add("damage taken by what the Mess was doing " + rounded(byAction));
@@ -344,7 +353,7 @@ public class AtelierPlaythroughClientTest implements FabricClientGameTest
         context.runOnClient(minecraft -> minecraft.gui.setScreen(null));
     }
 
-    private record Sample(float hurt, float messHealth, String action, boolean coreOpen, String source, boolean dead, boolean leapUnderGantry)
+    private record Sample(float hurt, float messHealth, String action, boolean coreOpen, boolean coreBare, String source, boolean dead, boolean leapUnderGantry)
     {
     }
 
@@ -363,8 +372,7 @@ public class AtelierPlaythroughClientTest implements FabricClientGameTest
         if (found.isEmpty() || found.getFirst().isDeadOrDying())
             return null;
         var mess = found.getFirst();
-        double height = mess.coreOpen() ? MessCore.centre(0, 0, 0, 0, Action.STALKING)[1] : mess.getBbHeight() * 0.6;
-        var target = mess.position().add(0, height, 0);
+        var target = mess.coreBare() ? mess.core(1) : mess.position().add(0, mess.getBbHeight() * 0.6, 0);
         var eyes = player.getEyePosition();
         double dx = target.x - eyes.x, dy = target.y - eyes.y, dz = target.z - eyes.z;
         player.setYRot((float) Math.toDegrees(Math.atan2(-dx, dz)));

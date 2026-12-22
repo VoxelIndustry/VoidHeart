@@ -55,9 +55,9 @@ public class DaedalusMobsClientTest implements FabricClientGameTest
     private static final int SPACING = 6;
     private static final int CLOSE_FOV = 45;
     private static final int DEFAULT_FOV = 70;
-    // Full netherite with Protection IV everywhere leaves 0.376 * 0.36 of a 22 hit, 0.264 * 0.36 of an 8 hit, and 0.36 of anything that ignores armor
-    private static final float RUSH_ON_NETHERITE = 2.98F;
-    private static final float CREEP_ON_NETHERITE = 0.76F;
+    // Full netherite with Protection IV everywhere leaves 0.424 * 0.36 of a 28 hit, 0.312 * 0.36 of a 14 hit, and 0.36 of anything that ignores armor
+    private static final float RUSH_ON_NETHERITE = 4.27F;
+    private static final float CREEP_ON_NETHERITE = 1.57F;
     private static final float LANCE_ON_PROTECTION = 2.88F;
 
     private record Pose(String name, EntityType<? extends Mob> type, double height, Consumer<Mob> setup, boolean side)
@@ -124,7 +124,7 @@ public class DaedalusMobsClientTest implements FabricClientGameTest
         {
         }
         var all = List.of(
-                new Stats(VoidHeartEntities.STALKING_WRAITH, 70, 6, true),
+                new Stats(VoidHeartEntities.STALKING_WRAITH, 100, 8, true),
                 new Stats(VoidHeartEntities.FALLEN_BISHOP, 120, 10, true),
                 new Stats(VoidHeartEntities.MALIGNANT_BOULDER, 240, 14, false),
                 new Stats(VoidHeartEntities.LEGIONARY, 70, 14, false),

@@ -28,6 +28,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 
 import static net.voxelindustry.voidheart.VoidHeart.LOGGER;
@@ -72,6 +73,12 @@ public final class Litanies
     private static volatile Map<Identifier, Litany> arrangements = Map.of();
     // What this server last said to each player
     private static final Map<UUID, Set<Identifier>> SENT = new HashMap<>();
+
+    /**
+     * Whether an item may take a litany's name on the calling thread, set by the client. Never on an integrated server's thread, which shares what its host was
+     * told and would name everyone's items by it.
+     */
+    public static BooleanSupplier namesItems = () -> false;
 
     private Litanies()
     {
@@ -171,11 +178,26 @@ public final class Litanies
     }
 
     /**
-     * The litany known to this client's player that a rune is, for its tooltip, or null.
+     * The litany known to this client's player that a rune is, for what foretells it, or null.
      */
     public static @Nullable Answer shown(HolderLookup.@Nullable Provider registries, Rune rune, RuneCarrier carrier)
     {
         return registries == null ? null : matching(registries, rune, carrier, told::contains);
+    }
+
+    /**
+     * The name of the litany known to this client's player that a rune is, or null. For what has no level at hand, such as an item's name.
+     */
+    public static @Nullable Component shownName(Rune rune, RuneCarrier carrier)
+    {
+        if (!namesItems.getAsBoolean() || !RuneGrammar.reads(rune, carrier))
+            return null;
+        return arrangements.entrySet().stream()
+                .filter(entry -> told.contains(entry.getKey()) && CASTS.containsKey(entry.getKey()) && entry.getValue().matches(rune))
+                .map(Map.Entry::getKey)
+                .min(Litanies::byId)
+                .map(Litanies::name)
+                .orElse(null);
     }
 
     public static @Nullable Answer matching(HolderLookup.Provider registries, Rune rune, RuneCarrier carrier, Predicate<Identifier> known)

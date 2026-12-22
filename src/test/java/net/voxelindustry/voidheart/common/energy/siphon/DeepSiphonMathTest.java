@@ -151,6 +151,18 @@ class DeepSiphonMathTest
     }
 
     @Test
+    void wavesOnABridgeNeverBringABoulder()
+    {
+        var random = new SplittableRandom(13);
+        for (int district = 0; district < 200; district++)
+        {
+            var from = new DistrictPos(district, district * 3);
+            var mobs = SiphonWaves.composeForBridge(from, new DistrictPos(district + 1, district * 3), WAVE_SIZE, random);
+            assertThat(mobs).isNotEmpty().doesNotContain(DaedalusMob.MALIGNANT_BOULDER);
+        }
+    }
+
+    @Test
     void legionariesAlwaysComeAsAPairAndCountAsTwo()
     {
         var random = new SplittableRandom(11);

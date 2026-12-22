@@ -1,0 +1,40 @@
+{
+  "type": "voidheart:athanor",
+  "aspects": {
+    "voidheart:offering": 200,
+    "voidheart:suffering": 300
+  },
+  "inputs": {
+    "minecraft:itemstack": [
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "minecraft:glass_bottle"
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "minecraft:sulfur"
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:quicksilver"
+      },
+      {
+        "components": {
+          "voidheart:sap_temper": "thorned"
+        },
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:glebe_sap",
+        "strictTagComparing": true
+      }
+    ]
+  },
+  "outputs": {
+    "minecraft:itemstack": [
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:barbed_oil"
+      }
+    ]
+  },
+  "time": 200
+}

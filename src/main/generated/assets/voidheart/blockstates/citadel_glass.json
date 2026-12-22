@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "voidheart:block/citadel_glass_0",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/citadel_glass_1",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/citadel_glass_2",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/citadel_glass_3",
+        "weight": 2
+      }
+    ]
+  }
+}

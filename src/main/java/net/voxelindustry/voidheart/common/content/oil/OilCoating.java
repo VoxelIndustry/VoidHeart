@@ -17,6 +17,9 @@ import net.voxelindustry.voidheart.common.content.mob.KernacianDragoon;
 import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEffects;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Mob;
+import net.voxelindustry.voidheart.common.content.fight.TerrainFire;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -59,6 +62,12 @@ public final class OilCoating
     public static final int   ROOT_TICKS           = 30;
     public static final int   STRONG_ROOT_TICKS    = 50;
     public static final int   ROOT_REST_TICKS      = 60;
+
+    /**
+     * How long a hit leaves barbs in its target, or lulls it, plain and from a stronger brew. Another hit renews it and never adds to it.
+     */
+    public static final int   SAP_TICKS            = 80;
+    public static final int   STRONG_SAP_TICKS     = 120;
 
     /**
      * Arrows one flask coats.
@@ -223,6 +232,8 @@ public final class OilCoating
             case CONCUSSIVE -> concuss(target, source, strong ? STRONG_KNOCKBACK : CONCUSSIVE_KNOCKBACK);
             case ARCANE -> dispel(target, strong ? STRONG_STRIPS : ARCANE_STRIPS);
             case ROOTING -> root(target, strong ? STRONG_ROOT_TICKS : ROOT_TICKS);
+            case BARBED -> target.addEffect(new MobEffectInstance(VoidHeartEffects.BARBED, strong ? STRONG_SAP_TICKS : SAP_TICKS));
+            case LULLING -> lull(target, strong ? STRONG_SAP_TICKS : SAP_TICKS);
             // Its whole effect is on the damage, before the hit lands, see againstConstruct
             case KERNACIAN ->
             {
@@ -268,16 +279,32 @@ public final class OilCoating
     }
 
     /**
+     * Weakens the target and dulls its sight as a ripe Soporific glebe does. A boss is weakened but goes on seeing, as in a glebe, or it would forget the
+     * fight it is in.
+     */
+    private static void lull(LivingEntity target, int ticks)
+    {
+        target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, ticks));
+        if (target instanceof Mob && !TerrainFire.shrugsOff(target))
+            target.addEffect(new MobEffectInstance(VoidHeartEffects.DROWSY, ticks));
+    }
+
+    /** Whether a root would take on the target now: it isn't held already, nor in the rest after the last one. */
+    public static boolean mayRoot(LivingEntity target)
+    {
+        var rest = ROOT_REST.get(target);
+        return !target.hasEffect(VoidHeartEffects.ROOTED) && (rest == null || target.level().getGameTime() >= rest);
+    }
+
+    /**
      * Holds the target where it stands a moment, unless it is held already or was let go too lately.
      */
     public static void root(LivingEntity target, int ticks)
     {
-        long now = target.level().getGameTime();
-        var rest = ROOT_REST.get(target);
-        if (target.hasEffect(VoidHeartEffects.ROOTED) || rest != null && now < rest)
+        if (!mayRoot(target))
             return;
         target.addEffect(new MobEffectInstance(VoidHeartEffects.ROOTED, ticks));
-        ROOT_REST.put(target, now + ticks + ROOT_REST_TICKS);
+        ROOT_REST.put(target, target.level().getGameTime() + ticks + ROOT_REST_TICKS);
         target.level().playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.ROOTED_DIRT_PLACE, SoundSource.NEUTRAL, 1F, 0.7F);
     }
 

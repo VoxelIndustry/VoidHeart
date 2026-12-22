@@ -19,6 +19,7 @@ import net.voxelindustry.voidheart.common.world.dungeon.DungeonAddress;
 import net.voxelindustry.voidheart.common.world.dungeon.VoidDungeons;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayLevels;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayPlans;
+import net.voxelindustry.voidheart.common.world.shores.VoidShores;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayTemple;
 
 import java.util.ArrayList;
@@ -42,6 +43,7 @@ public final class DiscoveryPlaces
     public static final Identifier VOID_FISSURE    = place("void_fissure");
     public static final Identifier OLD_ANCHOR      = place("old_anchor");
     public static final Identifier OVERWORLD_RUIN  = place("overworld_ruin");
+    public static final Identifier SHORES          = place("shores");
 
     private static final double FISSURE_SEEN = 16;
 
@@ -114,6 +116,8 @@ public final class DiscoveryPlaces
                     places.add(ATELIER);
             }
         }
+        else if (dimension == VoidShores.WORLD_KEY)
+            places.add(SHORES);
         else if (dimension == Level.OVERWORLD)
         {
             if (VoidFissures.loaded(level).stream().anyMatch(fissure -> !fissure.isWound() && fissure.getBlockPos().closerToCenterThan(player.position(), FISSURE_SEEN)))

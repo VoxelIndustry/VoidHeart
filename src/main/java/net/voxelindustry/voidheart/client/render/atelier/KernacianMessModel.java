@@ -31,11 +31,11 @@ public class KernacianMessModel extends EntityModel<KernacianMessRenderState>
     public static final ModelLayerLocation LAYER = new ModelLayerLocation(Identifier.fromNamespaceAndPath(MODID, "kernacian_mess"), "main");
 
     /** Where each material's swatch starts on the texture, which every part of that material draws from. */
-    private static final int[] VOID = { 0, 0 }, BRASS = { 64, 0 }, IRON = { 128, 0 }, VERDIGRIS = { 192, 0 }, STEEL = { 0, 64 }, WALNUT = { 64, 64 },
+    static final int[] VOID = { 0, 0 }, BRASS = { 64, 0 }, IRON = { 128, 0 }, VERDIGRIS = { 192, 0 }, STEEL = { 0, 64 }, WALNUT = { 64, 64 },
             CABLE = { 128, 64 }, GLOW = { 192, 64 }, PEWTER = { 0, 128 }, HOT = { 64, 128 }, CORE = { 128, 128 };
     /** The core's middle in the chest, the heights of the ribs across its cavity, and each iris leaf's corner of the iris. */
     private static final float CORE_Y = -10, CORE_Z = -0.5F;
-    private static final float[] RIBS_Y = { -14, -10, -6 };
+    static final float[] RIBS_Y = { -14, -10, -6 };
     private static final int[][] IRIS_SIDE = { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } };
     /** How far the doors swing out, the ribs fold back and the iris leaves draw apart when the chest is open. */
     private static final float DOOR_ANGLE = 1.9F, RIB_ANGLE = 1.45F, IRIS_DRAW = 2.6F;
@@ -142,12 +142,17 @@ public class KernacianMessModel extends EntityModel<KernacianMessRenderState>
         leftBlade = new ModelPart[] { root, body, waist, chest, leftUpper, leftUpperFore, leftUpperFore.getChild("hand"), leftSword };
     }
 
-    private static CubeListBuilder cube(int[] material)
+    static CubeListBuilder cube(int[] material)
     {
         return CubeListBuilder.create().texOffs(material[0], material[1]);
     }
 
     public static LayerDefinition createBodyLayer()
+    {
+        return LayerDefinition.create(createMesh(), 256, 256);
+    }
+
+    static MeshDefinition createMesh()
     {
         var mesh = new MeshDefinition();
         var root = mesh.getRoot();
@@ -227,7 +232,7 @@ public class KernacianMessModel extends EntityModel<KernacianMessRenderState>
             arbalest.addOrReplaceChild("canister", cube(VERDIGRIS).addBox(-2.25F, 3, 1.5F, 4.5F, 7, 3.5F), PartPose.ZERO);
             arbalest.addOrReplaceChild("crank", cube(BRASS).addBox(0, -0.75F, -2.5F, 1.5F, 1.5F, 5), PartPose.offset(1.5F, 4, 0));
         });
-        return LayerDefinition.create(mesh, 256, 256);
+        return mesh;
     }
 
     /** A square brass ring in the plane facing ahead, {@code radius} out from its middle to its outer edge. */
@@ -271,7 +276,7 @@ public class KernacianMessModel extends EntityModel<KernacianMessRenderState>
     {
         super.setupAnim(state);
         float t = state.actionTicks;
-        boolean asleep = state.action == Action.DORMANT;
+        boolean asleep = state.action == Action.DORMANT || state.action == Action.STIRRING;
         float spun = state.action == Action.WAKING ? Math.max(0, t - WAKE_PULSE) * Math.max(0, t - WAKE_PULSE) / (2 * BAND_EASE) : state.ageInTicks;
         band.yRot = asleep ? 0 : spun * BAND_SPIN;
         head.yRot = Mth.clamp(state.yRot, -60, 60) * Mth.DEG_TO_RAD;
@@ -284,7 +289,7 @@ public class KernacianMessModel extends EntityModel<KernacianMessRenderState>
 
         switch (state.action)
         {
-            case DORMANT -> dormant();
+            case DORMANT, STIRRING -> dormant();
             case WAKING -> waking(t);
             case TWIN_CUT -> twinCut(t, state.cutWindup);
             case HAMMER -> hammer(t, state.hammerWindup);
@@ -315,9 +320,13 @@ public class KernacianMessModel extends EntityModel<KernacianMessRenderState>
     private void chest(KernacianMessRenderState state)
     {
         boolean opening = state.action == Action.OPENING;
-        float t = opening ? state.actionTicks : state.coreOpen ? CORE_FULL + RIB_FOLD : 0;
+        float open = CORE_FULL + RIB_FOLD;
+        float t = opening ? state.actionTicks : state.coreOpen ? open : 0;
         leftDoor.yRot = DOOR_ANGLE * eased((t - LEFT_DOOR) / DOOR_SWING);
         rightDoor.yRot = -DOOR_ANGLE * eased((t - RIGHT_DOOR) / DOOR_SWING);
+        // The doors stay open for good, while the ribs and the iris behind them run back and forth along the end of the same motion
+        if (!opening && state.coreOpen)
+            t = Mth.lerp(state.iris, FIRST_RIB, open);
         for (int rib = 0; rib < RIBS_Y.length; rib++)
         {
             float folded = eased((t - FIRST_RIB - rib * RIB_STAGGER) / RIB_FOLD);

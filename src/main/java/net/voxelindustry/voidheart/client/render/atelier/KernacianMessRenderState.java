@@ -20,6 +20,8 @@ public class KernacianMessRenderState extends LivingEntityRenderState
     /** Each sword's blade over the last moments, newest first, as {base x, y, z, tip x, y, z} in the model's frame. */
     public float[][][] swish = new float[0][][];
     public boolean coreOpen;
+    /** How far open its ribs and iris stand on its core once its chest is open. */
+    public float iris;
     public float venting;
     public float cutWindup = AtelierBalance.TWIN_CUT_WINDUP, hammerWindup = AtelierBalance.HAMMER_WINDUP, crouchTicks = AtelierBalance.LEAP_CROUCH;
     public float coreGlow;

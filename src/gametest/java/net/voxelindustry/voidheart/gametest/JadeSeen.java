@@ -15,6 +15,10 @@ public final class JadeSeen
     /** The Shatter Forge Jade last drew a tooltip for from the server's data, and the fault lines that tooltip told. */
     public static volatile @Nullable BlockPos forge;
     public static volatile java.util.List<String> forgeErrors = java.util.List.of();
+    /** What the brewing athanor Jade last drew a tooltip for makes, or null once it last drew one at rest. */
+    public static volatile net.minecraft.world.item.@Nullable ItemStack brew;
+    /** The provider of the held items Jade last drew. */
+    public static volatile net.minecraft.resources.@Nullable Identifier heldItems;
 
     private JadeSeen()
     {

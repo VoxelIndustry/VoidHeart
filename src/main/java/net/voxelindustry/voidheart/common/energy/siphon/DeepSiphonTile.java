@@ -238,7 +238,7 @@ public class DeepSiphonTile extends TileBase
             return;
         var bridge = footing.bridge();
         var random = new SplittableRandom(level.getSeed() ^ worldPosition.asLong() * 31 + waves++);
-        var mobs = SiphonWaves.compose(bridge.from(), SiphonBridge.to(bridge), count, random);
+        var mobs = SiphonWaves.composeForBridge(bridge.from(), SiphonBridge.to(bridge), count, random);
         notice.spend(spawn(level, mobs, SiphonBridge.waveSpots(bridge)));
         setChanged();
     }

@@ -28,7 +28,9 @@ public final class Constellations
     public static final ResourceKey<Registry<Style>> REGISTRY = ResourceKey.createRegistryKey(Identifier.fromNamespaceAndPath(MODID, "constellation"));
 
     // The hidden constellation's look is kept here rather than in a data file, so that no public file name gives it away. Data may still override it
-    private static final Map<Constellation, Style> IN_CODE = Map.of(Constellation.DEITIES, new Style(0xD8586A, 0x4A0E16, Optional.empty(), 40));
+    private static final Map<Constellation, Style> IN_CODE = Map.of(Constellation.DEITIES, new Style(0xD8586A, 0x4A0E16, Optional.empty(), 40),
+            // Not a constellation, so it has no file of its own: the violet of the star its research opens onto
+            Constellation.NONE, new Style(0xB58CF2, 0x2C1250, Optional.empty(), 0));
 
     // From the registries last seen on this side: a server's on starting or reloading, a client's on joining
     private static volatile Map<Constellation, Style> styles = IN_CODE;

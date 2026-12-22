@@ -60,6 +60,20 @@ class GlebeGenesTest
     }
 
     @Test
+    void onlyRipeFedOvergrowsCellsLivingOnSeepReclaimFlesh()
+    {
+        var field = new GlebeField(16, 16);
+        var reclaims = Genome.pure(CARPET, RUNNER, SEEP, NOTHING, INERT, OVERGROWS, FIXED);
+        assertThat(pair(reclaims, RIPE, reclaims, RIPE - 1).reclaimers(1, field, () -> 0)).containsExactly(at(4, 4));
+        assertThat(pair(reclaims, RIPE, reclaims, RIPE - 1).reclaimers(2, field, () -> 0)).isEmpty();
+        assertThat(pair(reclaims, RIPE, reclaims, RIPE).reclaimers(1, field, () -> GlebeBalance.RECLAIM_ODDS)).isEmpty();
+        for (var other : List.of(Genome.pure(CARPET, RUNNER, SEEP, NOTHING, INERT, HOLDS, FIXED), Genome.pure(CARPET, RUNNER, LIGHT, NOTHING, INERT, OVERGROWS, FIXED)))
+            assertThat(pair(other, RIPE, other, RIPE).reclaimers(1, field, () -> 0)).isEmpty();
+        field.feed = (position, allele) -> false;
+        assertThat(pair(reclaims, RIPE, reclaims, RIPE).reclaimers(1, field, () -> 0)).isEmpty();
+    }
+
+    @Test
     void aRhizomeSendsUpWhatItLostFarFromWhatItKept()
     {
         // Each regrowth is a chance, so over several plantings a good share come back far; a runner creeps at most a block a step, never 13 in 12 steps

@@ -23,7 +23,6 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
-import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
@@ -267,15 +266,6 @@ public class Wraith extends VoidMonster
     {
         super.readAdditionalSaveData(input);
         lockedSolid = input.getBooleanOr("LockedSolid", false);
-    }
-
-    protected final class SenseThroughWallsGoal extends NearestAttackableTargetGoal<Player>
-    {
-        protected SenseThroughWallsGoal()
-        {
-            super(Wraith.this, Player.class, false);
-            targetConditions.ignoreLineOfSight();
-        }
     }
 
     protected record Route(BlockPos block, Direction face, Vec3 emergeAt)

@@ -61,7 +61,7 @@ public class RunePedestalProvider implements IServerDataProvider<BlockAccessor>
             int maximum = data.getIntOr(MAXIMUM, 0);
             if (count == 0)
             {
-                tooltip.add(Component.translatable(MODID + ".jade.storage.empty"));
+                tooltip.add(Component.translatable(MODID + ".jade.rune_pedestal.no_essence"));
                 return;
             }
             for (int index = 0; index < count; index++)

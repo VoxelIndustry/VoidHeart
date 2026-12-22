@@ -54,6 +54,9 @@ public class Knowledge
             VoidHeartTags.KNOWLEDGE_TRANSCENDENT, 40D
     );
 
+    /** The research standing alone over the eye, whose finishing turns the repository over onto the star. */
+    public static final Identifier RUBICON = Identifier.fromNamespaceAndPath(MODID, "rubicon");
+
     private static final int SETTLE_INTERVAL = 20;
 
     /** What each player's client was last told of their finished research. */
@@ -141,6 +144,8 @@ public class Knowledge
     private static void announceFinished(ServerPlayer player, PlayerKnowledge data, Map<Identifier, Research> tree, Identifier research)
     {
         Milestone.RESEARCH.reach(player);
+        if (research.equals(RUBICON))
+            Milestone.RUBICON.reach(player);
         // A research may teach litanies, which the player's client should know at once
         Litanies.tell(player);
         // Pages the research opens must be readable at once, at the repository or away
@@ -195,6 +200,9 @@ public class Knowledge
             // As above, for whoever walked the Daedalus before the Deities waited on it
             if (data.getDiscovered().contains(DiscoveryPlaces.DAEDALUS))
                 BlessedContraptionItem.learn(player, Blueprints.HUNGER_BENEATH);
+            // As above, for whoever stood on the Shores before they revealed what stands over the eye
+            if (data.getDiscovered().contains(DiscoveryPlaces.SHORES))
+                BlessedContraptionItem.learn(player, Blueprints.RUBICON);
             DiscoveryPlaces.at(player).forEach(place ->
             {
                 if (place.equals(DiscoveryPlaces.DAEDALUS) && BlessedContraptionItem.learn(player, Blueprints.HUNGER_BENEATH))
@@ -207,6 +215,9 @@ public class Knowledge
                     && BlessedContraptionItem.learn(player, Blueprints.HOARD_BAG))
                     // In chat, since the Underway's own discovery notice takes the overlay on the same tick
                     player.sendSystemMessage(Component.translatable(MODID + ".hoard_bag.recalled"));
+                if (place.equals(DiscoveryPlaces.SHORES) && BlessedContraptionItem.learn(player, Blueprints.RUBICON))
+                    // In chat, since the Shores' own discovery notice takes the overlay on the same tick
+                    player.sendSystemMessage(Component.translatable(MODID + ".rubicon.felt"));
                 if (place.equals(DiscoveryPlaces.UNDERWAY))
                     net.voxelindustry.voidheart.common.content.sin.appetite.LoyalTools.find(player);
                 if (place.equals(DiscoveryPlaces.UNDERWAY))
@@ -405,7 +416,7 @@ public class Knowledge
                 data.rate(rules, tree),
                 data.getInsights(),
                 new KnowledgePayloads.InsightInfo(data.insightCost(rules), rules.insightIncrement(data.insightCuts()), rules.resonancePerResearch(), rules.resonanceFloor(),
-                        List.copyOf(data.getMateKnown()), data.getInsightProgress()),
+                        List.copyOf(data.getMateKnown()), data.getInsightProgress(), new HashMap<>(data.getAstras())),
                 data.getActive(),
                 new HashMap<>(data.getProgress()),
                 List.copyOf(data.getRevealed()),
@@ -461,7 +472,7 @@ public class Knowledge
                 data.rate(rules, tree),
                 0,
                 new KnowledgePayloads.InsightInfo(data.insightCost(rules), rules.insightIncrement(data.insightCuts()), rules.resonancePerResearch(), rules.resonanceFloor(),
-                        List.copyOf(data.getMateKnown()), 0),
+                        List.copyOf(data.getMateKnown()), 0, Map.of()),
                 data.getActive().filter(reach::contains),
                 progress,
                 data.getRevealed().stream().filter(reach::contains).toList(),

@@ -30,6 +30,8 @@ public final class MilestoneCatchUp
     private static final List<CatchUp> CATCH_UPS = List.of(
             new CatchUp(Milestone.RESEARCH, id("research"),
                     player -> Knowledge.of(player.level().getServer(), player.getUUID()).hasCompletedResearch()),
+            new CatchUp(Milestone.RUBICON, id("rubicon"),
+                    player -> Knowledge.of(player.level().getServer(), player.getUUID()).getCompleted().contains(Knowledge.RUBICON)),
             new CatchUp(Milestone.SIN_INFUSION, id("sin_infusion"),
                     player -> holds(player, stack -> stack.has(VoidHeartDataComponents.SIN))),
             new CatchUp(Milestone.CRYSTAL_HABIT, id("crystal_habit"),

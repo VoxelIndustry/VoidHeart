@@ -18,9 +18,24 @@ public interface GlebeGround
     /** Whether what this feed allele needs is present at the position. */
     boolean fed(long position, Allele feed);
 
-    /** Whether a fed cell here ripens faster than its feed alone would have it, as a Void-fed cell whose draw is met does. */
-    default boolean quickened(long position, Allele feed)
+    /** Whether two lineages are one planter's, whose Armed cells keep their heads apart from each other's. */
+    default boolean samePlanter(int lineage, int other)
     {
-        return false;
+        return lineage == other;
+    }
+
+    /** Whether a weed could stand where this cell does: on the ground, in the open and with nothing of its stalk over it. */
+    default boolean sprouts(long position)
+    {
+        return true;
+    }
+
+    /**
+     * The odds a fed cell here ripens one step further on a step, faster than its feed alone would have it, as a Void-fed cell whose draw is met does and
+     * a Ley-fed one by a Ley Grower; 0 for none.
+     */
+    default double quickening(long position, Allele feed)
+    {
+        return 0;
     }
 }

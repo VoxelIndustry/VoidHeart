@@ -3,6 +3,7 @@ package net.voxelindustry.voidheart.common.content.altar;
 import net.minecraft.world.item.ItemStack;
 import net.voxelindustry.steamlayer.recipe.ingredient.RecipeIngredient;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalHabit;
+import net.voxelindustry.voidheart.common.content.glebe.GlebeContent;
 import net.voxelindustry.voidheart.common.recipe.AltarRecipe;
 import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
 import net.voxelindustry.voidheart.common.setup.VoidHeartRecipes;
@@ -55,7 +56,7 @@ public final class AltarIngredients
     }
 
     /**
-     * The laid stack without the marks of growth the wanted one doesn't carry itself.
+     * The laid stack without the marks of growth the wanted one doesn't carry itself, a crystal's or the temper of a glebe's sap.
      */
     private static ItemStack withoutGrowthMarks(ItemStack laid, ItemStack wanted)
     {
@@ -66,6 +67,8 @@ public final class AltarIngredients
             plain.remove(VoidHeartDataComponents.CRYSTAL_SOAK);
         if (!wanted.has(VoidHeartDataComponents.CRYSTAL_PLACE))
             plain.remove(VoidHeartDataComponents.CRYSTAL_PLACE);
+        if (!wanted.has(GlebeContent.SAP_TEMPER))
+            plain.remove(GlebeContent.SAP_TEMPER);
         return plain;
     }
 }

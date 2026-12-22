@@ -14,6 +14,8 @@ public class SecurityMobRenderState extends LivingEntityRenderState
     /** Whether its section has power. */
     public boolean live;
     public float attack;
+    /** How far its leg swings in a kick, from -1 drawn back to 1 straight out in front. */
+    public float kick;
     /** Where its bolts leave from, from its position. */
     public Vec3 muzzle = Vec3.ZERO;
     public @Nullable Vec3 aimTo;

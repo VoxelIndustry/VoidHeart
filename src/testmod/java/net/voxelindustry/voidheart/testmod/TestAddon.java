@@ -37,6 +37,11 @@ import net.voxelindustry.voidheart.api.abomination.PartStats;
 import net.voxelindustry.voidheart.api.abomination.FormDefinition;
 import net.voxelindustry.voidheart.api.abomination.FormStats;
 import net.voxelindustry.voidheart.api.abomination.FormVoice;
+import net.voxelindustry.voidheart.api.glebe.TemperContact;
+import net.voxelindustry.voidheart.api.glebe.TemperDefinition;
+import net.voxelindustry.voidheart.api.glebe.TemperEffect;
+import net.voxelindustry.voidheart.api.glebe.YieldAbilities;
+import net.voxelindustry.voidheart.api.glebe.YieldDefinition;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 
@@ -67,6 +72,9 @@ import java.util.List;
  * Its frame form, Coral, draws Brine: hard and slow, mending a little and barely burning, it leaves prismarine shards, bursts into prismarine and speaks
  * as a guardian. The organ plays it the addon's own eight bars, under data/voidheart_testmod/voidheart/organ_score. Its skins are under
  * textures/entity/abomination, and its trims, branches of coral along the back, are registered on the client.
+ * <p>
+ * Its Glebe genes, both waiting on Tide Lore: Brackish, a temper forced by kelp that soaks and slows foes and lets the planter's side breathe under water;
+ * and Pearl Dew, a yield forced by sea pickles whose ripe cells give prismarine shards, one to an empty hand and two to shears.
  */
 public class TestAddon implements VoidHeartAddon
 {
@@ -87,6 +95,8 @@ public class TestAddon implements VoidHeartAddon
     public static Identifier tidalCall;
     public static Identifier barnacleCrust;
     public static Identifier coral;
+    public static Identifier brackish;
+    public static Identifier pearlDew;
 
     /** What a Coral body's numbers are bent by. */
     public static final FormStats CORAL_STATS = new FormStats(1.4, 1.1, 0.85, 2, 0.004, 0.2, 1, 0.9);
@@ -97,6 +107,10 @@ public class TestAddon implements VoidHeartAddon
 
     /** The tag the Tidal Call leaves on its caster, for the game tests to find. */
     public static final String TIDE_CALLED = MOD_ID + ".tide_called";
+
+    /** What has brought Brackish to a creature so far, and how often a ripe cell of Pearl Dew was tended, for the game tests to read. */
+    public static final java.util.Set<TemperContact.Source> BRACKISH_FROM = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    public static final java.util.concurrent.atomic.AtomicInteger DEW_TENDED = new java.util.concurrent.atomic.AtomicInteger();
 
     /** How far a conch is heard, and the rest between blowing it. */
     public static final double CONCH_REACH = 12;
@@ -140,6 +154,11 @@ public class TestAddon implements VoidHeartAddon
         coral = registrar.frameForm("coral", new FormDefinition(brine, CORAL_STATS, () -> Items.PRISMARINE_SHARD, Blocks.PRISMARINE::defaultBlockState,
                 new FormVoice(SoundEvents.GUARDIAN_AMBIENT, SoundEvents.GUARDIAN_HURT, SoundEvents.GUARDIAN_DEATH, SoundEvents.CORAL_BLOCK_STEP),
                 Identifier.fromNamespaceAndPath(MOD_ID, "coral")));
+        var tideLore = Identifier.fromNamespaceAndPath(MOD_ID, "tide_lore");
+        brackish = registrar.glebeTemper("brackish", new TemperDefinition(2, tideLore,
+                TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(MOD_ID, "brackish_mutagens")), 0x3FA7A0, new Brackish()));
+        pearlDew = registrar.glebeYield("pearl_dew", new YieldDefinition(2, tideLore,
+                TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(MOD_ID, "pearl_dew_mutagens")), 0xCFE8E4, new PearlDew()));
         UseItemCallback.EVENT.register((player, level, hand) ->
         {
             var stack = player.getItemInHand(hand);
@@ -239,6 +258,42 @@ public class TestAddon implements VoidHeartAddon
         {
             target.addTag(ENCRUSTED);
             target.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOWNESS, 60));
+        }
+    }
+
+    private static final class Brackish implements TemperEffect
+    {
+        @Override
+        public void touch(TemperContact contact)
+        {
+            BRACKISH_FROM.add(contact.source());
+            var creature = contact.creature();
+            if (contact.ally())
+            {
+                creature.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.WATER_BREATHING, 60));
+                return;
+            }
+            creature.clearFire();
+            creature.addTag(SOAKED);
+            creature.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOWNESS, 40, contact.ripe() ? 1 : 0));
+        }
+    }
+
+    private static final class PearlDew implements YieldAbilities
+    {
+        @Override
+        public void ripe(net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos cell)
+        {
+            DEW_TENDED.incrementAndGet();
+        }
+
+        @Override
+        public List<ItemStack> harvest(net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos cell,
+                                       net.minecraft.world.entity.player.Player player, ItemStack held)
+        {
+            if (held.isEmpty())
+                return List.of(new ItemStack(Items.PRISMARINE_SHARD));
+            return held.is(Items.SHEARS) ? List.of(new ItemStack(Items.PRISMARINE_SHARD, 2)) : List.of();
         }
     }
 

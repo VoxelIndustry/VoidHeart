@@ -100,6 +100,7 @@ public class AdvancementsProvider extends FabricAdvancementProvider
         task(altar, "sin_infusion", VoidHeartItems.ARROGANT_IRON_INGOT, TASK, reached(Milestone.SIN_INFUSION));
         task(altar, "avenging_reach", VoidHeartItems.AVENGING_REACH[3], GOAL, has(VoidHeartItems.AVENGING_REACH[3]));
         anyOf(altar, "alchemy", VoidHeartBlocks.ATHANOR, TASK, VoidHeartItems.SEARING_OIL, VoidHeartItems.CONCUSSIVE_OIL, VoidHeartItems.ARCANE_OIL, VoidHeartItems.ROOTING_OIL,
+                VoidHeartItems.BARBED_OIL, VoidHeartItems.LULLING_OIL,
                 VoidHeartItems.KERNACIAN_OIL, VoidHeartItems.EMBER_DRAUGHT, VoidHeartItems.STILLWATER, VoidHeartItems.BULWARK_ELIXIR,
                 VoidHeartItems.INSIGHT_ELIXIR, VoidHeartItems.CLARITY_DRAUGHT, VoidHeartItems.CLOTTING_DRAUGHT);
 
@@ -162,6 +163,7 @@ public class AdvancementsProvider extends FabricAdvancementProvider
         var door = task(atelier, "atelier_door", VoidHeartItems.KERNACIAN_CORE, TASK, reached(Milestone.ATELIER_DOOR));
         var mess = task(door, "kernacian_mess", VoidHeartItems.PORTOLAN, CHALLENGE, killed(VoidHeartEntities.KERNACIAN_MESS));
         task(mess, "atelier_diary", VoidHeartItems.STUDY_LEAF, TASK, reached(Milestone.ATELIER_DIARY));
+        task(mess, "rubicon", item("precentors_baton"), CHALLENGE, reached(Milestone.RUBICON));
     }
 
     private void artificesTab()

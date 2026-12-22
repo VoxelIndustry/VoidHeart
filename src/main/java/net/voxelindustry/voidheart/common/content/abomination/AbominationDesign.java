@@ -82,14 +82,14 @@ public record AbominationDesign(FrameSize size, FrameForm form, BloodTier blood,
         return new AbominationDesign(size, form, blood, parts, stops, calling, seed, graft);
     }
 
-    /** Its graft's expressed genes, six bits per locus, or 0 without one: all the client needs to draw it and say what it does. */
+    /** Its graft's expressed genes, nine bits per locus, or 0 without one: all the client needs to draw it and say what it does. */
     public long graftBits()
     {
         if (graft == null)
             return 0;
         long bits = 0;
         for (var locus : net.voxelindustry.voidheart.common.content.glebe.Locus.values())
-            bits |= (long) (graft.expressed(locus).ordinal() + 1) << locus.ordinal() * 6;
+            bits |= (long) (net.voxelindustry.voidheart.common.content.glebe.Alleles.rawId(graft.expressed(locus)) + 1) << locus.ordinal() * 9;
         return bits;
     }
 
@@ -99,14 +99,13 @@ public record AbominationDesign(FrameSize size, FrameForm form, BloodTier blood,
         if (bits == 0)
             return null;
         var loci = net.voxelindustry.voidheart.common.content.glebe.Locus.values();
-        var alleles = net.voxelindustry.voidheart.common.content.glebe.Allele.values();
         var expressed = new net.voxelindustry.voidheart.common.content.glebe.Allele[loci.length];
         for (var locus : loci)
         {
-            int index = (int) (bits >>> locus.ordinal() * 6 & 63) - 1;
-            if (index < 0 || index >= alleles.length)
+            var allele = net.voxelindustry.voidheart.common.content.glebe.Alleles.byRawId((int) (bits >>> locus.ordinal() * 9 & 511) - 1);
+            if (allele == null || allele.locus != locus)
                 return null;
-            expressed[locus.ordinal()] = alleles[index];
+            expressed[locus.ordinal()] = allele;
         }
         return net.voxelindustry.voidheart.common.content.glebe.Genome.pure(expressed);
     }

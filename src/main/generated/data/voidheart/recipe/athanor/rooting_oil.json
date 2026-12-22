@@ -19,8 +19,12 @@
         "item": "voidheart:quicksilver"
       },
       {
+        "components": {
+          "voidheart:sap_temper": "snaring"
+        },
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "voidheart:glebe_sap"
+        "item": "voidheart:glebe_sap",
+        "strictTagComparing": true
       }
     ]
   },

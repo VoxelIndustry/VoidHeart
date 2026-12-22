@@ -2,6 +2,7 @@ package net.voxelindustry.voidheart.common.content.abomination;
 
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Enemy;
 import net.voxelindustry.voidheart.common.content.fight.PartyBoss;
@@ -69,17 +70,17 @@ public final class Bellows
                 .isEmpty();
     }
 
-    /** Whether a bellow draws this monster: one it may draw, within reach, hunting one of its side, or idle and seeing it. */
-    private static boolean drawn(Abomination creature, ServerLevel level, Mob mob, UUID makerId, double reach)
+    /** Whether a lure draws this monster as a bellow does: one it may draw, within reach, hunting one of the side of who laid it, or idle and seeing it. */
+    public static boolean drawn(LivingEntity lure, ServerLevel level, Mob mob, UUID makerId, double reach)
     {
-        if (!drawable(level, mob) || mob.distanceTo(creature) > reach)
+        if (!drawable(level, mob) || mob.distanceTo(lure) > reach)
             return false;
         var target = mob.getTarget();
-        if (target == creature)
+        if (target == lure)
             return false;
         if (target != null)
             return target.isAlive() && RuneAllies.allied(level, makerId, target);
-        return mob.hasLineOfSight(creature);
+        return mob.hasLineOfSight(lure);
     }
 
     /** Whether a bellow may turn this monster at all. */

@@ -4,12 +4,14 @@ import net.fabricmc.fabric.api.client.rendering.v1.BlockColorRegistry;
 import net.minecraft.client.color.block.BlockTintSource;
 import net.minecraft.client.color.block.BlockTintSources;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
+import net.minecraft.client.renderer.block.MovingBlockRenderState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.voxelindustry.voidheart.common.content.glebe.Allele;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeContent;
+import net.voxelindustry.voidheart.common.content.glebe.HedgeCrossBlock;
 import net.voxelindustry.voidheart.common.content.glebe.Locus;
 
 import java.util.List;
@@ -21,13 +23,29 @@ import java.util.Set;
  */
 public final class GlebeTints
 {
+    /** What a wilted potted plant's leaves and yield brown to. */
+    private static final int WILTED       = 0xFFA8925E;
+    private static final int WILTED_YIELD = 0xFF7A5A40;
+
+    /** What a wilted potted plant's tinted faces brown to: its body the first layer, its yield any other. */
+    public static int wilted(int layer)
+    {
+        return layer == 0 ? WILTED : WILTED_YIELD;
+    }
+
+    /** A plant drawn out of the world by its block, browned if it has wilted. It is itself the level its tints are asked of. */
+    static final class Wilting extends MovingBlockRenderState
+    {
+        boolean wilted;
+    }
+
     private GlebeTints()
     {
     }
 
     public static int feed(Allele feed)
     {
-        return switch (feed)
+        return switch (feed.kind())
         {
             case LIGHT -> 0xFFC6A6DC;
             case WATER -> 0xFF86AADA;
@@ -36,13 +54,14 @@ public final class GlebeTints
             case VOID -> 0xFFA868F6;
             case SEEP -> 0xFFA83A44;
             case CARRION -> 0xFFC8AA90;
+            case BLOOD -> 0xFF5C2436;
             default -> 0xFF9C6EA2;
         };
     }
 
     public static int yield(Allele yield)
     {
-        return switch (yield)
+        return switch (yield.kind())
         {
             case GLOW -> 0xFFFFF6C0;
             case FRUIT -> 0xFFEFA650;
@@ -50,17 +69,39 @@ public final class GlebeTints
             case ESSENCE -> 0xFF78DCEA;
             case SHADE -> 0xFF2A1A34;
             case SPORES -> 0xFFDCD2AE;
-            default -> 0xFFC99AD0;
+            case ARMED -> 0xFFC8485A;
+            case null, default -> 0xFFC99AD0;
         };
     }
 
-    private record Layer(Property<Integer> property, Locus locus, boolean body) implements BlockTintSource
+    /** One half of a hedge cross, in the hue of the strain it takes after. */
+    private record Half(Property<Integer> feed) implements BlockTintSource
     {
         @Override
         public int color(BlockState state)
         {
-            var allele = Allele.of(locus).get(state.getValue(property));
-            return body ? feed(allele) : GlebeTints.yield(allele);
+            return GlebeTints.feed(Allele.of(Locus.FEED).get(state.getValue(feed)));
+        }
+
+        @Override
+        public Set<Property<?>> relevantProperties()
+        {
+            return Set.of(feed);
+        }
+    }
+
+    private record Layer(Property<Integer> property, boolean body) implements BlockTintSource
+    {
+        @Override
+        public int color(BlockState state)
+        {
+            return body ? feed(Allele.of(Locus.FEED).get(state.getValue(property))) : GlebeTints.yield(GlebeCellBlock.yieldOf(state));
+        }
+
+        @Override
+        public int colorInWorld(BlockState state, BlockAndTintGetter level, BlockPos pos)
+        {
+            return level instanceof Wilting plant && plant.wilted ? wilted(body ? 0 : 1) : color(state);
         }
 
         @Override
@@ -100,10 +141,11 @@ public final class GlebeTints
 
     public static void register()
     {
-        var feed = new Layer(GlebeCellBlock.FEED, Locus.FEED, true);
-        var yield = new Layer(GlebeCellBlock.YIELD, Locus.YIELD, false);
+        var feed = new Layer(GlebeCellBlock.FEED, true);
+        var yield = new Layer(GlebeCellBlock.YIELD, false);
         BlockColorRegistry.register(List.of(feed, yield), GlebeContent.GLEBE_CARPET, GlebeContent.GLEBE_CANOPY, GlebeContent.GLEBE_ROOT);
         BlockColorRegistry.register(List.of(feed, yield, new Undergrowth()), GlebeContent.GLEBE_STALK, GlebeContent.GLEBE_CREEPER);
+        BlockColorRegistry.register(List.of(new Half(HedgeCrossBlock.MOTHER), new Half(HedgeCrossBlock.FATHER)), GlebeContent.HEDGE_CROSS);
         // A trunk yields nothing, so its second layer is left plain
         BlockColorRegistry.register(List.of(feed, BlockTintSources.constant(0xFFFFFFFF), new Undergrowth()), GlebeContent.GLEBE_TRUNK);
     }

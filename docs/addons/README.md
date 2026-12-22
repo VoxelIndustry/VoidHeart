@@ -7,7 +7,8 @@ VoidHeart has an API for other Fabric mods that add to it. With it an addon can 
 - rune glyphs and rune effects;
 - new kinds of rune carrier;
 - litanies;
-- abomination parts and frame forms.
+- abomination parts and frame forms;
+- tempers and yields for the Glebe.
 
 Everything an addon may rely on is in `net.voxelindustry.voidheart.api` and the packages under it. Nothing outside them is kept stable.
 
@@ -24,7 +25,7 @@ The API has its own version, `VoidHeartApi.VERSION`, separate from the mod's. It
 
 `ApiSurfaceTest` holds the API to this. It records every public type and member in `src/test/resources/api/surface.txt`, and fails if one changes without the version moving.
 
-**Abominations are still experimental.** The `api.abomination` package, and the registrar methods that take its types, may change in a minor version until real addons have used them. Everything else is stable from 1.0.0.
+**Abominations and the Glebe's genes are still experimental.** The `api.abomination` and `api.glebe` packages, and the registrar methods that take their types, may change in a minor version until real addons have used them. Everything else is stable from 1.0.0.
 
 ## Setting up
 
@@ -49,7 +50,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly "net.voxelindustry:voidheart-api:1.0.0"
+    compileOnly "net.voxelindustry:voidheart-api:1.1.0"
 }
 ```
 
@@ -93,7 +94,7 @@ public class MyClientAddon implements VoidHeartClientAddon
 
 Everything an addon registers is named under its own mod id, `<modid>:<path>`.
 
-Essences, glyphs, carriers, parts and forms are synced registries. A server and its clients must therefore run the same addons, and a client missing one is refused when it joins.
+Essences, glyphs, carriers, parts, forms and Glebe genes are synced registries. A server and its clients must therefore run the same addons, and a client missing one is refused when it joins.
 
 Once VoidHeart has started, `VoidHeartApi` answers questions about the game:
 - `research()` covers a player's research and blueprints.
@@ -325,3 +326,42 @@ In this format:
 - **Spans:** each span in a way is `[from, to]` or `[from, to, hold]`, where `hold` lets the last note ring on.
 
 VoidHeart holds at most 256 forms, its own three included.
+
+## Glebe genes (experimental, since 1.1.0)
+
+A Glebe strain carries a gene at each of seven places. An addon can add to two of them: tempers, how a strain treats creatures, and yields, what its ripe cells give.
+
+```java
+registrar.glebeTemper("brackish", new TemperDefinition(2, Identifier.fromNamespaceAndPath(MOD_ID, "tide_lore"),
+        TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(MOD_ID, "brackish_mutagens")), 0x3FA7A0, new Brackish()));
+registrar.glebeYield("pearl_dew", new YieldDefinition(2, Identifier.fromNamespaceAndPath(MOD_ID, "tide_lore"),
+        TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(MOD_ID, "pearl_dew_mutagens")), 0xCFE8E4, new PearlDew()));
+```
+
+**What both give:**
+- **Weight:** what the gene weighs against its strain's vigour while it shows. VoidHeart's own weigh 1 to 3.
+- **Research:** what a player needs before a strain showing the gene takes for them.
+- **Mutagens:** an item tag. Its items force the gene at the Grafting Bench. VoidHeart's own mutagens keep their meaning, and REI doesn't list an addon's.
+- **Colour:** marks the gene in the strain's sketch, and a temper in its spore clouds.
+
+**Dominance:** an addon's gene is recessive to all of VoidHeart's own at its place, so a strain shows it only once it carries nothing else there. Sports, rare weeds and a Strand of Creation can also give it.
+
+**`TemperEffect.touch`** is told who was touched, whether they are on the planter's side, whether the cell is ripe, and what touched them:
+- **`CELL`:** they stand in a cell. This comes every tick, once for each cell, so lay effects that renew and keep your own pace for harm.
+- **`SPORES`:** a ripe Spores cell puffed over them.
+- **`STRIKE`:** an Armed head struck them. `strength` is higher for a great plant.
+- **`GRAFT`:** a creature with the strain grafted on its back struck them.
+
+VoidHeart never calls it for anyone the strain may not harm, such as a player where PvP is off, nor for players in creative or spectator.
+
+**`YieldAbilities`** has two methods, both optional:
+- **`ripe`:** called every glebe step, eight seconds, for each ripe cell whose feed is met.
+- **`harvest`:** a player used an item or an empty hand on a ripe cell. The items you return drop there and the cell has to ripen again. Return nothing to leave it ripe.
+
+**Look:** ripe cells of every addon's yield share one look, pale puffballs.
+
+**Text:** `<modid>.glebe.allele.<path>` is the gene's name and `<modid>.glebe.trait.<path>` is what it does, shown on a scion.
+
+**Taking the addon out:** strains that carried its genes keep growing, with the plain gene of that place instead.
+
+VoidHeart holds at most 256 genes, its own included.

@@ -42,7 +42,7 @@ public final class AtelierLattices
     {
         var lattice = block.lattice();
         if (closing)
-            pushOut(level, master, facing, lattice);
+            pushOut(level, new AABB(world(master, facing, 0, 0, -0.5), world(master, facing, lattice.width, lattice.height, 0.5)), world(master, facing, 0, 0, 0), facing);
         var body = block.defaultBlockState().setValue(TubeLatticeBlock.FACING, facing);
         for (int column = 0; column < lattice.width; column++)
         {
@@ -101,12 +101,13 @@ public final class AtelierLattices
         return best;
     }
 
-    private static void pushOut(Level level, BlockPos master, Direction facing, TubeLattice lattice)
+    /**
+     * Moves whoever stands in a doorway out of it, to the side they stand on.
+     *
+     * @param plane any point on the doorway's middle, across which its sides are told apart
+     */
+    static void pushOut(Level level, AABB box, Vec3 plane, Direction facing)
     {
-        var from = world(master, facing, 0, 0, -0.5);
-        var to = world(master, facing, lattice.width, lattice.height, 0.5);
-        var box = new AABB(from, to);
-        var plane = world(master, facing, 0, 0, 0);
         for (Entity entity : level.getEntities((Entity) null, box, entity -> !entity.isSpectator()))
         {
             var side = entity.position().subtract(plane);

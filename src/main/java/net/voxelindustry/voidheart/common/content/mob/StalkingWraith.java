@@ -61,7 +61,7 @@ public class StalkingWraith extends Wraith
     private static final double GAZE_CONE = 0.1;
     private static final double FOLLOW_SPEED = 1.15;
     private static final double CREEP_SPEED = 1.1;
-    private static final double RUSH_SPEED = 0.55;
+    private static final double RUSH_SPEED = 0.65;
     private static final double RUSH_REACH = 0.35;
     private static final int RUSH_MAX_TICKS = 16;
     private static final double WINDUP_DRAW_BACK = 0.06;
@@ -100,9 +100,9 @@ public class StalkingWraith extends Wraith
 
     public static AttributeSupplier.Builder createAttributes()
     {
-        return attributes(70, WraithStalk.CREEP_DAMAGE, 0.3)
+        return attributes(100, WraithStalk.CREEP_DAMAGE, 0.3)
                 .add(Attributes.FOLLOW_RANGE, SENSE_RANGE)
-                .add(Attributes.ARMOR, 6)
+                .add(Attributes.ARMOR, 8)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.5);
     }
 

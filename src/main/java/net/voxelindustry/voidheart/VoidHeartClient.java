@@ -249,6 +249,7 @@ public class VoidHeartClient implements ClientModInitializer
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.energy.fold.FoldContent.REVERSE_FIELD_FOLD_TILE, net.voxelindustry.voidheart.client.render.fold.ReverseFieldFoldRender::new);
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.invasion.cannon.CannonContent.CONTRAVOID_CANNON_TILE, net.voxelindustry.voidheart.client.render.invasion.ContravoidCannonRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.SHROUD_ALTAR, ShroudAltarRender::new);
+        BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_THICKET_TILE, net.voxelindustry.voidheart.client.glebe.GlebeThicketRender::new);
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.recollection.RecollectionContent.BUILD_PROJECTOR_TILE, BuildProjectorRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.FUNERARY_ORB, FuneraryOrbRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.SARCOPHAGUS, SarcophagusRender::new);
@@ -379,6 +380,11 @@ public class VoidHeartClient implements ClientModInitializer
         BlockEntityRenderers.register(VoidHeartTiles.ARMILLARY, ArmillaryRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.ARMILLARY_RIFT, ArmillaryRiftRender::new);
         ClientPlayNetworking.registerGlobalReceiver(KnowledgePayloads.Snapshot.TYPE, (payload, context) -> ResearchScreen.snapshot = payload);
+        ClientPlayNetworking.registerGlobalReceiver(KnowledgePayloads.AstraAnswered.TYPE, (payload, context) ->
+        {
+            if (context.client().gui.screen() instanceof ResearchScreen screen)
+                screen.astraAnswered(payload);
+        });
         ClientPlayNetworking.registerGlobalReceiver(KnowledgePayloads.Unlocked.TYPE, (payload, context) -> net.voxelindustry.voidheart.client.ResearchUnlocks.accept(payload));
         ClientPlayNetworking.registerGlobalReceiver(KnowledgePayloads.LearnedGlyphs.TYPE, (payload, context) -> ResearchScreen.learnedGlyphs = Set.copyOf(payload.glyphs()));
         ClientPlayNetworking.registerGlobalReceiver(KnowledgePayloads.Visit.TYPE, (payload, context) -> ResearchScreen.visit = payload);
@@ -448,6 +454,7 @@ public class VoidHeartClient implements ClientModInitializer
         BlockEntityRenderers.register(TwinVentricleContent.HEART_CRADLE_TILE, HeartCradleRender::new);
         EntityRendererRegistry.register(TwinVentricleContent.VENTRICLE_TEAR, VentricleTearRender::new);
         EntityRendererRegistry.register(VoidArmorContent.PARKED_ARMOR, ParkedArmorRender::new);
+        EntityRendererRegistry.register(net.voxelindustry.voidheart.common.setup.VoidHeartEntities.GLEBE_POT, net.voxelindustry.voidheart.client.glebe.GlebePotRender::new);
         BlockEntityRenderers.register(VoidArmorContent.VOID_ARMOR_BASE_TILE, VoidArmorBaseRender::new);
         MenuScreens.register(VoidHeartMenus.APPARATUS, ApparatusScreen::new);
         MenuScreens.register(net.voxelindustry.voidheart.common.energy.reactor.ContravoidReactorContent.REACTOR_INTAKE_MENU,
@@ -462,6 +469,8 @@ public class VoidHeartClient implements ClientModInitializer
                 net.voxelindustry.voidheart.client.screen.GraftingBenchScreen::new);
         net.voxelindustry.voidheart.common.content.glebe.GraftingBenchMenu.clientKnows = net.voxelindustry.voidheart.client.ResearchUnlocks::knows;
         net.voxelindustry.voidheart.client.glebe.GlebeTints.register();
+        net.voxelindustry.voidheart.client.glebe.GlebeStrikeRender.register();
+        net.voxelindustry.voidheart.client.glebe.FruitBurstRender.register();
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents.CHUNK_LOAD.register(net.voxelindustry.voidheart.common.content.glebe.GlebeShade::chunkLoaded);
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents.CHUNK_UNLOAD.register(net.voxelindustry.voidheart.common.content.glebe.GlebeShade::chunkUnloaded);
         net.voxelindustry.voidheart.client.render.AnchorDepthProperty.register();
@@ -600,6 +609,11 @@ public class VoidHeartClient implements ClientModInitializer
                 screen.setTerrain(payload);
         });
         ClientPlayNetworking.registerGlobalReceiver(Litanies.Known.TYPE, (payload, context) -> Litanies.accept(payload));
+        Litanies.namesItems = () ->
+        {
+            var server = Minecraft.getInstance().getSingleplayerServer();
+            return server == null || !server.isSameThread();
+        };
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) ->
         {
             Litanies.remember(handler.registryAccess());
@@ -628,6 +642,8 @@ public class VoidHeartClient implements ClientModInitializer
             TormenterHeads.clear();
             WallPassages.clearClient();
             AvengingReachRender.clear();
+            net.voxelindustry.voidheart.client.glebe.GlebeStrikeRender.clear();
+            net.voxelindustry.voidheart.client.glebe.FruitBurstRender.clear();
             net.voxelindustry.voidheart.client.render.mob.WardGlanceRender.clear();
             KleinStarRender.leave();
             Litanies.forget();

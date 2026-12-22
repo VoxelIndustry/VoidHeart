@@ -157,6 +157,7 @@ public class MarshalModel extends EntityModel<SecurityMobRenderState.Marshal>
         float stride = Mth.cos(state.walkAnimationPos * WALK_RATE) * state.walkAnimationSpeed;
         rightLeg.xRot = stride * WALK_REACH;
         leftLeg.xRot = -stride * WALK_REACH;
+        SecurityKick.pose(rightLeg, state.kick);
         if (!state.signalling)
             leftArm.xRot = -stride * WALK_REACH * 0.6F;
         // The skirts trail the stride a little, the lowest most

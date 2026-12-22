@@ -75,6 +75,11 @@ public class ShoresCitadelClientTest implements FabricClientGameTest
                 // The hall from inside its gate, down to the throne
                 shoot(context, world, server, "shores-citadel-hall", axis + 0.5, level, -(forecourt + 25),
                         axis + 0.5, level + 8, -(forecourt + ShoresCitadel.THRONE_V));
+                // A lancet from the floor under it, and from outside
+                shoot(context, world, server, "shores-citadel-lancet", axis - 6.5, level + 6, -(forecourt + 34),
+                        axis + 12, level + 16, -(forecourt + 38));
+                shoot(context, world, server, "shores-citadel-lancet-outside", axis + 24.5, level + 14, -(forecourt + 34),
+                        axis + 12, level + 16, -(forecourt + 40));
                 // The dais and the throne from the hall's floor before them
                 shoot(context, world, server, "shores-citadel-throne", axis + 0.5, level + 2, -(forecourt + ShoresCitadel.THRONE_V - 18),
                         axis + 0.5, level + 10, -(forecourt + ShoresCitadel.THRONE_V + 2));
@@ -117,6 +122,14 @@ public class ShoresCitadelClientTest implements FabricClientGameTest
             }
         }
         expect(checked > 4, "The hall's east wall should be citadel ashlar, " + checked + " blocks were");
+
+        // A lancet between two pilasters is glazed with glass that doesn't break
+        for (int side = -1; side <= 1; side += 2)
+        {
+            var pane = new BlockPos(citadel.axis() + side * 12, citadel.level() + 18, -(citadel.forecourt() + 30));
+            var paneState = level.getBlockState(pane);
+            expect(paneState.is(ShoresContent.CITADEL_GLASS) && paneState.getDestroySpeed(level, pane) < 0, "The hall's lancet should be citadel glass, not " + paneState);
+        }
 
         // The way's stone can be quarried: a gate's pier is plain pale ashlar
         int gate = citadel.gates().getFirst();

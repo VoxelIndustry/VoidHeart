@@ -434,6 +434,192 @@
         "y": 270
       }
     ],
+    "stage=0,yield=7": [
+      {
+        "model": "voidheart:block/glebe_root_0_0"
+      },
+      {
+        "model": "voidheart:block/glebe_root_0_0",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_root_0_0",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_root_0_0",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_root_0_1"
+      },
+      {
+        "model": "voidheart:block/glebe_root_0_1",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_root_0_1",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_root_0_1",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_root_0_2"
+      },
+      {
+        "model": "voidheart:block/glebe_root_0_2",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_root_0_2",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_root_0_2",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_root_0_3"
+      },
+      {
+        "model": "voidheart:block/glebe_root_0_3",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_root_0_3",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_root_0_3",
+        "y": 270
+      }
+    ],
+    "stage=0,yield=8": [
+      {
+        "model": "voidheart:block/glebe_root_0_0"
+      },
+      {
+        "model": "voidheart:block/glebe_root_0_0",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_root_0_0",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_root_0_0",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_root_0_1"
+      },
+      {
+        "model": "voidheart:block/glebe_root_0_1",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_root_0_1",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_root_0_1",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_root_0_2"
+      },
+      {
+        "model": "voidheart:block/glebe_root_0_2",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_root_0_2",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_root_0_2",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_root_0_3"
+      },
+      {
+        "model": "voidheart:block/glebe_root_0_3",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_root_0_3",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_root_0_3",
+        "y": 270
+      }
+    ],
+    "stage=0,yield=9": [
+      {
+        "model": "voidheart:block/glebe_root_0_0"
+      },
+      {
+        "model": "voidheart:block/glebe_root_0_0",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_root_0_0",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_root_0_0",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_root_0_1"
+      },
+      {
+        "model": "voidheart:block/glebe_root_0_1",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_root_0_1",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_root_0_1",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_root_0_2"
+      },
+      {
+        "model": "voidheart:block/glebe_root_0_2",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_root_0_2",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_root_0_2",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_root_0_3"
+      },
+      {
+        "model": "voidheart:block/glebe_root_0_3",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_root_0_3",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_root_0_3",
+        "y": 270
+      }
+    ],
     "stage=1,yield=0": [
       {
         "model": "voidheart:block/glebe_root_1_0"
@@ -868,6 +1054,192 @@
         "y": 270
       }
     ],
+    "stage=1,yield=7": [
+      {
+        "model": "voidheart:block/glebe_root_1_0"
+      },
+      {
+        "model": "voidheart:block/glebe_root_1_0",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_root_1_0",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_root_1_0",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_root_1_1"
+      },
+      {
+        "model": "voidheart:block/glebe_root_1_1",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_root_1_1",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_root_1_1",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_root_1_2"
+      },
+      {
+        "model": "voidheart:block/glebe_root_1_2",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_root_1_2",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_root_1_2",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_root_1_3"
+      },
+      {
+        "model": "voidheart:block/glebe_root_1_3",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_root_1_3",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_root_1_3",
+        "y": 270
+      }
+    ],
+    "stage=1,yield=8": [
+      {
+        "model": "voidheart:block/glebe_root_1_0"
+      },
+      {
+        "model": "voidheart:block/glebe_root_1_0",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_root_1_0",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_root_1_0",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_root_1_1"
+      },
+      {
+        "model": "voidheart:block/glebe_root_1_1",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_root_1_1",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_root_1_1",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_root_1_2"
+      },
+      {
+        "model": "voidheart:block/glebe_root_1_2",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_root_1_2",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_root_1_2",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_root_1_3"
+      },
+      {
+        "model": "voidheart:block/glebe_root_1_3",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_root_1_3",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_root_1_3",
+        "y": 270
+      }
+    ],
+    "stage=1,yield=9": [
+      {
+        "model": "voidheart:block/glebe_root_1_0"
+      },
+      {
+        "model": "voidheart:block/glebe_root_1_0",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_root_1_0",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_root_1_0",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_root_1_1"
+      },
+      {
+        "model": "voidheart:block/glebe_root_1_1",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_root_1_1",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_root_1_1",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_root_1_2"
+      },
+      {
+        "model": "voidheart:block/glebe_root_1_2",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_root_1_2",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_root_1_2",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_root_1_3"
+      },
+      {
+        "model": "voidheart:block/glebe_root_1_3",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_root_1_3",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_root_1_3",
+        "y": 270
+      }
+    ],
     "stage=2,yield=0": [
       {
         "model": "voidheart:block/glebe_root_2_nothing_0"
@@ -1241,6 +1613,192 @@
       }
     ],
     "stage=2,yield=6": [
+      {
+        "model": "voidheart:block/glebe_root_2_spores_0"
+      },
+      {
+        "model": "voidheart:block/glebe_root_2_spores_0",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_root_2_spores_0",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_root_2_spores_0",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_root_2_spores_1"
+      },
+      {
+        "model": "voidheart:block/glebe_root_2_spores_1",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_root_2_spores_1",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_root_2_spores_1",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_root_2_spores_2"
+      },
+      {
+        "model": "voidheart:block/glebe_root_2_spores_2",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_root_2_spores_2",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_root_2_spores_2",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_root_2_spores_3"
+      },
+      {
+        "model": "voidheart:block/glebe_root_2_spores_3",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_root_2_spores_3",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_root_2_spores_3",
+        "y": 270
+      }
+    ],
+    "stage=2,yield=7": [
+      {
+        "model": "voidheart:block/glebe_root_2_armed_0"
+      },
+      {
+        "model": "voidheart:block/glebe_root_2_armed_0",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_root_2_armed_0",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_root_2_armed_0",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_root_2_armed_1"
+      },
+      {
+        "model": "voidheart:block/glebe_root_2_armed_1",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_root_2_armed_1",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_root_2_armed_1",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_root_2_armed_2"
+      },
+      {
+        "model": "voidheart:block/glebe_root_2_armed_2",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_root_2_armed_2",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_root_2_armed_2",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_root_2_armed_3"
+      },
+      {
+        "model": "voidheart:block/glebe_root_2_armed_3",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_root_2_armed_3",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_root_2_armed_3",
+        "y": 270
+      }
+    ],
+    "stage=2,yield=8": [
+      {
+        "model": "voidheart:block/glebe_root_2_great_0"
+      },
+      {
+        "model": "voidheart:block/glebe_root_2_great_0",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_root_2_great_0",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_root_2_great_0",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_root_2_great_1"
+      },
+      {
+        "model": "voidheart:block/glebe_root_2_great_1",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_root_2_great_1",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_root_2_great_1",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_root_2_great_2"
+      },
+      {
+        "model": "voidheart:block/glebe_root_2_great_2",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_root_2_great_2",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_root_2_great_2",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_root_2_great_3"
+      },
+      {
+        "model": "voidheart:block/glebe_root_2_great_3",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_root_2_great_3",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_root_2_great_3",
+        "y": 270
+      }
+    ],
+    "stage=2,yield=9": [
       {
         "model": "voidheart:block/glebe_root_2_spores_0"
       },

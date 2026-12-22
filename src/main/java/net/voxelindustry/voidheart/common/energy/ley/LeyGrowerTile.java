@@ -21,7 +21,7 @@ import static net.voxelindustry.voidheart.common.energy.ley.LeyStoneBalance.GROW
 
 /**
  * Asks its stone for ley every tick and spends it on crops and saplings around it, giving them extra random ticks, so they grow and fail by vanilla's own
- * rules, light and all. At full supply that doubles their growth.
+ * rules, light and all. At full supply that doubles their growth. A Ley-fed glebe round it lives on it too, by {@link LeyGrowers}.
  */
 public class LeyGrowerTile extends TileBase
 {
@@ -48,6 +48,7 @@ public class LeyGrowerTile extends TileBase
     {
         var server = (ServerLevel) level;
         grower.supply = LeyPower.supply(server, pos, LeyStoneBalance.GROWER_NEED);
+        LeyGrowers.update(server, pos, grower.supply);
 
         int picks = grower.ticks.next(VOLUME, server.getGameRules().get(GameRules.RANDOM_TICK_SPEED), LeyStoneBalance.GROWER_BOOST, grower.supply);
         for (int i = 0; i < picks; i++)
@@ -106,6 +107,8 @@ public class LeyGrowerTile extends TileBase
         super.setRemoved();
         if (getLevel() != null && getLevel().isClientSide())
             CLIENT_LOADED.remove(this);
+        else if (getLevel() instanceof ServerLevel server)
+            LeyGrowers.remove(server, getBlockPos());
     }
 
     @Override

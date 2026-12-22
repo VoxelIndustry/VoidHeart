@@ -71,6 +71,7 @@ public class VoidHeartJadePlugin implements IWailaPlugin
     private final GlebeCellProvider.Data glebeCellData = new GlebeCellProvider.Data();
     private final RunePedestalProvider runePedestalProvider = new RunePedestalProvider();
     private final AbominationProvider abominationProvider = new AbominationProvider();
+    private final GlebePotProvider glebePotProvider = new GlebePotProvider();
 
     @Override
     public void register(IWailaCommonRegistration registration)
@@ -99,7 +100,9 @@ public class VoidHeartJadePlugin implements IWailaPlugin
         registration.registerBlockDataProvider(glebeCellData, net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock.class);
         registration.registerBlockDataProvider(runePedestalProvider, net.voxelindustry.voidheart.common.content.rune.RunePedestalTile.class);
         registration.registerEntityDataProvider(abominationProvider, Abomination.class);
+        registration.registerEntityDataProvider(glebePotProvider, net.voxelindustry.voidheart.common.content.glebe.GlebePot.class);
         EnergyJade.register(registration);
+        HeldItems.register(registration);
     }
 
     @Override
@@ -127,7 +130,9 @@ public class VoidHeartJadePlugin implements IWailaPlugin
         registration.registerBlockComponent(new GraftingBenchProvider.Client(graftingBenchProvider),
                 net.voxelindustry.voidheart.common.content.glebe.GraftingBenchBlock.class);
         registration.registerBlockComponent(new GlebeCellProvider(), net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock.class);
+        registration.registerBlockComponent(new GlebeThicketProvider(), net.voxelindustry.voidheart.common.content.glebe.GlebeThicketBlock.class);
         registration.registerEntityComponent(new AbominationProvider.Client(abominationProvider), Abomination.class);
+        registration.registerEntityComponent(new GlebePotProvider.Client(glebePotProvider), net.voxelindustry.voidheart.common.content.glebe.GlebePot.class);
 
         registration.addRayTraceCallback(new PermeableBarrierDisguise(registration));
         registration.addRayTraceCallback(new DormantTreantDisguise(registration));
@@ -147,5 +152,6 @@ public class VoidHeartJadePlugin implements IWailaPlugin
         registration.registerBlockComponent(new RunePedestalProvider.Client(), net.voxelindustry.voidheart.common.content.rune.RunePedestalBlock.class);
         registration.registerBlockComponent(new MendingAltarProvider(), net.voxelindustry.voidheart.common.content.repair.MendingAltarBlock.class);
         EnergyJade.registerClient(registration);
+        HeldItems.registerClient(registration);
     }
 }

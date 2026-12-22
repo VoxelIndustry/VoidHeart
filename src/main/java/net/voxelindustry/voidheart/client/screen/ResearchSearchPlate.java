@@ -32,6 +32,8 @@ final class ResearchSearchPlate
     private static final int WIDTH        = 150;
     private static final int HEIGHT       = 14;
     private static final int TOP          = 6;
+    /** Where the plate ends, which what must stay in sight keeps under. */
+    static final int         BOTTOM       = TOP + HEIGHT;
     private static final int RESULTS_W    = 230;
     private static final int ROW          = 21;
     private static final int ICON         = 16;

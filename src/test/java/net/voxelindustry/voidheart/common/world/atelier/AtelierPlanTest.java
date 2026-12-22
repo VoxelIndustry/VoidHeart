@@ -103,6 +103,92 @@ class AtelierPlanTest
         }
     }
 
+    /**
+     * With its gates and grilles shut no one leaves the hall, not even flying: from over the star chart, through every open block up to the dome,
+     * nothing but the hall and the Grand Stair behind its gate is reached. With them open, the same way reaches the door.
+     */
+    @Test
+    void lockdownShutsTheHallToFlyersToo()
+    {
+        var leaks = new java.util.TreeMap<String, String>();
+        for (int[] at : flownThroughFromTheHall(true))
+            for (var room : plan.rooms())
+                if (room.kind() != AtelierRoomKind.ORRERY_HALL && room.kind() != AtelierRoomKind.GRAND_STAIR && room.contains(at[0], at[1], at[2]))
+                    leaks.putIfAbsent(room.kind().name(), at[0] + " " + at[1] + " " + at[2]);
+        assertThat(leaks).as("rooms flown into from the shut hall, and where first").isEmpty();
+        assertThat(flownThroughFromTheHall(false).stream().anyMatch(at -> at[0] == ENTRY_X && at[1] == ENTRY_Y && at[2] == 100)).isTrue();
+    }
+
+    /** Over the railing nothing holds a grille up, so none stands there while the one under it doesn't. */
+    @Test
+    void railingGrillesRiseFromTheRail()
+    {
+        var steps = new java.util.HashMap<String, Integer>();
+        for (var grille : plan.grilles())
+            if (grille.front() == ON_RAILING)
+                steps.put(grille.x() + " " + grille.y() + " " + grille.z(), grille.step());
+        assertThat(steps).isNotEmpty();
+        for (var grille : plan.grilles())
+            if (grille.front() == ON_RAILING && !plan.onGrilleLine(grille.x(), grille.y() - 1, grille.z()))
+                assertThat(steps.getOrDefault(grille.x() + " " + (grille.y() - 1) + " " + grille.z(), Integer.MAX_VALUE)).isLessThan(grille.step());
+    }
+
+    /** Every way out is grilled from side to side and from its head to its foot, and its grilles end in one last step. */
+    @Test
+    void waysOutAreShutWhole()
+    {
+        assertThat(plan.ways()).hasSize(7);
+        for (var way : plan.ways())
+        {
+            int last = 0;
+            for (int y = way.y0(); y <= way.y1(); y++)
+                for (int z = way.z0(); z <= way.z1(); z++)
+                    for (int x = way.x0(); x <= way.x1(); x++)
+                    {
+                        int cx = x, cy = y, cz = z;
+                        assertThat(plan.material(x, y, z)).as("%d %d %d", x, y, z).isEqualTo(AtelierMaterial.AIR);
+                        assertThat(plan.prop(x, y, z)).as("prop at %d %d %d", x, y, z).isEqualTo(NO_PROP);
+                        var grille = plan.grilles().stream().filter(at -> at.x() == cx && at.y() == cy && at.z() == cz).findFirst();
+                        assertThat(grille).isPresent();
+                        last = Math.max(last, grille.get().step());
+                    }
+            assertThat(last).isEqualTo(GRILLE_STEPS - 1);
+        }
+    }
+
+    private java.util.List<int[]> flownThroughFromTheHall(boolean shut)
+    {
+        var closed = new java.util.HashSet<Long>();
+        if (shut)
+            for (var grille : plan.grilles())
+                if (grille.front() != ON_RAILING)
+                    closed.add(key(grille.x(), grille.y(), grille.z()));
+        var seen = new java.util.HashSet<Long>();
+        var reached = new java.util.ArrayList<int[]>();
+        var next = new java.util.ArrayDeque<int[]>();
+        next.add(new int[] { CENTRE_X, FOUNDRY_FLOOR + 10, CENTRE_Z + 12 });
+        while (!next.isEmpty())
+        {
+            int[] at = next.poll();
+            int x = at[0], y = at[1], z = at[2];
+            if (x < 0 || y < 0 || z < 0 || x >= WIDTH || y >= HEIGHT || z >= LENGTH || closed.contains(key(x, y, z)) || !seen.add(key(x, y, z)))
+                continue;
+            var material = plan.material(x, y, z);
+            boolean gate = material == AtelierMaterial.TUBE_GATE && !shut;
+            if (material != AtelierMaterial.AIR && !material.isStairs() && !gate)
+                continue;
+            reached.add(at);
+            for (int[] step : new int[][] { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } })
+                next.add(new int[] { x + step[0], y + step[1], z + step[2] });
+        }
+        return reached;
+    }
+
+    private static long key(int x, int y, int z)
+    {
+        return ((long) y * LENGTH + z) * WIDTH + x;
+    }
+
     /** Every gate looks into the hall, and its lattice is held from one of its own blocks. */
     @Test
     void gatesLookIntoTheHall()

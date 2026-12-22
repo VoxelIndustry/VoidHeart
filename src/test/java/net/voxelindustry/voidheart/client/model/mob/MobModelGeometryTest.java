@@ -120,6 +120,7 @@ class MobModelGeometryTest
             new Model("undertow", UndertowModel::createBodyLayer, "undertow"),
             new Model("cap_mother", CapMotherModel::createBodyLayer, "cap_mother"),
             new Model("cap_sprout", CapSproutModel::createBodyLayer, "cap_sprout"),
+            new Model("gaping_bait", GapingBaitModel::createBodyLayer, "gaping_bait"),
             // Its bell is drawn see-through over this heart, so only the heart is a cutout
             new Model("colony_bell", ColonyBellModel::createBodyLayer, "colony_bell"),
             new Model("lammergeier", LammergeierModel::createBodyLayer, "lammergeier"),
@@ -138,6 +139,7 @@ class MobModelGeometryTest
             new Model("wreckbound", WreckboundModel::createLayer, "shores/wreckbound/overworld"),
             new Model("unraised_husk", UnraisedHuskModel::createLayer, "shores/unraised_husk"),
             new Model("sealed_apparatus", net.voxelindustry.voidheart.client.render.shores.SealedApparatusModel::createLayer, "shores/sealed_apparatus"),
+            new Model("felled_hulk", net.voxelindustry.voidheart.client.render.atelier.FelledMessModel::createHulkLayer, "shores/felled_mess"),
             new Model("void_ghoul", VoidGhoulModel::createBodyLayer, "void_ghoul"),
             new Model("void_skeleton", VoidSkeletonModel::createBodyLayer, "void_skeleton"),
             new Model("wraith", WraithModel::createBodyLayer, "wraith"),
@@ -206,7 +208,7 @@ class MobModelGeometryTest
                             net.voxelindustry.voidheart.common.content.glebe.Allele.INERT, net.voxelindustry.voidheart.common.content.glebe.Allele.YIELDS,
                             net.voxelindustry.voidheart.common.content.glebe.Allele.FIXED);
                     var design = new AbominationDesign(size, FrameForm.EARTH, BloodTier.MAKER, graftSets.get(seed % graftSets.size()), Set.of(), Calling.COMPANION,
-                            seed * 6007L + size.ordinal() * 13 + habit.ordinal(), strain);
+                            seed * 6007L + size.ordinal() * 13 + habit.index(), strain);
                     var plan = AbominationBodyPlan.of(design);
                     kits.add(new Model("abomination_graft_%s_%s_%d".formatted(size.getSerializedName(), habit.name().toLowerCase(), seed),
                             () -> AbominationModel.layer(plan, AbominationModel.Which.ALL), "abomination/earth"));
@@ -221,7 +223,7 @@ class MobModelGeometryTest
                             net.voxelindustry.voidheart.common.content.glebe.Allele.HUNGRY, net.voxelindustry.voidheart.common.content.glebe.Allele.YIELDS,
                             net.voxelindustry.voidheart.common.content.glebe.Allele.FIXED);
                     var design = new AbominationDesign(size, FrameForm.FLESH, BloodTier.MAKER, graftSets.get(seed % graftSets.size()), Set.of(), Calling.COMPANION,
-                            seed * 7027L + size.ordinal() * 17 + habit.ordinal(), strain);
+                            seed * 7027L + size.ordinal() * 17 + habit.index(), strain);
                     var plan = AbominationBodyPlan.of(design);
                     kits.add(new Model("abomination_flesh_graft_%s_%s_%d".formatted(size.getSerializedName(), habit.name().toLowerCase(), seed),
                             () -> AbominationModel.layer(plan, AbominationModel.Which.ALL), "abomination/flesh"));

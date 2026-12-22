@@ -7,7 +7,7 @@ Read the guide and the test addon in [`src/testmod`](../../src/testmod) before w
 ## Working with the API
 
 - **Depend on the API alone.** Compile against `net.voxelindustry:voidheart-api`, and import only from `net.voxelindustry.voidheart.api` and the packages under it. Everything else in VoidHeart may change in any release without notice. Don't reach into it by reflection or mixins: an addon that does breaks on the next update, and its bugs get reported against VoidHeart.
-- **Check the version you build against.** `VoidHeartApi.VERSION` follows semver, apart from the mod's own version. `fabric.mod.json` can only depend on the mod's version, so depend on the VoidHeart release you tested with or later, and if your addon needs a feature from a later minor version, check `VoidHeartApi.VERSION` at start and tell the player plainly when it is too old. The `api.abomination` package is experimental and may change in a minor version, so test again on each VoidHeart update if you use it.
+- **Check the version you build against.** `VoidHeartApi.VERSION` follows semver, apart from the mod's own version. `fabric.mod.json` can only depend on the mod's version, so depend on the VoidHeart release you tested with or later, and if your addon needs a feature from a later minor version, check `VoidHeartApi.VERSION` at start and tell the player plainly when it is too old. The `api.abomination` and `api.glebe` packages are experimental and may change in a minor version, so test again on each VoidHeart update if you use it.
 - **Register from the entrypoints, and only there.** The registrar is good only during `register` and `registerClient`. Don't keep it, and don't register from events, commands or a later tick.
 - **Keep client code in the client entrypoint.** A dedicated server never loads `voidheart-client`. Anything naming client classes, such as a part's or form's look, goes there.
 - **Name blocks and items by tag.** Essence sources and catalysts, part reagents and carrier items are tags, because an addon's own blocks and items may not be registered when it runs. Ship the tag files as data.
@@ -20,14 +20,15 @@ Read the guide and the test addon in [`src/testmod`](../../src/testmod) before w
 
 Don't promise or attempt these through the API. If an addon needs one, ask for it in the issue tracker instead of working around it.
 
-- **It opens these alone:** essences, constellations and research, glyphs and rune effects, rune carriers, litanies, abomination parts and frame forms. There is nothing for machines, energy, dungeons and their mobs, the Daedalus, the Underway, the Shores, pockets, the hoard, curses or corruption.
+- **It opens these alone:** essences, constellations and research, glyphs and rune effects, rune carriers, litanies, abomination parts, frame forms, and tempers and yields for the Glebe. There is nothing for machines, energy, dungeons and their mobs, the Daedalus, the Underway, the Shores, pockets, the hoard, curses or corruption.
 - **It can't change VoidHeart's own content.** An addon adds beside it. It can't alter a built-in glyph, part, form, essence or research, or take one away.
-- **Room is shared and small.** VoidHeart holds at most 64 glyphs, forty-four of them its own, and 64 abomination parts, eighteen its own. Every addon a player installs shares what is left, so register only what your addon needs. Frame forms go up to 256.
-- **Synced registries mean matching installs.** Essences, glyphs, carriers, parts and forms sync to clients by number. A server and its clients must run the same addons, and a client missing one can't join. Don't make an addon optional on one side.
+- **Room is shared and small.** VoidHeart holds at most 64 glyphs, forty-four of them its own, and 64 abomination parts, eighteen its own. Every addon a player installs shares what is left, so register only what your addon needs. Frame forms go up to 256, and so do Glebe genes.
+- **Synced registries mean matching installs.** Essences, glyphs, carriers, parts, forms and Glebe genes sync to clients by number. A server and its clients must run the same addons, and a client missing one can't join. Don't make an addon optional on one side.
 - **Rune effects are a fixed set plus your own handlers.** A glyph lands the effects `RuneEffect` lists, or a `RuneEffect.Custom` that names a handler you registered. There is no way to change how a built-in effect applies.
 - **Addon carriers answer only to their own triggers.** VoidHeart never fires an addon's carrier for its own triggers, such as a weapon's strike. The addon calls `VoidHeartApi.runes().fire` when its trigger happens.
 - **Litanies don't override.** A rune answers as a litany by its glyphs alone, joined into one piece however they touch, so two litanies of the same glyphs clash: VoidHeart's own answers first, then the one whose id sorts first, and a warning is logged. Pick a set of glyphs no built-in litany uses, and `touches` that join them all, or the arrangement its page shows never answers.
 - **Research has no position.** The research map places every research from the tree alone. You choose only what it requires. A research with very many branches is hung as a bunch, so a flat fan of dozens of research items under one parent makes the map hard to read.
+- **Glebe genes go in two places only.** An addon adds tempers and yields, never habits, spreads, feeds, rivalries or steadiness. They are always recessive to VoidHeart's own, and every addon's ripe yield looks the same.
 - **Organ scores come from your jar.** They are never read from a datapack, so a server and its clients always play the same notes.
 - **Frames need your recipes.** VoidHeart registers your form's frame items, but your addon ships their models, names and the altar recipes that bind them.
 - **One hidden constellation is out of reach.** VoidHeart keeps one late-game constellation hidden on purpose, and its look lives in code. Don't try to find, list, require or reveal it, and don't build content that depends on it.
@@ -49,6 +50,7 @@ Match VoidHeart's own numbers. Don't go past them unless the cost goes up with i
 
 - **Glyph weight**, set against the graver's bearable strain: elements weigh 5. Forms run from 0 (Touch) through 5 (Bolt) and 10 (Chain, Beam) to 15 (Burst, Ward). Triggers weigh 0, 2 or 5, and tempers 5 to 15. A stronger glyph weighs more.
 - **Glyph shape:** only weightless glyphs take a single cell. The rest grow with their weight. A shape turns on the slate but never mirrors.
+- **Glebe gene weight:** VoidHeart's tempers and yields weigh 1 to 3 while they show. A gene that does more weighs more. A temper that only touches should stay weaker than a strike, and an armed strain should not become a wall of effects no foe can cross.
 - **Carrier charge:** the staff holds at least 3,000 and 12 casts of its rune, a weapon at least 600 and 30 answers, and armour at least 400 and 40 answers. A weapon's answer draws what a cast of the same rune draws, an armour answer half that. Lesser slates are four cells a side, Greater five, Supreme six. Only staves take Supreme.
 - **Research cost by tier:**
 

@@ -5,6 +5,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.block.state.BlockState;
 import net.voxelindustry.voidheart.common.content.glebe.Allele;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeState;
@@ -22,11 +23,13 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 /**
  * What a glebe cell shows of its strain, read from its block state: how ripe it is, what feeds it and, once grown, what it gives. Its other genes only
  * show in what it does, or on a scion cut from it. The server says whether the cell is fed, so a cell waiting on its feed, such as a Void-fed one whose
- * pylons give too little, says so.
+ * pylons give too little, says so, and whether an Armed one is raising a head.
  */
 public class GlebeCellProvider implements IBlockComponentProvider
 {
     private static final String FED = "fed";
+    private static final String LEAVES_HEAD = "leaves_head";
+    private static final String BROUGHT = "brought";
 
     private static final Identifier UID = Identifier.fromNamespaceAndPath(MODID, "glebe_cell");
 
@@ -40,15 +43,32 @@ public class GlebeCellProvider implements IBlockComponentProvider
         tooltip.add(Component.translatable("voidheart.jade.glebe.stage." + stage).withStyle(stage == 2 ? ChatFormatting.GOLD : ChatFormatting.GRAY));
         var feed = Allele.of(Locus.FEED).get(state.getValue(GlebeCellBlock.FEED));
         tooltip.add(Component.translatable("voidheart.jade.glebe.feed", allele(feed)).withStyle(ChatFormatting.GRAY));
-        var yield = Allele.of(Locus.YIELD).get(state.getValue(GlebeCellBlock.YIELD));
-        if (stage > 0 && yield != Allele.NOTHING)
+        var yield = GlebeCellBlock.yieldOf(state);
+        if (stage > 0 && yield == Allele.ARMED)
+            tooltip.add(armed(state, accessor.getServerData()));
+        else if (stage > 0 && yield != Allele.NOTHING)
             tooltip.add(Component.translatable("voidheart.jade.glebe.yield", allele(yield)).withStyle(ChatFormatting.GRAY));
         var data = accessor.getServerData();
+        // The state can't name an addon's yield, so the server does
+        var brought = Allele.byName(data.getStringOr(BROUGHT, ""));
+        if (stage > 0 && brought != null)
+            tooltip.add(Component.translatable("voidheart.jade.glebe.yield", allele(brought)).withStyle(ChatFormatting.GRAY));
         if (data.contains(FED) && !data.getBooleanOr(FED, true))
             tooltip.add(Component.translatable(feed == Allele.VOID ? "voidheart.jade.glebe.unfed.void" : "voidheart.jade.glebe.unfed").withStyle(ChatFormatting.RED));
     }
 
-    /** The server's half: whether the cell is fed. */
+    /** Whether an Armed cell's head is ready to strike, on its way or left to another; without the server's word, only that it is Armed. */
+    private static Component armed(BlockState state, CompoundTag data)
+    {
+        if (state.getValue(GlebeCellBlock.STAGE) == 2)
+            return Component.translatable("voidheart.jade.glebe.head." + (state.getValue(GlebeCellBlock.YIELD) == GlebeCellBlock.GREAT ? "great" : "ready"))
+                    .withStyle(ChatFormatting.GOLD);
+        if (!data.contains(LEAVES_HEAD))
+            return allele(Allele.ARMED).copy().withStyle(ChatFormatting.GRAY);
+        return Component.translatable("voidheart.jade.glebe.head." + (data.getBooleanOr(LEAVES_HEAD, false) ? "beside" : "rising")).withStyle(ChatFormatting.GRAY);
+    }
+
+    /** The server's half: whether the cell is fed and, of an Armed strain, whether it leaves the head to another. */
     public static class Data implements IServerDataProvider<BlockAccessor>
     {
         @Override
@@ -59,6 +79,13 @@ public class GlebeCellProvider implements IBlockComponentProvider
                 var fed = GlebeState.get(level).fedAt(level, accessor.getPosition());
                 if (fed != null)
                     tag.putBoolean(FED, fed);
+                var cell = GlebeState.get(level).glebe().cell(accessor.getPosition().asLong());
+                var planting = cell == null ? null : GlebeState.get(level).glebe().planting(cell.planting());
+                if (planting != null && planting.genome().expressed(Locus.YIELD).brought() != null)
+                    tag.putString(BROUGHT, planting.genome().expressed(Locus.YIELD).name());
+                var leavesHead = GlebeState.get(level).leavesHeadAt(level, accessor.getPosition());
+                if (leavesHead != null)
+                    tag.putBoolean(LEAVES_HEAD, leavesHead);
             }
         }
 
@@ -71,7 +98,7 @@ public class GlebeCellProvider implements IBlockComponentProvider
 
     private static Component allele(Allele allele)
     {
-        return Component.translatable("voidheart.glebe.allele." + allele.name().toLowerCase(Locale.ROOT));
+        return Component.translatable(allele.nameKey());
     }
 
     @Override

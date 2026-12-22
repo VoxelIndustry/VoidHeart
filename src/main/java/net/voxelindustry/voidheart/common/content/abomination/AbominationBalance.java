@@ -409,8 +409,9 @@ public final class AbominationBalance
 
     /** How often a graft's feed is looked at, and Hungry eats the loot round it. */
     public static final int    GRAFT_FEED_TICKS     = 20;
-    /** How often a Thorned graft pricks what touches it, and how close it must be. */
+    /** How often a Thorned graft pricks what touches it, how hard, and how close it must be. */
     public static final int    GRAFT_THORN_TICKS    = 20;
+    public static final float  GRAFT_THORN_DAMAGE   = 1;
     public static final double GRAFT_THORN_REACH    = 0.3;
     /** How often a Nourishing graft mends its maker's side, and how far. */
     public static final int    GRAFT_NOURISH_TICKS  = 100;

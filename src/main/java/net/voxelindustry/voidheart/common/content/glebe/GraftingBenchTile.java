@@ -77,7 +77,7 @@ public class GraftingBenchTile extends TileBase implements Container, IEssenceRe
                 case DATA_PROGRESS -> progress * 1000 / GlebeBalance.GRAFT_TICKS;
                 case DATA_OFFERING -> offering;
                 case DATA_STATE -> !grafting ? 0 : waiting ? 2 : 1;
-                case DATA_CHOICE -> strandChoice == null ? 0 : strandChoice.ordinal() + 1;
+                case DATA_CHOICE -> strandChoice == null ? 0 : Alleles.rawId(strandChoice) + 1;
                 default -> 0;
             };
         }
@@ -189,10 +189,10 @@ public class GraftingBenchTile extends TileBase implements Container, IEssenceRe
             }
             setChanged();
         }
-        else if (id >= BUTTON_CHOOSE && id < BUTTON_CHOOSE + Allele.values().length)
+        else if (id >= BUTTON_CHOOSE && id < BUTTON_CHOOSE + Alleles.MOST)
         {
-            var allele = Allele.values()[id - BUTTON_CHOOSE];
-            if (allele.bred)
+            var allele = Alleles.byRawId(id - BUTTON_CHOOSE);
+            if (allele != null && allele.bred)
             {
                 strandChoice = allele;
                 setChanged();
@@ -356,14 +356,6 @@ public class GraftingBenchTile extends TileBase implements Container, IEssenceRe
 
     private static java.util.Optional<Allele> allele(String name)
     {
-        try
-        {
-            var allele = Allele.valueOf(name);
-            return allele.bred ? java.util.Optional.of(allele) : java.util.Optional.empty();
-        }
-        catch (IllegalArgumentException unknown)
-        {
-            return java.util.Optional.empty();
-        }
+        return java.util.Optional.ofNullable(Allele.byName(name)).filter(allele -> allele.bred);
     }
 }

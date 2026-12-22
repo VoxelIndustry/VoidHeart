@@ -44,6 +44,8 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
 import net.minecraft.core.component.DataComponentPatch;
 import net.voxelindustry.voidheart.common.recipe.AltarRecipe;
+import net.voxelindustry.voidheart.common.content.glebe.GlebeSapItem;
+import net.voxelindustry.voidheart.common.content.glebe.SapTemper;
 import net.voxelindustry.voidheart.common.recipe.AthanorRecipe;
 import net.voxelindustry.voidheart.common.recipe.ShatterForgeRecipe;
 import net.voxelindustry.voidheart.common.content.shatterforge.ForgeOverclock;
@@ -399,6 +401,17 @@ public class RecipesProvider extends FabricRecipeProvider
                     VoidHeartItems.MEMORIAM_SHARD, VoidHeartItems.MEMORIAM_SHARD,
                     VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD,
                     VoidHeartItems.WRAITH_INK, VoidHeartItems.VOID_PEARL);
+            // A compass that finds where its holder last stood, weighted with the coast's cloth and glass so it holds against the depths' pull
+            offerAltarRecipe("travel_anchor", net.voxelindustry.voidheart.common.content.travelanchor.TravelAnchorContent.TRAVEL_ANCHOR, Items.RECOVERY_COMPASS,
+                    ShoresContent.TIDE_GLASS, ShoresContent.TIDE_GLASS,
+                    VoidHeartItems.PILGRIM_CLOTH, VoidHeartItems.PILGRIM_CLOTH,
+                    VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD,
+                    VoidHeartItems.MEMORIAM_SHARD);
+            // A pot that keeps what is cut into it alive on glebe sap, far from any glebe
+            offerAltarRecipe("glebe_pot", net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_POT, Items.DECORATED_POT,
+                    net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_SAP, net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_SAP,
+                    VoidHeartBlocks.VOIDSTONE_POLISHED, VoidHeartBlocks.VOIDSTONE_POLISHED,
+                    VoidHeartItems.COVETOUS_COPPER_INGOT, VoidHeartItems.VOID_AMALGAM);
             // Cut in steel to the pattern a Kernacian Core remembers, notched with the shards a Dragoon leaves, and rubrum to carry the hatch's charge
             offerAltarRecipe("underway_key", VoidHeartItems.UNDERWAY_KEY, VoidHeartItems.SEETHING_STEEL_INGOT,
                     VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD,
@@ -1120,10 +1133,10 @@ public class RecipesProvider extends FabricRecipeProvider
             offerAthanorRecipe("graving_ink_from_sap", new ItemStack(RuneContent.GRAVING_INK, 4), Items.GLASS_BOTTLE, 200,
                     Map.of(EssenceRegistry.STILLNESS, 200, EssenceRegistry.SUFFERING, 100),
                     net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_SAP, VoidHeartItems.OBSIDIAN_SHARD);
-            // A glebe's sap wed to the oils' sulfur and quicksilver roots what the coated blade strikes
-            offerAthanorRecipe("rooting_oil", new ItemStack(VoidHeartItems.ROOTING_OIL), Items.GLASS_BOTTLE, 200,
-                    Map.of(EssenceRegistry.STILLNESS, 300, EssenceRegistry.OFFERING, 200),
-                    Items.SULFUR, VoidHeartItems.QUICKSILVER, net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_SAP);
+            // A glebe's sap wed to the oils' sulfur and quicksilver does to what the coated blade strikes what its strain's temper does
+            offerSapOil("rooting_oil", VoidHeartItems.ROOTING_OIL, SapTemper.SNARING, Map.of(EssenceRegistry.STILLNESS, 300, EssenceRegistry.OFFERING, 200));
+            offerSapOil("barbed_oil", VoidHeartItems.BARBED_OIL, SapTemper.THORNED, Map.of(EssenceRegistry.SUFFERING, 300, EssenceRegistry.OFFERING, 200));
+            offerSapOil("lulling_oil", VoidHeartItems.LULLING_OIL, SapTemper.SOPORIFIC, Map.of(EssenceRegistry.STILLNESS, 400, EssenceRegistry.OFFERING, 100));
             // Sap soured on Suffering, the Grafting Bench's mutagen toward Parasitic; the sap itself is the base, which no other brew starts from
             offerAthanorRecipe("sour_sap", new ItemStack(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.SOUR_SAP),
                     net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_SAP, 200,
@@ -1135,7 +1148,18 @@ public class RecipesProvider extends FabricRecipeProvider
             var reagentStacks = new ItemStack[reagents.length];
             for (var i = 0; i < reagents.length; i++)
                 reagentStacks[i] = new ItemStack(reagents[i]);
+            offerAthanorRecipe(name, output, base, time, aspects, reagentStacks);
+        }
 
+        /** An oil only sap of one temper brews. */
+        private void offerSapOil(String name, ItemLike oil, SapTemper temper, Map<EssenceType, Integer> aspects)
+        {
+            offerAthanorRecipe(name, new ItemStack(oil), Items.GLASS_BOTTLE, 200, aspects,
+                    new ItemStack[] { new ItemStack(Items.SULFUR), new ItemStack(VoidHeartItems.QUICKSILVER), GlebeSapItem.keeping(temper) });
+        }
+
+        private void offerAthanorRecipe(String name, ItemStack output, ItemLike base, int time, Map<EssenceType, Integer> aspects, ItemStack[] reagentStacks)
+        {
             var recipeId = Identifier.fromNamespaceAndPath(MODID, "athanor/" + name);
             new RecipeBaseBuilder(new AthanorRecipe(recipeId, output, new ItemStack(base), time, aspects, reagentStacks), RecipeCategory.MISC)
                     .unlockedBy(getHasName(base), has(base))

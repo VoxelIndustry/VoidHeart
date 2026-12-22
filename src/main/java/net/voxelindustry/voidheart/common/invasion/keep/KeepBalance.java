@@ -75,6 +75,14 @@ public final class KeepBalance
     /** Between the end of one beam and the next charge. */
     public static final int    TURRET_REST  = 120;
 
+    /** How near a glebe's head must stand for a sortie's troop it struck to hew it, how long it keeps at them, and its time between blows and their reach. */
+    public static final double HEW_RANGE = 4;
+    public static final int    HEW_TICKS = 100;
+    public static final int    HEW_BLOW  = 20;
+    public static final double HEW_REACH = 2.5;
+    /** How often a siege ram crushes the glebe it rolls over. */
+    public static final int    RAM_CRUSH_EVERY = 4;
+
     /** How far from its tear a keep's sorties go, by stage: none before its armaments. */
     public static final int[] REACH_BY_STAGE = { 32, 64, 96, 128, 192 };
     /** Between one sortie's setting out and the next's, and how long someone must stay in reach before the first. */

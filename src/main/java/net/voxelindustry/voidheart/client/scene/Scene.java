@@ -1,6 +1,7 @@
 package net.voxelindustry.voidheart.client.scene;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntityType;
@@ -15,6 +16,9 @@ import net.voxelindustry.voidheart.common.content.beam.BeamSegment;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalCradleTile;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalKind;
 import net.voxelindustry.voidheart.common.content.essence.EssenceType;
+import net.voxelindustry.voidheart.common.content.glebe.Allele;
+import net.voxelindustry.voidheart.common.content.glebe.GlebeBalance;
+import net.voxelindustry.voidheart.common.content.glebe.HeadStrike;
 import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplex;
 import org.jspecify.annotations.Nullable;
 
@@ -59,7 +63,7 @@ public record Scene(Identifier id, List<Step> steps, List<Cue> cues, List<Place>
     public static final int THEME = -1;
 
     public sealed interface Cue permits Place, Clear, Ghost, Highlight, Flight, Reach, Link, Outline, Label, Click, Actor, Particles, Key, Creature, Spell,
-            Complex, SeeThrough, Pearl, Cradle, Lens
+            Complex, SeeThrough, Pearl, Cradle, Lens, Strike, Thicket, Pot
     {
     }
 
@@ -103,6 +107,52 @@ public record Scene(Identifier id, List<Step> steps, List<Cue> cues, List<Place>
      * @param vessel the vessel's state
      */
     public record Lens(Moment from, Moment to, BlockPos pearl, int below, int rgb, BlockState vessel) implements Cue
+    {
+    }
+
+    /**
+     * A head of an Armed glebe striking a foe, drawn as the world draws it. The head's own block is placed as any other, and stands spent from here on.
+     *
+     * @param feet   where the foe stands as it lands, whose middle a thorn or a lash goes for
+     * @param potted the side of its block a potted head's pot stands against, or null for a glebe's
+     */
+    public record Strike(Moment at, BlockPos head, HeadStrike strike, Allele feed, Vec3 feet, float width, float height, @Nullable Direction potted) implements Cue
+    {
+        public Strike(Moment at, BlockPos head, HeadStrike strike, Allele feed, Vec3 feet, float width, float height)
+        {
+            this(at, head, strike, feed, feet, width, height, null);
+        }
+
+        /** Ticks after the head lets go at which the game would land it. */
+        public int lands()
+        {
+            return strike.landsAfter(Vec3.atCenterOf(head).distanceTo(feet.add(0, height / 2, 0)));
+        }
+
+        /** The spot on the foe it goes for. */
+        public Vec3 middle()
+        {
+            return feet.add(0, height * 0.6, 0);
+        }
+    }
+
+    /**
+     * The briars an Armed root head throws up, growing from one moment and withering toward another.
+     *
+     * @param foot   the block its middle column stands in, over its head
+     * @param alongX whether its row runs east and west
+     */
+    public record Thicket(Moment from, Moment to, BlockPos foot, boolean alongX, HeadStrike strike, Allele feed) implements Cue
+    {
+    }
+
+    /**
+     * A potted cutting as it stands from one moment to another, drawn as the world draws it.
+     *
+     * @param against the side of its block it stands against
+     * @param plant   what grows in it, a cell of its habit
+     */
+    public record Pot(Moment from, Moment to, BlockPos pos, Direction against, BlockState plant, boolean wilted) implements Cue
     {
     }
 
@@ -727,6 +777,25 @@ public record Scene(Identifier id, List<Step> steps, List<Cue> cues, List<Place>
         public Builder lens(int offset, Moment to, BlockPos pearl, int below, int rgb, BlockState vessel)
         {
             cues.add(new Lens(at(offset), to, pearl, below, rgb, vessel));
+            return this;
+        }
+
+        public Builder strike(Strike strike)
+        {
+            cues.add(strike);
+            return this;
+        }
+
+        /** A thicket that stands as long as the game's does. */
+        public Builder thicket(int offset, BlockPos foot, boolean alongX, HeadStrike strike, Allele feed)
+        {
+            cues.add(new Thicket(at(offset), at(offset + GlebeBalance.THICKET_TICKS), foot, alongX, strike, feed));
+            return this;
+        }
+
+        public Builder pot(Pot pot)
+        {
+            cues.add(pot);
             return this;
         }
 

@@ -148,10 +148,10 @@ public class GlebeYieldsClientTest implements FabricClientGameTest
         return server.computeOnServer(minecraft -> minecraft.overworld().getBlockState(pos).getOptionalValue(GlebeCellBlock.STAGE).orElse(-1));
     }
 
-    /** Aims at a cell from beside it and presses use, as a player would. */
+    /** Aims down at a cell from its edge, over whatever its clump grew beside it, and presses use, as a player would. */
     private static void useByHand(ClientGameTestContext context, TestServerContext server, BlockPos cell)
     {
-        aimFrom(context, server, cell.getX() + 0.5, cell.getY(), cell.getZ() + 2.5, cell.getX() + 0.5, cell.getY() + 0.05, cell.getZ() + 0.5, 5);
+        aimFrom(context, server, cell.getX() + 0.5, cell.getY(), cell.getZ() + 1.1, cell.getX() + 0.5, cell.getY() + 0.05, cell.getZ() + 0.5, 5);
         expectClient(context, "the player isn't looking at the cell at " + cell, minecraft -> minecraft.hitResult instanceof BlockHitResult hit
                 && hit.getBlockPos().equals(cell));
         rightClick(context);

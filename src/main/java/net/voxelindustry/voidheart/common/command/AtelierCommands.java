@@ -128,6 +128,12 @@ final class AtelierCommands
             // A Mess stood in place of another keeps venting the tiles already broken; a reset lays them whole
             var broken = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
             found.forEach(mess -> broken.addAll(mess.brokenTiles()));
+            // One taken away while its alarm runs leaves no one to run it back
+            if (found.stream().anyMatch(mess -> mess.action() == MessTactics.Action.STIRRING))
+            {
+                AtelierArena.alarm(level, site, 0);
+                AtelierArena.brakeOrrery(level, site, false);
+            }
             found.forEach(mess -> mess.discard());
             if (what.equals("reset"))
             {
@@ -176,7 +182,7 @@ final class AtelierCommands
         };
         if (!done)
         {
-            context.getSource().sendFailure(Component.literal("The Kernacian Mess can't " + what + " now: it strikes only at a player in survival, and fires its beam only with its core bare"));
+            context.getSource().sendFailure(Component.literal("The Kernacian Mess can't " + what + " now: it strikes only at a player in survival, and fires its beam only with its chest open"));
             return 0;
         }
         context.getSource().sendSuccess(() -> Component.literal("The Kernacian Mess: " + what), true);
