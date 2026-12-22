@@ -806,6 +806,9 @@ public final class ShoresCitadel implements ShoresStructure
                 continue;
             mirrored(HALL_INNER + 1, HALL_HALF, lancet - 1, lancet + 1, LANCET_LOW + lift, LANCET_HIGH + lift, AIR);
             mirrored(HALL_INNER + 1, HALL_HALF, lancet, lancet, LANCET_HIGH + lift + 1, LANCET_HIGH + lift + 2, AIR);
+            // Glazed flush with the wall inside, so nobody climbs in by them and they keep their depth outside
+            mirrored(HALL_INNER + 1, HALL_INNER + 1, lancet - 1, lancet + 1, LANCET_LOW + lift, LANCET_HIGH + lift, GLASS);
+            mirrored(HALL_INNER + 1, HALL_INNER + 1, lancet, lancet, LANCET_HIGH + lift + 1, LANCET_HIGH + lift + 2, GLASS);
             niche(HALL_HALF, lancet, 2);
             niche(-HALL_HALF, lancet, 2);
         }

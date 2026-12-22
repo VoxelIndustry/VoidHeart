@@ -75,7 +75,7 @@ public final class ShoresMobRenderers
         EntityRenderers.register(VoidHeartEntities.NOVICE_RUNE, NoviceRuneRender::new);
         ModelLayerRegistry.registerModelLayer(WreckEngineModel.LAYER, WreckEngineModel::createLayer);
         EntityRenderers.register(VoidHeartEntities.WRECK_ENGINE, WreckEngineRender::new);
-        EntityRenderers.register(VoidHeartEntities.WRECK_DEBRIS, WreckDebrisRender::new);
+        EntityRenderers.register(VoidHeartEntities.WRECK_DEBRIS, context -> new net.voxelindustry.voidheart.client.render.TumblingBlockRender<>(context, net.voxelindustry.voidheart.common.content.shores.army.WreckDebris::state));
         ModelLayerRegistry.registerModelLayer(GleanerModel.LAYER, GleanerModel::createLayer);
         EntityRenderers.register(VoidHeartEntities.GLEANER, GleanerRender::new);
         ModelLayerRegistry.registerModelLayer(BackwashModel.LAYER, BackwashModel::createLayer);
