@@ -79,6 +79,11 @@ public final class GlebeRei
         cuts.add(line("glebe.head_seeds", Math.round(GlebeBalance.HEAD_SEED_ODDS * 100)));
         page(GlebeContent.SICKLE, "first_furrow", cuts.toArray(Component[]::new));
 
+        page(GlebeContent.GLEBE_FRUIT, "lammas",
+                line("glebe.fruit.thrown", GlebeBalance.FRUIT_STACK, GlebeBalance.FRUIT_REST_TICKS / 20, GlebeBalance.BAIT_REST_TICKS / 20),
+                line("glebe.fruit.bursts", number(GlebeBalance.FRUIT_THORNS), number(GlebeBalance.FRUIT_THORNS_REACH), number(GlebeBalance.FRUIT_RUNNERS_REACH),
+                        number(GlebeBalance.FRUIT_SPORES_REACH), GlebeBalance.FRUIT_STAYS_TICKS / 20),
+                line("glebe.fruit.bait", number(GlebeBalance.BAIT_REACH), GlebeBalance.BAIT_TICKS / 20, number(GlebeBalance.BAIT_HEALTH)));
         page(GlebeContent.GRAFTING_BENCH, "grafting", line("glebe.graft", GlebeBalance.GRAFT_TICKS / 20, GlebeBalance.GRAFT_OFFERING, GlebeBalance.GRAFT_TANK),
                 line("glebe.graft_mutagen"));
         page(GlebeContent.TRELLIS, "first_furrow", line("glebe.trellis", GlebeBalance.TRELLIS_REACH));

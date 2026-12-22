@@ -470,6 +470,7 @@ public class VoidHeartClient implements ClientModInitializer
         net.voxelindustry.voidheart.common.content.glebe.GraftingBenchMenu.clientKnows = net.voxelindustry.voidheart.client.ResearchUnlocks::knows;
         net.voxelindustry.voidheart.client.glebe.GlebeTints.register();
         net.voxelindustry.voidheart.client.glebe.GlebeStrikeRender.register();
+        net.voxelindustry.voidheart.client.glebe.FruitBurstRender.register();
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents.CHUNK_LOAD.register(net.voxelindustry.voidheart.common.content.glebe.GlebeShade::chunkLoaded);
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents.CHUNK_UNLOAD.register(net.voxelindustry.voidheart.common.content.glebe.GlebeShade::chunkUnloaded);
         net.voxelindustry.voidheart.client.render.AnchorDepthProperty.register();
@@ -637,6 +638,7 @@ public class VoidHeartClient implements ClientModInitializer
             WallPassages.clearClient();
             AvengingReachRender.clear();
             net.voxelindustry.voidheart.client.glebe.GlebeStrikeRender.clear();
+            net.voxelindustry.voidheart.client.glebe.FruitBurstRender.clear();
             net.voxelindustry.voidheart.client.render.mob.WardGlanceRender.clear();
             KleinStarRender.leave();
             Litanies.forget();

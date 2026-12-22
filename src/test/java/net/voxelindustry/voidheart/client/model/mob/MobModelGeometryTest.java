@@ -120,6 +120,7 @@ class MobModelGeometryTest
             new Model("undertow", UndertowModel::createBodyLayer, "undertow"),
             new Model("cap_mother", CapMotherModel::createBodyLayer, "cap_mother"),
             new Model("cap_sprout", CapSproutModel::createBodyLayer, "cap_sprout"),
+            new Model("gaping_bait", GapingBaitModel::createBodyLayer, "gaping_bait"),
             // Its bell is drawn see-through over this heart, so only the heart is a cutout
             new Model("colony_bell", ColonyBellModel::createBodyLayer, "colony_bell"),
             new Model("lammergeier", LammergeierModel::createBodyLayer, "lammergeier"),

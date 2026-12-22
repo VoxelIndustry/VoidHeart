@@ -1,6 +1,41 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "voidheart:item/glebe_fruit"
+    "type": "minecraft:select",
+    "cases": [
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "voidheart:item/glebe_fruit_barbed"
+        },
+        "when": "barbed"
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "voidheart:item/glebe_fruit_clinging"
+        },
+        "when": "clinging"
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "voidheart:item/glebe_fruit_drowsy"
+        },
+        "when": "drowsy"
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "voidheart:item/glebe_fruit_gaping"
+        },
+        "when": "gaping"
+      }
+    ],
+    "component": "voidheart:fruit_taste",
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "voidheart:item/glebe_fruit"
+    },
+    "property": "minecraft:component"
   }
 }

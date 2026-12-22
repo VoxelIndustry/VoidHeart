@@ -157,6 +157,26 @@ public final class GlebeBalance
     /** Points of corruption a Nourishing strain's fruit grown on seep takes away at once. It never lowers a depth's ceiling. */
     public static final int   FRUIT_DRAWS_OFF    = 5;
 
+    /** How many harsh fruit stack, and the ticks between two throws of those that burst, and of bait, which outlasts one lying out. */
+    public static final int FRUIT_STACK      = 16;
+    public static final int FRUIT_REST_TICKS = 40;
+    public static final int BAIT_REST_TICKS  = 300;
+    /** What a Thorned strain's fruit takes from each foe within its burst, which armour turns, and how far that reaches. */
+    public static final float  FRUIT_THORNS       = 4;
+    public static final double FRUIT_THORNS_REACH = 2;
+    /** How far a Snaring strain's runners spread and how far down they fall to the ground, and how far a Soporific strain's spores hang. */
+    public static final double FRUIT_RUNNERS_REACH = 2;
+    public static final double FRUIT_RUNNERS_FALL  = 8;
+    public static final double FRUIT_SPORES_REACH  = 2.5;
+    /** How long either stays, and how often it touches whoever is in it. */
+    public static final int FRUIT_STAYS_TICKS = 100;
+    public static final int FRUIT_TOUCH_EVERY = 10;
+    /** A Hungry strain's fruit as bait: its health, how long it lies out, how far off it draws monsters and how often. */
+    public static final double BAIT_HEALTH = 10;
+    public static final int    BAIT_TICKS  = 160;
+    public static final double BAIT_REACH  = 12;
+    public static final int    BAIT_EVERY  = 10;
+
     /** How long what befell a lineage waits for a Tilth rune to answer it, and the most kept for one lineage. */
     public static final int TILLAGE_TICKS = 200;
     public static final int TILLAGES_KEPT = 32;

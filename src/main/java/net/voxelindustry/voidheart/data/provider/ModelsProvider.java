@@ -1088,7 +1088,15 @@ public class ModelsProvider extends FabricModelProvider
         generator.generateFlatItem(VoidHeartItems.BLACK_BLOOD, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.SCION, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.SICKLE, ModelTemplates.FLAT_HANDHELD_ITEM);
-        generator.generateFlatItem(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_FRUIT, ModelTemplates.FLAT_ITEM);
+        var glebeFruit = net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_FRUIT;
+        generator.itemModelOutput.accept(glebeFruit, net.minecraft.client.data.models.model.ItemModelUtils.select(
+                new net.minecraft.client.renderer.item.properties.select.ComponentContents<>(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.FRUIT_TASTE),
+                net.minecraft.client.data.models.model.ItemModelUtils.plainModel(generator.createFlatItemModel(glebeFruit, ModelTemplates.FLAT_ITEM)),
+                java.util.Arrays.stream(net.voxelindustry.voidheart.common.content.glebe.FruitTaste.values())
+                        .filter(net.voxelindustry.voidheart.common.content.glebe.FruitTaste::thrown)
+                        .map(taste -> net.minecraft.client.data.models.model.ItemModelUtils.when(taste, net.minecraft.client.data.models.model.ItemModelUtils.plainModel(
+                                generator.createFlatItemModel(glebeFruit, "_" + taste.getSerializedName(), ModelTemplates.FLAT_ITEM))))
+                        .toList()));
         generator.generateFlatItem(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_SAP, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.ROGATION_ASH, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.SOUR_SAP, ModelTemplates.FLAT_ITEM);

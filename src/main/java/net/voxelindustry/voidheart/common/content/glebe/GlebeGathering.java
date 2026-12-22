@@ -39,11 +39,7 @@ public final class GlebeGathering
         {
             gatherings.add(new Gathered("voidheart:glebe/fruit", new ItemStack(GlebeContent.GLEBE_FRUIT), false));
             for (var taste : FruitTaste.values())
-            {
-                var fruit = new ItemStack(GlebeContent.GLEBE_FRUIT);
-                fruit.set(GlebeContent.FRUIT_TASTE, taste);
-                gatherings.add(new Gathered("voidheart:glebe/fruit_" + taste.getSerializedName(), fruit, false));
-            }
+                gatherings.add(new Gathered("voidheart:glebe/fruit_" + taste.getSerializedName(), GlebeFruitItem.tasting(taste), false));
         }
         if (owner == null || Knowledge.hasCompleted(server, owner, GlebeStudies.LAMMAS))
             gatherings.add(new Gathered("voidheart:glebe/sap", new ItemStack(GlebeContent.GLEBE_SAP), true));

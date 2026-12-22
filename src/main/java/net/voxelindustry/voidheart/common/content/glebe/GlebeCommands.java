@@ -9,6 +9,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Locale;
 import java.util.SplittableRandom;
@@ -17,7 +18,7 @@ import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
 /**
- * {@code /voidheart glebe info|grow <steps>|scion [wild]|weed|armed <habit> <temper> [great]|pot <habit> <temper> [great]}: reviews the glebes near the
+ * {@code /voidheart glebe info|grow <steps>|scion [wild]|weed|armed <habit> <temper> [great]|pot <habit> <temper> [great]|fruit [taste]}: reviews the glebes near the
  * caller without waiting on their clock, and hands out filled pots.
  */
 public final class GlebeCommands
@@ -38,6 +39,7 @@ public final class GlebeCommands
         builder.then(literal("glebe")
                 .then(strains("armed", GlebeCommands::armed))
                 .then(strains("pot", GlebeCommands::pot))
+                .then(fruits())
                 .then(literal("info").executes(GlebeCommands::info))
                 .then(literal("grow")
                         .then(argument("steps", IntegerArgumentType.integer(1, 2000)).executes(context ->
@@ -157,6 +159,23 @@ public final class GlebeCommands
         var cutting = new PottedCutting(armedStrain(habit, temper, great), GlebeBalance.POT_STRIKES, great);
         give(player, GlebePotItem.of(cutting));
         context.getSource().sendSuccess(() -> Component.literal("Gave a full pot of " + cutting.genome()), false);
+        return 1;
+    }
+
+    /** Hands out a stack of plain fruit, or of one with a taste. */
+    private static LiteralArgumentBuilder<CommandSourceStack> fruits()
+    {
+        var node = literal("fruit").executes(context -> fruit(context, null));
+        for (var taste : FruitTaste.values())
+            node.then(literal(taste.getSerializedName()).executes(context -> fruit(context, taste)));
+        return node;
+    }
+
+    private static int fruit(CommandContext<CommandSourceStack> context, @Nullable FruitTaste taste) throws CommandSyntaxException
+    {
+        var stack = GlebeFruitItem.tasting(taste);
+        stack.setCount(stack.getMaxStackSize());
+        give(context.getSource().getPlayerOrException(), stack);
         return 1;
     }
 

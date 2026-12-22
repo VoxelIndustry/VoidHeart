@@ -77,7 +77,7 @@ public final class GlebeContent
     public static Item                      SCION;
     public static Item                      SICKLE;
     public static Item                      GLEBE_FRUIT;
-    /** What a Glebe Fruit keeps of a Nourishing strain it was picked from. */
+    /** What a Glebe Fruit keeps of the strain it was picked from. */
     public static DataComponentType<FruitTaste> FRUIT_TASTE;
     public static Item                      GLEBE_SAP;
     public static Item                      ROGATION_ASH;
@@ -220,6 +220,8 @@ public final class GlebeContent
                 .food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(3).saturationModifier(0.4F).build())));
         GlebeFruitItem.register();
         GlebeStrikePayload.register();
+        FruitBurstPayload.register();
+        FruitBursts.register();
         GLEBE_SAP = VoidHeartItems.registerItem("glebe_sap", properties -> new Item(properties.stacksTo(16)));
         ROGATION_ASH = VoidHeartItems.registerItem("rogation_ash", Item::new);
         SOUR_SAP = VoidHeartItems.registerItem("sour_sap", properties -> new Item(properties.stacksTo(16)));
@@ -234,7 +236,7 @@ public final class GlebeContent
         });
         net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) ->
         {
-            if (!(entity.level() instanceof net.minecraft.server.level.ServerLevel level))
+            if (!(entity.level() instanceof net.minecraft.server.level.ServerLevel level) || entity instanceof GapingBait)
                 return;
             // A carried strain feeds on carrion in any level
             GlebeFeeds.died(level, entity.blockPosition());
@@ -256,6 +258,7 @@ public final class GlebeContent
                 GlebeState.get(level).tick(level);
             GlebeStrikes.land(level);
             GlebeThickets.tick(level);
+            FruitBursts.tick(level);
             WeedSprouting.tick(level);
         });
     }

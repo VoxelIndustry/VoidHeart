@@ -63,7 +63,7 @@ public final class GlebeStrikeRender
     /** How unevenly lobes shut, in degrees, and wilt, in ticks. */
     private static final float LOBE_JITTER     = 9;
     private static final float WILT_JITTER     = 3;
-    private static final int   WILTED          = 0xFF7A6248;
+    static final int           WILTED          = 0xFF7A6248;
     // A great one's runs further, more of its lobes closing, and each three leaves' lengths longer, at an angle a stretch
     private static final int     GREAT_PAST       = 11;
     private static final int     GREAT_LOBE_LONG  = 15;
