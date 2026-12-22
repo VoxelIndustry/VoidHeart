@@ -11,7 +11,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.abomination.AbominationContent;
 import net.voxelindustry.voidheart.common.content.flask.PlacedFlasksBlock;
+import net.voxelindustry.voidheart.common.content.glebe.GlebeContent;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -36,6 +38,8 @@ public class FlaskClientTest implements FabricClientGameTest
 {
     private static final int      GROUND_Y = -60;
     private static final BlockPos CLUSTER  = new BlockPos(0, GROUND_Y, 0);
+    private static final BlockPos BLOODS   = new BlockPos(-8, GROUND_Y, 0);
+    private static final BlockPos SAPS     = new BlockPos(-10, GROUND_Y, 0);
     private static final BlockPos LONE     = new BlockPos(3, GROUND_Y, 0);
     private static final BlockPos PAIR     = new BlockPos(5, GROUND_Y, 0);
     private static final BlockPos FULL     = new BlockPos(7, GROUND_Y, 0);
@@ -58,7 +62,7 @@ public class FlaskClientTest implements FabricClientGameTest
 
             // Four flasks set down one by one with real sneaking clicks on the ground and then on the flasks
             standAndAim(context, server, 0.5, -1.6, CLUSTER.getX() + 0.5, GROUND_Y, CLUSTER.getZ() + 0.5);
-            Item[] placed = {VoidHeartItems.SEARING_OIL, VoidHeartItems.BULWARK_ELIXIR, VoidHeartItems.SEETHING_STEEL_FLASK, Items.GLASS_BOTTLE};
+            Item[] placed = {VoidHeartItems.SEARING_OIL, VoidHeartItems.CLOTTING_DRAUGHT, VoidHeartItems.SEETHING_STEEL_FLASK, Items.GLASS_BOTTLE};
             for (int i = 0; i < placed.length; i++)
             {
                 sneakUse(context, server, placed[i]);
@@ -87,6 +91,26 @@ public class FlaskClientTest implements FabricClientGameTest
                 if (beside.size() != 1 || !beside.getFirst().is(VoidHeartItems.ARCANE_OIL))
                     throw new AssertionError("Expected the fifth flask beside the full block, got " + beside);
             });
+
+            // Bloods, saps and the ampoule stand as the brews do, by the same clicks
+            Item[] others = {VoidHeartItems.BLACK_BLOOD, AbominationContent.QUICKENED_BLOOD, AbominationContent.ICHOR, GlebeContent.GLEBE_SAP, GlebeContent.SOUR_SAP,
+                    VoidHeartItems.CONTRAVOID_AMPOULE};
+            for (int i = 0; i < others.length; i++)
+            {
+                var pos = i < 4 ? BLOODS : SAPS;
+                standAndAim(context, server, pos.getX() + 0.5, -1.6, pos.getX() + 0.5, GROUND_Y, pos.getZ() + 0.5);
+                sneakUse(context, server, others[i]);
+                var flasks = flasks(server, pos);
+                if (flasks.size() != i % 4 + 1 || !flasks.getLast().is(others[i]))
+                    throw new AssertionError("Expected " + others[i] + " set down, got " + flasks);
+            }
+            for (var pos : List.of(BLOODS, SAPS))
+            {
+                standAndAim(context, server, pos.getX() + 0.5, -1.1, pos.getX() + 0.5, GROUND_Y + 0.2, pos.getZ() + 0.5);
+                server.runCommand("item replace entity @a weapon.mainhand with air");
+                context.waitTicks(10);
+                context.takeScreenshot(TestScreenshotOptions.of("flasks-others-" + flasks(server, pos).size()).withSize(1280, 720));
+            }
 
             // A plain use takes back the last one
             standAndAim(context, server, 0.5, -1.6, CLUSTER.getX() + 0.5, GROUND_Y + 0.25, CLUSTER.getZ() + 0.5);
@@ -140,7 +164,7 @@ public class FlaskClientTest implements FabricClientGameTest
 
             // In hand, first and third person
             context.getInput().pressKey(InputConstants.KEY_F1);
-            for (var item : new String[]{"insight_elixir", "searing_oil", "ravenous_gold_flask"})
+            for (var item : new String[]{"insight_elixir", "searing_oil", "ravenous_gold_flask", "contravoid_ampoule", "glebe_sap"})
             {
                 server.runCommand("item replace entity @a weapon.mainhand with voidheart:" + item);
                 context.waitTicks(15);
@@ -167,7 +191,7 @@ public class FlaskClientTest implements FabricClientGameTest
                     throw new AssertionError("Expected the lone flask to fall with its support, found " + level.getBlockState(LONE));
                 var drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(CLUSTER.getX() - 1, GROUND_Y - 3, -1, LONE.getX() + 2, GROUND_Y + 2, 2))
                         .stream().map(ItemEntity::getItem).toList();
-                for (var expected : new Item[]{VoidHeartItems.SEARING_OIL, VoidHeartItems.BULWARK_ELIXIR, VoidHeartItems.SEETHING_STEEL_FLASK, VoidHeartItems.KERNACIAN_OIL})
+                for (var expected : new Item[]{VoidHeartItems.SEARING_OIL, VoidHeartItems.CLOTTING_DRAUGHT, VoidHeartItems.SEETHING_STEEL_FLASK, VoidHeartItems.KERNACIAN_OIL})
                 {
                     if (drops.stream().noneMatch(drop -> drop.is(expected)))
                         throw new AssertionError("Expected " + expected + " among the drops, got " + drops);
