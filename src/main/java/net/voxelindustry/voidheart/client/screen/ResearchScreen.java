@@ -201,6 +201,12 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     private static final int  FLIGHT_BOW_WIDE = 27;
     /** How long an insight fed to an astra takes to fly from the lantern to it. */
     private static final long ASTRA_FLIGHT_MILLIS = 480;
+    /** How long after one insight of a handful the next leaves. */
+    private static final long ASTRA_FLIGHT_STAGGER = 45;
+    /** How many flights long one is kept, past its end so that its trail lands too. */
+    private static final float ASTRA_FLIGHT_KEPT = 1.2F;
+    /** How far along its flight each mote of the trail follows the one before. */
+    private static final float ASTRA_TRAIL_SPACING = 0.05F;
     /** How far ahead the tooltip looks for when the next breakthrough is made, in seconds. */
     private static final double ASTRA_LOOKAHEAD = 3600;
     private static final int  FLIGHT_TRAIL   = 5;
@@ -306,6 +312,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     private long                       flightAt = -1;
     /** Insights on their way from the lantern to an astra, each flying from when it was fed. */
     private final List<AstraFlight>    astraFlights   = new ArrayList<>();
+    private final AstraOrders          astraOrders    = new AstraOrders();
     /** When each astra last made a breakthrough, was last fed, and the breakthroughs it had made when last drawn, so each new one flares once. */
     private final Map<Constellation, Long>    astraFlaredAt = new HashMap<>();
     private final Map<Constellation, Long>    astraFedAt    = new HashMap<>();
@@ -831,6 +838,18 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         return map.astraAt(mouseX, mouseY);
     }
 
+    /** The insights held, less those sent to an astra and not yet counted by the server. */
+    public int insightsLeft()
+    {
+        return snapshot.insights() - astraOrders.feeding();
+    }
+
+    /** The server has dealt with one insight fed or taken back, and the snapshot before this shows it. */
+    public void astraAnswered(KnowledgePayloads.AstraAnswered answer)
+    {
+        astraOrders.answered(answer.constellation(), answer.kind() == Action.Kind.WITHDRAW_ASTRA);
+    }
+
     /** Feeds an astra one insight, or ten with shift as the lantern pours, each flying to it from the lantern. Refused with nothing to feed. */
     private void feedAstra(Constellation constellation)
     {
@@ -839,8 +858,9 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BASS.value(), 0.7F));
             return;
         }
-        int asked = minecraft.hasControlDown() ? Math.max(1, astraNow(constellation).lacking()) : minecraft.hasShiftDown() ? AstraBalance.SHIFT_FEED : 1;
-        int times = Math.min(asked, snapshot.insights());
+        int lacking = astraNow(constellation).lacking() - astraOrders.feeding(constellation.id());
+        int asked = minecraft.hasControlDown() ? Math.max(1, lacking) : minecraft.hasShiftDown() ? AstraBalance.SHIFT_FEED : 1;
+        int times = Math.min(asked, insightsLeft());
         if (times <= 0)
         {
             minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BASS.value(), 0.7F));
@@ -850,8 +870,9 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         for (int i = 0; i < times; i++)
         {
             send(Action.Kind.FEED_ASTRA, constellation.id());
+            astraOrders.sent(constellation.id(), false);
             // A handful fed at once leaves the lantern one after another rather than as one mote
-            astraFlights.add(new AstraFlight(constellation, now + i * 45L, false));
+            astraFlights.add(new AstraFlight(constellation, now + i * ASTRA_FLIGHT_STAGGER, false));
         }
         astraFedAt.put(constellation, now + ASTRA_FLIGHT_MILLIS);
         minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_BLOCK_CHIME, 1.2F + minecraft.level.getRandom().nextFloat() * 0.4F, 0.8F));
@@ -865,7 +886,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BASS.value(), 0.7F));
             return;
         }
-        int times = Math.min(minecraft.hasShiftDown() ? AstraBalance.SHIFT_FEED : 1, astraNow(constellation).waiting());
+        int times = Math.min(minecraft.hasShiftDown() ? AstraBalance.SHIFT_FEED : 1,
+                astraNow(constellation).waiting() - astraOrders.withdrawing(constellation.id()));
         if (times <= 0)
         {
             minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BASS.value(), 0.7F));
@@ -875,7 +897,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         for (int i = 0; i < times; i++)
         {
             send(Action.Kind.WITHDRAW_ASTRA, constellation.id());
-            astraFlights.add(new AstraFlight(constellation, now + i * 45L, true));
+            astraOrders.sent(constellation.id(), true);
+            astraFlights.add(new AstraFlight(constellation, now + i * ASTRA_FLIGHT_STAGGER, true));
         }
         minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_BLOCK_STEP, 0.8F, 0.8F));
     }
@@ -884,7 +907,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     private void extractAstraFlights(GuiGraphicsExtractor graphics)
     {
         long now = Util.getMillis();
-        astraFlights.removeIf(flight -> now - flight.at() > ASTRA_FLIGHT_MILLIS * 1.2F);
+        astraFlights.removeIf(flight -> now - flight.at() > ASTRA_FLIGHT_MILLIS * ASTRA_FLIGHT_KEPT);
         for (var flight : astraFlights)
         {
             var target = map.astraCenter(flight.constellation());
@@ -894,7 +917,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             float bow = flightBow(flight.constellation(), target.get());
             for (int trail = 0; trail < FLIGHT_TRAIL; trail++)
             {
-                float at = t - trail * 0.05F;
+                float at = t - trail * ASTRA_TRAIL_SPACING;
                 if (at <= 0 || at >= 1)
                     continue;
                 float eased = flight.home() ? 1 - at * at * (3 - 2 * at) : at * at * (3 - 2 * at);
@@ -2093,12 +2116,15 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             else if (map.astras().stream().map(this::astraNow).anyMatch(astra -> astra.working() && astra.burn() == Astra.Burn.COLD))
                 text = Component.translatable("voidheart.research.whisper.astra_burn");
         }
-        else if (selected == null)
+
+        if (text == null && selected == null)
         {
-            int cheapest = frontier.stream().filter(id -> stateOf(id, tree.get(id)) == NodeState.UNKNOWN).mapToInt(id -> snapshot.insightPrice(tree.get(id), tree)).min().orElse(Integer.MAX_VALUE);
+            // What breakthroughs reveal is never bought with insights
+            int cheapest = frontier.stream().filter(id -> stateOf(id, tree.get(id)) == NodeState.UNKNOWN && !tree.get(id).revealedByBreakthroughs()).mapToInt(id -> snapshot.insightPrice(tree.get(id), tree)).min().orElse(Integer.MAX_VALUE);
             boolean idle = snapshot.active().isEmpty();
 
-            var wayDown = idle ? wayDown() : null;
+            // The golden path lies on the eye's face alone
+            var wayDown = idle && map.page() == ResearchPage.EYE ? wayDown() : null;
             if (shownKnowledge() >= snapshot.cap() && knowledgeChange() >= 0 && snapshot.cap() > 0)
                 text = Component.translatable("voidheart.research.full");
             else if (idle && frontier.stream().anyMatch(id -> stateOf(id, tree.get(id)) == NodeState.REVEALED))

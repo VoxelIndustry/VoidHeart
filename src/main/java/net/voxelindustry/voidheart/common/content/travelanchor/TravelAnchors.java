@@ -28,6 +28,7 @@ import net.voxelindustry.voidheart.common.world.shores.VoidShores;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayDeque;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -76,6 +77,8 @@ public final class TravelAnchors
                 player.sendOverlayMessage(Component.translatable(MODID + ".travel_anchor.broken"));
         });
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> DRAWING.remove(entity.getUUID()));
+        // Where they died is no step on the way to a portal taken after
+        ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> startTrail(newPlayer));
         ServerPlayerEvents.LEAVE.register(player ->
         {
             DRAWING.remove(player.getUUID());
@@ -98,6 +101,23 @@ public final class TravelAnchors
         return player.getAttached(HOLD);
     }
 
+    /** Forgets the places a player stood before, starting from where they are if that is outside the depths. */
+    private static void startTrail(ServerPlayer player)
+    {
+        TRAILS.remove(player.getUUID());
+        var dimension = player.level().dimension();
+        if (inDepths(dimension) || player.isSpectator())
+            return;
+        var trail = new Trail(dimension, new ArrayDeque<>());
+        trail.places().addLast(place(player));
+        TRAILS.put(player.getUUID(), trail);
+    }
+
+    private static double[] place(ServerPlayer player)
+    {
+        return new double[] { player.getX(), player.getY(), player.getZ() };
+    }
+
     /** Remembers the place a player stands, while outside the depths. */
     private static void tick(MinecraftServer server)
     {
@@ -107,30 +127,42 @@ public final class TravelAnchors
             if (inDepths(dimension) || player.isSpectator())
                 continue;
             var trail = TRAILS.get(player.getUUID());
-            if (trail == null || !trail.dimension().equals(dimension))
+            var now = place(player);
+            if (trail == null || !trail.dimension().equals(dimension) || TravelAnchorRules.leapt(trail.places().getLast(), now))
             {
-                trail = new Trail(dimension, new ArrayDeque<>());
-                TRAILS.put(player.getUUID(), trail);
-            }
-            var last = trail.places().peekLast();
-            if (last != null && last[0] == player.getX() && last[1] == player.getY() && last[2] == player.getZ())
+                startTrail(player);
                 continue;
-            trail.places().addLast(new double[] { player.getX(), player.getY(), player.getZ() });
+            }
+            if (Arrays.equals(trail.places().getLast(), now))
+                continue;
+            trail.places().addLast(now);
             while (trail.places().size() > TravelAnchorRules.TRAIL)
                 trail.places().removeFirst();
         }
         drawHome(server);
     }
 
-    /** Stepping into the depths from outside holds where they stood beside the portal they took. */
+    /**
+     * Stepping into the depths from outside holds where they stood beside the portal they took. Coming outside starts their trail at once, so that going
+     * back down before the next tick still holds the way taken.
+     */
     private static void crossed(ServerPlayer player, ServerLevel origin, ServerLevel destination)
     {
         DRAWING.remove(player.getUUID());
-        if (inDepths(origin.dimension()) || !inDepths(destination.dimension()))
+        if (!inDepths(destination.dimension()))
+        {
+            startTrail(player);
+            return;
+        }
+        if (inDepths(origin.dimension()))
             return;
         var trail = TRAILS.get(player.getUUID());
-        if (trail == null || !trail.dimension().equals(origin.dimension()) || trail.places().isEmpty())
+        if (trail == null || !trail.dimension().equals(origin.dimension()))
+        {
+            // Nothing known of the way in, as for a spectator: an older one would draw them to a portal they never took
+            player.removeAttached(HOLD);
             return;
+        }
         var places = List.copyOf(trail.places());
         var beside = places.get(TravelAnchorRules.beside(places));
         player.setAttached(HOLD, new TravelAnchorHold(origin.dimension(), new Vec3(beside[0], beside[1], beside[2])));
@@ -222,7 +254,7 @@ public final class TravelAnchors
         player.level().sendParticles(ParticleTypes.REVERSE_PORTAL, from.x, from.y + 1, from.z, 50, 0.3, 0.8, 0.3, 0.2);
         player.level().playSound(null, from.x, from.y, from.z, SoundEvents.PLAYER_TELEPORT, SoundSource.PLAYERS, 1, 0.7F);
 
-        var spot = SecondHeart.safeSpot(player, level, hold.at(), null);
+        var spot = SecondHeart.standingSpot(player, level, hold.at());
         player.stopRiding();
         player.teleport(new TeleportTransition(level, spot, Vec3.ZERO, player.getYRot(), player.getXRot(), TeleportTransition.DO_NOTHING));
         player.resetFallDistance();

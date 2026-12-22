@@ -18,6 +18,9 @@ public final class TravelAnchorRules
     /** How many of the last places stood are remembered while outside the depths, two seconds of them. */
     public static final int    TRAIL          = 40;
 
+    /** How far a player may move in one tick before they were carried off rather than went, faster than any flight. */
+    public static final double LEAP           = 10;
+
     private TravelAnchorRules()
     {
     }
@@ -41,6 +44,15 @@ public final class TravelAnchorRules
                 return i;
         }
         return 0;
+    }
+
+    /** Whether going from one place to the next in a tick was a teleport, so that what came before is no part of the way to a portal. */
+    public static boolean leapt(double[] from, double[] to)
+    {
+        double dx = to[0] - from[0];
+        double dy = to[1] - from[1];
+        double dz = to[2] - from[2];
+        return dx * dx + dy * dy + dz * dz > LEAP * LEAP;
     }
 
     /** How far through its drawing an anchor used {@code elapsed} ticks ago is, from 0 to 1. */

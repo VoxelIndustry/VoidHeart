@@ -6,6 +6,8 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionHand;
@@ -14,6 +16,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.voxelindustry.voidheart.client.screen.ResearchScreen;
 import net.voxelindustry.voidheart.common.content.research.Astra;
 import net.voxelindustry.voidheart.common.content.research.AstraBalance;
+import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.content.research.ResearchPage;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 
@@ -40,6 +43,21 @@ public class ResearchAstraClientTest implements FabricClientGameTest
     {
         ResearchScreen.resetFace();
         ResearchScreen.resetPan();
+        var camera = context.computeOnClient(minecraft -> minecraft.options.getCameraType());
+        try
+        {
+            run(context);
+        }
+        finally
+        {
+            context.runOnClient(minecraft -> minecraft.options.setCameraType(camera));
+            ResearchScreen.resetFace();
+            ResearchScreen.resetPan();
+        }
+    }
+
+    private static void run(ClientGameTestContext context)
+    {
         try (var world = context.worldBuilder().create())
         {
             var server = world.getServer();
@@ -80,6 +98,25 @@ public class ResearchAstraClientTest implements FabricClientGameTest
             waitFor(context, server, 40, "A click on an astra should feed it one insight", minecraft -> knowledge(minecraft).getInsights() == insights - 1);
             expect(server.computeOnServer(minecraft -> taken(knowledge(minecraft).astraOf(WAYFARING))) == 1, "The insight should go to the astra clicked");
             expect(server.computeOnServer(minecraft -> knowledge(minecraft).astraOf(HOST)).equals(Astra.COLD), "The other astra should stay cold");
+
+            // Until the server answers, an insight sent is no longer there to send again
+            context.runOnClient(client ->
+            {
+                int before = screen(client).insightsLeft();
+                var press = new MouseButtonEvent(wayfaring[0], wayfaring[1], new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0));
+                screen(client).mouseClicked(press, false);
+                expect(screen(client).insightsLeft() == before - 1, "An insight just sent should no longer count as held, " + screen(client).insightsLeft() + " are");
+                expect(ResearchScreen.snapshot.insights() == before, "The server should not have answered within the same frame");
+            });
+            waitFor(context, server, 40, "The insight sent should be fed", minecraft -> knowledge(minecraft).getInsights() == insights - 2);
+            waitForClient(context, 40, "Once answered, what the screen counts should be what the server holds",
+                    client -> ResearchScreen.snapshot.insights() == insights - 2 && screen(client).insightsLeft() == insights - 2);
+            server.runOnServer(minecraft ->
+            {
+                knowledge(minecraft).withdrawAstra(WAYFARING, 1);
+                Knowledge.sendSnapshot(player(minecraft));
+            });
+            context.waitTicks(3);
 
             // Control feeds what the next breakthrough still lacks
             int lacking = context.computeOnClient(client -> screen(client).shownAstra(WAYFARING).lacking());
@@ -185,8 +222,6 @@ public class ResearchAstraClientTest implements FabricClientGameTest
             context.getInput().pressKey(InputConstants.KEY_ESCAPE);
             context.waitTicks(5);
         }
-        ResearchScreen.resetFace();
-        ResearchScreen.resetPan();
     }
 
     /** Every insight an astra has taken, worked or not. */

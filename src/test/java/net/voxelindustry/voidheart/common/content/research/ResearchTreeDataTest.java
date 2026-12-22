@@ -178,7 +178,7 @@ class ResearchTreeDataTest
         assertThat(ResearchPage.starOpen(TREE, List.of(id("the_shores"), id("rubicon")))).isTrue();
         // What lies on the star's face hangs from the threshold or from itself, so nothing there shows before the star can be turned to
         var star = ResearchPage.laidOut(TREE, ResearchPage.STAR);
-        star.forEach((id, research) -> assertThat(research.requires().isEmpty() && research.hiddenUntil().isEmpty()).as("root %s", id).isFalse());
+        star.keySet().forEach(id -> assertThat(alwaysBefore(id)).as("what comes before %s", id).contains(id("rubicon")));
     }
 
     @Test

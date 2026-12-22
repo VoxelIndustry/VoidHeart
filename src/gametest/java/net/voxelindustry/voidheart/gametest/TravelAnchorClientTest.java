@@ -2,10 +2,14 @@ package net.voxelindustry.voidheart.gametest;
 
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.travelanchor.TravelAnchorContent;
 import net.voxelindustry.voidheart.common.content.travelanchor.TravelAnchorHold;
@@ -27,6 +31,19 @@ public class TravelAnchorClientTest implements FabricClientGameTest
 
     @Override
     public void runTest(ClientGameTestContext context)
+    {
+        var camera = context.computeOnClient(minecraft -> minecraft.options.getCameraType());
+        try
+        {
+            run(context);
+        }
+        finally
+        {
+            context.runOnClient(minecraft -> minecraft.options.setCameraType(camera));
+        }
+    }
+
+    private static void run(ClientGameTestContext context)
     {
         try (var world = context.worldBuilder().create())
         {
@@ -108,7 +125,84 @@ public class TravelAnchorClientTest implements FabricClientGameTest
                     "Having drawn someone home the anchor should rest");
             expect(server.computeOnServer(minecraft -> player(minecraft).getMainHandItem().is(TravelAnchorContent.TRAVEL_ANCHOR)), "The anchor should never be spent");
             server.runCommand("effect clear @a");
+
+            wayTakenInOneTick(context, server);
+            holdInTheAir(context, server);
+            deathForgetsTheWay(context, server);
         }
+    }
+
+    /** Out of the depths and back down before a tick has passed, the way taken is held rather than one from before. */
+    private static void wayTakenInOneTick(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            var overworld = minecraft.getLevel(Level.OVERWORLD);
+            var shores = minecraft.getLevel(VoidShores.WORLD_KEY);
+            go(player, shores, new Vec3(0.5, 200, 0.5));
+            player.setAttached(TravelAnchors.HOLD, new TravelAnchorHold(Level.OVERWORLD, new Vec3(500, FLAT_FEET, 500)));
+            go(player, overworld, new Vec3(40.5, FLAT_FEET, Z));
+            go(player, shores, new Vec3(0.5, 200, 0.5));
+            var hold = TravelAnchors.hold(player);
+            expect(hold != null && hold.at().distanceTo(new Vec3(40.5, FLAT_FEET, Z)) < 0.01, "Going out and back in a tick should hold the way just taken, got " + hold);
+            go(player, overworld, new Vec3(0.5, FLAT_FEET, Z));
+        });
+        context.waitTicks(10);
+    }
+
+    /** A place held in mid-air, as on a jump into a portal, lands its holder on the ground unhurt. */
+    private static void holdInTheAir(ClientGameTestContext context, TestServerContext server)
+    {
+        for (int height : new int[] { 5, 20 })
+        {
+            server.runCommand("execute as @a run voidheart shores enter");
+            waitFor(context, server, 600, "The player should reach the Shores again", minecraft -> player(minecraft).level().dimension() == VoidShores.WORLD_KEY);
+            context.waitTicks(20);
+            float health = server.computeOnServer(minecraft ->
+            {
+                var player = player(minecraft);
+                player.setHealth(player.getMaxHealth());
+                player.getCooldowns().removeCooldown(player.getCooldowns().getCooldownGroup(player.getMainHandItem()));
+                player.setAttached(TravelAnchors.HOLD, new TravelAnchorHold(Level.OVERWORLD, new Vec3(0.5, FLAT_FEET + height, Z)));
+                return player.getHealth();
+            });
+            rightClick(context);
+            waitFor(context, server, TravelAnchorRules.OPENING_TICKS + 40, "The anchor should draw the player home from a place held in the air",
+                    minecraft -> player(minecraft).level().dimension() == Level.OVERWORLD);
+            double y = server.computeOnServer(minecraft -> player(minecraft).getY());
+            expect(Math.abs(y - FLAT_FEET) < 0.01, "A place held " + height + " blocks up should land on the ground, at " + y);
+            context.waitTicks(40);
+            expect(server.computeOnServer(minecraft -> player(minecraft).getHealth()) >= health, "Coming home from a place held in the air should not hurt");
+        }
+    }
+
+    /** Where a player died is no step beside the portal they take after respawning. */
+    private static void deathForgetsTheWay(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runCommand("gamerule immediate_respawn true");
+        server.runCommand("gamerule keep_inventory true");
+        server.runCommand("spawnpoint @a 6 " + FLAT_FEET + " 0");
+        server.runCommand("tp @a 0.5 " + FLAT_FEET + " " + Z);
+        context.waitTicks(5);
+        server.runCommand("kill @a");
+        waitFor(context, server, 100, "The player should respawn", minecraft -> player(minecraft).isAlive() && player(minecraft).getX() > 4);
+        context.waitTicks(5);
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            var spawned = player.position();
+            go(player, minecraft.getLevel(VoidShores.WORLD_KEY), new Vec3(0.5, 200, 0.5));
+            var hold = TravelAnchors.hold(player);
+            expect(hold != null && hold.at().distanceTo(spawned) < 1, "After respawning at " + spawned + " the place held should be from this life, got " + hold);
+            go(player, minecraft.getLevel(Level.OVERWORLD), new Vec3(0.5, FLAT_FEET, Z));
+        });
+        context.waitTicks(5);
+    }
+
+    private static void go(ServerPlayer player, ServerLevel level, Vec3 to)
+    {
+        player.teleport(new TeleportTransition(level, to, Vec3.ZERO, 0, 0, TeleportTransition.DO_NOTHING));
     }
 
     /** The anchor in hand and in the inventory, with its tooltip. */

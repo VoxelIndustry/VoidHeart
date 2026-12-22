@@ -223,9 +223,12 @@ final class ResearchText
 
     static Component unknown(Research research)
     {
+        var unknown = Component.translatable("voidheart.research.link.unknown");
+        // What stands over the eye is in no constellation, so it has no sigil to show
+        if (!research.constellation().isNamed())
+            return unknown;
         var look = ConstellationLook.of(research.constellation());
-        return Component.literal(Character.toString(sigilChar(look.sigilU())) + " ").withColor(look.rgb())
-                .append(Component.translatable("voidheart.research.link.unknown"));
+        return Component.literal(Character.toString(sigilChar(look.sigilU())) + " ").withColor(look.rgb()).append(unknown);
     }
 
     /** The font glyph showing the sigil at this column of the research atlas. */

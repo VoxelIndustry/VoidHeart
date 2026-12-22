@@ -47,6 +47,14 @@ class TravelAnchorRulesTest
     }
 
     @Test
+    void leapt_onlyWhenCarriedFurtherThanAnyoneMovesInATick()
+    {
+        assertThat(TravelAnchorRules.leapt(at(0, 0), at(4, 0))).isFalse();
+        assertThat(TravelAnchorRules.leapt(at(0, 0), at(100, 0))).isTrue();
+        assertThat(TravelAnchorRules.leapt(new double[] { 0, 64, 0 }, new double[] { 0, 200, 0 })).isTrue();
+    }
+
+    @Test
     void drawing_runsFromNothingToWholeOverTheOpening()
     {
         assertThat(TravelAnchorRules.drawing(0)).isZero();

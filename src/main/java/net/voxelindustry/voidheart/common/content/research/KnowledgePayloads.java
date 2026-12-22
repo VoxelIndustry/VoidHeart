@@ -425,6 +425,32 @@ public class KnowledgePayloads
         }
     }
 
+    /**
+     * Sent once an astra was fed or an insight taken back, after the snapshot showing it, whether or not it took. Snapshots also come of themselves, so
+     * the screen could not tell from them which of its presses they already count.
+     */
+    public record AstraAnswered(Action.Kind kind, Identifier constellation) implements CustomPacketPayload
+    {
+        public static final Type<AstraAnswered> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "astra_answered"));
+
+        public static final StreamCodec<RegistryFriendlyByteBuf, AstraAnswered> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.idMapper(index -> Action.Kind.values()[index], Action.Kind::ordinal), AstraAnswered::kind,
+                Identifier.STREAM_CODEC, AstraAnswered::constellation,
+                AstraAnswered::new);
+
+        private static void send(ServerPlayer player, Action action)
+        {
+            if (action.kind() == Action.Kind.FEED_ASTRA || action.kind() == Action.Kind.WITHDRAW_ASTRA)
+                action.research().ifPresent(constellation -> ServerPlayNetworking.send(player, new AstraAnswered(action.kind(), constellation)));
+        }
+
+        @Override
+        public Type<? extends CustomPacketPayload> type()
+        {
+            return TYPE;
+        }
+    }
+
     /** The research screen opened or closed away from any repository: while it is open, the reader's snapshot is kept current, though nothing can be worked. */
     public record Reading(boolean open) implements CustomPacketPayload
     {
@@ -468,6 +494,7 @@ public class KnowledgePayloads
         PayloadTypeRegistry.clientboundPlay().register(Visit.TYPE, Visit.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Finished.TYPE, Finished.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(GlyphsGained.TYPE, GlyphsGained.STREAM_CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(AstraAnswered.TYPE, AstraAnswered.STREAM_CODEC);
         PayloadTypeRegistry.serverboundPlay().register(Action.TYPE, Action.STREAM_CODEC);
         ServerPlayNetworking.registerGlobalReceiver(Action.TYPE, KnowledgePayloads::handle);
         PayloadTypeRegistry.serverboundPlay().register(Reading.TYPE, Reading.STREAM_CODEC);
@@ -489,7 +516,10 @@ public class KnowledgePayloads
         var player = context.player();
         // A mate reading someone else's repository can do nothing in it
         if (!(player.containerMenu instanceof KnowledgeRepositoryMenu menu) || menu.getVisiting() != null)
+        {
+            AstraAnswered.send(player, action);
             return;
+        }
 
         var server = player.level().getServer();
         var data = Knowledge.of(server, player.getUUID());
@@ -507,5 +537,6 @@ public class KnowledgePayloads
         if (changed)
             KnowledgeState.get(server).setDirty();
         Knowledge.sendSnapshot(player);
+        AstraAnswered.send(player, action);
     }
 }

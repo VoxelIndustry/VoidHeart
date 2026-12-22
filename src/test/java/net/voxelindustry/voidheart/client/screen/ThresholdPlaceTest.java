@@ -27,6 +27,31 @@ class ThresholdPlaceTest
     }
 
     @Test
+    void thresholds_neverStandOnEachOthersRoots()
+    {
+        var frame = ResearchTrees.frame();
+        var thresholds = List.of(THRESHOLD, Identifier.fromNamespaceAndPath("addon", "second"), Identifier.fromNamespaceAndPath("addon", "third"));
+        double reach = frame.nodeSize() / 2D + ResearchMapPlan.GAP;
+        for (var tree : List.of(ResearchTrees.shipped(), ResearchTrees.grown(), ResearchTrees.crowded(), ResearchTrees.withAddons()))
+        {
+            var placed = ThresholdPlace.place(thresholds, ResearchMapPlan.plan(tree, frame), frame);
+            for (var threshold : thresholds)
+            {
+                var root = ThresholdPlace.root(threshold, placed.get(threshold), frame);
+                for (var other : thresholds)
+                {
+                    if (other.equals(threshold))
+                        continue;
+                    var spot = placed.get(other);
+                    for (int i = 0; i + 1 < root.xs().length; i++)
+                        assertThat(ThresholdPlace.distanceToSegment(spot.x(), spot.y(), root.xs()[i], root.ys()[i], root.xs()[i + 1], root.ys()[i + 1]))
+                                .as("%s from the root of %s in %s", other, threshold, placed).isGreaterThanOrEqualTo(reach);
+                }
+            }
+        }
+    }
+
+    @Test
     void root_runsFromTheRimToTheThreshold()
     {
         var frame = ResearchTrees.frame();

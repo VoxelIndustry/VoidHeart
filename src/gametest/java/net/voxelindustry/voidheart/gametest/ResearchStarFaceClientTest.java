@@ -35,6 +35,21 @@ public class ResearchStarFaceClientTest implements FabricClientGameTest
     {
         ResearchScreen.resetFace();
         ResearchScreen.resetPan();
+        var camera = context.computeOnClient(minecraft -> minecraft.options.getCameraType());
+        try
+        {
+            run(context);
+        }
+        finally
+        {
+            context.runOnClient(minecraft -> minecraft.options.setCameraType(camera));
+            ResearchScreen.resetFace();
+            ResearchScreen.resetPan();
+        }
+    }
+
+    private static void run(ClientGameTestContext context)
+    {
         try (var world = context.worldBuilder().create())
         {
             var server = world.getServer();
@@ -102,6 +117,12 @@ public class ResearchStarFaceClientTest implements FabricClientGameTest
             context.waitTicks(5);
             context.takeScreenshot("star-face-reopened-hovered");
 
+            // With no insight to feed an astra, the whisper falls back on what the eye's face would say
+            int held = server.computeOnServer(minecraft -> knowledge(minecraft).getInsights());
+            server.runCommand("execute as @a run voidheart research insights " + -held);
+            context.waitTicks(120);
+            context.takeScreenshot("star-face-no-insights");
+
             click(context, star);
             context.waitTicks(5);
             expectClient(context, "A click on the star should turn the map back to the eye", client -> screen(client).face() == ResearchPage.EYE);
@@ -111,8 +132,6 @@ public class ResearchStarFaceClientTest implements FabricClientGameTest
             context.getInput().pressKey(InputConstants.KEY_ESCAPE);
             context.waitTicks(5);
         }
-        ResearchScreen.resetFace();
-        ResearchScreen.resetPan();
     }
 
     private static ResearchScreen screen(net.minecraft.client.Minecraft client)

@@ -418,6 +418,38 @@ public final class SecondHeart
         return SafeSpot.choose(at, hazards(player, level, at), lastSafe, lastHazards, () -> fallback(player, level, at));
     }
 
+    /**
+     * Where to stand for a spot that may hang in the air: the spot itself with a floor or a fluid right under it and nothing deadly there, else the
+     * nearest ground round it, else the ground straight under it, else as {@link #safeSpot} falls back. Never one its player would fall from.
+     */
+    public static Vec3 standingSpot(Player player, ServerLevel level, Vec3 at)
+    {
+        boolean safe = hazards(player, level, at).safe();
+        if (safe && heldUp(player, level, at))
+            return at;
+        var near = nearestGround(player, level, at);
+        if (near != null)
+            return near;
+        if (safe)
+        {
+            var base = BlockPos.containing(at);
+            for (int down = 1; down <= SafeSpot.GROUND_SEARCH; down++)
+            {
+                var spot = Vec3.atBottomCenterOf(base.below(down));
+                if (standable(player, level, spot))
+                    return spot;
+            }
+        }
+        return farGround(player, level, at);
+    }
+
+    /** Whether a player at a spot free of blocks has a floor within half a block under any part of them, or stands in a fluid. */
+    private static boolean heldUp(Player player, Level level, Vec3 at)
+    {
+        var box = player.getDimensions(player.getPose()).makeBoundingBox(at).deflate(1.0E-3);
+        return !level.noCollision(player, box.move(0, -0.5, 0)) || !level.getFluidState(BlockPos.containing(at)).isEmpty();
+    }
+
     private static SafeSpot.Hazards hazards(Player player, Level level, Vec3 at)
     {
         var box = player.getDimensions(player.getPose()).makeBoundingBox(at).deflate(1.0E-3);
@@ -447,6 +479,12 @@ public final class SecondHeart
      */
     private static Vec3 fallback(Player player, ServerLevel level, Vec3 at)
     {
+        var near = nearestGround(player, level, at);
+        return near != null ? near : farGround(player, level, at);
+    }
+
+    private static @Nullable Vec3 nearestGround(Player player, ServerLevel level, Vec3 at)
+    {
         var base = BlockPos.containing(at);
         for (var offset : NEARBY)
         {
@@ -454,8 +492,14 @@ public final class SecondHeart
             if (standable(player, level, spot))
                 return spot;
         }
+        return null;
+    }
+
+    private static Vec3 farGround(Player player, ServerLevel level, Vec3 at)
+    {
         if (level.dimensionType().hasCeiling())
         {
+            var base = BlockPos.containing(at);
             // The roof's top lies at the logical height, so stop two under it
             int highest = level.getMinY() + level.dimensionType().logicalHeight() - 2;
             for (int y : SafeSpot.column(base.getY(), level.getMinY() + 1, highest))

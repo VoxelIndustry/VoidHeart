@@ -3,6 +3,7 @@ package net.voxelindustry.voidheart.client.screen;
 import net.minecraft.resources.Identifier;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -37,17 +38,23 @@ final class ThresholdPlace
                 .thenComparingInt(ResearchMapPlan.Spot::x).thenComparingInt(spot -> -spot.y()));
 
         var placed = new LinkedHashMap<Identifier, ResearchMapPlan.Spot>();
+        var roots = new ArrayList<ResearchMapPlan.Link>();
         for (var threshold : thresholds)
         {
-            var spot = candidates.stream().filter(candidate -> free(candidate, plan, frame, placed.values())).findFirst()
+            var spot = candidates.stream().filter(candidate -> free(candidate, plan, frame, placed.values()))
+                    .filter(candidate -> rootsClear(threshold, candidate, frame, placed.values(), roots)).findFirst()
+                    // With no room left on the map it lies over a branch, but still never over another threshold or its root
+                    .or(() -> candidates.stream().filter(candidate -> apart(candidate, frame, placed.values()))
+                            .filter(candidate -> rootsClear(threshold, candidate, frame, placed.values(), roots)).findFirst())
                     .orElse(new ResearchMapPlan.Spot(0, idealY - placed.size() * (node + ResearchMapPlan.GAP)));
             placed.put(threshold, spot);
+            roots.add(root(threshold, spot, frame));
         }
         return placed;
     }
 
     /** Whether a node centred here touches nothing the plan laid, the eye or a threshold already placed. */
-    static boolean free(ResearchMapPlan.Spot spot, ResearchMapPlan plan, ResearchMapPlan.Frame frame, java.util.Collection<ResearchMapPlan.Spot> placed)
+    static boolean free(ResearchMapPlan.Spot spot, ResearchMapPlan plan, ResearchMapPlan.Frame frame, Collection<ResearchMapPlan.Spot> placed)
     {
         int node = frame.nodeSize();
         double half = node / 2D;
@@ -61,19 +68,39 @@ final class ThresholdPlace
         for (var other : plan.nodes().values())
             if (Math.abs(other.x() - spot.x()) < clear && Math.abs(other.y() - spot.y()) < clear)
                 return false;
-        for (var other : placed)
-            if (Math.abs(other.x() - spot.x()) < clear && Math.abs(other.y() - spot.y()) < clear)
-                return false;
+        if (!apart(spot, frame, placed))
+            return false;
         for (var name : plan.names().values())
             if (spot.x() + half + ResearchMapPlan.GAP > name.x() && spot.x() - half - ResearchMapPlan.GAP < name.x() + name.width()
                 && spot.y() + half + ResearchMapPlan.GAP > name.y() && spot.y() - half - ResearchMapPlan.GAP < name.y() + name.height())
                 return false;
         double reach = half + ResearchMapPlan.GAP;
-        for (var link : plan.links())
-            for (int i = 0; i + 1 < link.xs().length; i++)
-                if (distanceToSegment(spot.x(), spot.y(), link.xs()[i], link.ys()[i], link.xs()[i + 1], link.ys()[i + 1]) < reach)
-                    return false;
-        return true;
+        return plan.links().stream().noneMatch(link -> passes(link, spot, reach));
+    }
+
+    /** Whether a node centred here keeps clear of every threshold already placed. */
+    private static boolean apart(ResearchMapPlan.Spot spot, ResearchMapPlan.Frame frame, Collection<ResearchMapPlan.Spot> placed)
+    {
+        int clear = frame.nodeSize() + ResearchMapPlan.GAP;
+        return placed.stream().noneMatch(other -> Math.abs(other.x() - spot.x()) < clear && Math.abs(other.y() - spot.y()) < clear);
+    }
+
+    /** Whether no root placed before runs under a threshold put here, nor its own root under one placed before. */
+    static boolean rootsClear(Identifier threshold, ResearchMapPlan.Spot spot, ResearchMapPlan.Frame frame, Collection<ResearchMapPlan.Spot> placed,
+                              List<ResearchMapPlan.Link> roots)
+    {
+        double reach = frame.nodeSize() / 2D + ResearchMapPlan.GAP;
+        var own = root(threshold, spot, frame);
+        return roots.stream().noneMatch(root -> passes(root, spot, reach)) && placed.stream().noneMatch(other -> passes(own, other, reach));
+    }
+
+    /** Whether a branch comes within reach of a spot. */
+    private static boolean passes(ResearchMapPlan.Link link, ResearchMapPlan.Spot spot, double reach)
+    {
+        for (int i = 0; i + 1 < link.xs().length; i++)
+            if (distanceToSegment(spot.x(), spot.y(), link.xs()[i], link.ys()[i], link.xs()[i + 1], link.ys()[i + 1]) < reach)
+                return true;
+        return false;
     }
 
     static double distanceToSegment(double px, double py, double ax, double ay, double bx, double by)
