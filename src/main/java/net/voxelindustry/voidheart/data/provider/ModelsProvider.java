@@ -1047,10 +1047,35 @@ public class ModelsProvider extends FabricModelProvider
     private static void generateFlask(ItemModelGenerators generator, Item item, String shape)
     {
         var flat = ItemModelUtils.plainModel(generator.createFlatItemModel(item, ModelTemplates.FLAT_ITEM));
-        var template = new ModelTemplate(Optional.of(Identifier.fromNamespaceAndPath(MODID, "item/flask/" + shape)), Optional.of("_3d"), FLASK_SKIN);
-        var skin = new TextureMapping().put(FLASK_SKIN, new Material(Identifier.fromNamespaceAndPath(MODID, "item/flask/" + BuiltInRegistries.ITEM.getKey(item).getPath())));
-        var solid = ItemModelUtils.plainModel(template.create(item, skin, generator.modelOutput));
-        generator.itemModelOutput.accept(item, ItemModelUtils.select(new DisplayContext(), solid, ItemModelUtils.when(ItemDisplayContext.GUI, flat)));
+        generator.itemModelOutput.accept(item, ItemModelUtils.select(new DisplayContext(), solidFlask(generator, item, "", shape), ItemModelUtils.when(ItemDisplayContext.GUI, flat)));
+    }
+
+    /** A flask's 3D shape in the skin named after its item and this suffix. */
+    private static ItemModel.Unbaked solidFlask(ItemModelGenerators generator, Item item, String suffix, String shape)
+    {
+        var template = new ModelTemplate(Optional.of(Identifier.fromNamespaceAndPath(MODID, "item/flask/" + shape)), Optional.of(suffix + "_3d"), FLASK_SKIN);
+        var skin = new TextureMapping().put(FLASK_SKIN, new Material(Identifier.fromNamespaceAndPath(MODID, "item/flask/" + BuiltInRegistries.ITEM.getKey(item).getPath() + suffix)));
+        return ItemModelUtils.plainModel(template.create(item, skin, generator.modelOutput));
+    }
+
+    /** Glebe Sap, drawn as other flasks are, with an icon and a skin for each temper it keeps. */
+    private static void generateGlebeSap(ItemModelGenerators generator)
+    {
+        var sap = net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_SAP;
+        var flat = byTemper(suffix -> ItemModelUtils.plainModel(suffix.isEmpty() ? generator.createFlatItemModel(sap, ModelTemplates.FLAT_ITEM)
+                                                                                 : generator.createFlatItemModel(sap, suffix, ModelTemplates.FLAT_ITEM)));
+        var solid = byTemper(suffix -> solidFlask(generator, sap, suffix, "sap"));
+        generator.itemModelOutput.accept(sap, ItemModelUtils.select(new DisplayContext(), solid, ItemModelUtils.when(ItemDisplayContext.GUI, flat)));
+    }
+
+    private static ItemModel.Unbaked byTemper(java.util.function.Function<String, ItemModel.Unbaked> model)
+    {
+        return ItemModelUtils.select(
+                new net.minecraft.client.renderer.item.properties.select.ComponentContents<>(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.SAP_TEMPER),
+                model.apply(""),
+                java.util.Arrays.stream(net.voxelindustry.voidheart.common.content.glebe.SapTemper.values())
+                        .map(temper -> ItemModelUtils.when(temper, model.apply("_" + temper.getSerializedName())))
+                        .toList());
     }
 
     private static final TextureSlot ANVIL_BODY = TextureSlot.create("body");
@@ -1100,7 +1125,7 @@ public class ModelsProvider extends FabricModelProvider
         generator.generateFlatItem(VoidHeartItems.PRECENTORS_BATON, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.STUDY_LEAF, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.FOLIO, ModelTemplates.FLAT_ITEM);
-        generator.generateFlatItem(VoidHeartItems.BLACK_BLOOD, ModelTemplates.FLAT_ITEM);
+        generateFlask(generator, VoidHeartItems.BLACK_BLOOD, "oil");
         generator.generateFlatItem(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.SCION, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.SICKLE, ModelTemplates.FLAT_HANDHELD_ITEM);
         var glebeFruit = net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_FRUIT;
@@ -1112,16 +1137,9 @@ public class ModelsProvider extends FabricModelProvider
                         .map(taste -> net.minecraft.client.data.models.model.ItemModelUtils.when(taste, net.minecraft.client.data.models.model.ItemModelUtils.plainModel(
                                 generator.createFlatItemModel(glebeFruit, "_" + taste.getSerializedName(), ModelTemplates.FLAT_ITEM))))
                         .toList()));
-        var glebeSap = net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_SAP;
-        generator.itemModelOutput.accept(glebeSap, net.minecraft.client.data.models.model.ItemModelUtils.select(
-                new net.minecraft.client.renderer.item.properties.select.ComponentContents<>(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.SAP_TEMPER),
-                net.minecraft.client.data.models.model.ItemModelUtils.plainModel(generator.createFlatItemModel(glebeSap, ModelTemplates.FLAT_ITEM)),
-                java.util.Arrays.stream(net.voxelindustry.voidheart.common.content.glebe.SapTemper.values())
-                        .map(temper -> net.minecraft.client.data.models.model.ItemModelUtils.when(temper, net.minecraft.client.data.models.model.ItemModelUtils.plainModel(
-                                generator.createFlatItemModel(glebeSap, "_" + temper.getSerializedName(), ModelTemplates.FLAT_ITEM))))
-                        .toList()));
+        generateGlebeSap(generator);
         generator.generateFlatItem(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.ROGATION_ASH, ModelTemplates.FLAT_ITEM);
-        generator.generateFlatItem(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.SOUR_SAP, ModelTemplates.FLAT_ITEM);
+        generateFlask(generator, net.voxelindustry.voidheart.common.content.glebe.GlebeContent.SOUR_SAP, "sap");
         var glebePot = net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_POT;
         generator.itemModelOutput.accept(glebePot, net.minecraft.client.data.models.model.ItemModelUtils.conditional(
                 net.minecraft.client.data.models.model.ItemModelUtils.hasComponent(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.POTTED),
@@ -1309,12 +1327,12 @@ public class ModelsProvider extends FabricModelProvider
         generator.generateFlatItem(AbominationContent.GILDED_CLOT, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(AbominationContent.PERENNIAL_SEED, ModelTemplates.FLAT_ITEM);
         perennialCabbage();
-        generator.generateFlatItem(AbominationContent.QUICKENED_BLOOD, ModelTemplates.FLAT_ITEM);
-        generator.generateFlatItem(AbominationContent.ICHOR, ModelTemplates.FLAT_ITEM);
+        generateFlask(generator, AbominationContent.QUICKENED_BLOOD, "elixir");
+        generateFlask(generator, AbominationContent.ICHOR, "elixir");
         AbominationContent.FRAMES.values().forEach(forms -> forms.values().forEach(frame -> generator.generateFlatItem(frame, ModelTemplates.FLAT_ITEM)));
         generator.generateFlatItem(VoidHeartItems.EPIPHANY, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.TAINTED_BREAKTHROUGH, ModelTemplates.FLAT_ITEM);
-        generator.generateFlatItem(VoidHeartItems.CONTRAVOID_AMPOULE, ModelTemplates.FLAT_ITEM);
+        generateFlask(generator, VoidHeartItems.CONTRAVOID_AMPOULE, "ampoule");
         VoidHeartItems.SPAWN_EGGS.forEach(egg -> generator.generateFlatItem(egg, ModelTemplates.FLAT_ITEM));
         EnergyDatagen.itemModels(generator);
         generator.generateFlatItem(VoidHeartItems.LESSER_SHIELDING_APPARATUS, ModelTemplates.FLAT_ITEM);
