@@ -12,7 +12,8 @@ import org.jetbrains.annotations.ApiStatus;
  * @param creature whom it touches
  * @param ally     whether they are the planter's side: the planter, their covenant, and the pets and creatures of either. VoidHeart's harsh tempers
  *                 spare them, and its kind one serves them alone
- * @param ripe     whether the cell is ripe, whose touch should do more than one only grown
+ * @param ripe     whether the cell is ripe, whose touch should do more than one only grown. Spores and a graft's blow
+ *                 come as a grown one's
  * @param boss     whether it is one of the creatures that shrug off most of what the Glebe does
  * @param strength how strong the touch is: 1, or more for a great plant's strike
  * @param source   what touched them

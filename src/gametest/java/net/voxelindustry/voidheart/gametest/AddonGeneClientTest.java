@@ -34,13 +34,14 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 
 /**
  * The test addon's Glebe genes through the API: Brackish, a temper, and Pearl Dew, a yield. They are forced by their tags' items, wait on the addon's
- * research, grow in a strain with the mod's own genes, soak a foe that touches them or that an Armed head strikes while serving their planter, are tended
+ * research, grow in a strain with the mod's own genes, soak a foe that touches them or that an Armed head strikes or spores reach while serving their planter, are tended
  * and harvested ripe, and come back with the world.
  */
 public class AddonGeneClientTest implements FabricClientGameTest
 {
     private static final BlockPos DEW   = new BlockPos(0, FLAT_FEET, 6);
     private static final BlockPos ARMED = new BlockPos(20, FLAT_FEET, 6);
+    private static final BlockPos SPORES = new BlockPos(-20, FLAT_FEET, 6);
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -148,6 +149,19 @@ public class AddonGeneClientTest implements FabricClientGameTest
         });
         waitFor(context, server, 200, () -> "an Armed head to bring the temper, came from " + TestAddon.BRACKISH_FROM,
                 minecraft -> TestAddon.BRACKISH_FROM.contains(TemperContact.Source.STRIKE));
+
+        // A ripe Spores cell puffs it over a foe that never touches the cell
+        server.runOnServer(minecraft ->
+        {
+            first(minecraft, EntityTypes.HUSK).discard();
+            var level = minecraft.overworld();
+            GlebeState.get(level).plant(level, strain(Allele.SPORES, brackish), SPORES, player(minecraft).getUUID());
+            GlebeState.get(level).grow(level, GlebeBalance.RIPE_STEPS + 2);
+            level.setBlockAndUpdate(SPORES.east().below(), net.minecraft.world.level.block.Blocks.OAK_PLANKS.defaultBlockState());
+            still(minecraft, SPORES.getX() + 2.5, SPORES.getZ() + 0.5);
+        });
+        waitFor(context, server, 20000, () -> "spores to bring the temper, came from " + TestAddon.BRACKISH_FROM,
+                minecraft -> TestAddon.BRACKISH_FROM.contains(TemperContact.Source.SPORES) && first(minecraft, EntityTypes.HUSK).entityTags().contains(TestAddon.SOAKED));
     }
 
     private static void harvest(MinecraftServer minecraft, ItemStack held, int shards)
