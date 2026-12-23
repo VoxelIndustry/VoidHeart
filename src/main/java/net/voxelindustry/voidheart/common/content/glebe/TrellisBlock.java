@@ -21,7 +21,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Lets whoever set it have their glebes grow over built materials within {@link GlebeBalance#TRELLIS_REACH} blocks, and their covenant's once they widen it
- * by sneaking with an empty hand. Its level's {@link GlebeState} remembers who set it and whom it serves, not a block entity; the block only shows the
+ * by sneaking with an empty hand. Set on the ground where two strains it serves meet, it has their hedge crosses come up beside it, far sooner than on a
+ * border left alone. Its level's {@link GlebeState} remembers who set it and whom it serves, not a block entity; the block only shows the
  * covenant's sigil.
  */
 public class TrellisBlock extends Block

@@ -43,8 +43,8 @@ public enum Harmony
     PHYSIC(any(Allele.FRUIT), any(Allele.NOURISHING)),
     /** Its fruit draws some of the void's hold out of whoever eats it. */
     BEZOAR(any(Allele.FRUIT), any(Allele.NOURISHING), any(Allele.SEEP)),
-    /** Its sap keeps its temper, for the oils brewed from it. */
-    TINCTURE(any(Allele.SAP), any(Allele.SNARING, Allele.SOPORIFIC, Allele.THORNED)),
+    /** Its sap keeps its temper, for the oils brewed from it and for what a hungry or a nourishing one does as it is. */
+    TINCTURE(any(Allele.SAP), any(Allele.SNARING, Allele.SOPORIFIC, Allele.THORNED, Allele.NOURISHING, Allele.HUNGRY)),
     /** Its puffs carry its temper. */
     MIASMA(any(Allele.SPORES), any(Allele.SNARING, Allele.SOPORIFIC, Allele.THORNED, Allele.NOURISHING, Allele.HUNGRY)),
     /** It takes ground back from a breach's flesh. */

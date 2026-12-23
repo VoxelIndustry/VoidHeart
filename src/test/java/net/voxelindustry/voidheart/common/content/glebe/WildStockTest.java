@@ -58,6 +58,27 @@ class WildStockTest
     }
 
     @Test
+    void theHeadsSeedsGiveEveryGeneNoGrowthShows() throws ClassNotFoundException
+    {
+        var given = java.util.Arrays.stream(HeadSeed.values()).map(seed -> seed.gene).toList();
+        assertThat(given).doesNotHaveDuplicates();
+        var shown = new HashSet<Allele>();
+        for (var source : WildStock.Source.values())
+            shown.addAll(source.signature().values());
+        assertThat(given).containsAll(java.util.Arrays.stream(WildStock.Source.values()).map(source -> source.carriedRarely)
+                .filter(gene -> gene != null && !shown.contains(gene)).toList());
+
+        // Read without starting the game, as an entity's id follows its field's name
+        var entities = java.util.Arrays.stream(Class.forName("net.voxelindustry.voidheart.common.setup.VoidHeartEntities", false, getClass().getClassLoader())
+                .getDeclaredFields()).map(java.lang.reflect.Field::getName).toList();
+        for (var seed : HeadSeed.values())
+        {
+            assertThat(entities).contains(seed.name());
+            assertThat(HeadSeed.of(net.minecraft.resources.Identifier.fromNamespaceAndPath("voidheart", seed.name().toLowerCase(java.util.Locale.ROOT)))).isEqualTo(seed);
+        }
+    }
+
+    @Test
     void aFarPlacesGrowthNowAndThenCarriesItsRareGeneHidden()
     {
         var random = new SplittableRandom(17);

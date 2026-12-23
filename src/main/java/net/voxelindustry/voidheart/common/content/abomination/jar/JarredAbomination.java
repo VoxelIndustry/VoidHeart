@@ -3,8 +3,10 @@ package net.voxelindustry.voidheart.common.content.abomination.jar;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.UUIDUtil;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.component.CustomData;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationDesign;
+import net.voxelindustry.voidheart.common.content.abomination.AbominationStats;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -27,6 +29,24 @@ public record JarredAbomination(AbominationDesign design, UUID maker, UUID body,
     public JarredAbomination(AbominationDesign design, UUID maker, UUID body, CustomData saved)
     {
         this(design, maker, body, saved, Optional.empty());
+    }
+
+    /** The health the body went in with. */
+    public float health()
+    {
+        return saved.copyTag().getFloatOr(LivingEntity.TAG_HEALTH, mostHealth());
+    }
+
+    /** The most health a body of its design has. */
+    public float mostHealth()
+    {
+        return (float) AbominationStats.of(design).health();
+    }
+
+    /** The same jar, its body at another health. */
+    public JarredAbomination atHealth(float health)
+    {
+        return new JarredAbomination(design, maker, body, saved.update(tag -> tag.putFloat(LivingEntity.TAG_HEALTH, health)), name);
     }
 
     /** The same jar called by another name, none if it is blank. */

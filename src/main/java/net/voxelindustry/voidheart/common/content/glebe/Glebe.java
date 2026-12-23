@@ -1028,7 +1028,8 @@ public final class Glebe
 
     /**
      * Rolls once a step for each strain of the same side this planting borders, and raises a hedge cross between it and the one that comes up, taking
-     * the place of a cell on that border. Returns null when none comes up. Of the two, only the planting founded first rolls.
+     * the place of a cell on that border. One it meets at a Trellis comes up far sooner, beside the Trellis. Returns null when none comes up. Of the two,
+     * only the planting founded first rolls.
      */
     public @Nullable Hedge hedge(int id, GlebeGround ground, RandomGenerator random)
     {
@@ -1036,7 +1037,80 @@ public final class Glebe
             return null;
         // One roll picks the neighbour too, each at the odds, so the border is only looked over when one may come up
         int pair = (int) (random.nextDouble() / GlebeBalance.HEDGE_ODDS);
-        return pair < GlebeBalance.HEDGE_PAIRS ? hedge(id, pair, ground, random) : null;
+        if (pair < GlebeBalance.HEDGE_PAIRS)
+            return hedge(id, pair, ground, random);
+        var trellises = ground.trellises();
+        return trellises.length > 0 && random.nextDouble() < GlebeBalance.HEDGE_TRAINED_ODDS ? trained(id, trellises, ground, random) : null;
+    }
+
+    /** Raises a hedge cross beside a Trellis this planting meets another strain at, one of them all picked at random, or null when it meets none. */
+    @Nullable Hedge trained(int id, long[] trellises, GlebeGround ground, RandomGenerator random)
+    {
+        var planting = plantings.get(id);
+        if (planting == null || hedgeOf(id) != null)
+            return null;
+        var places = new Int2ObjectAVLTreeMap<LongAVLTreeSet>();
+        for (long trellis : trellises)
+        {
+            var round = roundTrellis(trellis, ground);
+            for (long mine : round)
+            {
+                if (cells.get(mine).planting != id || !matured(mine))
+                    continue;
+                for (long theirs : round)
+                {
+                    int partner = cells.get(theirs).planting;
+                    if (partner <= id || !matured(theirs) || !crosses(planting, plantings.get(partner), ground) || ground.barred(mine, theirs))
+                        continue;
+                    for (long place : new long[] { mine, theirs })
+                    {
+                        if (givesWay(place, ground))
+                            places.computeIfAbsent(partner, any -> new LongAVLTreeSet()).add(place);
+                    }
+                }
+            }
+        }
+        if (places.isEmpty())
+            return null;
+        var partners = places.keySet().toIntArray();
+        return raise(planting, partners[random.nextInt(partners.length)], places, random);
+    }
+
+    /** Whether strains that would cross once ripe meet at a Trellis, one of theirs standing already or not. */
+    public boolean meet(long trellis, GlebeGround ground)
+    {
+        var round = roundTrellis(trellis, ground);
+        for (long mine : round)
+        {
+            for (long theirs : round)
+            {
+                var one = plantings.get(cells.get(mine).planting);
+                var other = plantings.get(cells.get(theirs).planting);
+                if (one.id < other.id && differ(one, other, ground) && !ground.barred(mine, theirs))
+                    return true;
+            }
+        }
+        return false;
+    }
+
+    /** The cells round a Trellis, a step up or down included, of the plantings it serves. */
+    private LongArrayList roundTrellis(long trellis, GlebeGround ground)
+    {
+        var round = new LongArrayList();
+        for (int dx = -1; dx <= 1; dx++)
+        {
+            for (int dz = -1; dz <= 1; dz++)
+            {
+                for (int dy = -1; dy <= 1; dy++)
+                {
+                    long position = BlockPos.offset(trellis, dx, dy, dz);
+                    var cell = dx == 0 && dz == 0 ? null : cells.get(position);
+                    if (cell != null && ground.trains(trellis, plantings.get(cell.planting).lineage))
+                        round.add(position);
+                }
+            }
+        }
+        return round;
     }
 
     /** Raises a hedge cross between a planting and its neighbour of that number, lowest id first, or null when it has no such neighbour. */
@@ -1066,10 +1140,14 @@ public final class Glebe
         }
         if (pair >= places.size())
             return null;
-        int partner = places.keySet().toIntArray()[pair];
+        return raise(planting, places.keySet().toIntArray()[pair], places, random);
+    }
+
+    private Hedge raise(Planting planting, int partner, Int2ObjectAVLTreeMap<LongAVLTreeSet> places, RandomGenerator random)
+    {
         var candidates = places.get(partner).toLongArray();
         long place = candidates[random.nextInt(candidates.length)];
-        var hedge = new Hedge(place, Genome.cross(planting.genome, plantings.get(partner).genome, random), id, partner);
+        var hedge = new Hedge(place, Genome.cross(planting.genome, plantings.get(partner).genome, random), planting.id, partner);
         release(place, cells.get(place));
         hedges.put(place, hedge);
         return hedge;
@@ -1078,8 +1156,12 @@ public final class Glebe
     /** Whether two plantings are different strains of one side with no hedge cross of the second's standing. A strain never crosses with its own sports. */
     private boolean crosses(Planting planting, Planting other, GlebeGround ground)
     {
-        return planting.lineage != other.lineage && !planting.genome.equals(other.genome) && ground.sameSide(planting.lineage, other.lineage)
-               && hedgeOf(other.id) == null;
+        return differ(planting, other, ground) && hedgeOf(other.id) == null;
+    }
+
+    private static boolean differ(Planting planting, Planting other, GlebeGround ground)
+    {
+        return planting.lineage != other.lineage && !planting.genome.equals(other.genome) && ground.sameSide(planting.lineage, other.lineage);
     }
 
     /** Whether a cell is as far along as it comes: ripe, or one grown while another heads its planting. */

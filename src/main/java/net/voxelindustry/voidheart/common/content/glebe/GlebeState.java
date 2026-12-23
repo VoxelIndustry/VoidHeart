@@ -651,10 +651,13 @@ public final class GlebeState extends SavedData
             glebe.clearHedge(standing.position());
     }
 
-    /** Raises a hedge cross between a planting and the first neighbour it can at once, for review; null when it borders none. */
+    /** Raises a hedge cross at once between a planting and one it meets at a Trellis, or else the first neighbour it can, for review; null when it borders none. */
     @Nullable BlockPos hedgeNow(ServerLevel level, int id)
     {
-        var hedge = glebe.hedge(id, 0, new LevelGlebeGround(level, this), random);
+        var ground = new LevelGlebeGround(level, this);
+        var hedge = glebe.trained(id, ground.trellises(), ground, random);
+        if (hedge == null)
+            hedge = glebe.hedge(id, 0, ground, random);
         stand(level, hedge);
         return hedge == null ? null : BlockPos.of(hedge.position());
     }
@@ -783,6 +786,24 @@ public final class GlebeState extends SavedData
                 return true;
         }
         return false;
+    }
+
+    long[] trellises()
+    {
+        return trellises.isEmpty() ? GlebeGround.NO_TRELLISES : trellises.keySet().toLongArray();
+    }
+
+    /** Whether the Trellis there still stands and serves the owner. */
+    boolean trellisServes(ServerLevel level, long at, @Nullable UUID owner)
+    {
+        var setter = trellises.get(at);
+        return owner != null && setter != null && Widening.reaches(level.getServer(), owner, setter, widened.get(at)) && standsAt(level, at);
+    }
+
+    /** Whether strains meet at the Trellis whose hedge crosses are trained to it. */
+    public boolean trainsAt(ServerLevel level, BlockPos pos)
+    {
+        return trellises.containsKey(pos.asLong()) && glebe.meet(pos.asLong(), new LevelGlebeGround(level, this));
     }
 
     private static boolean standsAt(ServerLevel level, long at)

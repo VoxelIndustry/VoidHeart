@@ -199,7 +199,10 @@ public class HerbalScreen extends Screen
             setFocused(null);
     }
 
-    /** Lists the strains grown again if the Herbal was written in: those with a name by it, then the rest, the newest first. */
+    /**
+     * Lists the strains grown again if the Herbal was written in: those with a name by it, then the rest, the newest first and the player's own before
+     * their mates'.
+     */
     private void layOut()
     {
         if (laidAt == ClientHerbal.revision())
@@ -722,8 +725,9 @@ public class HerbalScreen extends Screen
             graphics.fill(besideX, y + 11, besideX + beside, y + 12, name.isFocused() ? FRONTIER_COLOR : RULE_COLOR);
         else
             text(graphics, HerbalWords.strain(shown), besideX, y + 1, beside, TEXT_COLOR);
-        extractOrigin(graphics, origin == null ? Component.translatable(MODID + ".herbal.never_grown") : HerbalWords.origin(origin), besideX, y + 15, beside,
-                mouseX, mouseY);
+        var grower = ClientHerbal.grower(shown);
+        var from = origin == null ? Component.translatable(MODID + ".herbal.never_grown") : HerbalWords.origin(origin);
+        extractOrigin(graphics, grower == null ? from : Component.translatable(MODID + ".herbal.grown_by", grower, from), besideX, y + 15, beside, mouseX, mouseY);
 
         y += SKETCH * LARGE + 6;
         if (origin != null && origin.mother() != null)
@@ -803,7 +807,9 @@ public class HerbalScreen extends Screen
             return;
         }
         y = paragraph(graphics, Component.translatable(shown.traitKey()), x, y, room, TEXT_COLOR) + 4;
-        y = paragraph(graphics, Component.translatable(MODID + ".herbal.met", HerbalWords.origin(met)), x, y, room, READOUT_COLOR) + 4;
+        var meeter = ClientHerbal.meeter(shown);
+        y = paragraph(graphics, meeter == null ? Component.translatable(MODID + ".herbal.met", HerbalWords.origin(met))
+                : Component.translatable(MODID + ".herbal.met_by", meeter, HerbalWords.origin(met)), x, y, room, READOUT_COLOR) + 4;
         graphics.fill(x, y, x + room, y + 1, RULE_COLOR);
         y += 5;
 

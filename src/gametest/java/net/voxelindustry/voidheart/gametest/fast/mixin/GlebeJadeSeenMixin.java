@@ -23,7 +23,7 @@ public class GlebeJadeSeenMixin
     @Inject(method = "appendTooltip", at = @At("TAIL"))
     private void voidheart$seen(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config, CallbackInfo info)
     {
-        if ((Object) this instanceof GlebeCellProvider || (Object) this instanceof GlebeTrunkProvider)
+        if ((Object) this instanceof GlebeCellProvider || (Object) this instanceof GlebeTrunkProvider || (Object) this instanceof TrellisProvider)
             JadeSeen.cellData = accessor.getServerData().copy();
         if (!((Object) this instanceof GraftingBenchProvider.Client) || accessor.getServerData().size() > 0)
             JadeSeen.shown = accessor.getPosition().immutable();

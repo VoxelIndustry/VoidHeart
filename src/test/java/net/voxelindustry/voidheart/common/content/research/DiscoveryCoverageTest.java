@@ -5,6 +5,8 @@ import com.mojang.serialization.JsonOps;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Enemy;
+import net.voxelindustry.voidheart.common.content.glebe.Allele;
+import net.voxelindustry.voidheart.common.content.glebe.Locus;
 import net.voxelindustry.voidheart.common.content.underway.security.MountedUnit;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -37,12 +39,12 @@ class DiscoveryCoverageTest
     @BeforeAll
     static void load() throws IOException
     {
-        try (var files = Files.list(DISCOVERIES))
+        try (var files = Files.walk(DISCOVERIES))
         {
             for (var file : files.filter(path -> path.toString().endsWith(".json")).toList())
             {
                 var json = JsonParser.parseString(Files.readString(file));
-                ALL.put(file.getFileName().toString().replace(".json", ""), Discovery.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow());
+                ALL.put(DISCOVERIES.relativize(file).toString().replace('\\', '/').replace(".json", ""), Discovery.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow());
             }
         }
     }
@@ -147,8 +149,29 @@ class DiscoveryCoverageTest
         var overworld = ALL.values().stream().filter(discovery -> discovery.where().equals(Discovery.OVERWORLD)).toList();
         assertThat(overworld).as("old anchors and fissures are found in the overworld").hasSizeGreaterThanOrEqualTo(2);
         overworld.forEach(discovery -> assertThat(discovery.knowledge(200)).as("knowledge of %s", discovery.target()).isZero());
-        ALL.values().stream().filter(discovery -> !discovery.where().equals(Discovery.OVERWORLD))
+        ALL.values().stream().filter(discovery -> !discovery.where().equals(Discovery.OVERWORLD) && discovery.kind() != Discovery.Kind.RIPEN)
                 .forEach(discovery -> assertThat(discovery.knowledge(200)).as("knowledge of %s", discovery.target()).isEqualTo(discovery.worth() * 200D));
+    }
+
+    @Test
+    void everyGeneBreedingGivesPaysOneInsightRipened()
+    {
+        var genes = new TreeSet<String>();
+        for (var locus : Locus.values())
+            Allele.bred(locus).stream().filter(gene -> gene.kind() != null).forEach(gene -> genes.add(gene.id().toString()));
+        var ripened = new TreeSet<String>();
+        ALL.forEach((name, discovery) ->
+        {
+            var id = Identifier.fromNamespaceAndPath("voidheart", name);
+            assertThat(Discovery.isGene(id)).as("id of %s", name).isEqualTo(discovery.kind() == Discovery.Kind.RIPEN);
+            if (discovery.kind() != Discovery.Kind.RIPEN)
+                return;
+            assertThat(name).isEqualTo("gene/" + discovery.target().getPath());
+            assertThat(discovery.worth()).as("worth of %s", name).isEqualTo(1);
+            assertThat(discovery.knowledge(200)).as("knowledge of %s", name).isZero();
+            ripened.add(discovery.target().toString());
+        });
+        assertThat(ripened).isEqualTo(genes);
     }
 
     @Test

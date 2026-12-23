@@ -278,10 +278,10 @@ public final class RavenousBite
         return player.getFoodData().getFoodLevel() <= 0;
     }
 
-    /** Whether the wielder can feed the bite: not starved, or holding a tool that eats them when they are. */
+    /** Whether the wielder can feed the bite: not starved, or holding a tool with sap on it or that eats them when they are. */
     private static boolean fed(Player player, ItemStack tool)
     {
-        return !isStarved(player) || Appetites.pays(tool, net.voxelindustry.voidheart.common.content.sin.appetite.AppetitePrice.IT_EATS_YOU);
+        return !isStarved(player) || !Appetites.sapOn(tool).isGone() || Appetites.pays(tool, net.voxelindustry.voidheart.common.content.sin.appetite.AppetitePrice.IT_EATS_YOU);
     }
 
     private static final class Bite

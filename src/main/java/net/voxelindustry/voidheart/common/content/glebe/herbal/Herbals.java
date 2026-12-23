@@ -12,21 +12,27 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 import net.voxelindustry.voidheart.common.content.covenant.CovenantBook;
+import net.voxelindustry.voidheart.common.content.covenant.CovenantPayloads;
 import net.voxelindustry.voidheart.common.content.covenant.Covenants;
 import net.voxelindustry.voidheart.common.content.glebe.Allele;
 import net.voxelindustry.voidheart.common.content.glebe.Genome;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeContent;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeState;
 import net.voxelindustry.voidheart.common.content.glebe.Harmony;
+import net.voxelindustry.voidheart.common.content.glebe.Locus;
 import net.voxelindustry.voidheart.common.content.glebe.WildStock;
+import net.voxelindustry.voidheart.common.content.research.Discoveries;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.SplittableRandom;
 import java.util.UUID;
 import java.util.function.BiConsumer;
@@ -35,7 +41,8 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
  * Every gardener's {@link Herbal}, kept in the overworld's saved data and written as they cut, graft and plant, whether they are there or not. What each
- * writes is sent to them as it is written. Names are read through their whole covenant's Herbals, and stay with everyone who saw them once it parts.
+ * writes is sent to them as it is written, and to their covenant mates, who read each other's beside their own for as long as they stand together. Names are
+ * read through their whole covenant's Herbals, and stay with everyone who saw them once it parts.
  */
 public final class Herbals extends SavedData
 {
@@ -46,6 +53,8 @@ public final class Herbals extends SavedData
             null);
 
     private final Map<UUID, Herbal> byPlayer = new HashMap<>();
+    /** The mates each gardener in the game holds a copy of the Herbals of. Not saved. */
+    private final Map<UUID, Set<UUID>> shown = new HashMap<>();
 
     public Herbals()
     {
@@ -65,7 +74,16 @@ public final class Herbals extends SavedData
     {
         HerbalPayloads.register();
         Covenants.onParting(Herbals::parted);
-        Covenants.onRollsChanged(server -> server.getPlayerList().getPlayers().forEach(Herbals::sendNames));
+        Covenants.onRollsChanged(server ->
+        {
+            var herbals = get(server);
+            for (var player : server.getPlayerList().getPlayers())
+            {
+                herbals.share(player);
+                sendNames(player);
+            }
+        });
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> get(server).shown.remove(handler.getPlayer().getUUID()));
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> joined(handler.getPlayer(), server));
     }
 
@@ -83,9 +101,43 @@ public final class Herbals extends SavedData
         var herbal = herbals.of(player.getUUID());
         if (seesHidden(server, player.getUUID()))
             herbal.seeHidden();
-        herbal.news();
+        var news = herbal.news();
+        if (news != null)
+            herbals.tellMates(server, player.getUUID(), news);
         ServerPlayNetworking.send(player, new HerbalPayloads.Written(herbal.whole()));
+        herbals.shown.remove(player.getUUID());
+        herbals.share(player);
         sendNames(player);
+    }
+
+    /** Sends a player who their mates are, if that changed, and the Herbals of those they hold no copy of yet. */
+    private void share(ServerPlayer player)
+    {
+        var server = player.level().getServer();
+        var mates = Covenants.matesOf(server, player.getUUID());
+        var before = shown.getOrDefault(player.getUUID(), Set.of());
+        if (mates.equals(before))
+            return;
+        shown.put(player.getUUID(), Set.copyOf(mates));
+        var names = new LinkedHashMap<UUID, String>();
+        mates.forEach(mate -> names.put(mate, CovenantPayloads.nameOf(server, mate)));
+        ServerPlayNetworking.send(player, new HerbalPayloads.Mates(names));
+        for (var mate : mates)
+        {
+            if (!before.contains(mate) && byPlayer.containsKey(mate))
+                ServerPlayNetworking.send(player, new HerbalPayloads.MateWritten(mate, byPlayer.get(mate).whole()));
+        }
+    }
+
+    /** Sends what a gardener wrote to every mate in the game who holds a copy of their Herbal. */
+    private void tellMates(MinecraftServer server, UUID gardener, Herbal.Page page)
+    {
+        shown.forEach((viewer, mates) ->
+        {
+            var online = mates.contains(gardener) ? server.getPlayerList().getPlayer(viewer) : null;
+            if (online != null)
+                ServerPlayNetworking.send(online, new HerbalPayloads.MateWritten(gardener, page));
+        });
     }
 
     /** Starts a gardener's Herbal from the glebes they had planted before it was kept. */
@@ -118,9 +170,12 @@ public final class Herbals extends SavedData
         writing.accept(herbal, seesHidden);
         herbals.setDirty();
         var news = herbal.news();
+        if (news == null)
+            return;
         var online = server.getPlayerList().getPlayer(player);
-        if (news != null && online != null)
+        if (online != null)
             ServerPlayNetworking.send(online, new HerbalPayloads.Written(news));
+        herbals.tellMates(server, player, news);
     }
 
     /** Writes a scion a player cut. */
@@ -154,8 +209,8 @@ public final class Herbals extends SavedData
     }
 
     /**
-     * Writes that a strain a player planted ripened, a sport of it as much as itself, and says of any harmony it is the first to show that it does, to
-     * one who studied how to see it.
+     * Writes that a strain a player planted ripened, a sport of it as much as itself, pays them for each gene it is the first to show ripe, and says so,
+     * and of any harmony it is the first to show to one who studied how to see it.
      */
     public static void ripened(MinecraftServer server, UUID gardener, Genome strain)
     {
@@ -166,19 +221,32 @@ public final class Herbals extends SavedData
             if (seesHidden)
                 fresh.addAll(found);
         });
-        var online = server.getPlayerList().getPlayer(gardener);
-        if (online != null && !fresh.isEmpty())
-            online.sendOverlayMessage(Component.translatable(MODID + ".herbal.harmony.found", ComponentUtils.formatList(
+        var genes = Discoveries.ripened(server, gardener, Arrays.stream(Locus.values()).map(strain::expressed).toList());
+        var lines = new ArrayList<Component>();
+        if (!genes.isEmpty())
+            lines.add(Component.translatable(MODID + ".discovery.ripened", ComponentUtils.formatList(genes, Component.literal(", "))));
+        if (!fresh.isEmpty())
+            lines.add(Component.translatable(MODID + ".herbal.harmony.found", ComponentUtils.formatList(
                     fresh.stream().map(chord -> Component.translatable(chord.harmony().nameKey())).toList(), Component.literal(", "))));
+        var online = server.getPlayerList().getPlayer(gardener);
+        if (online != null && !lines.isEmpty())
+            online.sendOverlayMessage(ComponentUtils.formatList(lines, Component.literal(". ")));
     }
 
-    /** Names a strain the player has grown for them and their covenant, or takes its name back given a blank one. */
+    /** Whether a gardener or any of their mates has grown a strain. */
+    private boolean grewTogether(MinecraftServer server, UUID gardener, Genome strain)
+    {
+        return of(gardener).grown().containsKey(strain)
+               || Covenants.matesOf(server, gardener).stream().anyMatch(mate -> byPlayer.containsKey(mate) && byPlayer.get(mate).grown().containsKey(strain));
+    }
+
+    /** Names a strain the player or a mate has grown for them and their covenant, or takes its name back given a blank one. */
     public static void rename(ServerPlayer player, Genome strain, String name)
     {
         var server = player.level().getServer();
         var herbals = get(server);
         var herbal = herbals.of(player.getUUID());
-        if (!herbal.grown().containsKey(strain))
+        if (!herbals.grewTogether(server, player.getUUID(), strain))
             return;
         herbal.name(strain, name, server.overworld().getGameTime());
         herbals.setDirty();
@@ -265,7 +333,9 @@ public final class Herbals extends SavedData
         var herbals = get(player.level().getServer());
         herbals.byPlayer.put(player.getUUID(), new Herbal());
         herbals.setDirty();
-        ServerPlayNetworking.send(player, new HerbalPayloads.Written(herbals.of(player.getUUID()).whole()));
+        var blank = herbals.of(player.getUUID()).whole();
+        ServerPlayNetworking.send(player, new HerbalPayloads.Written(blank));
+        herbals.tellMates(player.level().getServer(), player.getUUID(), blank);
         sendNames(player);
     }
 }

@@ -62,6 +62,8 @@ import net.voxelindustry.voidheart.common.content.abomination.labour.LabourBrain
 import net.voxelindustry.voidheart.common.content.abomination.labour.Load;
 import net.voxelindustry.voidheart.common.content.covenant.Covenants;
 import net.voxelindustry.voidheart.common.content.mob.MalignantBoulder;
+import net.voxelindustry.voidheart.common.content.covenant.Allies;
+import net.voxelindustry.voidheart.common.content.glebe.SapUses;
 import net.voxelindustry.voidheart.common.content.rune.RuneAllies;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusReinforcements;
@@ -1659,6 +1661,32 @@ public class Abomination extends PathfinderMob implements OwnableEntity
             var graven = GravenHide.use(player, this, stack);
             if (graven != InteractionResult.PASS)
                 return graven;
+        }
+        // Nourishing sap mends what mends by itself, for its maker, a mate or whoever has it on loan
+        if (answersTo(player) || (makerId() != null && Allies.allied(player, makerId())))
+        {
+            var sap = SapUses.nourishes(stack) ? stack
+                    : player.isSecondaryUseActive() || getHealth() >= getMaxHealth() || !SapUses.feeds(design) ? ItemStack.EMPTY
+                    : ArmorHotbar.fromPack(player, SapUses::nourishes);
+            if (!sap.isEmpty())
+            {
+                boolean feeds = SapUses.feeds(design);
+                if (!level().isClientSide())
+                {
+                    if (!feeds || getHealth() >= getMaxHealth())
+                        player.sendOverlayMessage(Component.translatable("voidheart.abomination.sap." + (feeds ? "whole" : "never")));
+                    else
+                    {
+                        heal(SapUses.mended(getHealth(), getMaxHealth()) - getHealth());
+                        playSound(SoundEvents.HONEY_DRINK.value(), 0.8F, 0.7F + random.nextFloat() * 0.2F);
+                        ((ServerLevel) level()).sendParticles(ParticleTypes.HAPPY_VILLAGER, getX(), getY(0.6), getZ(), 8, getBbWidth() * 0.4, getBbHeight() * 0.3,
+                                getBbWidth() * 0.4, 0);
+                        if (!player.hasInfiniteMaterials())
+                            SapUses.useUp(sap, player);
+                    }
+                }
+                return InteractionResult.SUCCESS;
+            }
         }
         if (!answersTo(player))
             return super.mobInteract(player, hand);

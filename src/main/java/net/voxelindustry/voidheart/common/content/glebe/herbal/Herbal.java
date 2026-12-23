@@ -253,6 +253,29 @@ public final class Herbal
         return new Hidden(may.size() == 1 ? may.getFirst() : null, may, !may.contains(shown));
     }
 
+    /**
+     * A gardener's Herbal read together with their mates': every strain and gene any of them wrote, what all their grafts prove between them, and the
+     * harmonies any found. Where two wrote the same, it is told as its reader wrote it. Their own strains come after their mates', as the last grown. Names
+     * are kept apart, by {@link StrainNames}.
+     */
+    public static Herbal together(Herbal own, Collection<Herbal> mates)
+    {
+        var all = new Herbal();
+        for (var mate : mates)
+            mate.grown.forEach(all.grown::putIfAbsent);
+        own.grown.forEach(all.grown::putLast);
+        all.met.putAll(own.met);
+        all.clues.join(own.clues);
+        all.found.addAll(own.found);
+        for (var mate : mates)
+        {
+            mate.met.forEach(all.met::putIfAbsent);
+            all.clues.join(mate.clues);
+            all.found.addAll(mate.found);
+        }
+        return all;
+    }
+
     // Copies
 
     /** Everything in it, for a copy starting over. */

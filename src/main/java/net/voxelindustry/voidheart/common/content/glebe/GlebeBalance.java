@@ -61,6 +61,8 @@ public final class GlebeBalance
 
     /** Odds per step that two bordering strains of one planter raise a hedge cross, about once in an hour. */
     public static final double HEDGE_ODDS  = 1D / 400;
+    /** The same for a border a Trellis stands on, about once in five minutes, for each planting however many Trellises it meets others at. */
+    public static final double HEDGE_TRAINED_ODDS = 1D / 40;
     /** The most neighbours of one planting whose odds count in full. */
     public static final int    HEDGE_PAIRS = 8;
 
@@ -285,6 +287,8 @@ public final class GlebeBalance
     public static final double GRAZE_BELOW      = 0.75;
     public static final int    GRAZE_REACH      = 12;
     public static final float  GRAZE_MEND       = 0.2F;
+    /** The share of a creature's health a bottle of Nourishing sap mends, on it or in its jar. */
+    public static final float  SAP_MEND         = 0.25F;
     /** How far past its own edge a creature reaches a cell to graze it, and how often a wounded one looks for one. */
     public static final double GRAZE_MOUTH      = 1.5;
     public static final int    GRAZE_LOOK_TICKS = 40;

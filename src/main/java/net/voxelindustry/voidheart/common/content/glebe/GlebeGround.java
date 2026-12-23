@@ -6,6 +6,8 @@ package net.voxelindustry.voidheart.common.content.glebe;
  */
 public interface GlebeGround
 {
+    long[] NO_TRELLISES = {};
+
     /**
      * Whether a cell of this habit by this lineage's planter could stand at the position: on ground it may grow on, never across salt, and over built
      * materials only near the planter's own Trellis.
@@ -68,6 +70,18 @@ public interface GlebeGround
 
     /** Whether a weed could stand where this cell does: on the ground, in the open and with nothing of its stalk over it. */
     default boolean sprouts(long position)
+    {
+        return true;
+    }
+
+    /** Where Trellises stand, which the hedges of strains meeting at them are trained to. */
+    default long[] trellises()
+    {
+        return NO_TRELLISES;
+    }
+
+    /** Whether the Trellis there serves whoever planted the lineage. */
+    default boolean trains(long trellis, int lineage)
     {
         return true;
     }

@@ -1,6 +1,7 @@
 package net.voxelindustry.voidheart.common.content.glebe;
 
 import com.mojang.serialization.JsonOps;
+import it.unimi.dsi.fastutil.longs.LongArrayList;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;
@@ -22,6 +23,9 @@ class GlebeHedgeTest
     {
         final Map<Integer, String> planters = new HashMap<>();
         final Glebe                glebe    = new Glebe();
+        final LongArrayList        trellis  = new LongArrayList();
+        /** The planter every Trellis serves, or null for all. */
+        String                     served;
 
         Bed(int width, int depth)
         {
@@ -47,6 +51,24 @@ class GlebeHedgeTest
         public boolean sameSide(int lineage, int other)
         {
             return planters.get(lineage).equals(planters.get(other));
+        }
+
+        @Override
+        public boolean holds(long position, Allele habit, int lineage)
+        {
+            return !trellis.contains(position) && super.holds(position, habit, lineage);
+        }
+
+        @Override
+        public long[] trellises()
+        {
+            return trellis.toLongArray();
+        }
+
+        @Override
+        public boolean trains(long trellis, int lineage)
+        {
+            return served == null || served.equals(planters.get(lineage));
         }
     }
 
@@ -208,6 +230,79 @@ class GlebeHedgeTest
             }
         }
         assertThat(raised).isBetween(430, 570);
+    }
+
+    /** Seven by three, two strains meeting at a Trellis in the middle, or at the lines of cells before and behind it. */
+    private static Bed trained(String served)
+    {
+        var bed = new Bed(7, 3);
+        bed.trellis.add(at(3, 1));
+        bed.served = served;
+        bed.plant(THORNS, 1, 1, "one");
+        bed.plant(SNARES, 5, 1, "one");
+        return bed.grown(400);
+    }
+
+    @Test
+    void aTrellisTrainsTheCrossesUpBesideIt()
+    {
+        var bed = trained(null);
+        assertThat(bed.glebe.meet(at(3, 1), bed)).isTrue();
+        var places = new java.util.HashSet<Long>();
+        for (int seed = 0; seed < 60; seed++)
+        {
+            var hedge = bed.glebe.trained(0, bed.trellises(), bed, new SplittableRandom(seed));
+            assertThat(hedge).isNotNull();
+            places.add(hedge.position());
+            assertThat(bed.glebe.trained(0, bed.trellises(), bed, new SplittableRandom(seed))).as("a second while one stands").isNull();
+            bed.glebe.clearHedge(hedge.position());
+            bed.grown(60);
+        }
+        assertThat(places).hasSizeGreaterThan(2).allSatisfy(place ->
+        {
+            assertThat(Math.abs(net.minecraft.core.BlockPos.getX(place) - 3)).isLessThanOrEqualTo(1);
+            assertThat(net.minecraft.core.BlockPos.getZ(place)).isBetween(0, 2);
+        });
+    }
+
+    @Test
+    void itTrainsOnlyWhatItServesAndOnlyWhereTheyMeet()
+    {
+        var strangers = trained("two");
+        assertThat(strangers.glebe.meet(at(3, 1), strangers)).isFalse();
+        assertThat(strangers.glebe.trained(0, strangers.trellises(), strangers, new SplittableRandom(1))).isNull();
+
+        var aside = new Bed(7, 3);
+        aside.trellis.add(at(0, 1));
+        aside.plant(THORNS, 2, 1, "one");
+        aside.plant(SNARES, 5, 1, "one");
+        aside.grown(400);
+        assertThat(aside.glebe.meet(at(0, 1), aside)).isFalse();
+        assertThat(aside.glebe.trained(0, aside.trellises(), aside, new SplittableRandom(1))).isNull();
+    }
+
+    @Test
+    void aTrainedPairRaisesOneInAboutFortySteps()
+    {
+        var bed = trained(null);
+        // More Trellises on one border bring no more
+        bed.trellis.add(at(3, 1));
+        var random = new SplittableRandom(7);
+        int raised = 0;
+        for (int step = 0; step < 20_000; step++)
+        {
+            for (int id : new int[] { 0, 1 })
+            {
+                var hedge = bed.glebe.hedge(id, bed, random);
+                if (hedge == null)
+                    continue;
+                raised++;
+                bed.glebe.clearHedge(hedge.position());
+                bed.grown(40);
+            }
+        }
+        // One in forty trained and one in four hundred on the border itself
+        assertThat(raised).isBetween(470, 630);
     }
 
     @Test

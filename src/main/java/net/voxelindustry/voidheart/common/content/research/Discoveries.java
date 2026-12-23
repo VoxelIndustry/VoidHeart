@@ -15,9 +15,13 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.voxelindustry.voidheart.common.config.VoidHeartConfig;
+import net.voxelindustry.voidheart.common.content.glebe.Allele;
 
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -27,7 +31,7 @@ import java.util.WeakHashMap;
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * Pays each player for their first encounters with the void's creatures and places. A creature counts for every player who hurt it, so nobody in a group
+ * Pays each player for their first encounters with the void's creatures and places, and for each gene their glebes first ripen. A creature counts for every player who hurt it, so nobody in a group
  * loses it to whoever struck last.
  */
 public final class Discoveries
@@ -96,30 +100,65 @@ public final class Discoveries
     }
 
     /**
+     * Pays a gardener for each of these genes that ripened in a strain of theirs for the first time. What to say of them is left to the caller, as several
+     * ripen at once.
+     *
+     * @return the names of those new to them
+     */
+    public static List<Component> ripened(MinecraftServer server, UUID player, Collection<Allele> genes)
+    {
+        var fresh = new ArrayList<Component>();
+        var all = all(server.registryAccess());
+        for (var gene : genes)
+        {
+            all.forEach((id, discovery) ->
+            {
+                if (discovery.kind() == Discovery.Kind.RIPEN && discovery.target().equals(gene.id()) && pay(server, player, id, discovery))
+                    fresh.add(nameOf(id, discovery));
+            });
+        }
+        var online = fresh.isEmpty() ? null : server.getPlayerList().getPlayer(player);
+        if (online != null)
+            chime(online);
+        return fresh;
+    }
+
+    /**
      * Pays a discovery the first time it is made, past the knowledge cap if need be, and says so to the player when they are there.
      *
      * @return whether it was new to them
      */
     public static boolean credit(MinecraftServer server, UUID player, Identifier id, Discovery discovery)
     {
-        var data = Knowledge.of(server, player);
-        if (!data.discover(id))
+        if (!pay(server, player, id, discovery))
             return false;
-
-        data.addInsights(discovery.worth());
-        data.addKnowledge(discovery.knowledge(VoidHeartConfig.get().discoveryKnowledgePerWorth));
-        KnowledgeState.get(server).setDirty();
-
         var online = server.getPlayerList().getPlayer(player);
         if (online != null)
         {
             online.sendOverlayMessage(Component.translatable(MODID + ".discovery.remembered", nameOf(id, discovery)));
-            online.connection.send(new ClientboundSoundPacket(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.AMETHYST_BLOCK_RESONATE), SoundSource.PLAYERS,
-                    online.getX(), online.getY(), online.getZ(), SOUND_VOLUME, SOUND_PITCH, online.getRandom().nextLong()));
-            if (online.containerMenu instanceof KnowledgeRepositoryMenu)
-                Knowledge.sendSnapshot(online);
+            chime(online);
         }
         return true;
+    }
+
+    private static boolean pay(MinecraftServer server, UUID player, Identifier id, Discovery discovery)
+    {
+        var data = Knowledge.of(server, player);
+        if (!data.discover(id))
+            return false;
+        data.addInsights(discovery.worth());
+        data.addKnowledge(discovery.knowledge(VoidHeartConfig.get().discoveryKnowledgePerWorth));
+        KnowledgeState.get(server).setDirty();
+        return true;
+    }
+
+    /** Lets a player hear that something was remembered, and see it in their repository if it is open. */
+    private static void chime(ServerPlayer online)
+    {
+        online.connection.send(new ClientboundSoundPacket(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.AMETHYST_BLOCK_RESONATE), SoundSource.PLAYERS,
+                online.getX(), online.getY(), online.getZ(), SOUND_VOLUME, SOUND_PITCH, online.getRandom().nextLong()));
+        if (online.containerMenu instanceof KnowledgeRepositoryMenu)
+            Knowledge.sendSnapshot(online);
     }
 
     public static Component nameOf(Identifier id, Discovery discovery)
@@ -128,6 +167,7 @@ public final class Discoveries
         {
             case SLAY -> BuiltInRegistries.ENTITY_TYPE.getValue(discovery.target()).getDescription();
             case VISIT -> Component.translatable("discovery." + id.getNamespace() + "." + id.getPath());
+            case RIPEN -> Component.translatable(discovery.target().getNamespace() + ".glebe.allele." + discovery.target().getPath());
         };
     }
 }

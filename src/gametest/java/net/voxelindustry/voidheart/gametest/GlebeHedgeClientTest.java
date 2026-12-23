@@ -10,6 +10,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.voxelindustry.voidheart.common.content.glebe.Allele;
 import net.voxelindustry.voidheart.common.content.glebe.Genome;
@@ -27,7 +28,8 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 /**
  * Two strains of one planter growing side by side raise a hedge cross on their border, one at a time, which nothing grows over and which outlasts a reload
  * with the cross it carries. The sickle cuts it for a scion of that cross and its ground grows over again; broken by hand it is lost. A stalk gives way
- * only at its foot with nothing of it standing over it, and two planters' strains raise none.
+ * only at its foot with nothing of it standing over it, and two planters' strains raise none. A Trellis set where two strains meet has their crosses come up
+ * beside it, and Jade says so.
  */
 public class GlebeHedgeClientTest implements FabricClientGameTest
 {
@@ -148,6 +150,58 @@ public class GlebeHedgeClientTest implements FabricClientGameTest
             bed(context, server, WATERED, false);
             server.runCommand("execute as @p run voidheart glebe hedge");
             expect(server.computeOnServer(minecraft -> hedges(minecraft).isEmpty()), "two planters' strains raised a hedge cross");
+            trained(context, server);
+        }
+    }
+
+    /** A Trellis set on the border of two strains: each cross raised comes up within a block of it, wherever else they border. */
+    private static void trained(ClientGameTestContext context, TestServerContext server)
+    {
+        bed(context, server, WATERED, true);
+        var trellis = server.computeOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            var glebe = GlebeState.get(level).glebe();
+            // The middle row's border, whose other rows would each do for a cross left to itself
+            for (int x = -4; x < 4; x++)
+            {
+                var pos = new BlockPos(x, CELL, 0);
+                int here = glebe.lineageAt(pos.asLong()), beside = glebe.lineageAt(pos.east().asLong());
+                if (glebe.cell(pos.asLong()) == null || glebe.cell(pos.east().asLong()) == null || here == beside)
+                    continue;
+                level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+                player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(GlebeContent.TRELLIS));
+                useOn(player(minecraft), pos.below());
+                expect(level.getBlockState(pos).is(GlebeContent.TRELLIS), "no Trellis was set at " + pos);
+                return pos;
+            }
+            throw new AssertionError("the strains never met in the middle row");
+        });
+        server.runCommand("execute as @p run voidheart glebe grow 60");
+        context.waitTicks(2);
+        expect(server.computeOnServer(minecraft -> GlebeState.get(minecraft.overworld()).trainsAt(minecraft.overworld(), trellis)), "a Trellis both strains stand beside trains nothing");
+
+        JadeSeen.cellData = null;
+        aimFrom(context, server, trellis.getX() + 0.5, CELL, trellis.getZ() - 1.8, trellis.getX() + 0.5, CELL + 0.95, trellis.getZ() + 0.5, 5);
+        context.waitFor(minecraft -> JadeSeen.cellData != null && JadeSeen.cellData.getBooleanOr("trains", false), 400);
+        context.waitTicks(5);
+        context.takeScreenshot("glebe-hedge-trellis-jade");
+
+        for (int i = 0; i < 8; i++)
+        {
+            server.runCommand("execute as @p run voidheart glebe hedge");
+            var up = BlockPos.of(only(server).position());
+            expect(up.getY() == CELL && Math.abs(up.getX() - trellis.getX()) <= 1 && Math.abs(up.getZ() - trellis.getZ()) <= 1, "a cross trained to " + trellis + " came up at " + up);
+            if (i == 0)
+            {
+                waitForClient(context, 100, "the trained cross to reach the client", minecraft -> minecraft.level.getBlockState(up).is(GlebeContent.HEDGE_CROSS));
+                hideGui(context, true);
+                aimFrom(context, server, trellis.getX() + 0.5, CELL + 1, trellis.getZ() - 2.6, trellis.getX() + 0.5, CELL + 0.2, trellis.getZ() + 0.5);
+                context.takeScreenshot("glebe-hedge-trellis");
+                hideGui(context, false);
+            }
+            server.runCommand("setblock " + up.getX() + " " + up.getY() + " " + up.getZ() + " air");
+            server.runCommand("execute as @p run voidheart glebe grow 60");
         }
     }
 

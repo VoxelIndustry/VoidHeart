@@ -81,6 +81,47 @@ class HerbalTest
     }
 
     @Test
+    void matesHerbalsReadAsOneWithTheirReadersOwnFirst()
+    {
+        var own = new Herbal();
+        var mate = new Herbal();
+        var shared = feeding(LIGHT, DARK);
+        var theirs = feeding(DARK, DARK);
+        own.cut(shared, Origin.wild(WildStock.Source.WEED), false);
+        own.grow(shared, false);
+        mate.grow(theirs, false);
+        mate.grow(shared, false);
+        mate.ripen(Genome.pure(SAP, SNARING));
+
+        var together = Herbal.together(own, List.of(mate));
+        assertThat(together.grown().keySet()).as("their own come last, as the newest").containsExactly(theirs, shared);
+        assertThat(together.grown().get(shared)).as("told as its reader wrote it").isEqualTo(Origin.wild(WildStock.Source.WEED));
+        assertThat(together.met()).containsKeys(LIGHT, DARK);
+        assertThat(together.met().get(LIGHT).source()).isEqualTo(WildStock.Source.WEED);
+        assertThat(together.found()).extracting(Harmony.Chord::id).containsExactly("tincture.snaring");
+        assertThat(own.grown()).as("each keeps only their own").containsOnlyKeys(shared);
+        assertThat(own.met()).doesNotContainKey(DARK);
+        assertThat(own.found()).isEmpty();
+        assertThat(mate.grown().get(shared)).isEqualTo(Origin.UNKNOWN);
+    }
+
+    @Test
+    void whatMatesGraftsProveTellsMoreTogether()
+    {
+        var own = new Herbal();
+        var mate = new Herbal();
+        var parent = feeding(LIGHT, DARK);
+        // Either graft leaves one of two, and only one is left by both
+        own.graft(parent, feeding(LIGHT, WATER), feeding(DARK, WATER), null, false);
+        mate.graft(parent, feeding(LIGHT, LEY), feeding(DARK, LEY), null, false);
+        var mine = own.hidden(parent, Locus.FEED, false);
+        var theirs = mate.hidden(parent, Locus.FEED, false);
+        var together = Herbal.together(own, List.of(mate)).hidden(parent, Locus.FEED, false);
+        assertThat(together.may()).isSubsetOf(mine.may()).isSubsetOf(theirs.may()).contains(DARK).hasSizeLessThan(mine.may().size());
+        assertThat(own.hidden(parent, Locus.FEED, false)).isEqualTo(mine);
+    }
+
+    @Test
     void aCopyKeepsUpFromPages()
     {
         var herbal = new Herbal();

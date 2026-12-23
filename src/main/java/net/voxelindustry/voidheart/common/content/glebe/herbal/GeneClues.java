@@ -185,6 +185,23 @@ public final class GeneClues
             narrowed.put(strain, fits);
     }
 
+    /** Rules out what another's grafts did too. Where the two leave nothing between them, as an addon's going may do, what these said stands. */
+    void join(GeneClues other)
+    {
+        for (var strain : other.strains())
+        {
+            var both = new EnumMap<Locus, List<Allele>>(Locus.class);
+            both.putAll(narrowed(strain));
+            other.narrowed(strain).forEach((locus, left) ->
+            {
+                var fits = may(strain, locus).stream().filter(left::contains).toList();
+                if (!fits.isEmpty())
+                    both.put(locus, fits);
+            });
+            take(strain, both);
+        }
+    }
+
     void takeGrafts(Collection<Graft> saved)
     {
         saved.stream().limit(MOST_GRAFTS).forEach(grafts::addLast);
