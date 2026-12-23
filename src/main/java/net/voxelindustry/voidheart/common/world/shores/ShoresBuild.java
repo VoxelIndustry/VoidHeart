@@ -74,6 +74,8 @@ public enum ShoresBuild
     FELLED,
     /** Ashlar cracked where one of them was driven into a wall, which the citadel itself says the place in the cracks of. */
     CRACKED,
+    /** A bundle of allicium hung in a tomb's chamber, which the tomb itself says the size of. */
+    ALLICIUM,
     /** The dark glass closing a throne hall's lancets. */
     GLASS;
 

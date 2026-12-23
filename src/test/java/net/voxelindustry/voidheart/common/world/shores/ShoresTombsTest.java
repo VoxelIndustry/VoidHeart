@@ -111,6 +111,25 @@ class ShoresTombsTest
     }
 
     @Test
+    void alliciumHangsFromTheCeilingOfOneChamber()
+    {
+        forEachTomb((seed, plan, dominion, tomb) ->
+        {
+            var bundles = tomb.allicium();
+            assertThat(bundles).as("seed %d dominion %d: the tomb at %d", seed, dominion, tomb.x()).hasSizeBetween(2, 4);
+            assertThat(tomb.chambers()).filteredOn(chamber -> bundles.stream().allMatch(bundle -> chamber.holds(bundle.x(), bundle.y(), bundle.z())))
+                    .hasSize(1);
+            for (var bundle : bundles)
+            {
+                assertThat(built(plan, bundle.x(), bundle.y(), bundle.z())).isEqualTo(ShoresBuild.ALLICIUM);
+                assertThat(solid(plan, bundle.x(), bundle.y() + 1, bundle.z())).as("hung from stone").isTrue();
+                for (int down = 1; down <= 2; down++)
+                    assertThat(solid(plan, bundle.x(), bundle.y() - down, bundle.z())).as("air under it").isFalse();
+            }
+        });
+    }
+
+    @Test
     void itsStairsKeepTheAirOverThem()
     {
         forEachTomb((seed, plan, dominion, tomb) ->

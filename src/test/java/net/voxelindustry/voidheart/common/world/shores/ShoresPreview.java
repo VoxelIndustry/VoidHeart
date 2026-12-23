@@ -640,6 +640,7 @@ class ShoresPreview
             case MOORED -> 0xC08E5A;
             case TRACK -> 0x4A4650;
             case SARCOPHAGUS -> 0x9A8A6A;
+            case ALLICIUM -> 0xA06CC8;
             case MENHIR -> 0xD8D2C0;
             case CRUST -> 0x1E1218;
             case URN -> 0xF4E6B0;

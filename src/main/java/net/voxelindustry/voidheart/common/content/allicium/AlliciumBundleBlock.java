@@ -12,7 +12,7 @@ import net.voxelindustry.voidheart.common.content.crystal.BundleSize;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A bundle of allicium, grown only in the Daedalus. It gives no light: it draws the dark around it ({@link AlliciumShade}), glowing faintly through
+ * A bundle of allicium, grown only in the Daedalus and the Shores' tombs. It gives no light: it draws the dark around it ({@link AlliciumShade}), glowing faintly through
  * itself, and motes of the void drift in to it. Broken, it always comes apart into its worth in shards, never whole, and no cradle grows it again.
  */
 public class AlliciumBundleBlock extends AmethystClusterBlock implements EntityBlock
