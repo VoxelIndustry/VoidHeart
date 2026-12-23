@@ -413,7 +413,7 @@ class ShoresPreview
                 continue;
             var build = structures.get(index).at(x, y, z, land);
             if (build != ShoresBuild.EMPTY)
-                return build == ShoresBuild.AIR ? VOID : color(build);
+                return build == ShoresBuild.AIR ? VOID : structures.get(index) instanceof ShoresTransport wreck ? transportColor(wreck.code(x, y, z)) : color(build);
         }
         int surface = surface(PLAN, x, z);
         if (surface == NONE || y > surface || y < bottom(SEED, x, z, surface))
@@ -602,6 +602,8 @@ class ShoresPreview
                                         .code(x, y, -inland)), 0.55F + (y - base) / 20F);
                             else if (build == ShoresBuild.CAMP)
                                 color = scale(campColor(((ShoresCamp) structure).code(x, y, -inland)), 0.8F + (y - base) / 20F);
+                            else if (build == ShoresBuild.TRANSPORT)
+                                color = scale(transportColor(((ShoresTransport) structure).code(x, y, -inland)), 0.6F + (y - base) / 40F);
                             else if (build.solid())
                                 color = scale(color(build), 0.55F + (y - base) / 90F);
                             break search;
@@ -636,6 +638,7 @@ class ShoresPreview
             case LECTERN -> 0x5A3E2A;
             case RELIEF -> 0xE8DFC4;
             case CAMP -> 0x8A7C64;
+            case TRANSPORT -> 0x58565B;
             case CHAIN -> 0x2C2A30;
             case MOORED -> 0xC08E5A;
             case TRACK -> 0x4A4650;
@@ -657,6 +660,45 @@ class ShoresPreview
             case GLASS -> 0x221D2A;
             case EMPTY, AIR -> VOID;
         };
+    }
+
+    private static int transportColor(int code)
+    {
+        return switch (TransportBlock.of(code))
+        {
+            case HULL, HULL_STAIRS -> 0x7F7C84;
+            case SCORCHED -> 0x4A3C38;
+            case DECK, DECK_STAIRS -> 0x5A3E28;
+            case WINDOW -> 0x4060A0;
+            case SPAR -> 0x3A2A1C;
+            case CANVAS -> 0xB8AE98;
+            case VAULT -> 0x3E4A6A;
+            case VAULT_TRIM -> 0xC9A040;
+            case SLAG -> 0x1A1420;
+            case ROCK -> 0x5A5060;
+            case ATELIER_PROP -> 0xE0B848;
+            case UNDERWAY_PROP -> 0x6EA06A;
+            case NONE -> VOID;
+        };
+    }
+
+    /** The wrecked transport: from above, cut along its keel and off it, and across its hull, its vault and its troops' hold. */
+    @Test
+    void drawTransport() throws IOException
+    {
+        FOLDER.mkdirs();
+        var wreck = PLAN.transport(ShoresLanding.SEALED);
+        int south = ShoresTransport.SOUTH;
+        ImageIO.write(planView(wreck.keel() - 56, wreck.keel() + 56, south - 60, south + 125, wreck.level()), "png", new File(FOLDER, "transport_plan.png"));
+        for (int a : new int[] { 0, 3, 8 })
+            ImageIO.write(tombSlice(190, 60, (px, py) -> new int[] { wreck.keel() + a, wreck.level() + 30 - py, -(south - 60 + px) }), "png",
+                    new File(FOLDER, "transport_along_" + a + ".png"));
+        for (int h : new int[] { 0, 1, 6 })
+            ImageIO.write(tombSlice(80, 120, (px, py) -> new int[] { wreck.keel() - 40 + px, wreck.level() + h, -(south + 100 - py) }), "png",
+                    new File(FOLDER, "transport_level_" + h + ".png"));
+        for (int s : new int[] { 9, 19, 24, 47, 60, 72, 82 })
+            ImageIO.write(tombSlice(110, 50, (px, py) -> new int[] { wreck.keel() - 55 + px, wreck.level() + 30 - py, -(south + s) }), "png",
+                    new File(FOLDER, "transport_across_" + s + ".png"));
     }
 
     private static int campColor(int code)

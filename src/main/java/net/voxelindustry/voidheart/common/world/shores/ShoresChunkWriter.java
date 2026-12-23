@@ -223,6 +223,11 @@ final class ShoresChunkWriter
                             ShoresCampBlocks.write(chunk, (ShoresCamp) structure, x, y, z);
                             continue;
                         }
+                        if (build == ShoresBuild.TRANSPORT)
+                        {
+                            ShoresTransportBlocks.write(chunk, (ShoresTransport) structure, x, y, z);
+                            continue;
+                        }
                         var state = build == ShoresBuild.FELLED ? FelledMessBlock.of(((ShoresCitadel) structure).felledAt(x, y, z))
                                     : build == ShoresBuild.CRACKED ? ImpactAshlarBlock.of(((ShoresCitadel) structure).crackAt(x, y, z))
                                     : state(build, y, sealed);
@@ -250,7 +255,7 @@ final class ShoresChunkWriter
         var niche = sealed ? ShoresContent.CITADEL_NICHE : ShoresContent.PALE_NICHE;
         return switch (build)
         {
-            case EMPTY, AIR, WRECK, CAMP, RELIEF, CHAIN, MOORED, SARCOPHAGUS, MENHIR, URN, BARQUE, AVENUE, STELA, ALMS, CENSER, BELL, HOLD, SURVEY, FELLED, CRACKED,
+            case EMPTY, AIR, WRECK, CAMP, TRANSPORT, RELIEF, CHAIN, MOORED, SARCOPHAGUS, MENHIR, URN, BARQUE, AVENUE, STELA, ALMS, CENSER, BELL, HOLD, SURVEY, FELLED, CRACKED,
                     ALLICIUM
                     -> Blocks.AIR.defaultBlockState();
             case CRUST -> ShoresContent.TARN_CRUST.defaultBlockState();

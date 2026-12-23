@@ -326,6 +326,7 @@
       "net.voxelindustry.voidheart.gametest.ShoresFlotsamClientTest",
       "net.voxelindustry.voidheart.gametest.ShoresBorderClientTest",
       "net.voxelindustry.voidheart.gametest.ShoresSurveyClientTest",
+      "net.voxelindustry.voidheart.gametest.ShoresTransportClientTest",
       "net.voxelindustry.voidheart.gametest.ShoresDredgeClientTest",
       "net.voxelindustry.voidheart.gametest.ShoresSkyClientTest",
       "net.voxelindustry.voidheart.gametest.ShoresArmyClientTest",

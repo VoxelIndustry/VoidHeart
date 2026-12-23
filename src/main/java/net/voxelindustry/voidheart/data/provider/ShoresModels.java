@@ -112,6 +112,7 @@ final class ShoresModels
         felledMess(generator);
         crackedAshlar(generator);
         fieldCanvas(generator);
+        transportHull(generator);
         sarcophagus(generator);
         weepingMenhir(generator);
         varied(generator, ShoresContent.TARN_CRUST, "tarn_crust", 10, 8, 4, 2);
@@ -1102,6 +1103,21 @@ final class ShoresModels
         }
         element.add("faces", faces);
         return element;
+    }
+
+    /** The wrecked transport's hull, weighted as {@code .claude/tools/shores_transport.lua} draws its variants. */
+    private static void transportHull(BlockModelGenerators generator)
+    {
+        varied(generator, ShoresContent.TRANSPORT_HULL, "transport_hull", 10, 8, 5, 2);
+        varied(generator, ShoresContent.SCORCHED_TRANSPORT_HULL, "scorched_transport_hull", 8, 6, 3);
+        var plate = texture("transport_hull_0");
+        var faces = new TextureMapping().put(TextureSlot.SIDE, plate).put(TextureSlot.TOP, plate).put(TextureSlot.BOTTOM, plate);
+        var stairs = ShoresContent.TRANSPORT_HULL_STAIRS;
+        var straight = ModelTemplates.STAIRS_STRAIGHT.create(stairs, faces, generator.modelOutput);
+        generator.blockStateOutput.accept(BlockModelGenerators.createStairs(stairs,
+                BlockModelGenerators.plainVariant(ModelTemplates.STAIRS_INNER.create(stairs, faces, generator.modelOutput)), BlockModelGenerators.plainVariant(straight),
+                BlockModelGenerators.plainVariant(ModelTemplates.STAIRS_OUTER.create(stairs, faces, generator.modelOutput))));
+        generator.registerSimpleItemModel(stairs, straight);
     }
 
     private static void fieldCanvas(BlockModelGenerators generator)

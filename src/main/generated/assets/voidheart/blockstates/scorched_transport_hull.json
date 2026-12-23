@@ -1,0 +1,18 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "voidheart:block/scorched_transport_hull_0",
+        "weight": 8
+      },
+      {
+        "model": "voidheart:block/scorched_transport_hull_1",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/scorched_transport_hull_2",
+        "weight": 3
+      }
+    ]
+  }
+}

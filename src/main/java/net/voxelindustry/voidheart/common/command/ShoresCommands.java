@@ -141,6 +141,8 @@ final class ShoresCommands
                 .then(place("citadel", Place.CITADEL))
                 .then(place("throne", Place.THRONE))
                 .then(literal("camp").executes(ShoresCommands::camp))
+                .then(literal("transport").executes(context -> transport(context, false))
+                        .then(literal("vault").executes(context -> transport(context, true))))
                 .then(folio())
                 .then(soak())
                 .then(relief("came", false))
@@ -2344,6 +2346,23 @@ final class ShoresCommands
     private static boolean clear(ServerLevel level, BlockPos pos)
     {
         return level.getBlockState(pos).getCollisionShape(level, pos).isEmpty();
+    }
+
+    /** Stands the player on the crater's floor before the wrecked transport's break, or in its hold before its vault's open door. */
+    private static int transport(CommandContext<CommandSourceStack> context, boolean vault) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var level = VoidShores.level(context.getSource().getServer());
+        if (level == null)
+        {
+            context.getSource().sendFailure(Component.literal("The Shores are not loaded"));
+            return 0;
+        }
+        var wreck = ShoresPlan.of(level.getSeed()).transport(ShoresLanding.SEALED);
+        var at = vault ? wreck.beforeVault() : wreck.entrance();
+        TeleportUtil.teleport(player, level, new Vec3(at[0] + 0.5, at[1], at[2] + 0.5), vault ? 0 : FACING_EAST, 0);
+        ShoresConnections.forget(player);
+        return 1;
     }
 
     /** Stands the player at the sealed dominion's camp's west edge, facing into it. */

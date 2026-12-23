@@ -40,6 +40,8 @@ public enum ShoresBuild
     RELIEF,
     /** A block of the sealed dominion's camp, which the camp itself says the block of. */
     CAMP,
+    /** A block of the transport wrecked in the sealed dominion or of its crater's floor, which the wreck itself says the block of. */
+    TRANSPORT,
     /** A link of a mooring's chain, which the chain itself says the shape of. */
     CHAIN,
     /** A block of a world moored offshore, which the world itself says the block of. */

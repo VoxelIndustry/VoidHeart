@@ -77,6 +77,8 @@ class AtelierFurnishingTest
         unused.removeAll(used);
         // The wreck is left where the Mess falls
         unused.remove(AtelierProp.MESS_WRECK);
+        // These stand in the transport wrecked on the Shores, where ShoresTransportTest looks for them
+        unused.removeAll(AtelierProp.TRANSPORTS);
         assertThat(unused).as("props never placed").isEmpty();
     }
 
