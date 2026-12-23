@@ -233,6 +233,8 @@ public final class VoidMobRenderers
         EntityRenderers.register(VoidHeartEntities.BILE_GLOB, context -> new GlowQuadRender<>(context, texture("bile_glob"), 0.3F));
         EntityRenderers.register(VoidHeartEntities.BILE_POOL, BilePoolRender::new);
         EntityRenderers.register(VoidHeartEntities.VEIL_GATE, VeilGateRender::new);
+        EntityRenderers.register(net.voxelindustry.voidheart.common.content.abysswell.WellContent.PALATINE_GATE,
+                net.voxelindustry.voidheart.client.render.abysswell.PalatineGateRender::new);
         EntityRenderers.register(VoidHeartEntities.FALLEN_BISHOP, FallenBishopRender::new);
         EntityRenderers.register(VoidHeartEntities.APOSTLE, net.voxelindustry.voidheart.client.render.mob.ApostleRender::new);
         EntityRenderers.register(VoidHeartEntities.MALIGNANT_BOULDER, MalignantBoulderRender::new);

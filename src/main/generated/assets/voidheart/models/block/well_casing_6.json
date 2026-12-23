@@ -1,0 +1,56 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "south": {
+          "texture": "#casing"
+        },
+        "west": {
+          "texture": "#casing"
+        }
+      },
+      "from": [
+        6,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        5
+      ]
+    },
+    {
+      "faces": {
+        "north": {
+          "texture": "#casing"
+        },
+        "south": {
+          "texture": "#casing"
+        },
+        "west": {
+          "texture": "#casing"
+        }
+      },
+      "from": [
+        9,
+        0,
+        5
+      ],
+      "to": [
+        16,
+        16,
+        13
+      ]
+    }
+  ],
+  "textures": {
+    "casing": "voidheart:block/well_shell",
+    "glass": "voidheart:block/well_dark",
+    "glint": "voidheart:block/well_glint",
+    "metal": "voidheart:block/well_inlay",
+    "particle": "voidheart:block/well_casing",
+    "stay": "voidheart:block/well_brace"
+  }
+}

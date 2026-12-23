@@ -57,8 +57,10 @@ public final class Blueprints
     public static final Identifier EMERGENCY_BACK_PORTAL = Identifier.fromNamespaceAndPath(MODID, "emergency_back_portal");
     /** Learned on first setting foot on the Shores, never from a contraption. */
     public static final Identifier RUBICON = Identifier.fromNamespaceAndPath(MODID, "rubicon");
+    /** Learned by seeing the last of the pilgrims fall, never from a contraption. */
+    public static final Identifier ABYSS_WELL = Identifier.fromNamespaceAndPath(MODID, "abyss_well");
     public static final Set<Identifier> STUDIED = Set.of(VOID_ARMOR, UNDERWAY_KEY, HOARD_BAG, LOYAL_TOOLS, WORLD_TRAWLER, WIDE_COFFERS, CONTRAVOID_PYLON, HUNGER_BENEATH,
-            IMPURE_REINCARNATION, REVERSE_FIELD_FOLD, CONTRAVOID_CANNON, SIC_MUNDUS, STASIS_FIELD, CHTHONIAN_ARMOR, EMERGENCY_BACK_PORTAL, RUBICON);
+            IMPURE_REINCARNATION, REVERSE_FIELD_FOLD, CONTRAVOID_CANNON, SIC_MUNDUS, STASIS_FIELD, CHTHONIAN_ARMOR, EMERGENCY_BACK_PORTAL, RUBICON, ABYSS_WELL);
 
     /** The warp blights, kept for the blessed contraptions still to come: no contraption offers them yet. */
     public static final Identifier WARP_BLIGHT_RAPIER = Identifier.fromNamespaceAndPath(MODID, "warp_blight_rapier");

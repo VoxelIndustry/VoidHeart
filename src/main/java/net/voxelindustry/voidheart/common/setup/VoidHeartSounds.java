@@ -533,6 +533,20 @@ public final class VoidHeartSounds
     /** A confluence's core beating as the drops gather in it. */
     public static final SoundEvent PALATINE_CONFLUENCE_BEAT = register("palatine.confluence_beat");
 
+    // An Abyss Well: its mirror waking, an astra lit, the constellation held, the mirror breaking, its portal; and the halls' gate parting for whoever came by one
+    public static final SoundEvent ABYSS_WELL_FORM  = register("block.abyss_well.form");
+    public static final SoundEvent ABYSS_WELL_STIR  = register("block.abyss_well.stir");
+    public static final SoundEvent ABYSS_WELL_HUM   = register("block.abyss_well.hum");
+    public static final SoundEvent ABYSS_WELL_ASTRA = register("block.abyss_well.astra");
+    public static final SoundEvent ABYSS_WELL_FOUND = register("block.abyss_well.found");
+    public static final SoundEvent ABYSS_WELL_CRACK = register("block.abyss_well.crack");
+    public static final SoundEvent ABYSS_WELL_OPEN  = register("block.abyss_well.open");
+    public static final SoundEvent ABYSS_WELL_PASS  = register("block.abyss_well.pass");
+    public static final SoundEvent ABYSS_WELL_SHUT  = register("block.abyss_well.shut");
+    public static final SoundEvent ABYSS_WELL_FAIL  = register("block.abyss_well.fail");
+    public static final SoundEvent PALATINE_GATE_PART = register("palatine.gate_part");
+    public static final SoundEvent PALATINE_GATE_SHUT = register("palatine.gate_shut");
+
     // A rite at the Void Altar, low and breathing; the second of a pair is layered under the first and has no subtitle of its own
     public static final SoundEvent ALTAR_IGNITE          = register("block.void_altar.ignite");
     public static final SoundEvent ALTAR_HUM             = register("block.void_altar.hum");

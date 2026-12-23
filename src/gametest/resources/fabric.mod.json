@@ -178,6 +178,7 @@
       "net.voxelindustry.voidheart.gametest.OfficiantSmithingClientTest",
       "net.voxelindustry.voidheart.gametest.VoidFurnaceClientTest",
       "net.voxelindustry.voidheart.gametest.DistillingPitClientTest",
+      "net.voxelindustry.voidheart.gametest.AbyssWellClientTest",
       "net.voxelindustry.voidheart.gametest.TrawlerClientTest",
       "net.voxelindustry.voidheart.gametest.TrawlAnchorClientTest",
       "net.voxelindustry.voidheart.gametest.TrawlVisitationClientTest",

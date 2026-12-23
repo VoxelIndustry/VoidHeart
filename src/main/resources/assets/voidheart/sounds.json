@@ -9184,6 +9184,138 @@
       }
     ]
   },
+  "block.abyss_well.form": {
+    "subtitle": "subtitles.voidheart.block.abyss_well.form",
+    "sounds": [
+      {
+        "name": "minecraft:block.respawn_anchor.charge",
+        "type": "event",
+        "pitch": 0.55,
+        "volume": 0.7
+      }
+    ]
+  },
+  "block.abyss_well.stir": {
+    "subtitle": "subtitles.voidheart.block.abyss_well.stir",
+    "sounds": [
+      {
+        "name": "minecraft:block.beacon.activate",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 0.7
+      }
+    ]
+  },
+  "block.abyss_well.hum": {
+    "subtitle": "subtitles.voidheart.block.abyss_well.hum",
+    "sounds": [
+      {
+        "name": "minecraft:block.beacon.ambient",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 0.5
+      }
+    ]
+  },
+  "block.abyss_well.astra": {
+    "subtitle": "subtitles.voidheart.block.abyss_well.astra",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.resonate",
+        "type": "event",
+        "pitch": 0.8,
+        "volume": 0.9
+      }
+    ]
+  },
+  "block.abyss_well.found": {
+    "subtitle": "subtitles.voidheart.block.abyss_well.found",
+    "sounds": [
+      {
+        "name": "minecraft:block.bell.resonate",
+        "type": "event",
+        "pitch": 1.3,
+        "volume": 0.7
+      }
+    ]
+  },
+  "block.abyss_well.crack": {
+    "subtitle": "subtitles.voidheart.block.abyss_well.crack",
+    "sounds": [
+      {
+        "name": "minecraft:block.glass.break",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 1.0
+      }
+    ]
+  },
+  "block.abyss_well.open": {
+    "subtitle": "subtitles.voidheart.block.abyss_well.open",
+    "sounds": [
+      {
+        "name": "minecraft:block.end_portal.spawn",
+        "type": "event",
+        "pitch": 0.7,
+        "volume": 0.35
+      }
+    ]
+  },
+  "block.abyss_well.pass": {
+    "subtitle": "subtitles.voidheart.block.abyss_well.pass",
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.teleport",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.8
+      }
+    ]
+  },
+  "block.abyss_well.shut": {
+    "subtitle": "subtitles.voidheart.block.abyss_well.shut",
+    "sounds": [
+      {
+        "name": "minecraft:block.beacon.deactivate",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 0.8
+      }
+    ]
+  },
+  "block.abyss_well.fail": {
+    "subtitle": "subtitles.voidheart.block.abyss_well.fail",
+    "sounds": [
+      {
+        "name": "minecraft:block.respawn_anchor.deplete",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.7
+      }
+    ]
+  },
+  "palatine.gate_part": {
+    "subtitle": "subtitles.voidheart.palatine.gate_part",
+    "sounds": [
+      {
+        "name": "minecraft:block.iron_door.open",
+        "type": "event",
+        "pitch": 0.4,
+        "volume": 0.7
+      }
+    ]
+  },
+  "palatine.gate_shut": {
+    "subtitle": "subtitles.voidheart.palatine.gate_shut",
+    "sounds": [
+      {
+        "name": "minecraft:block.iron_door.close",
+        "type": "event",
+        "pitch": 0.4,
+        "volume": 0.7
+      }
+    ]
+  },
   "palatine.socket_kindle": {
     "subtitle": "subtitles.voidheart.palatine.socket_kindle",
     "sounds": [

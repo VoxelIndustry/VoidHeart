@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "T": "voidheart:tide_glass",
+    "V": "voidheart:voidstone_polished"
+  },
+  "pattern": [
+    "VVV",
+    "VTV",
+    "VVV"
+  ],
+  "result": {
+    "count": 4,
+    "id": "voidheart:well_casing"
+  }
+}

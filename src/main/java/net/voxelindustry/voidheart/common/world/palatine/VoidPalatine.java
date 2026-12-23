@@ -1,5 +1,9 @@
 package net.voxelindustry.voidheart.common.world.palatine;
 
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -8,6 +12,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.abysswell.PalatineGate;
 import net.voxelindustry.voidheart.common.util.TeleportUtil;
 import org.jspecify.annotations.Nullable;
 
@@ -16,7 +21,7 @@ import java.util.Comparator;
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * What the rest of the mod uses to reach the palatine halls, which for now only commands reach.
+ * What the rest of the mod uses to reach the palatine halls: an Abyss Well, and commands.
  */
 public final class VoidPalatine
 {
@@ -78,6 +83,69 @@ public final class VoidPalatine
             }
         }
         return false;
+    }
+
+    /**
+     * A threshold a well opens onto.
+     *
+     * @param stand  where whoever comes through stands on its dais
+     * @param facing the way the Seat lies, which they face
+     */
+    public record Arrival(BlockPos stand, Direction facing)
+    {
+        public static final Codec<Arrival> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                BlockPos.CODEC.fieldOf("stand").forGetter(Arrival::stand),
+                Direction.CODEC.fieldOf("facing").forGetter(Arrival::facing)
+        ).apply(instance, Arrival::new));
+
+        private static Arrival of(Threshold threshold)
+        {
+            var spot = threshold.stand();
+            var facing = threshold.axis() == PalatineVolumes.X ? threshold.sense() > 0 ? Direction.EAST : Direction.WEST
+                    : threshold.sense() > 0 ? Direction.SOUTH : Direction.NORTH;
+            return new Arrival(new BlockPos(spot.x(), spot.y(), spot.z()), facing);
+        }
+
+        /** The foot of the seam of the shut gate behind the dais, on its face. */
+        public Vec3 gate()
+        {
+            // The dais's middle line runs along the low edge of the blocks one stands on, the gate's leaves to either side of it
+            double far = facing.getAxisDirection() == Direction.AxisDirection.POSITIVE ? -Threshold.STAND : Threshold.STAND + 1;
+            return facing.getAxis() == Direction.Axis.X ? new Vec3(stand.getX() + far, stand.getY(), stand.getZ()) : new Vec3(stand.getX(), stand.getY(), stand.getZ() + far);
+        }
+    }
+
+    /**
+     * A threshold somewhere far out, drawn from a roll, or null if none stands round the places it draws. It plans the halls round them, so it is slow,
+     * and reads nothing of the level but its seed, so it may run off the server's thread.
+     */
+    public static @Nullable Arrival find(MinecraftServer server, long roll)
+    {
+        var level = level(server);
+        if (level == null)
+            return null;
+        long key = Palatine.key(level.getSeed());
+        int range = ENTRY_RANGE_NODES * Palatine.PITCH;
+        var random = new java.util.SplittableRandom(roll);
+        for (int attempt = 0; attempt < ENTRY_ATTEMPTS; attempt++)
+        {
+            var threshold = thresholdNear(key, random.nextInt(-range, range), random.nextInt(-range, range));
+            if (threshold != null)
+                return Arrival.of(threshold);
+        }
+        return null;
+    }
+
+    /** Stands a player on a threshold's dais facing the Seat, the gate behind them ready to let them back. */
+    public static boolean arrive(ServerPlayer player, Arrival arrival)
+    {
+        var level = level(player.level().getServer());
+        if (level == null)
+            return false;
+        TeleportUtil.teleport(player, level, Vec3.atBottomCenterOf(arrival.stand()), arrival.facing().toYRot(), THRESHOLD_PITCH);
+        player.resetFallDistance();
+        PalatineGate.ready(level, arrival);
+        return true;
     }
 
     /** How far round a place a threshold is looked for, a tile of processionals each way, and how many of the nearest are tried. */

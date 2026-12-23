@@ -297,6 +297,9 @@ public class VoidHeartClient implements ClientModInitializer
                 net.voxelindustry.voidheart.client.render.HoardCofferRender::new);
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.trawler.TrawlerContent.TRAWLER_CROWN_TILE,
                 net.voxelindustry.voidheart.client.render.TrawlerCrownRender::new);
+        BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.abysswell.WellContent.WELL_HEART_TILE,
+                net.voxelindustry.voidheart.client.render.abysswell.WellHeartRender::new);
+        net.voxelindustry.voidheart.client.render.abysswell.WellMirrors.register();
         // The tool floats where the void altar's item does, the mending altar being its shape in amber
         BlockEntityRenderers.register(VoidHeartTiles.MENDING_ALTAR, ctx -> new FloatingItemRender<MendingAltarTile>(ctx, MendingAltarTile::getTool, 1 + 2 / 16D,
                 tile -> tile.getTool().isDamageableItem() ? 1D - (double) tile.getTool().getDamageValue() / tile.getTool().getMaxDamage() : -1));
