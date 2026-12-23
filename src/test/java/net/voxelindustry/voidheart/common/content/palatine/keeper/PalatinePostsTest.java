@@ -17,7 +17,8 @@ class PalatinePostsTest
     @Test
     void keepersAreFewAndEachHasRoomToStandAndToWalk()
     {
-        int cells = 0, posts = 0, vergers = 0, roosts = 0, court = 0, guards = 0, maidens = 0;
+        int cells = 0, posts = 0, vergers = 0, roosts = 0, court = 0, guards = 0, maidens = 0, companies = 0, most = 0;
+        var ways = new java.util.TreeMap<String, Integer>();
         for (int j = -2; j <= 2; j++)
         {
             for (int i = -2; i <= 2; i++)
@@ -43,9 +44,19 @@ class PalatinePostsTest
                     else
                         court++;
                 }
+                var company = PalatinePosts.of(KEY, node).stream().filter(post -> post.kind() == PalatinePosts.Kind.FOOTMAN).toList();
+                if (!company.isEmpty())
+                {
+                    companies++;
+                    most = Math.max(most, company.size());
+                    company(ground, company);
+                    var first = company.getFirst();
+                    PalatinePlans.get(KEY, node).spots.stream().filter(spot -> spot.y() == first.y()).min(java.util.Comparator.comparingDouble(spot -> Math.hypot(spot.x() - first.x(), spot.z() - first.z())))
+                            .ifPresent(spot -> ways.merge(spot.kindOf(), 1, Integer::sum));
+                }
                 for (var post : PalatinePosts.of(KEY, node))
                 {
-                    if (post.kind() == PalatinePosts.Kind.GISANT)
+                    if (post.kind() == PalatinePosts.Kind.GISANT || post.kind() == PalatinePosts.Kind.FOOTMAN)
                         continue;
                     assertEquals(node, NodePos.containing(post.x(), post.z()));
                     if (post.kind() == PalatinePosts.Kind.HANDMAIDEN)
@@ -93,11 +104,34 @@ class PalatinePostsTest
             }
         }
         System.out.println("PALLBEARERS " + posts + " in " + cells + " cells, " + vergers + " vergers, " + roosts + " roosts, " + court + " pairs among sleepers, " + guards + " by doors, " + maidens + " handmaidens");
+        System.out.println("FOOTMEN " + companies + " companies of up to " + most + ", by " + ways);
+        assertTrue(companies >= cells / 3 && companies <= cells * 3 / 4, companies + " companies in " + cells + " cells");
         assertTrue(maidens >= cells / 5 && maidens <= cells * 3 / 5, maidens + " handmaidens in " + cells + " cells");
         assertTrue(court > 0 && court <= cells && guards > 0 && guards <= cells, court + " pairs among sleepers and " + guards + " by doors in " + cells + " cells");
         assertTrue(roosts >= cells / 5 && roosts <= cells * 7 / 10, roosts + " roosts in " + cells + " cells");
         assertTrue(vergers >= cells / 12 && vergers <= cells * 2 / 5, vergers + " vergers in " + cells + " cells");
         assertTrue(posts >= cells / 10 && posts <= cells * 2 / 5, posts + " in " + cells + " cells");
+    }
+
+    /** Two files of a company, across from one another, each with ground under them and room over it. */
+    private static void company(HallGround ground, java.util.List<PalatinePosts.Post> company)
+    {
+        assertTrue(company.size() >= 8 && company.size() <= 24 && company.size() % 2 == 0, company.size() + " in a company");
+        assertEquals(1, company.stream().filter(post -> post.run() > 0).count());
+        assertEquals(company.size(), company.stream().distinct().count());
+        int half = company.getFirst().run();
+        assertTrue(half > 0);
+        for (var post : company)
+        {
+            assertEquals(company.getFirst().y(), post.y());
+            assertTrue(ground.solid(post.x(), post.y() - 1, post.z()), post + " has no ground");
+            for (int up = 0; up < 3; up++)
+                assertFalse(ground.solid(post.x(), post.y() + up, post.z()), post + " stands in the stone");
+            // Facing another across the way, who faces them
+            double yaw = Math.toRadians(post.yaw());
+            int x = post.x() - (int) Math.round(Math.sin(yaw)) * half * 2, z = post.z() + (int) Math.round(Math.cos(yaw)) * half * 2;
+            assertTrue(company.stream().anyMatch(other -> other.x() == x && other.z() == z && Math.abs(net.minecraft.util.Mth.wrapDegrees(other.yaw() - post.yaw())) == 180), post + " faces nobody");
+        }
     }
 
     private static int waysOver(HallGround ground, NodePos node, Pier pier, double along)

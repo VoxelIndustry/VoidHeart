@@ -4,11 +4,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.voxelindustry.voidheart.common.content.palatine.footman.FootmanContent;
 import net.voxelindustry.voidheart.common.content.palatine.keeper.HandmaidenSeat;
 import net.voxelindustry.voidheart.common.content.palatine.keeper.KeeperContent;
 import net.voxelindustry.voidheart.common.content.palatine.keeper.PalatinePosts;
 
-/** Stands a chunk's share of the palatine halls' keepers at their posts, once, as the chunk first generates ({@link PalatinePosts}). */
+/** Stands a chunk's share of the palatine halls' keepers and their foot soldiers at their posts, once, as the chunk first generates ({@link PalatinePosts}). */
 final class PalatineKeeperSpawner
 {
     private PalatineKeeperSpawner()
@@ -69,6 +70,19 @@ final class PalatineKeeperSpawner
                 handmaiden.standIn(HandmaidenSeat.inWall(pos, Direction.fromYRot(post.yaw())));
                 handmaiden.finalizeSpawn(region, region.getCurrentDifficultyAt(pos), EntitySpawnReason.STRUCTURE, null);
                 region.addFreshEntity(handmaiden);
+                continue;
+            }
+            if (post.kind() == PalatinePosts.Kind.FOOTMAN)
+            {
+                var footman = FootmanContent.FOOTMAN.create(region.getLevel(), EntitySpawnReason.STRUCTURE);
+                if (footman == null)
+                    continue;
+                footman.snapTo(post.x() + 0.5, post.y(), post.z() + 0.5, post.yaw(), 0);
+                footman.setYHeadRot(post.yaw());
+                footman.setYBodyRot(post.yaw());
+                footman.finalizeSpawn(region, region.getCurrentDifficultyAt(pos), EntitySpawnReason.STRUCTURE, null);
+                footman.setPost(pos, post.yaw());
+                region.addFreshEntity(footman);
                 continue;
             }
             var bearer = KeeperContent.PALLBEARER.create(region.getLevel(), EntitySpawnReason.STRUCTURE);

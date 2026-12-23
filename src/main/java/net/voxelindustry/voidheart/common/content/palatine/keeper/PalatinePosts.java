@@ -24,20 +24,22 @@ import java.util.concurrent.ExecutionException;
  * Where the few keepers left in the palatine halls stand as the halls are written, worked out from the key and the cell's plan alone. Each cell has at
  * most one Pallbearer, on a floor long enough for it to walk, one Verger, on a pier with a way over to another, and one roost of Nightjars, in a row under a
  * vault high over a floor; and two Gisants stand in for two of the figures along one wall of a sleepers' court, and for those beside a sealed door; and one Handmaiden in a
- * wall. Pure and unit tested.
+ * wall. A company of Footmen keeps a way in about half of them ({@link FootmanCompanies}). Pure and unit tested.
  */
 public final class PalatinePosts
 {
     public enum Kind
     {
-        PALLBEARER, VERGER, NIGHTJAR, GISANT, HANDMAIDEN
+        PALLBEARER, VERGER, NIGHTJAR, GISANT, HANDMAIDEN, FOOTMAN
     }
 
     /**
      * @param yaw the way a Pallbearer faces, the way its floor runs furthest, the way a Nightjar's back is turned, or the way a Gisant's figure faces, which
-     *            stands at the post, or the way the wall a Handmaiden is in faces, whose block is at the post
+     *            stands at the post, or the way the wall a Handmaiden is in faces, whose block is at the post,
+     *            or the way a Footman faces
      * @param run how far on that way it has room to walk, how many piers a Verger has a way over to, or how high over the floor the middle one of a roost
-     *            hangs, 0 for the others, 1 for the first of two Gisants and 0 for the second, which follows it, or how high over the floor a Handmaiden's block is
+     *            hangs, 0 for the others, 1 for the first of two Gisants and 0 for the second, which follows it, or how high over the floor a Handmaiden's block is, or how
+     *            far before the first of a company the middle between its files lies, 0 for the rest of it
      */
     public record Post(Kind kind, int x, int y, int z, float yaw, int run)
     {
@@ -72,7 +74,7 @@ public final class PalatinePosts
     private static final long   MAIDEN_SALT = 0x4861_6E64L;
     private static final double WHOLE_WALL = 0.95, WALL_FAR = 24;
     /** How far in from its cell's edge a post stands, so its plan alone says what is round it. */
-    private static final int MARGIN = 20;
+    static final int MARGIN = 20;
     private static final int TRIES  = 12;
     private static final int STEP   = 4;
     private static final int LONGEST_RUN = 48;
@@ -107,10 +109,11 @@ public final class PalatinePosts
         var handmaiden = handmaiden(key, node);
         if (handmaiden != null)
             posts.add(handmaiden);
+        posts.addAll(FootmanCompanies.of(key, node, posts));
         return List.copyOf(posts);
     }
 
-    private static long seed(long key, NodePos node, long salt)
+    static long seed(long key, NodePos node, long salt)
     {
         return PalatineRandom.hash(PalatineRandom.hash(key, salt), ((long) node.i() << 32) ^ (node.j() & 0xFFFFFFFFL));
     }
@@ -294,13 +297,13 @@ public final class PalatinePosts
         return run;
     }
 
-    private static boolean inside(NodePos node, int x, int z, int margin)
+    static boolean inside(NodePos node, int x, int z, int margin)
     {
         return x >= node.minX() + margin && x <= node.maxX() - margin && z >= node.minZ() + margin && z <= node.maxZ() - margin;
     }
 
     /** Whether a place lies in the hall newcomers enter by, which none keeps. */
-    private static boolean isArrival(long key, CellPlan plan, int x, int y, int z)
+    static boolean isArrival(long key, CellPlan plan, int x, int y, int z)
     {
         return plan.spaces.stream().anyMatch(space -> space.holds(x, z) && y >= space.y0() && y <= space.y1() && VoidPalatine.isThreshold(key, space));
     }

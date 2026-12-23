@@ -9,6 +9,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.mob.VoidMonster;
+import net.voxelindustry.voidheart.common.content.palatine.footman.Footman;
+import net.voxelindustry.voidheart.common.content.palatine.footman.FootmanContent;
 import net.voxelindustry.voidheart.common.content.palatine.keeper.Gisant;
 import net.voxelindustry.voidheart.common.content.palatine.keeper.Handmaiden;
 import net.voxelindustry.voidheart.common.content.palatine.keeper.KeeperContent;
@@ -16,7 +19,6 @@ import net.voxelindustry.voidheart.common.content.palatine.keeper.Nightjar;
 import net.voxelindustry.voidheart.common.content.palatine.keeper.NightjarBalance;
 import net.voxelindustry.voidheart.common.content.palatine.keeper.Pallbearer;
 import net.voxelindustry.voidheart.common.content.palatine.keeper.PallbearerGait;
-import net.voxelindustry.voidheart.common.content.palatine.keeper.PalatineKeeper;
 import net.voxelindustry.voidheart.common.content.palatine.keeper.PalatinePosts;
 import net.voxelindustry.voidheart.common.content.palatine.keeper.Verger;
 import net.voxelindustry.voidheart.common.util.TeleportUtil;
@@ -43,6 +45,8 @@ final class KeeperCommands
     private static final double TWIN_ASIDE  = 6;
     private static final double WALL_OFF    = 11;
     private static final double NEAR        = 160;
+    /** A company stood before the player: how many to a file, how far apart, how far off the middle and how far ahead the first of them. */
+    private static final int    FILE = 5, FILE_PITCH = 2, FILE_HALF = 3, FILE_AHEAD = 6;
 
     private KeeperCommands()
     {
@@ -78,6 +82,13 @@ final class KeeperCommands
                 .then(literal("sink").executes(context -> nearest(context, Gisant.class, "It goes by the stone, if it may", (gisant, player) -> gisant.sink())))
                 .then(literal("slay").executes(context -> nearest(context, Gisant.class, "It is slain",
                         (gisant, player) -> gisant.hurtServer(player.level(), player.damageSources().genericKill(), Float.MAX_VALUE)))))
+                .then(literal("footman").executes(context -> post(context, PalatinePosts.Kind.FOOTMAN))
+                .then(literal("spawn").executes(KeeperCommands::spawnFootmen))
+                .then(literal("look").executes(context -> footmen(context, "Their masks turn on you", (footman, player) -> footman.lookAt(player))))
+                .then(literal("rouse").executes(context -> footmen(context, "They are set on you, if you may be struck", (footman, player) -> footman.rouse(player.level(), player))))
+                .then(literal("rest").executes(context -> footmen(context, "They go back to their posts", (footman, player) -> footman.letBe())))
+                .then(literal("slay").executes(context -> nearest(context, Footman.class, "It is slain",
+                        (footman, player) -> footman.hurtServer(player.level(), player.damageSources().genericKill(), Float.MAX_VALUE)))))
                 .then(literal("handmaiden").executes(context -> post(context, PalatinePosts.Kind.HANDMAIDEN))
                 .then(literal("spawn").executes(KeeperCommands::spawnHandmaiden))
                 .then(literal("tend").executes(context -> nearest(context, Handmaiden.class, "Its hands go over a wall by its post, if nothing keeps it", (handmaiden, player) -> handmaiden.goTend())))
@@ -98,6 +109,7 @@ final class KeeperCommands
             case NIGHTJAR -> "Nightjar";
             case GISANT -> "Gisant";
             case HANDMAIDEN -> "Handmaiden";
+            case FOOTMAN -> "Footman";
         };
     }
 
@@ -110,6 +122,9 @@ final class KeeperCommands
             return new Vec3(post.x() + 0.5, post.y() - post.run(), post.z() + 0.5);
         if (post.kind() == PalatinePosts.Kind.HANDMAIDEN)
             return new Vec3(post.x() + 0.5, post.y() - post.run(), post.z() + 0.5).add(Vec3.directionFromRotation(0, post.yaw()).scale(WALL_OFF));
+        // Between the two files of a company
+        if (post.kind() == PalatinePosts.Kind.FOOTMAN)
+            return new Vec3(post.x() + 0.5, post.y(), post.z() + 0.5).add(Vec3.directionFromRotation(0, post.yaw()).scale(post.run()));
         if (post.kind() == PalatinePosts.Kind.GISANT)
             return new Vec3(post.x() + 0.5, post.y(), post.z() + 0.5).add(Vec3.directionFromRotation(0, post.yaw()).scale(FIGURE_OFF));
         var at = PallbearerGait.place(post.x() + 0.5, post.z() + 0.5, post.yaw(), Math.min(STAND_OFF, post.run()), 0);
@@ -147,6 +162,44 @@ final class KeeperCommands
         }
         context.getSource().sendSuccess(() -> Component.literal("Two Gisants stand before you"), false);
         return 1;
+    }
+
+    /** Stands a company ahead of the player, in two files facing one another across the way. */
+    private static int spawnFootmen(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var ahead = Vec3.directionFromRotation(0, player.getYRot());
+        for (int n = 0; n < FILE * 2; n++)
+        {
+            var footman = FootmanContent.FOOTMAN.create(player.level(), EntitySpawnReason.COMMAND);
+            if (footman == null)
+                return 0;
+            int side = n % 2 == 0 ? -1 : 1;
+            var at = player.position().add(ahead.scale(FILE_AHEAD + n / 2 * FILE_PITCH)).add(-ahead.z * side * FILE_HALF, 0, ahead.x * side * FILE_HALF);
+            float yaw = player.getYRot() - side * 90;
+            footman.snapTo(at.x, at.y, at.z, yaw, 0);
+            footman.setYHeadRot(yaw);
+            footman.setYBodyRot(yaw);
+            footman.setPost(BlockPos.containing(at), yaw);
+            player.level().addFreshEntity(footman);
+        }
+        context.getSource().sendSuccess(() -> Component.literal("A company of Footmen stands before you"), false);
+        return 1;
+    }
+
+    /** Has every Footman near the player do something. */
+    private static int footmen(CommandContext<CommandSourceStack> context, String done, BiConsumer<Footman, ServerPlayer> act) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var near = player.level().getEntitiesOfClass(Footman.class, player.getBoundingBox().inflate(NEAR), Footman::isAlive);
+        if (near.isEmpty())
+        {
+            context.getSource().sendFailure(Component.literal("No Footman within " + (int) NEAR + " blocks"));
+            return 0;
+        }
+        near.forEach(footman -> act.accept(footman, player));
+        context.getSource().sendSuccess(() -> Component.literal(done), false);
+        return near.size();
     }
 
     /** Hangs one from whatever is over the player, or from the air. */
@@ -216,11 +269,11 @@ final class KeeperCommands
         return 1;
     }
 
-    private static <T extends PalatineKeeper> int nearest(CommandContext<CommandSourceStack> context, Class<T> kind, String done, BiConsumer<T, ServerPlayer> act)
+    private static <T extends VoidMonster> int nearest(CommandContext<CommandSourceStack> context, Class<T> kind, String done, BiConsumer<T, ServerPlayer> act)
             throws CommandSyntaxException
     {
         var player = context.getSource().getPlayerOrException();
-        var bearer = player.level().getEntitiesOfClass(kind, player.getBoundingBox().inflate(NEAR), PalatineKeeper::isAlive).stream()
+        var bearer = player.level().getEntitiesOfClass(kind, player.getBoundingBox().inflate(NEAR), VoidMonster::isAlive).stream()
                 .min(Comparator.comparingDouble(player::distanceToSqr)).orElse(null);
         if (bearer == null)
         {

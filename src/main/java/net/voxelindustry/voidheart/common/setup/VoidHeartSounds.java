@@ -133,6 +133,12 @@ public final class VoidHeartSounds
     public static final SoundEvent GISANT_KNEEL      = register("entity.gisant.kneel");
     public static final SoundEvent GISANT_SINK       = register("entity.gisant.sink");
     public static final SoundEvent GISANT_CLOSE      = register("entity.gisant.close");
+    public static final MobSounds  FOOTMAN           = mob("footman");
+    public static final SoundEvent FOOTMAN_COCK      = register("entity.footman.cock");
+    public static final SoundEvent FOOTMAN_CLICK     = register("entity.footman.click");
+    public static final SoundEvent FOOTMAN_RAISE     = register("entity.footman.raise");
+    public static final SoundEvent FOOTMAN_STRIKE    = register("entity.footman.strike");
+    public static final SoundEvent FOOTMAN_MASK      = register("entity.footman.mask");
     public static final MobSounds  HANDMAIDEN         = mob("handmaiden");
     public static final SoundEvent HANDMAIDEN_FEEL    = register("entity.handmaiden.feel");
     public static final SoundEvent HANDMAIDEN_ROUSE   = register("entity.handmaiden.rouse");

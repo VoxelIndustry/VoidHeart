@@ -372,6 +372,7 @@
       "net.voxelindustry.voidheart.gametest.NightjarClientTest",
       "net.voxelindustry.voidheart.gametest.GisantClientTest",
       "net.voxelindustry.voidheart.gametest.HandmaidenClientTest",
+      "net.voxelindustry.voidheart.gametest.FootmanClientTest",
       "net.voxelindustry.voidheart.gametest.DaedalusPropsClientTest",
       "net.voxelindustry.voidheart.gametest.UnderwayPropsClientTest",
       "net.voxelindustry.voidheart.gametest.UnderwayClientTest",

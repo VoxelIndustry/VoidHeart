@@ -53,7 +53,8 @@ public class EntityTypeTagsProvider extends FabricTagsProvider.EntityTypeTagsPro
         tag(VoidHeartTags.MOBS_SANCTUM, LESSER_SHOGGOTH, VILE_FLESH_MASS);
 
         tag(VoidHeartTags.MOBS_FALLEN, FALLEN_NOVICE, FALLEN_ADEPT, FALLEN_ELDER, FALLEN_BISHOP, FALLEN_GUARD, FALLEN_HALLEBARDIER, FALLEN_KNIGHT, APOSTLE, KEEP_SAPPER);
-        tag(VoidHeartTags.MOBS_WRAITHS, WRAITH, STALKING_WRAITH, WRAITH_SCARAB, WRAITH_BEAST, KeeperContent.PALLBEARER, KeeperContent.VERGER, KeeperContent.NIGHTJAR, KeeperContent.GISANT, KeeperContent.HANDMAIDEN);
+        tag(VoidHeartTags.MOBS_WRAITHS, WRAITH, STALKING_WRAITH, WRAITH_SCARAB, WRAITH_BEAST, KeeperContent.PALLBEARER, KeeperContent.VERGER, KeeperContent.NIGHTJAR, KeeperContent.GISANT, KeeperContent.HANDMAIDEN,
+                net.voxelindustry.voidheart.common.content.palatine.footman.FootmanContent.FOOTMAN);
         tag(VoidHeartTags.MOBS_CRABS, CORRUPTED_CRAB_SMALL, CORRUPTED_CRAB_MEDIUM, CORRUPTED_CRAB_LARGE);
         tag(VoidHeartTags.MOBS_PESTS, CORRUPTED_BARNACLE)
                 .addTag(VoidHeartTags.MOBS_CRABS);

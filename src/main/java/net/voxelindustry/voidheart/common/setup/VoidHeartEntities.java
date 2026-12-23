@@ -1177,6 +1177,7 @@ public class VoidHeartEntities
                 .noSummon()
                 .noLootTable());
 
+        net.voxelindustry.voidheart.common.content.palatine.footman.FootmanContent.register();
         net.voxelindustry.voidheart.common.content.palatine.keeper.KeeperContent.register();
     }
 

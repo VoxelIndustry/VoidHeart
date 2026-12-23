@@ -32,7 +32,8 @@ class DiscoveryCoverageTest
     private static final Path   DISCOVERIES = Path.of("src/main/resources/data/voidheart/voidheart/discovery");
     /** Where the mod keeps its entity types: its own list, and the keepers of the palatine halls. */
     private static final List<String> ENTITIES = List.of("net.voxelindustry.voidheart.common.setup.VoidHeartEntities",
-            "net.voxelindustry.voidheart.common.content.palatine.keeper.KeeperContent");
+            "net.voxelindustry.voidheart.common.content.palatine.keeper.KeeperContent",
+            "net.voxelindustry.voidheart.common.content.palatine.footman.FootmanContent");
     private static final Path   LANG        = Path.of("src/main/resources/assets/voidheart/lang/en_us.json");
 
     private static final Map<String, Discovery> ALL = new HashMap<>();

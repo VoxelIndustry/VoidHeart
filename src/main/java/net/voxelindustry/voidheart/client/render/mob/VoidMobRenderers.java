@@ -35,6 +35,8 @@ import net.voxelindustry.voidheart.client.model.mob.DiverModel;
 import net.voxelindustry.voidheart.client.model.mob.PallbearerModel;
 import net.voxelindustry.voidheart.client.model.mob.GisantModel;
 import net.voxelindustry.voidheart.client.model.mob.HandmaidenModel;
+import net.voxelindustry.voidheart.client.model.mob.FootmanMaskModel;
+import net.voxelindustry.voidheart.client.model.mob.FootmanModel;
 import net.voxelindustry.voidheart.client.model.mob.NightjarModel;
 import net.voxelindustry.voidheart.client.model.mob.VergerModel;
 import net.voxelindustry.voidheart.client.model.mob.PendulumModel;
@@ -96,6 +98,8 @@ public final class VoidMobRenderers
         ModelLayerRegistry.registerModelLayer(WraithBeastModel.LAYER, WraithBeastModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(PallbearerModel.LAYER, PallbearerModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(VergerModel.LAYER, VergerModel::createBodyLayer);
+        ModelLayerRegistry.registerModelLayer(FootmanModel.LAYER, FootmanModel::createBodyLayer);
+        ModelLayerRegistry.registerModelLayer(FootmanMaskModel.LAYER, FootmanMaskModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(NightjarModel.LAYER, NightjarModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(GisantModel.LAYER, GisantModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(HandmaidenModel.LAYER, HandmaidenModel::createBodyLayer);
@@ -175,6 +179,7 @@ public final class VoidMobRenderers
         EntityRenderers.register(VoidHeartEntities.WRAITH_BEAST, WraithBeastRender::new);
         EntityRenderers.register(KeeperContent.PALLBEARER, PallbearerRender::new);
         EntityRenderers.register(KeeperContent.VERGER, VergerRender::new);
+        EntityRenderers.register(net.voxelindustry.voidheart.common.content.palatine.footman.FootmanContent.FOOTMAN, FootmanRender::new);
         EntityRenderers.register(KeeperContent.NIGHTJAR, NightjarRender::new);
         EntityRenderers.register(KeeperContent.GISANT, GisantRender::new);
         EntityRenderers.register(KeeperContent.HANDMAIDEN, HandmaidenRender::new);

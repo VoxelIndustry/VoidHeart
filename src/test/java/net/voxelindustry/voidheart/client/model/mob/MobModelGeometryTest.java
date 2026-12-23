@@ -57,6 +57,8 @@ class MobModelGeometryTest
             new Model("pallbearer", PallbearerModel::createBodyLayer, "palatine/pallbearer"),
             new Model("verger", VergerModel::createBodyLayer, "palatine/verger"),
             new Model("nightjar", NightjarModel::createBodyLayer, "palatine/nightjar"),
+            new Model("footman", FootmanModel::createBodyLayer, "palatine/footman"),
+            new Model("footman_mask", FootmanMaskModel::createBodyLayer, "palatine/footman_mask"),
             new Model("gisant", GisantModel::createBodyLayer, "palatine/gisant"),
             new Model("handmaiden", HandmaidenModel::createBodyLayer, "palatine/handmaiden"),
             new Model("gorger", GorgerModel::createBodyLayer, "gorger"),
