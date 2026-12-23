@@ -6,16 +6,20 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.voxelindustry.voidheart.VoidHeart;
 import net.voxelindustry.voidheart.client.scene.Scene;
 import net.voxelindustry.voidheart.client.screen.GravingScreen;
+import net.voxelindustry.voidheart.common.content.covenant.Covenants;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalBundles;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalHabit;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalKind;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
+import net.voxelindustry.voidheart.common.content.hoard.HoardLedger;
+import net.voxelindustry.voidheart.common.content.hoard.HoardLogs;
 import net.voxelindustry.voidheart.common.content.hoard.PocketHoard;
 import net.voxelindustry.voidheart.common.content.hoard.PocketReserve;
 import net.voxelindustry.voidheart.common.content.rune.Glyph;
@@ -26,8 +30,12 @@ import net.voxelindustry.voidheart.common.content.rune.Rune;
 import net.voxelindustry.voidheart.common.content.rune.RuneBalance;
 import net.voxelindustry.voidheart.common.content.rune.RuneCarrier;
 import net.voxelindustry.voidheart.common.content.rune.RuneContent;
+import net.voxelindustry.voidheart.common.content.rune.RuneGates;
 import net.voxelindustry.voidheart.common.content.rune.RunePacking;
 import net.voxelindustry.voidheart.common.content.rune.SlateSize;
+import net.voxelindustry.voidheart.common.content.rune.complex.ComplexDesign;
+import net.voxelindustry.voidheart.common.content.rune.complex.ComplexGraph;
+import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplexes;
 import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
 import net.voxelindustry.voidheart.common.world.VoidPocketState;
 
@@ -38,7 +46,8 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 
 /**
  * A Graving Table bound to its placer's hoard: with empty tanks and nothing carried, the owner's glyphs are paid from the pocket's essence reserve and the
- * hoard's ink and shards, while at a table someone else placed the same glyph is refused.
+ * hoard's ink and shards, while at a table someone else placed the same glyph is refused. At a covenant mate's table, and for runes laid on faces from a
+ * slate or a Graven Tablet, what the player's own hoard lacks comes from the covenant's once its owner lets them draw on it, and its log says so.
  */
 public class GravingHoardClientTest implements FabricClientGameTest
 {
@@ -177,12 +186,161 @@ public class GravingHoardClientTest implements FabricClientGameTest
                 expect(!context.computeOnClient(minecraft -> ((GravingScreen) minecraft.gui.screen()).getMenu().linked()),
                         "A pocket without a hoard should show no hoard panel");
                 context.takeScreenshot("graving-hoard-none");
+
+                covenant(context, server);
+                faces(server);
             }
             finally
             {
                 restoreClient(context, server, saved);
             }
         }
+    }
+
+    private static final UUID        MATE        = UUID.fromString("a1a1a1a1-0000-4000-8000-0000000000d6");
+    private static final ItemVariant INK         = ItemVariant.of(RuneContent.GRAVING_INK);
+    private static final int         OWN_RESERVE = 100;
+
+    /** At a mate's table, own hoard first and the covenant's after it, once the covenant's owner lets the player draw. */
+    private static void covenant(ClientGameTestContext context, TestServerContext server)
+    {
+        var shard = ItemVariant.of(CrystalBundles.shards(CrystalKind.AZURIUM, 1, CrystalHabit.SEARING));
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            player.closeContainer();
+            var covenants = Covenants.get(minecraft);
+            expect(covenants.change(book -> book.invite(MATE, player.getUUID())).done() && covenants.change(book -> book.accept(player.getUUID(), MATE)).done(),
+                    "The player should join a mate's covenant");
+            var own = hoard(minecraft);
+            own.setCoffer(BlockPos.ZERO, 64);
+            own.reserve().addSlot(new PocketReserve.SlotId(0, 0), EssenceRegistry.FIERY, 1_000, 0);
+            own.insertEssence(EssenceRegistry.FIERY, OWN_RESERVE);
+            var shared = covenantHoard(minecraft);
+            shared.setCoffer(new BlockPos(1, 0, 0), 64);
+            shared.insert(INK, 40);
+            shared.insert(shard, 2);
+            shared.reserve().addSlot(new PocketReserve.SlotId(1, 0), EssenceRegistry.FIERY, 2_000, 0);
+            shared.insertEssence(EssenceRegistry.FIERY, 2_000);
+            table(minecraft).setOwner(MATE);
+            table(minecraft).work().setItem(0, new ItemStack(RuneContent.LESSER_SLATE));
+            GravingTableBlock.open(player, TABLE);
+        });
+        waitForClient(context, 40, "A mate's table should open", minecraft -> minecraft.gui.screen() instanceof GravingScreen);
+        context.waitTicks(5);
+        expect(context.computeOnClient(minecraft -> ((GravingScreen) minecraft.gui.screen()).getMenu().reserve(Glyph.FIERY)) == OWN_RESERVE,
+                "Without leave to draw, only the player's own reserve should show at a mate's table");
+        press(server, Glyph.FIERY, 0, 0);
+        press(server, Glyph.TOUCH, 2, 0);
+        server.runOnServer(minecraft ->
+        {
+            expect(menu(minecraft).workStack().getOrDefault(VoidHeartDataComponents.RUNE, Rune.blank(SlateSize.LESSER)).isEmpty(),
+                    "Without leave to draw, the covenant's hoard should pay for nothing");
+            expect(hoard(minecraft).reserve().amountOf(EssenceRegistry.FIERY) == OWN_RESERVE, "A refused glyph should cost nothing");
+            expect(Covenants.get(minecraft).change(book -> book.allowDrawing(MATE, player(minecraft).getUUID(), true)).done(), "The owner should let the player draw");
+        });
+        waitForClient(context, 40, "The screen should count the covenant's hoard once the player may draw on it", minecraft ->
+        {
+            var menu = ((GravingScreen) minecraft.gui.screen()).getMenu();
+            return menu.reserve(Glyph.FIERY) == OWN_RESERVE + 2_000 && menu.hoardInk() == 40 && menu.hoardShards(Glyph.SEARING) == 2;
+        });
+        context.takeScreenshot("graving-hoard-covenant");
+        press(server, Glyph.FIERY, 0, 0);
+        press(server, Glyph.TOUCH, 2, 0);
+        press(server, Glyph.SEARING, 0, 1);
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            var rune = menu(minecraft).workStack().getOrDefault(VoidHeartDataComponents.RUNE, Rune.blank(SlateSize.LESSER));
+            expect(rune.has(Glyph.FIERY) && rune.has(Glyph.TOUCH) && rune.has(Glyph.SEARING), "All three glyphs should be paid for, got " + rune);
+            var shared = covenantHoard(minecraft);
+            int fiery = RuneBalance.ELEMENT_ESSENCE - OWN_RESERVE;
+            expect(hoard(minecraft).reserve().amountOf(EssenceRegistry.FIERY) == 0, "The player's own reserve should be spent first");
+            expect(shared.reserve().amountOf(EssenceRegistry.FIERY) == 2_000 - fiery && shared.count(INK) == 39 && shared.count(shard) == 1,
+                    "The covenant's hoard should give the rest");
+            expect(loggedInk(minecraft) == 1 && loggedFiery(minecraft) == fiery
+                   && logged(minecraft, shared.key().id(), player.getUUID(), HoardLedger.Kind.TOOK, shard.getItem()) == 1, "The covenant's log should keep what was taken");
+            player.closeContainer();
+        });
+        context.waitTicks(3);
+    }
+
+    /** A slate, then a tablet of two runes, laid on faces and paid from the covenant's hoard. */
+    private static void faces(TestServerContext server)
+    {
+        server.runCommand("fill 10 " + (GROUND_Y - 1) + " -10 40 " + (GROUND_Y - 1) + " 10 stone");
+        server.runOnServer(minecraft ->
+        {
+            knowledge(minecraft).attune(3);
+            knowledge(minecraft).grant(RuneGates.GRAVEN_FACES);
+            knowledge(minecraft).grant(id("woven_runes"));
+            var player = player(minecraft);
+            var laid = LaidComplexes.get(minecraft.overworld());
+            player.setShiftKeyDown(true);
+            var rune = GearRuneClientTest.rune(RuneCarrier.FACE, Glyph.FIERY, Glyph.TOUCH, Glyph.SIGNAL);
+            var slate = new ItemStack(RuneContent.LESSER_SLATE);
+            slate.set(VoidHeartDataComponents.RUNE, rune);
+            player.setItemInHand(InteractionHand.MAIN_HAND, slate);
+            int glyphInk = Glyph.TOUCH.shape().size() + Glyph.SIGNAL.shape().size();
+            expectPaid(minecraft, "A rune laid from a slate", glyphInk + RuneBalance.FACE_INK, RuneBalance.ELEMENT_ESSENCE, () ->
+                    useOn(player, new BlockPos(14, GROUND_Y - 1, 0)));
+            expect(laid.complexes().size() == 1, "The slate's rune should be laid");
+
+            var signalled = GearRuneClientTest.rune(RuneCarrier.COMPLEX_NODE, Glyph.FIERY, Glyph.TOUCH, Glyph.SIGNAL);
+            var tablet = new ItemStack(RuneContent.GRAVEN_TABLET);
+            tablet.set(VoidHeartDataComponents.RUNE_COMPLEX, new ComplexDesign(List.of(signalled, signalled), List.of(new ComplexGraph.Edge(0, 1))));
+            player.setItemInHand(InteractionHand.MAIN_HAND, tablet);
+            player.setShiftKeyDown(false);
+            var block = new BlockPos(28, GROUND_Y - 1, 0);
+            expectPaid(minecraft, "A tablet's ghost", 0, 0, () -> useOn(player, block));
+            expectPaid(minecraft, "A complex laid from a tablet", 2 * (glyphInk + RuneBalance.FACE_INK) + RuneBalance.EDGE_INK, 2 * RuneBalance.ELEMENT_ESSENCE,
+                    () -> useOn(player, block));
+            expect(laid.complexes().size() == 2, "The tablet's complex should be laid");
+
+            // Out of leave again, nothing is paid nor laid
+            expect(Covenants.get(minecraft).change(book -> book.allowDrawing(MATE, player.getUUID(), false)).done(), "The owner should take the leave back");
+            player.setShiftKeyDown(true);
+            player.setItemInHand(InteractionHand.MAIN_HAND, slate);
+            expectPaid(minecraft, "A rune laid without leave to draw", 0, 0, () -> useOn(player, new BlockPos(20, GROUND_Y - 1, 6)));
+            expect(laid.complexes().size() == 2, "Without leave to draw, no rune should be laid");
+            player.setShiftKeyDown(false);
+        });
+    }
+
+    /** Runs a laying, checking what the covenant's hoard gave for it and that its log keeps as much. */
+    private static void expectPaid(MinecraftServer minecraft, String what, int ink, int fiery, Runnable laying)
+    {
+        var shared = covenantHoard(minecraft);
+        long inkBefore = shared.count(INK);
+        long fieryBefore = shared.reserve().amountOf(EssenceRegistry.FIERY);
+        long inkLogged = loggedInk(minecraft);
+        long fieryLogged = loggedFiery(minecraft);
+        laying.run();
+        long inkTaken = inkBefore - shared.count(INK);
+        long fieryTaken = fieryBefore - shared.reserve().amountOf(EssenceRegistry.FIERY);
+        expect(inkTaken == ink && fieryTaken == fiery, what + " should take " + ink + " ink and " + fiery + " Fiery from the covenant's hoard, took " + inkTaken
+                                                       + " and " + fieryTaken);
+        expect(loggedInk(minecraft) - inkLogged == ink && loggedFiery(minecraft) - fieryLogged == fiery, what + " should be in the covenant's log");
+    }
+
+    private static long loggedInk(MinecraftServer minecraft)
+    {
+        return logged(minecraft, covenantHoard(minecraft).key().id(), player(minecraft).getUUID(), HoardLedger.Kind.TOOK, RuneContent.GRAVING_INK);
+    }
+
+    private static long loggedFiery(MinecraftServer minecraft)
+    {
+        return HoardLogs.get(minecraft).of(covenantHoard(minecraft).key().id()).stream()
+                .flatMap(ledger -> ledger.page(null, Integer.MAX_VALUE).stream())
+                .filter(event -> event.member().equals(player(minecraft).getUUID()))
+                .flatMap(event -> event.lines().stream())
+                .filter(line -> line.kind() == HoardLedger.Kind.TOOK && line.subject().right().filter(essence -> essence == EssenceRegistry.FIERY).isPresent())
+                .mapToLong(line -> line.count()).sum();
+    }
+
+    private static PocketHoard.Hoard covenantHoard(MinecraftServer minecraft)
+    {
+        return PocketHoard.get(minecraft).ofCovenant(Covenants.of(minecraft, player(minecraft).getUUID()).orElseThrow().id());
     }
 
     private static void press(TestServerContext server, Glyph glyph, int x, int y)

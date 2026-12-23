@@ -6,7 +6,7 @@ import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.UUIDUtil;
-import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.Containers;
 import net.minecraft.world.SimpleContainer;
@@ -15,13 +15,12 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.voxelindustry.steamlayer.tile.TileBase;
+import net.voxelindustry.voidheart.common.content.covenant.Covenants;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
 import net.voxelindustry.voidheart.common.content.essence.EssenceType;
 import net.voxelindustry.voidheart.common.content.essence.IEssenceReceiver;
 import net.voxelindustry.voidheart.common.content.essence.MultiEssenceStorage;
-import net.voxelindustry.voidheart.common.content.hoard.HoardReach;
-import net.voxelindustry.voidheart.common.content.hoard.PocketHoard;
-import net.voxelindustry.voidheart.common.world.VoidPocketState;
+import net.voxelindustry.voidheart.common.content.works.Purse;
 import org.jspecify.annotations.Nullable;
 
 import java.util.UUID;
@@ -31,8 +30,8 @@ import java.util.UUID;
  * <p>
  * It also keeps the slate or staff laid on it, saved and synced so it is drawn above the table for anyone to see, and dropped only when the table breaks.
  * <p>
- * Like a Fold, it is bound to the hoard of whoever placed it: when they grave at it, what their inventory and its tanks lack is drawn from their hoard and
- * their pocket's essence reserve.
+ * When whoever placed it or their covenant grave at it, what the graver's inventory and its tanks lack is drawn from the graver's hoard and essence reserve,
+ * then from the covenant's if they may draw on it.
  */
 public class GravingTableTile extends TileBase implements IEssenceReceiver
 {
@@ -80,16 +79,14 @@ public class GravingTableTile extends TileBase implements IEssenceReceiver
     }
 
     /**
-     * The hoard a player graving here may draw on: the owner's own, on the server, where hoards can be reached and the owner has a pocket. Null for anyone
-     * else, so a shared table never spends one player's hoard on another's runes.
+     * What a player graving here may draw on: their own hoard, then their covenant's if its owner lets them, for whoever placed the table and their
+     * covenant. Null for anyone else, and a shared table only ever spends what its graver may.
      */
-    public PocketHoard.@Nullable Hoard hoardFor(Player player)
+    public @Nullable Purse purseFor(Player player)
     {
-        if (owner == null || !owner.equals(player.getUUID()) || !(level instanceof ServerLevel serverLevel) || HoardReach.forbidden(serverLevel))
+        if (owner == null || !(player instanceof ServerPlayer graver) || !Covenants.allied(graver.level().getServer(), owner, graver.getUUID()))
             return null;
-        if (!VoidPocketState.getVoidPocketState(serverLevel).hasPocket(owner))
-            return null;
-        return PocketHoard.get(serverLevel.getServer()).of(owner);
+        return Purse.of(graver).orElse(null);
     }
 
     private void laidChanged()

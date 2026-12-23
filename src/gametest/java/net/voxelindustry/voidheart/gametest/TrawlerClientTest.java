@@ -3,6 +3,7 @@ package net.voxelindustry.voidheart.gametest;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -16,13 +17,18 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HopperBlock;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.phys.AABB;
+import net.voxelindustry.voidheart.VoidHeart;
 import net.voxelindustry.voidheart.client.screen.TrawlerScreen;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryLayout;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryTile;
+import net.voxelindustry.voidheart.common.content.covenant.Covenants;
 import net.voxelindustry.voidheart.common.content.crystal.BundleSize;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalBundles;
+import net.voxelindustry.voidheart.common.content.crystal.CrystalHabit;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalKind;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
+import net.voxelindustry.voidheart.common.content.hoard.HoardLedger;
+import net.voxelindustry.voidheart.common.content.hoard.PocketHoard;
 import net.voxelindustry.voidheart.common.content.trawler.TrawlAnchorItem;
 import net.voxelindustry.voidheart.common.content.trawler.TrawlBalance;
 import net.voxelindustry.voidheart.common.content.trawler.TrawlPartBlock;
@@ -33,6 +39,7 @@ import net.voxelindustry.voidheart.common.content.trawler.TrawlerLayout;
 import net.voxelindustry.voidheart.common.energy.creative.CreativeEnergyContent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
+import net.voxelindustry.voidheart.common.world.VoidPocketState;
 
 import java.util.UUID;
 
@@ -52,7 +59,8 @@ public class TrawlerClientTest implements FabricClientGameTest
     /** The east collar, blocked by stone at first so the preview shows it red. */
     private static final BlockPos BLOCKED = CROWN.offset(1, -2, 0);
 
-    private static final int FORM_TICKS = 40;
+    private static final int  FORM_TICKS = 40;
+    private static final UUID MATE       = UUID.fromString("a1a1a1a1-0000-4000-8000-0000000000d5");
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -75,6 +83,7 @@ public class TrawlerClientTest implements FabricClientGameTest
 
                 checkPreview(context, server);
                 checkForming(context, server);
+                checkDrawing(context, server);
                 checkScreenAndAnchor(context, server);
                 checkFilament(context, server);
                 checkHoppers(context, server);
@@ -195,6 +204,120 @@ public class TrawlerClientTest implements FabricClientGameTest
     }
 
     /**
+     * The plate under the bay lays out what it lacks, from the player's hoard first and then the covenant's once its owner lets them draw on it, keeping
+     * bundles grown into a habit and taking the smallest plain one.
+     */
+    private static void checkDrawing(ClientGameTestContext context, TestServerContext server)
+    {
+        var gold = ItemVariant.of(VoidHeartItems.RAVENOUS_GOLD_INGOT);
+        var pearl = ItemVariant.of(VoidHeartItems.VOID_PEARL);
+        var small = ItemVariant.of(CrystalBundles.bundle(CrystalKind.AZURIUM, BundleSize.SMALL));
+        var large = ItemVariant.of(CrystalBundles.bundle(CrystalKind.AZURIUM, BundleSize.LARGE));
+        var clear = ItemVariant.of(CrystalBundles.bundleItem(CrystalKind.AZURIUM, BundleSize.SMALL, CrystalHabit.CLEAR));
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            VoidPocketState.getVoidPocketState(minecraft.overworld()).createPocket(minecraft.getLevel(VoidHeart.VOID_WORLD_KEY), player.getUUID());
+            var own = PocketHoard.get(minecraft).of(player.getUUID());
+            own.setCoffer(new BlockPos(0, -60, 0), 64);
+            own.insert(clear, 1);
+            var covenants = Covenants.get(minecraft);
+            expect(covenants.change(book -> book.invite(MATE, player.getUUID())).done() && covenants.change(book -> book.accept(player.getUUID(), MATE)).done(),
+                    "the player should join a mate's covenant");
+            var shared = covenantHoard(minecraft);
+            shared.setCoffer(new BlockPos(1, -60, 0), 64);
+            shared.insert(gold, 10);
+            shared.insert(pearl, 10);
+            shared.insert(large, 1);
+            shared.insert(small, 2);
+        });
+        aimAtCage(context, server);
+        server.runOnServer(minecraft -> useOn(player(minecraft), CROWN));
+        waitForClient(context, 40, "the formed crown should open the trawler's screen", minecraft -> minecraft.gui.screen() instanceof TrawlerScreen);
+        context.waitTicks(15);
+        expectDrawable(context, TrawlerCrownTile.Drawable.NOT_HELD, "without leave to draw, only a bundle with a habit is held");
+        pressDraw(context);
+        context.takeScreenshot("trawler-screen-draw-lacking");
+        server.runOnServer(minecraft -> expect(crown(minecraft).isEmpty(), "nothing should be laid out from a hoard the player may not draw on"));
+
+        // Their own hoard holds a part of it, which is laid out alone
+        server.runOnServer(minecraft ->
+        {
+            var own = PocketHoard.get(minecraft).of(player(minecraft).getUUID());
+            own.insert(gold, 1);
+            own.insert(pearl, 3);
+        });
+        context.waitTicks(15);
+        expectDrawable(context, TrawlerCrownTile.Drawable.HELD, "the player's own hoard holds a part of it");
+        pressDraw(context);
+        context.takeScreenshot("trawler-screen-draw-part");
+        server.runOnServer(minecraft ->
+        {
+            var crown = crown(minecraft);
+            var own = PocketHoard.get(minecraft).of(player(minecraft).getUUID());
+            expect(crown.getItem(TrawlerCrownTile.GOLD).getCount() == 1 && pearlsLaid(crown) == 3 && crown.getItem(TrawlerCrownTile.BUNDLE).isEmpty(),
+                    "what the player's own hoard holds should be laid out");
+            expect(own.count(gold) == 0 && own.count(pearl) == 0 && own.count(clear) == 1, "the hoard should give what was laid and keep the bundle with a habit");
+            expect(covenantHoard(minecraft).count(gold) == 10, "the covenant's hoard should be left alone");
+            expect(Covenants.get(minecraft).change(book -> book.allowDrawing(MATE, player(minecraft).getUUID(), true)).done(), "the owner should let the player draw");
+        });
+
+        context.waitTicks(15);
+        expectDrawable(context, TrawlerCrownTile.Drawable.HELD, "the covenant's hoard holds the rest");
+        context.takeScreenshot("trawler-screen-draw-covenant");
+        pressDraw(context);
+        waitFor(context, server, 40, "the bay should start on an anchor once all is laid out", minecraft -> crown(minecraft).makingProgress() > 0);
+        context.waitTicks(15);
+        context.takeScreenshot("trawler-screen-draw-done");
+        expectDrawable(context, TrawlerCrownTile.Drawable.NOTHING_MISSING, "nothing is missing any more");
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            var crown = crown(minecraft);
+            expect(crown.getItem(TrawlerCrownTile.GOLD).getCount() == TrawlBalance.ANCHOR_GOLD && pearlsLaid(crown) == TrawlBalance.ANCHOR_PEARLS
+                   && small.matches(crown.getItem(TrawlerCrownTile.BUNDLE)), "the rest should be laid out, with the smallest bundle");
+            var shared = covenantHoard(minecraft);
+            expect(shared.count(gold) == 9 && shared.count(pearl) == 9 && shared.count(small) == 1 && shared.count(large) == 1,
+                    "the covenant's hoard should give only what was missing");
+            var hoard = shared.key().id();
+            expect(logged(minecraft, hoard, player.getUUID(), HoardLedger.Kind.TOOK, VoidHeartItems.RAVENOUS_GOLD_INGOT) == 1
+                   && logged(minecraft, hoard, player.getUUID(), HoardLedger.Kind.TOOK, VoidHeartItems.VOID_PEARL) == 1
+                   && logged(minecraft, hoard, player.getUUID(), HoardLedger.Kind.TOOK, small.getItem()) == 1, "the covenant's log should keep what was taken");
+
+            for (int slot = TrawlerCrownTile.GOLD; slot <= TrawlerCrownTile.BUNDLE; slot++)
+                crown.setItem(slot, ItemStack.EMPTY);
+            Covenants.get(minecraft).change(book -> book.leave(player.getUUID()));
+        });
+        context.runOnClient(minecraft -> minecraft.player.closeContainer());
+        context.waitTicks(3);
+    }
+
+    private static void pressDraw(ClientGameTestContext context)
+    {
+        click(context, context.computeOnClient(minecraft -> ((TrawlerScreen) minecraft.gui.screen()).drawCenter()));
+        context.waitTicks(10);
+    }
+
+    private static void expectDrawable(ClientGameTestContext context, TrawlerCrownTile.Drawable drawable, String why)
+    {
+        var shown = context.computeOnClient(minecraft -> ((TrawlerScreen) minecraft.gui.screen()).getMenu().drawable());
+        expect(shown == drawable, "the plate should show " + drawable + ", not " + shown + ": " + why);
+    }
+
+    private static int pearlsLaid(TrawlerCrownTile crown)
+    {
+        int laid = 0;
+        for (int pearl = 0; pearl < TrawlerCrownTile.PEARL_SLOTS; pearl++)
+            laid += crown.getItem(TrawlerCrownTile.PEARLS + pearl).getCount();
+        return laid;
+    }
+
+    private static PocketHoard.Hoard covenantHoard(MinecraftServer minecraft)
+    {
+        return PocketHoard.get(minecraft).ofCovenant(Covenants.of(minecraft, player(minecraft).getUUID()).orElseThrow().id());
+    }
+
+    /**
      * Its owner opens the screen; laid out in the bay, gold, pearls and a bundle become an anchor after a minute, and Contravoid relayed to the crown
      * lights the anchor's rings, one for each thousand.
      */
@@ -257,6 +380,25 @@ public class TrawlerClientTest implements FabricClientGameTest
         });
         waitForClient(context, 40, "the client should see the anchor out",
                 minecraft -> minecraft.level.getBlockEntity(CROWN) instanceof TrawlerCrownTile tile && tile.isAnchorOut());
+
+        // Drawing for a new anchor meanwhile warns that the one that is out would die
+        server.runOnServer(minecraft ->
+        {
+            PocketHoard.get(minecraft).of(player(minecraft).getUUID()).insert(ItemVariant.of(VoidHeartItems.VOID_PEARL), 1);
+            useOn(player(minecraft), CROWN);
+        });
+        waitForClient(context, 40, "the trawler's screen should open with its anchor out", minecraft -> minecraft.gui.screen() instanceof TrawlerScreen);
+        context.waitTicks(15);
+        expectDrawable(context, TrawlerCrownTile.Drawable.HELD, "the hoard holds a pearl for the empty bay");
+        context.takeScreenshot("trawler-screen-draw-anchor-out");
+        pressDraw(context);
+        server.runOnServer(minecraft ->
+        {
+            expect(pearlsLaid(crown(minecraft)) == 1, "the plate should still lay out a pearl with the anchor out");
+            crown(minecraft).setItem(TrawlerCrownTile.PEARLS, ItemStack.EMPTY);
+        });
+        context.runOnClient(minecraft -> minecraft.player.closeContainer());
+        context.waitTicks(3);
 
         hideGui(context, true);
         aimFrom(context, server, CORE.getX() + 0.5, CORE.getY() + 1, CORE.getZ() + 5.5, CORE.getX() + 0.5, CORE.getY() + 4, CORE.getZ() + 0.5, 20);

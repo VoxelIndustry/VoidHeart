@@ -14,6 +14,7 @@ import net.voxelindustry.voidheart.common.energy.machine.MachinePower;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusTheme;
 import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
 import net.voxelindustry.voidheart.common.world.daedalus.VoidDaedalus;
+import net.voxelindustry.voidheart.common.world.dungeon.DungeonTheme;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -252,6 +253,49 @@ public final class ArmillaryPayloads
     }
 
     /**
+     * What the way a player just opened leads to, told to them alone as their chart closes.
+     *
+     * @param target     {@link ArmillaryChart#STRATA}, {@link ArmillaryChart#SHORES}, or {@link #BUBBLE}
+     * @param difficulty a bubble's depth, 0 for the others
+     * @param theme      the bubble's {@link DungeonTheme#id()} or the district's theme's ordinal, or {@link #HIDDEN_THEME} for the Shores
+     * @param district   the district's name, for the Daedalus
+     */
+    public record Opened(int target, int difficulty, int theme, Optional<Component> district) implements CustomPacketPayload
+    {
+        public static final Type<Opened> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "armillary_opened"));
+
+        public static final int BUBBLE = 0;
+
+        public static final StreamCodec<RegistryFriendlyByteBuf, Opened> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, Opened::target,
+                ByteBufCodecs.VAR_INT, Opened::difficulty,
+                ByteBufCodecs.VAR_INT, Opened::theme,
+                ComponentSerialization.TRUSTED_OPTIONAL_STREAM_CODEC, Opened::district,
+                Opened::new);
+
+        static Opened bubble(DungeonTheme theme, int difficulty)
+        {
+            return new Opened(BUBBLE, difficulty, theme.id(), Optional.empty());
+        }
+
+        static Opened daedalus(DaedalusTheme theme, Component district)
+        {
+            return new Opened(ArmillaryChart.STRATA, 0, theme.ordinal(), Optional.of(district));
+        }
+
+        static Opened shores()
+        {
+            return new Opened(ArmillaryChart.SHORES, 0, HIDDEN_THEME, Optional.empty());
+        }
+
+        @Override
+        public Type<? extends CustomPacketPayload> type()
+        {
+            return TYPE;
+        }
+    }
+
+    /**
      * The ground shaking under a player, from 0 to 1. Dies out on its own unless it is sent again.
      */
     public record Tremor(float strength) implements CustomPacketPayload
@@ -276,6 +320,7 @@ public final class ArmillaryPayloads
     public static void register()
     {
         PayloadTypeRegistry.clientboundPlay().register(View.TYPE, View.STREAM_CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(Opened.TYPE, Opened.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Tremor.TYPE, Tremor.STREAM_CODEC);
         PayloadTypeRegistry.serverboundPlay().register(Action.TYPE, Action.STREAM_CODEC);
         ServerPlayNetworking.registerGlobalReceiver(Action.TYPE, ArmillaryPayloads::handle);

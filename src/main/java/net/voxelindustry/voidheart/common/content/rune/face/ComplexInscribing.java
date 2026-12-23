@@ -27,6 +27,7 @@ import net.voxelindustry.voidheart.common.content.rune.complex.ComplexSurfaces;
 import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplex;
 import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplexes;
 import net.voxelindustry.voidheart.common.content.rune.complex.RuneFace;
+import net.voxelindustry.voidheart.common.content.works.Purse;
 import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
 
 import java.util.ArrayList;
@@ -42,7 +43,7 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
  * Laying a Graven Tablet's complex over the faces around the one it is used on. The first use shows a ghost of where every node would land; using it again on
  * the same face, soon enough and with the tablet unchanged, lays it. While the ghost shows, sneaking and using the tablet on other faces pins runes 2, 3 and
  * on to them in turn, and the rest are laid around those. The tablet stays a template: each laying pays every node's glyphs again, Graving Ink for
- * each node and each edge, from the inventory and then the pocket's hoard, as a single face rune does.
+ * each node and each edge, from the inventory and then the hoards the graver may draw on, as a single face rune does.
  */
 public final class ComplexInscribing
 {
@@ -146,10 +147,10 @@ public final class ComplexInscribing
         var price = price(design);
         if (!graver.hasInfiniteMaterials())
         {
-            var hoard = FaceInscribing.hoard(level, graver);
-            if (!FaceInscribing.affords(graver, hoard, price))
+            var purse = Purse.of(graver).orElse(null);
+            if (!FaceInscribing.affords(graver, purse, price))
                 return FaceInscribing.refuse(graver, "price");
-            FaceInscribing.pay(graver, hoard, price);
+            FaceInscribing.pay(graver, purse, price);
         }
 
         LaidComplexes.get(level).lay(level, id -> LaidComplex.of(id, design.nodes(), graph, layout), new FacePower(-1, uuid, startCharge(design)));

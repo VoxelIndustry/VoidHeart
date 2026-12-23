@@ -2,14 +2,17 @@ package net.voxelindustry.voidheart.common.content.works;
 
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
 import net.voxelindustry.voidheart.common.content.covenant.Covenants;
 import net.voxelindustry.voidheart.common.content.hoard.HoardKey;
 import net.voxelindustry.voidheart.common.content.hoard.PocketHoard;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Comparator;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 /**
  * Where an order's ingredients come from. A member the covenant's owner let draw takes from their own hoard first and the covenant's after, whichever
@@ -92,6 +95,34 @@ public final class Drawing
         else if (borrowed != null)
             shared = Stock.recording(shared, borrowed);
         return Stock.firstThen(own, shared);
+    }
+
+    /**
+     * @return how many matching items the player could pay with out of their hoard and the covenant's they may draw on, see {@link Purse}
+     */
+    public static long payable(ServerPlayer player, Predicate<ItemVariant> matches)
+    {
+        return Purse.of(player).map(purse -> purse.count(matches)).orElse(0L);
+    }
+
+    /**
+     * Pays out of the player's hoard, then the covenant's they may draw on.
+     *
+     * @return how many were taken
+     */
+    public static long pay(ServerPlayer player, Predicate<ItemVariant> matches, long amount)
+    {
+        return take(player, matches, null, amount).values().stream().mapToLong(Long::longValue).sum();
+    }
+
+    /**
+     * Pays like {@link #pay}, telling which items were taken.
+     *
+     * @param order which matching kinds of a hoard to take first, or null when it makes no difference
+     */
+    public static Map<ItemVariant, Long> take(ServerPlayer player, Predicate<ItemVariant> matches, @Nullable Comparator<ItemVariant> order, long amount)
+    {
+        return Purse.of(player).map(purse -> purse.take(matches, order, amount)).orElse(Map.of());
     }
 
     /**
