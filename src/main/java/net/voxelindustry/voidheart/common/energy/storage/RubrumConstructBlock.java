@@ -53,7 +53,7 @@ public class RubrumConstructBlock extends Block implements EntityBlock
         if (result != InteractionResult.PASS || player.isShiftKeyDown())
             return result;
 
-        // An empty hand on a loose core shows where its frame goes
+        // An empty hand on a loose core turns to the next frame size it shows
         if (!level.isClientSide())
             core.stepPreview(player);
         return InteractionResult.SUCCESS;

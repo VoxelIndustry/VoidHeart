@@ -65,6 +65,11 @@ public final class RubrumJade
                 return;
             tag.putBoolean("formed", core.isFormed());
             tag.putBoolean("tooManyBundles", core.problem() == RubrumConstructTile.Problem.TOO_MANY_BUNDLES);
+            if (!core.isFormed())
+            {
+                tag.putInt("missing", core.missingFrame().size());
+                tag.putInt("edge", core.expectedSize().edge());
+            }
             tag.putLong("stored", core.stored());
             tag.putLong("capacity", core.capacity());
             tag.putBoolean("leaking", core.isLeaking());
@@ -94,8 +99,13 @@ public final class RubrumJade
                 return;
 
             if (!data.getBooleanOr("formed", false))
-                tooltip.add(Component.translatable(data.getBooleanOr("tooManyBundles", false)
-                        ? MODID + ".rubrum_construct.too_many_bundles" : MODID + ".jade.rubrum_construct.loose"));
+            {
+                if (data.getBooleanOr("tooManyBundles", false))
+                    tooltip.add(Component.translatable(MODID + ".rubrum_construct.too_many_bundles"));
+                var missing = data.getIntOr("missing", 0);
+                if (missing > 0)
+                    tooltip.add(Component.translatable(MODID + ".jade.rubrum_construct.loose", missing, data.getIntOr("edge", 0)));
+            }
             tooltip.add(Component.translatable(MODID + ".jade.rubrum_construct.charge",
                     String.format("%,d", data.getLongOr("stored", 0L)), String.format("%,d", data.getLongOr("capacity", 0L))));
             long rateIn = data.getLongOr("rateIn", 0L), rateOut = data.getLongOr("rateOut", 0L);

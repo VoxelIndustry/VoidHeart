@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Predicate;
 
 /**
  * Geometry of a rubrum construct around its core, in offsets from the core. Frame blocks stand on the cube's edges and
@@ -214,6 +215,25 @@ public final class ConstructLayout
         if (socket.getZ() == half)
             return Direction.NORTH;
         return Direction.SOUTH;
+    }
+
+    /**
+     * The offsets of this size's frame where no frame block stands yet.
+     */
+    public static List<BlockPos> missing(Size size, Predicate<BlockPos> isFrame)
+    {
+        return frame(size).stream().filter(isFrame.negate()).toList();
+    }
+
+    /**
+     * The size being built around a core, going by the frame blocks already standing: the large one once more of them
+     * stand on its edges than on the small one's.
+     */
+    public static Size likelySize(Predicate<BlockPos> isFrame)
+    {
+        var small = frame(Size.SMALL).stream().filter(isFrame).count();
+        var large = frame(Size.LARGE).stream().filter(isFrame).count();
+        return large > small ? Size.LARGE : Size.SMALL;
     }
 
     private static List<BlockPos> computeFrame(Size size)

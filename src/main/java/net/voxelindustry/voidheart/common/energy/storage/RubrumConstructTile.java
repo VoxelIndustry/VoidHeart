@@ -35,7 +35,6 @@ import java.util.List;
  */
 public class RubrumConstructTile extends TileBase implements IVoidHolder, VoidSeep.Leak
 {
-    public static final  int  PREVIEW_TICKS = 600;
     private static final int  CHECK_PERIOD  = 20;
     private static final int  SYNC_PERIOD   = 10;
     /** Share of the flow kept each tick when smoothing it, so a change shows over about a second. */
@@ -57,8 +56,9 @@ public class RubrumConstructTile extends TileBase implements IVoidHolder, VoidSe
     private           Problem   problem = Problem.NONE;
     private @Nullable BlockPos  budPos;
     private           Direction budFace = Direction.NORTH;
-    private @Nullable Size      previewSize;
-    private           long      previewUntil;
+    /** The frame size picked by hand to show while loose, or null to go by the frame blocks standing. */
+    private @Nullable Size      chosenSize;
+    private           boolean   previewHidden;
 
     /** Net flow over the rate, from -1 discharging fully to 1 charging fully. Synced for the looks. */
     private float   flow;
@@ -131,11 +131,26 @@ public class RubrumConstructTile extends TileBase implements IVoidHolder, VoidSe
         checkRequested = true;
     }
 
+    private boolean isFrameAt(BlockPos offset)
+    {
+        return level.getBlockState(worldPosition.offset(offset)).is(RubrumContent.RUBRUM_CONSTRUCT_FRAME);
+    }
+
+    /**
+     * Whether a frame block no construct holds yet stands here. One formed around a neighbouring core says nothing of
+     * what is being built around this one.
+     */
+    private boolean isLooseFrameAt(BlockPos offset)
+    {
+        var state = level.getBlockState(worldPosition.offset(offset));
+        return state.is(RubrumContent.RUBRUM_CONSTRUCT_FRAME) && state.getValue(ConstructFrameBlock.PART) == FramePart.LOOSE;
+    }
+
     private boolean isComplete(Size size)
     {
         for (var offset : ConstructLayout.frame(size))
         {
-            if (!level.getBlockState(worldPosition.offset(offset)).is(RubrumContent.RUBRUM_CONSTRUCT_FRAME))
+            if (!isFrameAt(offset))
                 return false;
         }
         return true;
@@ -179,7 +194,8 @@ public class RubrumConstructTile extends TileBase implements IVoidHolder, VoidSe
             sockets.arrangeFor(size);
         layout = size;
         formed = true;
-        previewSize = null;
+        chosenSize = null;
+        previewHidden = false;
         updateSockets();
         charge.setActive(true);
         setFrameParts(size, false);
@@ -574,22 +590,47 @@ public class RubrumConstructTile extends TileBase implements IVoidHolder, VoidSe
         return arcSeeds[socket];
     }
 
-    public @Nullable Size previewSize()
+    /**
+     * The frame size a loose core is waiting for. One too small for the bundles it holds never counts.
+     */
+    public Size expectedSize()
     {
-        return previewSize != null && level != null && level.getGameTime() < previewUntil ? previewSize : null;
+        if (!sockets.fits(Size.SMALL))
+            return Size.LARGE;
+        return chosenSize != null ? chosenSize : ConstructLayout.likelySize(this::isLooseFrameAt);
     }
 
     /**
-     * Each use on a loose core shows the next frame size, then none.
+     * Offsets where the frame a loose core is waiting for still lacks a block.
+     */
+    public List<BlockPos> missingFrame()
+    {
+        return ConstructLayout.missing(expectedSize(), this::isFrameAt);
+    }
+
+    /**
+     * The frame size whose missing blocks show as ghosts, or null when formed or hidden.
+     */
+    public @Nullable Size previewSize()
+    {
+        return formed || previewHidden || level == null ? null : expectedSize();
+    }
+
+    /**
+     * A loose core shows its missing frame until it forms. Each use turns from the small frame to the large one, then
+     * to none, then back.
      */
     public void stepPreview(net.minecraft.world.entity.player.Player player)
     {
         var current = previewSize();
-        previewSize = current == null ? Size.SMALL : current == Size.SMALL ? Size.LARGE : null;
-        previewUntil = level.getGameTime() + PREVIEW_TICKS;
-        player.sendOverlayMessage(previewSize == null
+        previewHidden = current == Size.LARGE;
+        // Hiding keeps the size, which Jade still counts for, and a size too small for the bundles is never picked
+        if (!previewHidden)
+            chosenSize = current == null && sockets.fits(Size.SMALL) ? Size.SMALL : Size.LARGE;
+        var shown = previewSize();
+        player.sendOverlayMessage(shown == null
                 ? Component.translatable("voidheart.rubrum_construct.preview.off")
-                : Component.translatable("voidheart.rubrum_construct.preview", previewSize.edge()));
+                : Component.translatable("voidheart.rubrum_construct.preview", shown.edge()));
         setChanged();
         sync();
     }
@@ -657,8 +698,8 @@ public class RubrumConstructTile extends TileBase implements IVoidHolder, VoidSe
         budding.setProgress(tag.getLongOr("budProgress", 0L));
         budPos = tag.read("budPos", BlockPos.CODEC).orElse(null);
         budFace = Direction.from3DDataValue(tag.getByteOr("budFace", (byte) Direction.NORTH.get3DDataValue()));
-        previewSize = tag.read("previewSize", Size.CODEC).orElse(null);
-        previewUntil = tag.getLongOr("previewUntil", 0L);
+        chosenSize = tag.read("chosenSize", Size.CODEC).orElse(null);
+        previewHidden = tag.getBooleanOr("previewHidden", false);
         flow = tag.getFloatOr("flow", 0F);
         syncedStored = charge.stored();
     }
@@ -675,9 +716,9 @@ public class RubrumConstructTile extends TileBase implements IVoidHolder, VoidSe
         if (budPos != null)
             tag.store("budPos", BlockPos.CODEC, budPos);
         tag.putByte("budFace", (byte) budFace.get3DDataValue());
-        if (previewSize != null)
-            tag.store("previewSize", Size.CODEC, previewSize);
-        tag.putLong("previewUntil", previewUntil);
+        if (chosenSize != null)
+            tag.store("chosenSize", Size.CODEC, chosenSize);
+        tag.putBoolean("previewHidden", previewHidden);
         tag.putFloat("flow", flow);
         super.saveAdditional(tag);
     }

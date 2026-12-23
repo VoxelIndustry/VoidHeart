@@ -71,6 +71,21 @@ class ConstructLayoutTest
     }
 
     @Test
+    void guessesTheSizeBeingBuiltAndWhatItLacks()
+    {
+        assertThat(ConstructLayout.likelySize(offset -> false)).isEqualTo(Size.SMALL);
+        for (var size : Size.values())
+        {
+            var first = ConstructLayout.frame(size).getFirst();
+            assertThat(ConstructLayout.likelySize(first::equals)).isEqualTo(size);
+            assertThat(ConstructLayout.missing(size, first::equals)).hasSize(ConstructLayout.frame(size).size() - 1).doesNotContain(first);
+            assertThat(ConstructLayout.missing(size, offset -> true)).isEmpty();
+        }
+        // A small frame left inside the large one being raised around it
+        assertThat(ConstructLayout.likelySize(offset -> ConstructLayout.partAt(Size.SMALL, offset) != null || offset.getY() < 2)).isEqualTo(Size.LARGE);
+    }
+
+    @Test
     void bundlesPointIntoTheCube()
     {
         assertThat(ConstructLayout.inward(Size.SMALL, new BlockPos(1, 0, 0))).isEqualTo(Direction.WEST);
