@@ -342,6 +342,7 @@ public class VoidHeartClient implements ClientModInitializer
         MenuScreens.register(VoidHeartMenus.ARMILLARY, ArmillaryScreen::new);
         MenuScreens.register(net.voxelindustry.voidheart.common.content.abomination.AbominationContent.AMALGAMATION_ORGAN_MENU, net.voxelindustry.voidheart.client.screen.AmalgamationOrganScreen::new);
         ClientPlayNetworking.registerGlobalReceiver(ArmillaryPayloads.View.TYPE, (payload, context) -> ArmillaryScreen.receive(payload));
+        ClientPlayNetworking.registerGlobalReceiver(ArmillaryPayloads.Opened.TYPE, (payload, context) -> net.voxelindustry.voidheart.client.screen.ArmillaryToast.show(payload));
         ClientPlayNetworking.registerGlobalReceiver(ArmillaryPayloads.Tremor.TYPE, (payload, context) -> ArmillaryTremor.receive(payload));
         ClientPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.trawler.TrawlPayloads.Loosen.TYPE,
                 (payload, context) -> net.voxelindustry.voidheart.client.render.HaulTearRender.receive(payload));

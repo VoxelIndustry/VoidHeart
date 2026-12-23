@@ -2,12 +2,14 @@ package net.voxelindustry.voidheart.common.content.trawler;
 
 import lombok.Getter;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
+import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -35,6 +37,11 @@ public class TrawlerMenu extends AbstractContainerMenu
     public static final int INVENTORY_Y = 154;
     public static final int HOTBAR_GAP  = 4;
 
+    /** The menu button laying out what the bay lacks from the player's hoards. */
+    public static final int DRAW = 0;
+
+    private static final int DRAWABLE_INTERVAL = 10;
+
     private static final int TRAWLER_SLOTS = TrawlerCrownTile.SLOTS;
     private static final int PLAYER_SLOTS  = 36;
 
@@ -42,11 +49,16 @@ public class TrawlerMenu extends AbstractContainerMenu
     private final BlockPos      pos;
     private final Container     trawler;
     private final ContainerData data;
+    private final Player        player;
+    /** What the viewer's hoards hold of what the bay lacks, a {@link TrawlerCrownTile.Drawable}. */
+    private final DataSlot      drawable = DataSlot.standalone();
+    private int                 untilDrawable;
 
     public TrawlerMenu(int containerId, Inventory inventory, BlockPos pos)
     {
         super(TrawlerContent.TRAWLER_MENU, containerId);
         this.pos = pos;
+        this.player = inventory.player;
         var level = inventory.player.level();
         var tile = !level.isClientSide() && level.getBlockEntity(pos) instanceof TrawlerCrownTile found ? found : null;
         this.trawler = tile != null ? tile : new SimpleContainer(TRAWLER_SLOTS);
@@ -75,6 +87,37 @@ public class TrawlerMenu extends AbstractContainerMenu
             addSlot(new Slot(inventory, column, INVENTORY_X + column * SLOT, INVENTORY_Y + 3 * SLOT + HOTBAR_GAP));
 
         addDataSlots(data);
+        addDataSlot(drawable);
+        refreshDrawable();
+    }
+
+    private void refreshDrawable()
+    {
+        untilDrawable = DRAWABLE_INTERVAL;
+        if (trawler instanceof TrawlerCrownTile tile && player instanceof ServerPlayer serverPlayer)
+            drawable.set(tile.drawable(serverPlayer).ordinal());
+    }
+
+    @Override
+    public void broadcastChanges()
+    {
+        if (--untilDrawable <= 0)
+            refreshDrawable();
+        super.broadcastChanges();
+    }
+
+    @Override
+    public boolean clickMenuButton(Player player, int id)
+    {
+        if (id != DRAW || !(trawler instanceof TrawlerCrownTile tile) || !(player instanceof ServerPlayer serverPlayer) || !tile.drawMissing(serverPlayer))
+            return false;
+        refreshDrawable();
+        return true;
+    }
+
+    public TrawlerCrownTile.Drawable drawable()
+    {
+        return TrawlerCrownTile.Drawable.byOrdinal(drawable.get());
     }
 
     public static boolean isGold(ItemStack stack)
@@ -138,13 +181,13 @@ public class TrawlerMenu extends AbstractContainerMenu
         return TrawlerCrownTile.Problem.byOrdinal(data.get(TrawlerCrownTile.DATA_PROBLEM));
     }
 
-    /** Whether an anchor the trawler made last is out of the bay. */
     /** @return 0 with no harvest, 1 while a bubble comes apart in the rings, 2 while it waits for room in the hold */
     public int harvest()
     {
         return data.get(TrawlerCrownTile.DATA_HARVEST);
     }
 
+    /** Whether an anchor the trawler made last is out of the bay. */
     public boolean anchorOut()
     {
         return data.get(TrawlerCrownTile.DATA_OUT) != 0;

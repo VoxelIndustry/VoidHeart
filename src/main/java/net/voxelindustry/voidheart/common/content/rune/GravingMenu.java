@@ -24,12 +24,12 @@ import net.minecraft.world.item.ItemStack;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalBundles;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalHabit;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalKind;
-import net.voxelindustry.voidheart.common.content.hoard.PocketHoard;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.content.rune.mark.GravenMarks;
 import net.voxelindustry.voidheart.common.content.rune.Rune.Placement;
 import net.voxelindustry.voidheart.common.content.rune.complex.ComplexDesign;
 import net.voxelindustry.voidheart.common.content.rune.complex.ComplexRules;
+import net.voxelindustry.voidheart.common.content.works.Purse;
 import net.voxelindustry.voidheart.common.curse.Corruption;
 import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
@@ -37,6 +37,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Predicate;
 
@@ -155,8 +156,7 @@ public class GravingMenu extends AbstractContainerMenu
         private long               countedAt   = Long.MIN_VALUE;
         private long               knownAt     = Long.MIN_VALUE;
         private Set<Glyph>         known       = Set.of();
-        private PocketHoard.@Nullable Hoard countedHoard;
-        private long               countedVersion = -1;
+        private @Nullable Object   countedStamp;
 
         ServerData(ServerPlayer player, BlockPos pos)
         {
@@ -216,7 +216,7 @@ public class GravingMenu extends AbstractContainerMenu
         }
 
         /**
-         * Looks the hoard up once a tick, however many of its slots are read, and counts it again only when it is another hoard or has changed.
+         * Looks the hoard up once a tick, however many of its slots are read, and counts it again only when it has changed.
          */
         private void countHoard()
         {
@@ -224,19 +224,16 @@ public class GravingMenu extends AbstractContainerMenu
             if (now == countedAt)
                 return;
             countedAt = now;
-            var hoard = player.level().getBlockEntity(pos) instanceof GravingTableTile table ? table.hoardFor(player) : null;
-            long version = hoard == null ? -1 : hoard.version();
-            if (hoard == countedHoard && version == countedVersion)
+            var purse = player.level().getBlockEntity(pos) instanceof GravingTableTile table ? table.purseFor(player) : null;
+            var stamp = purse == null ? null : purse.stamp();
+            if (Objects.equals(stamp, countedStamp))
                 return;
-            countedHoard = hoard;
-            countedVersion = version;
+            countedStamp = stamp;
             Arrays.fill(hoardCounts, 0);
-            // A pocket with no coffer, nothing kept, no vessel and no essence owed back to its reserve has no hoard to show yet
-            if (hoard == null || hoard.cofferCount() == 0 && hoard.total() == 0 && hoard.reserve().slots().isEmpty()
-                    && hoard.reserve().amounts().values().stream().allMatch(amount -> amount <= 0))
+            if (purse == null || purse.isBare())
                 return;
             hoardCounts[0] = 1;
-            for (var entry : hoard.view().entrySet())
+            for (var entry : purse.view().entrySet())
             {
                 var stack = entry.getKey().toStack();
                 if (stack.is(RuneContent.GRAVING_INK))
@@ -248,7 +245,7 @@ public class GravingMenu extends AbstractContainerMenu
                         hoardCounts[HOARD_SHARD - LINKED + i] = cap(hoardCounts[HOARD_SHARD - LINKED + i] + entry.getValue());
             }
             for (int i = 0; i < TANK_ELEMENTS.length; i++)
-                hoardCounts[RESERVE - LINKED + i] = cap(hoard.reserve().amountOf(GravingTableTile.essenceOf(TANK_ELEMENTS[i])));
+                hoardCounts[RESERVE - LINKED + i] = cap(purse.essence(GravingTableTile.essenceOf(TANK_ELEMENTS[i])));
         }
 
         private static int cap(long value)
@@ -296,7 +293,7 @@ public class GravingMenu extends AbstractContainerMenu
     }
 
     /**
-     * Whether this player's hoard backs what they grave here: only at a table they placed, where hoards can be reached.
+     * Whether hoards back what this player graves here: only at a table they or their covenant placed, where hoards can be reached.
      */
     public boolean linked()
     {
@@ -750,7 +747,7 @@ public class GravingMenu extends AbstractContainerMenu
 
     /**
      * Why the slate on the cursor can't be set into what lies in the slot, or null when it can: the item must take a slate, hold none yet and take one that
-     * size. A weapon or armor piece must also be made to remember the rune, with memoriam and Graving Ink, from the inventory or the owner's hoard.
+     * size. A weapon or armor piece must also be made to remember the rune, with memoriam and Graving Ink, from the inventory or the hoards the table draws on.
      */
     public @Nullable String setRefusal()
     {
@@ -950,15 +947,15 @@ public class GravingMenu extends AbstractContainerMenu
                 var essence = GravingTableTile.essenceOf(glyph);
                 if (essence == null || !(player.level().getBlockEntity(pos) instanceof GravingTableTile table))
                     yield false;
-                // The table's tanks first, then the pocket's reserve for what they lack
+                // The table's tanks first, then the reserves for what they lack
                 int fromTank = Math.min(table.held(essence), cost.amount());
                 int fromReserve = cost.amount() - fromTank;
-                var hoard = table.hoardFor(player);
-                if (fromReserve > 0 && (hoard == null || hoard.reserve().amountOf(essence) < fromReserve))
+                var purse = fromReserve > 0 ? table.purseFor(player) : null;
+                if (fromReserve > 0 && (purse == null || purse.essence(essence) < fromReserve))
                     yield false;
                 table.spend(essence, fromTank);
                 if (fromReserve > 0)
-                    hoard.extractEssence(essence, fromReserve);
+                    purse.takeEssence(essence, fromReserve);
                 yield true;
             }
             case INK -> take(player, stack -> stack.is(RuneContent.GRAVING_INK), cost.amount());
@@ -982,19 +979,14 @@ public class GravingMenu extends AbstractContainerMenu
         return shard && CrystalBundles.habitOf(stack) == habit;
     }
 
-    private PocketHoard.@Nullable Hoard hoard(Player player)
+    private @Nullable Purse purse(Player player)
     {
-        return player.level().getBlockEntity(pos) instanceof GravingTableTile table ? table.hoardFor(player) : null;
+        return player.level().getBlockEntity(pos) instanceof GravingTableTile table ? table.purseFor(player) : null;
     }
 
-    private static long inHoard(PocketHoard.@Nullable Hoard hoard, Predicate<ItemStack> matches)
+    private static long inPurse(@Nullable Purse purse, Predicate<ItemStack> matches)
     {
-        long held = 0;
-        if (hoard != null)
-            for (var entry : hoard.view().entrySet())
-                if (matches.test(entry.getKey().toStack()))
-                    held += entry.getValue();
-        return held;
+        return purse == null ? 0 : purse.count(kind -> matches.test(kind.toStack()));
     }
 
     /**
@@ -1003,29 +995,22 @@ public class GravingMenu extends AbstractContainerMenu
     private boolean holds(Player player, Predicate<ItemStack> matches, int count)
     {
         int carried = Math.min(count, countInInventory(player, matches));
-        return carried >= count || inHoard(hoard(player), matches) >= count - carried;
+        return carried >= count || inPurse(purse(player), matches) >= count - carried;
     }
 
     /**
-     * Takes from the inventory first, then from the hoard of a table its owner graves at, all or nothing.
+     * Takes from the inventory first, then from the hoards the table lets the player draw on, all or nothing.
      */
     private boolean take(Player player, Predicate<ItemStack> matches, int count)
     {
-        var hoard = hoard(player);
+        var purse = purse(player);
         int carried = Math.min(count, countInInventory(player, matches));
         int fromHoard = count - carried;
         if (fromHoard > 0)
         {
-            if (inHoard(hoard, matches) < fromHoard)
+            if (inPurse(purse, matches) < fromHoard)
                 return false;
-            long left = fromHoard;
-            for (var entry : List.copyOf(hoard.view().entrySet()))
-            {
-                if (left <= 0)
-                    break;
-                if (matches.test(entry.getKey().toStack()))
-                    left -= hoard.extract(entry.getKey(), Math.min(left, entry.getValue()));
-            }
+            purse.take(kind -> matches.test(kind.toStack()), null, fromHoard);
         }
         return carried == 0 || takeFromInventory(player, matches, carried);
     }

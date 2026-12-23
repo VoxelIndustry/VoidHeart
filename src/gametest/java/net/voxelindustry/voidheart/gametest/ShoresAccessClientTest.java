@@ -280,7 +280,13 @@ public class ShoresAccessClientTest implements FabricClientGameTest
         expect(onServer(server, minecraft -> armillary(minecraft).getShoresConnection()) != ArmillaryRiftTile.NONE, "The armillary should hold a way to the Shores");
         expect(onServer(server, minecraft -> armillary(minecraft).getDaedalusConnection()) == ArmillaryRiftTile.NONE, "A way to the Shores is no way into the Daedalus");
         expect(onServer(server, minecraft -> minecraft.overworld().getBlockState(HUB).getValue(ArmillaryHubBlock.OPEN)), "The middle of the rings should show an open portal");
-        context.waitTicks(45);
+        expect(context.computeOnClient(minecraft -> minecraft.gui.screen() == null), "The chart should close once the way stands open");
+        context.waitTicks(10);
+        context.takeScreenshot("shores-opened-toast");
+        openChart(context, server);
+        context.waitTicks(VIEW_TICKS);
+        var glint = context.computeOnClient(minecraft -> screen(minecraft).shoresGlint());
+        click(context, glint[0], glint[1], 5);
         text = String.join(" ", tablet(context));
         expect(text.contains("Holds until it is severed"), "The way to the Shores should hold, the tablet says " + text);
         expect(context.computeOnClient(minecraft -> screen(minecraft).whisper()).equals("The way to the Shores stands open."), "The map should say the way stands open");
