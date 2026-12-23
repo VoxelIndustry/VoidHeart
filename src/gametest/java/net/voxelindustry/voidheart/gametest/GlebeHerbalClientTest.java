@@ -30,8 +30,14 @@ import net.voxelindustry.voidheart.common.content.glebe.WildStock;
 import net.voxelindustry.voidheart.common.content.glebe.herbal.Herbals;
 import net.voxelindustry.voidheart.common.content.glebe.herbal.Origin;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
 import java.util.SplittableRandom;
 import java.util.UUID;
+import java.util.function.BiFunction;
+import java.util.function.Function;
 
 import static net.voxelindustry.voidheart.common.content.glebe.Allele.*;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
@@ -277,12 +283,69 @@ public class GlebeHerbalClientTest implements FabricClientGameTest
         var beside = herbal(context, HerbalScreen::nameMiddle);
         hover(context, new int[] { beside[0], beside[1] + 20 });
         context.takeScreenshot("herbal-wild-small-hovered");
+        keys(context);
         lookalikes(context, server);
         resize(context, 1920, 1080, 3);
         context.takeScreenshot("herbal-strains-large");
         resize(context, 1280, 720, 2);
         context.runOnClient(minecraft -> minecraft.gui.setScreen(null));
         context.waitTicks(3);
+    }
+
+    /** The arrows alone reach every strain and every gene, each in view as it is picked in the smallest window, and leave the name being typed alone. */
+    private static void keys(ClientGameTestContext context)
+    {
+        Function<HerbalScreen, Genome> strain = HerbalScreen::pickedStrain;
+        walk(context, InputConstants.KEY_LEFT, strain, HerbalScreen::strainMiddle);
+        var strains = walk(context, InputConstants.KEY_RIGHT, strain, HerbalScreen::strainMiddle);
+        expect(new HashSet<>(strains).size() == strains.size() && context.computeOnClient(minecraft -> ClientHerbal.get().grown().keySet().equals(new HashSet<>(strains))),
+                "the right arrow went over " + strains.size() + " strains and not each one once");
+        context.takeScreenshot("herbal-keys-last-strain");
+        walk(context, InputConstants.KEY_UP, strain, HerbalScreen::strainMiddle);
+        var down = walk(context, InputConstants.KEY_DOWN, strain, HerbalScreen::strainMiddle);
+        int columns = strains.indexOf(down.get(1)) - strains.indexOf(down.get(0));
+        expect(down.size() == Math.ceilDiv(strains.size(), columns), "the down arrow stopped at " + down.size() + " rows of " + strains.size() + " strains " + columns + " wide");
+
+        var before = herbalValue(context, strain);
+        click(context, herbal(context, HerbalScreen::nameMiddle));
+        context.getInput().pressKey(InputConstants.KEY_LEFT);
+        context.getInput().pressKey(InputConstants.KEY_UP);
+        expect(before.equals(herbalValue(context, strain)), "an arrow pressed while naming a strain picked another");
+        context.getInput().pressKey(InputConstants.KEY_RETURN);
+
+        click(context, herbal(context, screen -> screen.tabMiddle(true)));
+        Function<HerbalScreen, Allele> gene = HerbalScreen::pickedGene;
+        walk(context, InputConstants.KEY_LEFT, gene, HerbalScreen::geneMiddle);
+        var every = Arrays.stream(Locus.values()).flatMap(locus -> Allele.bred(locus).stream()).toList();
+        var genes = walk(context, InputConstants.KEY_RIGHT, gene, HerbalScreen::geneMiddle);
+        expect(genes.equals(every), "the right arrow went over the genes as " + genes);
+        context.takeScreenshot("herbal-keys-last-gene");
+        var up = walk(context, InputConstants.KEY_UP, gene, HerbalScreen::geneMiddle);
+        expect(up.stream().map(one -> one.locus).distinct().count() == Locus.values().length, "the up arrow skipped a kind of gene: " + up);
+        expect(walk(context, InputConstants.KEY_DOWN, gene, HerbalScreen::geneMiddle).size() == up.size(), "the down arrow went over other rows than the up arrow");
+        click(context, herbal(context, screen -> screen.tabMiddle(false)));
+    }
+
+    /** Presses a key until it picks nothing new, each pick being wholly in view, and tells them all with the one it began on. */
+    private static <T> List<T> walk(ClientGameTestContext context, int key, Function<HerbalScreen, T> picked,
+                                    BiFunction<HerbalScreen, T, int[]> middle)
+    {
+        var walked = new ArrayList<T>();
+        walked.add(herbalValue(context, picked));
+        while (walked.size() < 200)
+        {
+            context.getInput().pressKey(key);
+            var now = herbalValue(context, picked);
+            expect(herbalValue(context, screen ->
+            {
+                var at = middle.apply(screen, now);
+                return screen.inList(new int[] { at[0], at[1] - 8 }) && screen.inList(new int[] { at[0], at[1] + 8 });
+            }), "an arrow picked " + now + " out of view");
+            if (now.equals(walked.getLast()))
+                return walked;
+            walked.add(now);
+        }
+        throw new AssertionError("an arrow never came to the end of the page");
     }
 
     /** Two strains showing the named one's genes, one hiding another gene and one unsteady, read apart from it and from each other. */
@@ -365,9 +428,14 @@ public class GlebeHerbalClientTest implements FabricClientGameTest
         return server.computeOnServer(minecraft -> String.valueOf(Herbals.nameOf(minecraft, player, STRAIN)));
     }
 
-    private static int[] herbal(ClientGameTestContext context, java.util.function.Function<HerbalScreen, int[]> place)
+    private static int[] herbal(ClientGameTestContext context, Function<HerbalScreen, int[]> place)
     {
-        return context.computeOnClient(minecraft -> place.apply((HerbalScreen) minecraft.gui.screen()));
+        return herbalValue(context, place);
+    }
+
+    private static <T> T herbalValue(ClientGameTestContext context, Function<HerbalScreen, T> value)
+    {
+        return context.computeOnClient(minecraft -> value.apply((HerbalScreen) minecraft.gui.screen()));
     }
 
     /** Clicks the plate with this text for real. */

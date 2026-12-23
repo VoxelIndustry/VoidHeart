@@ -237,7 +237,78 @@ public class HerbalScreen extends Screen
             onClose();
             return true;
         }
+        else if (event.isLeft() || event.isRight())
+            return step(event.isLeft() ? -1 : 1, 0);
+        else if (event.isUp() || event.isDown())
+            return step(0, event.isUp() ? -1 : 1);
         return super.keyPressed(event);
+    }
+
+    /** Moves the pick along the page or to the row above or below, staying where it is past either end, and brings it into view. */
+    private boolean step(int along, int down)
+    {
+        if (page == Page.STRAINS)
+        {
+            int at = strains.indexOf(strain);
+            int to = at < 0 ? 0 : along != 0 ? at + along : rowBeside(at, down, columns(), strains.size());
+            if (to < 0 || to >= strains.size())
+                return true;
+            if (to != at)
+            {
+                writeName();
+                pick(strains.get(to));
+            }
+            bringIntoView(to / columns() * ROW, ROW);
+            return true;
+        }
+
+        gene = gene == null ? Allele.bred(Locus.values()[0]).getFirst() : along != 0 ? geneAlong(gene, along) : geneBelow(gene, down);
+        int row = Allele.bred(gene.locus).indexOf(gene) / genesPerRow();
+        bringIntoView(genesTop(gene.locus.ordinal()) + row * GENE_PITCH, SKETCH + 2);
+        return true;
+    }
+
+    /** The place a row up or down from this one, the last if that row is too short, or this one if there is no such row. */
+    private static int rowBeside(int at, int down, int perRow, int size)
+    {
+        int row = at / perRow + down;
+        return row < 0 || row > (size - 1) / perRow ? at : Math.min(at + down * perRow, size - 1);
+    }
+
+    /** The next gene, or the one before, going on into the locus beside. */
+    private static Allele geneAlong(Allele from, int along)
+    {
+        var genes = Allele.bred(from.locus);
+        int to = genes.indexOf(from) + along;
+        if (to >= 0 && to < genes.size())
+            return genes.get(to);
+        int beside = from.locus.ordinal() + along;
+        if (beside < 0 || beside >= Locus.values().length)
+            return from;
+        var others = Allele.bred(Locus.values()[beside]);
+        return along > 0 ? others.getFirst() : others.getLast();
+    }
+
+    /** The gene a row down or up, in the locus beside once this one has no more rows. */
+    private Allele geneBelow(Allele from, int down)
+    {
+        var genes = Allele.bred(from.locus);
+        int at = genes.indexOf(from);
+        int to = rowBeside(at, down, genesPerRow(), genes.size());
+        if (to != at)
+            return genes.get(to);
+        int beside = from.locus.ordinal() + down;
+        if (beside < 0 || beside >= Locus.values().length)
+            return from;
+        var locus = Locus.values()[beside];
+        var others = Allele.bred(locus);
+        int row = down > 0 ? 0 : geneRows(locus) - 1;
+        return others.get(Math.min(row * genesPerRow() + at % genesPerRow(), others.size() - 1));
+    }
+
+    private void bringIntoView(int top, int tall)
+    {
+        scroll = Math.clamp(Math.clamp(scroll, Math.min(top + tall - list.height(), top), top), 0, mostScroll());
     }
 
     @Override
@@ -651,6 +722,22 @@ public class HerbalScreen extends Screen
     {
         var cell = geneCell(of.locus, Allele.bred(of.locus).indexOf(of));
         return new int[] { cell.x() + cell.width() / 2, cell.y() + cell.height() / 2 };
+    }
+
+    public @Nullable Genome pickedStrain()
+    {
+        return strain;
+    }
+
+    public @Nullable Allele pickedGene()
+    {
+        return gene;
+    }
+
+    /** Whether this place on the screen lies in the list shown. */
+    public boolean inList(int[] place)
+    {
+        return list.contains(place[0], place[1]);
     }
 
     public int[] tabMiddle(boolean genes)
