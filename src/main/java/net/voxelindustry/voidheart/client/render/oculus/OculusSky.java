@@ -9,6 +9,7 @@ import net.minecraft.world.level.MoonPhase;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import org.joml.Vector3f;
 
 /**
@@ -72,7 +73,7 @@ public final class OculusSky
         var camera = levelState.cameraRenderState;
         var right = new Vector3f(1, 0, 0).rotate(camera.orientation);
         var up = new Vector3f(0, 1, 0).rotate(camera.orientation);
-        float seconds = (levelState.gameTime % 24000L + levelState.worldPartialTicks) / 20F;
+        float seconds = GameClock.looping(levelState.gameTime, levelState.worldPartialTicks) / 20F;
 
         for (var projector : OculusRenderer.projectors())
         {

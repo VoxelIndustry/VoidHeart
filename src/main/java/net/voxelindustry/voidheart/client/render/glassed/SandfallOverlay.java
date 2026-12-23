@@ -6,6 +6,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.glassed.SandfallSourceTile;
 
 /**
@@ -39,7 +40,7 @@ public final class SandfallOverlay
         int width = graphics.guiWidth(), height = graphics.guiHeight();
         float texel = width / (float) TEXTURE_WIDTH;
         int rows = Mth.ceil(height / texel);
-        float scroll = (time + delta.getGameTimeDeltaPartialTick(false)) * SandfallRender.SCROLL_SPEED * TEXTURE_WIDTH;
+        float scroll = GameClock.looping(time, delta.getGameTimeDeltaPartialTick(false)) * SandfallRender.SCROLL_SPEED * TEXTURE_WIDTH;
         int v = Math.floorMod(-(int) scroll, TEXTURE_HEIGHT);
         int color = ARGB.color(ALPHA, SHADE);
 

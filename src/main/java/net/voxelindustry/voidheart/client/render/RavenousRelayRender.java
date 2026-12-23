@@ -14,6 +14,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.render.energy.pearl.HangingPearlRender;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.altar.VoidAltarTile;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalCradleBlock;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalCradleTile;
@@ -90,7 +91,7 @@ public class RavenousRelayRender implements BlockEntityRenderer<RavenousRelayTil
         BlockEntityRenderer.super.extractRenderState(relay, state, partialTicks, cameraPosition, breakProgress);
 
         var level = relay.getLevel();
-        state.time = level.getGameTime() + partialTicks;
+        state.time = GameClock.looping(level.getGameTime(), partialTicks);
         state.beams.clear();
 
         var origin = relay.getBlockPos();

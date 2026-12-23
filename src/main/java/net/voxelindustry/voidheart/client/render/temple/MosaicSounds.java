@@ -5,6 +5,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
+import net.voxelindustry.voidheart.client.util.GameClock;
 
 /**
  * What the mosaic sounds like as it wakes, heard by the player staring at it alone: a wet click of eyes opening when it notices them, slow wet breaths while
@@ -46,7 +47,7 @@ public final class MosaicSounds
 
         float stir = wake.stir(1);
         float reach = wake.reach(1);
-        float time = level.getGameTime();
+        float time = GameClock.looping(level.getGameTime(), 0);
         // A breath as the flesh's swell passes its lowest, in step with how it moves
         float breath = (float) Math.sin(time * MosaicPicture.BREATH_RATE);
         if (stir > 0 && lastBreath < 0 && breath >= 0)

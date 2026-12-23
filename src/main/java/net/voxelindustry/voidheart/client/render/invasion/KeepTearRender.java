@@ -19,6 +19,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.invasion.keep.KeepBalance;
 import net.voxelindustry.voidheart.common.invasion.keep.KeepHold;
 import net.voxelindustry.voidheart.common.invasion.keep.KeepPlan;
@@ -113,7 +114,7 @@ public class KeepTearRender implements BlockEntityRenderer<KeepTearTile, KeepTea
 
         // Kept in double, as a float clock steps in a world some days old
         long gameTime = tile.getLevel() == null ? 0 : tile.getLevel().getGameTime();
-        double turned = gameTime + (double) partialTicks;
+        double turned = GameClock.exact(gameTime, partialTicks);
         state.open = 1;
         state.fallen = 0;
         if (tile.closingSince() >= 0)

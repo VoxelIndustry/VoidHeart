@@ -15,6 +15,7 @@ import net.minecraft.util.ARGB;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.Ferryman;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.FerrymanTide;
 import net.voxelindustry.voidheart.common.world.shores.VoidShores;
@@ -134,7 +135,7 @@ public final class HallTideRender
                     sheet(pose, buffer, side, row, open, width, low, camera, top, floorY, met);
         });
 
-        double scroll = (level.getGameTime() + partialTicks) * CREST_SPEED / CREST_TILE;
+        double scroll = GameClock.exact(level.getGameTime(), partialTicks) * CREST_SPEED / CREST_TILE % 1;
         int[] lights = new int[length];
         for (int row = 0; row < length; row++)
         {

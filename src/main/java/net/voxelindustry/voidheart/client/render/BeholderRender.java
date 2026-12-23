@@ -18,6 +18,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.beholder.BeholderTile;
 import net.voxelindustry.voidheart.common.content.oculus.OculusEntityPayloads;
 import org.joml.Quaternionf;
@@ -82,7 +83,7 @@ public class BeholderRender implements BlockEntityRenderer<BeholderTile, Beholde
         BlockEntityRenderer.super.extractRenderState(beholder, state, partialTicks, cameraPosition, breakProgress);
 
         var level = beholder.getLevel();
-        float time = level.getGameTime() + partialTicks;
+        float time = GameClock.looping(level.getGameTime(), partialTicks);
         var eye = Vec3.atBottomCenterOf(beholder.getBlockPos()).add(0, EYE_HEIGHT, 0);
 
         float sight = beholder.sight();

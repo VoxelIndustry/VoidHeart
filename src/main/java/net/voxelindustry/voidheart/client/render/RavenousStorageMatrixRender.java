@@ -12,6 +12,7 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.essence.RavenousStorageMatrixBlock;
 import net.voxelindustry.voidheart.common.content.essence.RavenousStorageMatrixTile;
 import org.jspecify.annotations.Nullable;
@@ -61,7 +62,7 @@ public class RavenousStorageMatrixRender implements BlockEntityRenderer<Ravenous
             state.fills[slot] = Mth.clamp(storage.amounts()[slot] / (float) storage.maximumAmount(), 0F, 1F);
             state.colors[slot] = VoidBeamRender.aspectColor(type);
         }
-        state.time = tile.getLevel().getGameTime() + partialTicks;
+        state.time = GameClock.looping(tile.getLevel().getGameTime(), partialTicks);
         state.seed = tile.getBlockPos().asLong();
     }
 

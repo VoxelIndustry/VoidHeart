@@ -33,13 +33,13 @@ public class BarrierWaveTracker
     /**
      * @return the wave brightness at this block, from 0 to 1
      */
-    public static float getIntensity(BlockPos pos, float time)
+    public static float getIntensity(BlockPos pos, double time)
     {
         var start = WAVE_STARTS.get(pos);
         if (start == null)
             return 0;
 
-        float progress = (time - start) / WAVE_DURATION;
+        float progress = (float) (time - start) / WAVE_DURATION;
         if (progress > 1)
             WAVE_STARTS.remove(pos);
         if (progress < 0 || progress > 1)

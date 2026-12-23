@@ -13,6 +13,7 @@ import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
 import net.voxelindustry.voidheart.client.render.energy.LeapingArc;
 import net.voxelindustry.voidheart.client.render.energy.grid.VoidGridRender;
 import net.voxelindustry.voidheart.client.render.blight.FoldLook;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.armor.ArcConductor;
 import net.voxelindustry.voidheart.common.content.armor.ArmorBalance;
 import net.voxelindustry.voidheart.common.content.armor.InertialAnchor;
@@ -164,7 +165,7 @@ public final class ArmorModulesRender
 
         var poseStack = context.poseStack();
         var collector = context.submitNodeCollector();
-        float time = (float) now;
+        float time = GameClock.looping(level.getGameTime(), partial);
         if (!arcs.isEmpty())
         {
             collector.submitCustomGeometry(poseStack, VoidHeartRenderTypes.MARKER, (pose, buffer) ->

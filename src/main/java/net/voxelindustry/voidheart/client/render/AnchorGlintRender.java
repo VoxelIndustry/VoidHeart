@@ -13,6 +13,7 @@ import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.ley.anchor.AnchorGlints;
 import net.voxelindustry.voidheart.client.util.MathUtil;
 
@@ -87,7 +88,7 @@ public final class AnchorGlintRender
 
         var levelState = context.levelState();
         var camera = levelState.cameraRenderState;
-        double time = minecraft.level.getGameTime() + levelState.worldPartialTicks;
+        double time = GameClock.exact(minecraft.level.getGameTime(), levelState.worldPartialTicks);
         double pin = Math.max(MIN_PIN, minecraft.options.getEffectiveRenderDistance() * 16 * PIN_SHARE);
         var poseStack = context.poseStack();
         var collector = context.submitNodeCollector();
@@ -105,7 +106,7 @@ public final class AnchorGlintRender
 
             int seed = Mth.murmurHash3Mixer(glint.x() * 31 + glint.z());
             float half = Math.max(MIN_HALF_SIZE, (float) shown * ANGULAR_HALF_SIZE);
-            float shimmer = 1 - SHIMMER + SHIMMER * Mth.sin((float) (time * SHIMMER_SPEED + (seed & 0xFF)));
+            float shimmer = 1 - SHIMMER + SHIMMER * Mth.sin(time * SHIMMER_SPEED + (seed & 0xFF));
 
             poseStack.pushPose();
             poseStack.translate(offset.x, offset.y, offset.z);

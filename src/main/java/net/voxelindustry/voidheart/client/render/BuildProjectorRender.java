@@ -20,6 +20,7 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.render.energy.LeapingArc;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.recollection.BuildProjectorBlock;
 import net.voxelindustry.voidheart.common.content.recollection.BuildProjectorTile;
 import net.voxelindustry.voidheart.common.content.research.BoundlessContent;
@@ -101,14 +102,15 @@ public class BuildProjectorRender implements BlockEntityRenderer<BuildProjectorT
     {
         BlockEntityRenderer.super.extractRenderState(projector, state, partialTicks, cameraPosition, breakProgress);
         var level = projector.getLevel();
-        float time = level == null ? 0 : level.getGameTime() + partialTicks;
+        long gameTime = level == null ? 0 : level.getGameTime();
+        float time = GameClock.looping(gameTime, partialTicks);
         state.time = time;
         state.turn = time * CRYSTAL_TURN;
         itemModelResolver.updateForTopItem(state.crystal, new ItemStack(BoundlessContent.BOUNDLESS_MEMORIAM), ItemDisplayContext.FIXED, level, null,
                 (int) projector.getBlockPos().asLong());
 
         var recording = projector.recording();
-        state.fade = projector.shownAt() == Long.MIN_VALUE ? 0 : Math.clamp((time - projector.shownAt()) / FADE_IN_TICKS, 0, 1);
+        state.fade = projector.shownAt() == Long.MIN_VALUE ? 0 : Math.clamp((gameTime - projector.shownAt() + partialTicks) / FADE_IN_TICKS, 0, 1);
         if (recording == null || level == null)
         {
             state.ghosts = List.of();

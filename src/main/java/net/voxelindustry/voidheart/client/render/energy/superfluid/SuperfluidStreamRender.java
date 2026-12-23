@@ -207,7 +207,7 @@ public final class SuperfluidStreamRender
     {
         if (to - from <= 1e-4F)
             return;
-        var flow = (float) (time * FLOW);
+        var flow = (float) (time * FLOW % 1);
         var walked = 0F;
         for (var i = 1; i < path.size(); i++)
         {

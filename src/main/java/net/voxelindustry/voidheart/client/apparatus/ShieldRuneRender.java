@@ -12,6 +12,7 @@ import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
+import net.voxelindustry.voidheart.client.util.GameClock;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -92,7 +93,7 @@ public final class ShieldRuneRender
             return;
 
         float partial = minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
-        float now = level.getGameTime() + partial;
+        double now = GameClock.exact(level.getGameTime(), partial);
         var camera = context.levelState().cameraRenderState.pos;
         boolean firstPerson = minecraft.options.getCameraType().isFirstPerson();
         var poseStack = context.poseStack();
@@ -123,7 +124,7 @@ public final class ShieldRuneRender
         }
     }
 
-    private static List<Impact> impacts(List<ShieldHits.Hit> hits, float now, float bodyYaw, float half, float height)
+    private static List<Impact> impacts(List<ShieldHits.Hit> hits, double now, float bodyYaw, float half, float height)
     {
         float yaw = bodyYaw * Mth.DEG_TO_RAD;
         float sin = Mth.sin(yaw);
@@ -133,7 +134,7 @@ public final class ShieldRuneRender
         var impacts = new ArrayList<Impact>();
         for (var hit : hits)
         {
-            float age = now - hit.tick();
+            float age = (float) (now - hit.tick());
             if (age < 0 || age >= LIFE_TICKS)
                 continue;
 

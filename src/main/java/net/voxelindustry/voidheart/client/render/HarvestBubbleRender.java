@@ -11,6 +11,7 @@ import net.minecraft.util.ARGB;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.voxelindustry.voidheart.client.render.oculus.FoldMiniature;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.trawler.HarvestMiniature;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonCell;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonPalette;
@@ -252,7 +253,7 @@ final class HarvestBubbleRender
     /** How far the dungeon has turned, in degrees, worked out in doubles as a float loses the ticks of an old world. */
     static float spin(long gameTime, float partialTicks)
     {
-        return (float) ((gameTime + (double) partialTicks) * SPIN_RATE % 360);
+        return (float) (GameClock.exact(gameTime, partialTicks) * SPIN_RATE % 360);
     }
 
     /** The bubble's radius in whole pixels at this share of the harvest. */

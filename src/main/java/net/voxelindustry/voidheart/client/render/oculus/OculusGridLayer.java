@@ -17,6 +17,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
 import net.voxelindustry.voidheart.client.render.energy.GlowDraw;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.oculus.OculusGridPayloads;
 import net.voxelindustry.voidheart.common.content.oculus.OculusGridPayloads.Kind;
 import net.voxelindustry.voidheart.common.energy.grid.VoidGridLedger;
@@ -237,7 +238,7 @@ public final class OculusGridLayer
 
         var levelState = context.levelState();
         var camera = levelState.cameraRenderState;
-        float time = levelState.gameTime + levelState.worldPartialTicks;
+        float time = GameClock.looping(levelState.gameTime, levelState.worldPartialTicks);
         // The camera's own forward, so a camera turned round in third person still reads what lies in the middle of the screen
         var look = new Vec3(new Vector3f(0, 0, -1).rotate(camera.orientation));
         var facing = new Facing(camera.pos, new Vector3f(1, 0, 0).rotate(camera.orientation), new Vector3f(0, 1, 0).rotate(camera.orientation));

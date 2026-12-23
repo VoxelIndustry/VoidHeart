@@ -7,6 +7,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.util.ARGB;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.oculus.OculusSight;
 import net.voxelindustry.voidheart.common.content.oculus.OculusSightPayloads;
 import org.joml.Vector3f;
@@ -73,7 +74,7 @@ public final class OculusBeholderLayer
         var camera = context.levelState().cameraRenderState;
         var right = new Vector3f(1, 0, 0).rotate(camera.orientation);
         var up = new Vector3f(0, 1, 0).rotate(camera.orientation);
-        float seconds = (context.levelState().gameTime % 24000L + context.levelState().worldPartialTicks) / 20F;
+        float seconds = GameClock.looping(context.levelState().gameTime, context.levelState().worldPartialTicks) / 20F;
 
         for (var projector : OculusRenderer.projectors())
         {

@@ -9,6 +9,7 @@ import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.mausoleum.FuneraryOrbTile;
 import org.jspecify.annotations.Nullable;
 import org.joml.Vector3f;
@@ -51,7 +52,7 @@ public class FuneraryOrbRender implements BlockEntityRenderer<FuneraryOrbTile, F
         BlockEntityRenderer.super.extractRenderState(orb, state, partialTicks, cameraPosition, breakProgress);
         long hash = orb.getBlockPos().asLong() * 0x9E3779B97F4A7C15L;
         float phase = (hash >>> 40) / (float) (1 << 24) * Mth.TWO_PI;
-        float time = (float) ((orb.getLevel().getGameTime() + (double) partialTicks) % 100_000);
+        float time = GameClock.looping(orb.getLevel().getGameTime(), partialTicks);
         state.bob = Mth.sin(time * BOB_RATE + phase) * BOB;
         state.scale = 1 + Mth.sin(time * SWELL_RATE + phase * 3) * SWELL;
     }

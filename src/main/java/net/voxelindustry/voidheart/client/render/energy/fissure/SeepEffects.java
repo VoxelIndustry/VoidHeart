@@ -11,6 +11,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.energy.fissure.FissureScars;
 import net.voxelindustry.voidheart.common.energy.fissure.SeepMath;
 import net.voxelindustry.voidheart.common.energy.fissure.VoidFissureBlock;
@@ -282,19 +283,20 @@ final class SeepEffects
         var levelState = context.levelState();
         var camera = levelState.cameraRenderState.pos;
         float partialTicks = levelState.worldPartialTicks;
-        float time = levelState.gameTime + partialTicks;
+        float time = GameClock.looping(levelState.gameTime, partialTicks);
+        double now = GameClock.exact(levelState.gameTime, partialTicks);
 
         if (!EMITTERS.isEmpty() || !FissureScars.scars().isEmpty())
             context.submitNodeCollector().submitCustomGeometry(context.poseStack(), FissureRenderTypes.DARK, (pose, buffer) ->
             {
-                scars(pose, buffer, camera, time);
-                EMITTERS.values().forEach(emitter -> draw(pose, buffer, emitter, camera, time, partialTicks));
+                scars(pose, buffer, camera, now);
+                EMITTERS.values().forEach(emitter -> draw(pose, buffer, emitter, camera, now, partialTicks));
             });
         if (SeepRings.any())
             context.submitNodeCollector().submitCustomGeometry(context.poseStack(), VoidHeartRenderTypes.MARKER, (pose, buffer) -> SeepRings.draw(pose, buffer, camera, time));
     }
 
-    private static void draw(PoseStack.Pose pose, VertexConsumer buffer, Emitter emitter, Vec3 camera, float time, float partialTicks)
+    private static void draw(PoseStack.Pose pose, VertexConsumer buffer, Emitter emitter, Vec3 camera, double now, float partialTicks)
     {
         if (Vec3.atCenterOf(emitter.pos).distanceToSqr(camera) > DRAW_DISTANCE * DRAW_DISTANCE)
             return;
@@ -304,7 +306,7 @@ final class SeepEffects
 
         for (var wisp : emitter.wisps)
         {
-            float age = time - wisp.born;
+            float age = (float) (now - wisp.born);
             double x = wisp.x + wisp.dirX * wisp.speed * partialTicks, z = wisp.z + wisp.dirZ * wisp.speed * partialTicks;
             double distance = Math.sqrt((x - cx) * (x - cx) + (z - cz) * (z - cz));
             float edge = (float) Math.pow(Mth.clamp(1 - distance / radius, 0, 1), WISP_EDGE_POWER);
@@ -314,7 +316,7 @@ final class SeepEffects
 
         for (var puff : emitter.vapor)
         {
-            float age = time - puff.born;
+            float age = (float) (now - puff.born);
             float progress = Mth.clamp(age / puff.life, 0, 1);
             float size = Mth.lerp(progress, VAPOR_SIZE_START, VAPOR_SIZE_END);
             float alpha = VAPOR_ALPHA * envelope(age, puff.life, 15, puff.life * 0.6F) * thinning;
@@ -323,7 +325,7 @@ final class SeepEffects
 
         for (var mote : emitter.motes)
         {
-            float age = time - mote.born;
+            float age = (float) (now - mote.born);
             float alpha = MOTE_ALPHA * envelope(age, mote.life, 8, 20) * thinning;
             if (alpha > 0.01F)
                 mote(buffer, pose, relative(mote.x, mote.y + age * MOTE_RISE, mote.z, camera), MOTE_HALF, color(MOTE_BLACK, alpha));
@@ -338,12 +340,12 @@ final class SeepEffects
     /**
      * A faint seam where a crack has closed, fading over about a minute.
      */
-    private static void scars(PoseStack.Pose pose, VertexConsumer buffer, Vec3 camera, float time)
+    private static void scars(PoseStack.Pose pose, VertexConsumer buffer, Vec3 camera, double now)
     {
         var shape = new CrackShape();
         for (var scar : FissureScars.scars())
         {
-            float fade = 1 - Mth.clamp((time - scar.since()) / FissureScars.FADE_TICKS, 0, 1);
+            float fade = 1 - Mth.clamp((float) (now - scar.since()) / FissureScars.FADE_TICKS, 0, 1);
             if (fade <= 0 || Vec3.atCenterOf(scar.pos()).distanceToSqr(camera) > DRAW_DISTANCE * DRAW_DISTANCE)
                 continue;
             float length = scar.wound() ? CrackShape.woundLength(scar.confined()) : CrackShape.fissureLength(Math.round(scar.width()));

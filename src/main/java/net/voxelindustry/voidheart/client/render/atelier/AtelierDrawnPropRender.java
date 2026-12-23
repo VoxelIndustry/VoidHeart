@@ -15,6 +15,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.model.mob.KernacianDragoonModel;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierDrawnPropTile;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierPropBlock;
 import net.voxelindustry.voidheart.common.world.atelier.AtelierProp;
@@ -124,7 +125,7 @@ public class AtelierDrawnPropRender implements BlockEntityRenderer<AtelierDrawnP
         state.release = tile.isAwake() && tile.getLevel() != null ? eased((tile.getLevel().getGameTime() - tile.getWokeAt() + partialTicks) / CLAMP_SWING_TICKS) : 0;
         if (tile.isAwake() && tile.getLevel() != null)
         {
-            float since = Math.max(0, (tile.getLevel().getGameTime() - tile.getWokeAt() + partialTicks) / 20F);
+            double since = Math.max(0, GameClock.exact(tile.getLevel().getGameTime() - tile.getWokeAt(), partialTicks) / 20);
             state.turn = (float) (Math.PI * 2 * (AtelierOrreryRender.spunUp(since, WHEEL_SPIN_UP) % WHEEL_ROUND) / WHEEL_ROUND);
         }
     }

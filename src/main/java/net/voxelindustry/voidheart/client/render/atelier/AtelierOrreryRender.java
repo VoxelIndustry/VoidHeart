@@ -12,6 +12,7 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierOrreryTile;
 import org.jspecify.annotations.Nullable;
 
@@ -63,8 +64,8 @@ public class AtelierOrreryRender implements BlockEntityRenderer<AtelierOrreryTil
 
     public static class State extends BlockEntityRenderState
     {
-        /** How far round its arms have come, in seconds turning at full speed; 0 while asleep. */
-        float seconds;
+        /** How far round its arms have come, in seconds turning at full speed; 0 while asleep. In double, since one long awake has turned for days. */
+        double seconds;
         /** The sun's light, from the orrery's own to full as it brightens. */
         int sunLight = LIGHT;
         boolean awake;
@@ -99,7 +100,7 @@ public class AtelierOrreryRender implements BlockEntityRenderer<AtelierOrreryTil
         }
         float since = Math.max(0, (tile.getLevel().getGameTime() - tile.getWokeAt() + partialTicks) / 20F);
         long now = tile.getLevel().getGameTime();
-        state.seconds = turned(tile, now, partialTicks) % 1_200_000F;
+        state.seconds = turned(tile, now, partialTicks);
         int block = Math.round(LightCoordsUtil.block(LIGHT) + (15 - LightCoordsUtil.block(LIGHT)) * Math.min(1, since / BRIGHTEN));
         state.sunLight = LightCoordsUtil.pack(block, 0);
     }
@@ -160,18 +161,18 @@ public class AtelierOrreryRender implements BlockEntityRenderer<AtelierOrreryTil
      * @return how far its arms have come by now, counted in seconds at its usual pace: spun up from waking, held back while the alarm brakes it,
      * faster once hastened, and once stopped slowing evenly from the pace it had to a stand
      */
-    private static float turned(AtelierOrreryTile tile, long now, float partialTicks)
+    private static double turned(AtelierOrreryTile tile, long now, float partialTicks)
     {
         long until = tile.isStopped() ? Math.min(now, tile.getStoppedAt()) : now;
         float extra = tile.isStopped() && now > tile.getStoppedAt() ? 0 : partialTicks;
-        float since = Math.max(0, (until - tile.getWokeAt() + extra) / 20F);
-        float turned = spunUp(since, SPIN_UP);
-        float pace = since >= SPIN_UP ? 1 : since / SPIN_UP;
+        double since = Math.max(0, GameClock.exact(until - tile.getWokeAt(), extra) / 20);
+        double turned = spunUp(since, SPIN_UP);
+        double pace = Math.min(1, since / SPIN_UP);
         turned -= tile.brakeLost(until, extra) / 20F;
         pace -= tile.brakeBite(until, extra);
         if (tile.isHastened())
         {
-            float hastened = Math.max(0, (until - tile.getHastenedAt() + extra) / 20F);
+            double hastened = Math.max(0, GameClock.exact(until - tile.getHastenedAt(), extra) / 20);
             turned += HASTE_EXTRA * spunUp(hastened, HASTE_RAMP);
             pace += HASTE_EXTRA * Math.min(1, hastened / HASTE_RAMP);
         }
@@ -184,7 +185,7 @@ public class AtelierOrreryRender implements BlockEntityRenderer<AtelierOrreryTil
     }
 
     /** @return how far something speeding up evenly to full over {@code rampSeconds} has gone, counted in seconds at full speed */
-    static float spunUp(float seconds, float rampSeconds)
+    static double spunUp(double seconds, double rampSeconds)
     {
         return seconds < rampSeconds ? seconds * seconds / (2 * rampSeconds) : seconds - rampSeconds / 2;
     }

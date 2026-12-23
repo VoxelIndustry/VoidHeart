@@ -10,6 +10,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.apparatus.ShieldingApparatus;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
@@ -149,14 +150,14 @@ public final class ShieldHud
         if (hits.isEmpty())
             return;
 
-        float now = player.level().getGameTime() + partial;
+        double now = GameClock.exact(player.level().getGameTime(), partial);
         float lookYaw = player.getViewYRot(partial) * Mth.DEG_TO_RAD;
         int centerX = graphics.guiWidth() / 2;
         int centerY = graphics.guiHeight() / 2;
 
         for (var hit : hits)
         {
-            float age = now - hit.tick();
+            float age = (float) (now - hit.tick());
             if (age < 0 || age >= ShieldRuneRender.LIFE_TICKS)
                 continue;
             float fade = 1 - age / ShieldRuneRender.LIFE_TICKS;

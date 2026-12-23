@@ -190,7 +190,7 @@ public final class GatheringHands
         {
             float angle = (turn + (hand + (random.nextFloat() - 0.5F) * 2 * ANGLE_JITTER) / count) * Mth.TWO_PI;
             float wrist = wristUp + (random.nextFloat() - 0.5F) * 2 * WRIST_JITTER_PX * PX;
-            float tremble = Mth.sin((float) now * TREMBLE_SPEED + hand * 2.1F + turn * 9) * TREMBLE * closed;
+            float tremble = Mth.sin(now * TREMBLE_SPEED + hand * 2.1F + turn * 9) * TREMBLE * closed;
             hand(pose, buffer, ink, origin, angle, side, wrist, closed, tremble, hand * 5 + (int) (turn * 16));
         }
     }

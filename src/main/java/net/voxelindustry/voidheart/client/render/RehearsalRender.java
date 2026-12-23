@@ -11,6 +11,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.render.rune.ComplexRender;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.rune.complex.ComplexPayloads;
 import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplex;
 import net.voxelindustry.voidheart.common.content.rune.face.RuneRehearsals;
@@ -155,7 +156,7 @@ public final class RehearsalRender
 
     private static float loopTick(long gameTime, float partial)
     {
-        return ((gameTime - loopStart) % loop + loop) % loop + partial;
+        return GameClock.looping(gameTime - loopStart, partial, loop);
     }
 
     /** Leaving the world ends it on the client, whatever the server last said. */
@@ -171,7 +172,7 @@ public final class RehearsalRender
             return;
         var levelState = context.levelState();
         var camera = levelState.cameraRenderState.pos;
-        float time = (levelState.gameTime % 24000L) + levelState.worldPartialTicks;
+        float time = GameClock.looping(levelState.gameTime, levelState.worldPartialTicks);
         int pulse = Math.round(Mth.lerp(0.5F + 0.5F * Mth.sin(time * PULSE_RATE), REACHED_LOW, REACHED_HIGH));
         var blocks = List.copyOf(reached);
         var rings = List.copyOf(marks);

@@ -18,6 +18,7 @@ import net.minecraft.util.ARGB;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.voidtemple.MonolithGaze;
 import net.voxelindustry.voidheart.common.content.voidtemple.WatchingMonolithBlock;
 import net.voxelindustry.voidheart.common.content.voidtemple.WatchingMonolithTile;
@@ -74,7 +75,7 @@ public class WatchingMonolithRender implements BlockEntityRenderer<WatchingMonol
 
         var level = tile.getLevel();
         var player = Minecraft.getInstance().player;
-        double time = level.getGameTime() + partialTicks;
+        double time = GameClock.exact(level.getGameTime(), partialTicks);
         double elapsed = Double.isNaN(tile.easedAt) ? 0 : Mth.clamp(time - tile.easedAt, 0, 20);
         tile.easedAt = time;
 

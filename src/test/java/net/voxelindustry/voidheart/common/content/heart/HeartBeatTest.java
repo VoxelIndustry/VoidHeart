@@ -46,6 +46,25 @@ class HeartBeatTest
         }
     }
 
+    /** A heart in a world played for hundreds of hours still swells between ticks. */
+    @Test
+    void anOldWorldsHeartMovesWithinTicks()
+    {
+        double old = 15_120_000;
+        float last = HeartBeat.since(old, 99, HeartBeat.ROOTED_PERIOD);
+        int beats = 0;
+        for (double time = old + 0.25; time < old + 200; time += 0.25)
+        {
+            float since = HeartBeat.since(time, 99, HeartBeat.ROOTED_PERIOD);
+            if (since < last)
+                beats++;
+            else
+                assertThat(since - last).isBetween(0.2F, 0.3F);
+            last = since;
+        }
+        assertThat(beats).isPositive();
+    }
+
     @Test
     void aRootedHeartBeatsTwiceAndTheSecondIsWeaker()
     {
