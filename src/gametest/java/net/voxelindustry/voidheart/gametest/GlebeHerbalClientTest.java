@@ -1,0 +1,342 @@
+package net.voxelindustry.voidheart.gametest;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
+import net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.AABB;
+import net.voxelindustry.voidheart.client.glebe.ClientHerbal;
+import net.voxelindustry.voidheart.client.screen.GraftingBenchScreen;
+import net.voxelindustry.voidheart.client.screen.HerbalScreen;
+import net.voxelindustry.voidheart.common.content.covenant.Covenants;
+import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
+import net.voxelindustry.voidheart.common.content.glebe.Allele;
+import net.voxelindustry.voidheart.common.content.glebe.Genome;
+import net.voxelindustry.voidheart.common.content.glebe.GlebeBalance;
+import net.voxelindustry.voidheart.common.content.glebe.GlebeContent;
+import net.voxelindustry.voidheart.common.content.glebe.GraftingBenchTile;
+import net.voxelindustry.voidheart.common.content.glebe.Locus;
+import net.voxelindustry.voidheart.common.content.glebe.ScionItem;
+import net.voxelindustry.voidheart.common.content.glebe.WildStock;
+import net.voxelindustry.voidheart.common.content.glebe.herbal.Herbals;
+import net.voxelindustry.voidheart.common.content.glebe.herbal.Origin;
+
+import java.util.SplittableRandom;
+import java.util.UUID;
+
+import static net.voxelindustry.voidheart.common.content.glebe.Allele.*;
+import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
+
+/**
+ * The Herbal writes itself: a weed cut, a scion planted and a graft made each come into it on the player's own client. Opened from the hand, a strain is
+ * named by typing, and its scions, its cells in Jade and the player's mates all bear the name, through a parting too. The bench opens it and is gone back
+ * to, shows what may come of two parents, and tells what they hide once a graft has proved it. A reload keeps all of it. Every scion's icon is its plant.
+ */
+public class GlebeHerbalClientTest implements FabricClientGameTest
+{
+    private static final int  CELL = FLAT_FEET;
+    private static final UUID MATE = new UUID(5, 6);
+
+    /** Shows light and hides ley, which only a graft can tell. */
+    private static final Genome STRAIN = Genome.carrying(new Allele[] { CARPET, RUNNER, LIGHT, GLOW, INERT, YIELDS, FIXED }, LEY);
+
+    private static final BlockPos BENCH = new BlockPos(6, CELL, 0);
+    private static final BlockPos SOWN  = new BlockPos(0, CELL, 0);
+
+    @Override
+    public void runTest(ClientGameTestContext context)
+    {
+        var saved = saveClient(context);
+        TestWorldSave save;
+        try (var world = context.worldBuilder().create())
+        {
+            save = world.getWorldSave();
+            var server = world.getServer();
+            try
+            {
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+                resize(context, 1280, 720, 2);
+                world.getConnection().waitForChunksRender();
+                freezeTime(server, "noon");
+                server.runCommand("gamemode creative @a");
+                server.runCommand("gamerule spawn_mobs false");
+                context.waitTicks(5);
+                cutAndPlant(context, server);
+                name(context, server);
+                mates(context, server);
+                bench(context, server);
+                pages(context, server);
+                icons(context, server);
+            }
+            finally
+            {
+                context.runOnClient(minecraft -> minecraft.gui.setScreen(null));
+                restoreClient(context, server, saved);
+            }
+        }
+
+        try (var world = save.open())
+        {
+            world.getConnection().waitForChunksRender();
+            waitForClient(context, 100, "after reopening the strain had lost its name", minecraft -> "Pale Runner".equals(ClientHerbal.nameOf(STRAIN)));
+            expectClient(context, "after reopening the Herbal had forgotten what the strain hides",
+                    minecraft -> ClientHerbal.get().hidden(STRAIN, Locus.FEED, false).gene() == LEY && ClientHerbal.get().grown().containsKey(STRAIN));
+        }
+    }
+
+    private static void cutAndPlant(ClientGameTestContext context, TestServerContext server)
+    {
+        expectClient(context, "a new gardener's Herbal wasn't blank", minecraft -> ClientHerbal.get().met().isEmpty() && ClientHerbal.get().grown().isEmpty());
+        tp(server, 0.5, CELL, -3.5);
+        server.runCommand("setblock 3 " + CELL + " 0 voidheart:void_weed");
+        context.waitTicks(2);
+        server.runOnServer(minecraft ->
+        {
+            player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(GlebeContent.SICKLE));
+            useOn(player(minecraft), new BlockPos(3, CELL, 0));
+        });
+        waitForClient(context, 40, "a cut weed's genes weren't written", minecraft -> ClientHerbal.get().met().containsKey(CARPET));
+        expectClient(context, "a weed's gene wasn't met on a weed", minecraft ->
+                ClientHerbal.get().met().get(CARPET).equals(Origin.wild(WildStock.Source.WEED)) && ClientHerbal.get().grown().isEmpty());
+        server.runCommand("kill @e[type=item]");
+
+        // Planted through the player's own hands
+        server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, ScionItem.of(STRAIN)));
+        aimFrom(context, server, SOWN.getX() + 0.5, CELL, SOWN.getZ() - 1.5, SOWN.getX() + 0.5, CELL, SOWN.getZ() + 0.5);
+        rightClick(context);
+        waitForClient(context, 40, "a planted strain wasn't written", minecraft -> ClientHerbal.get().grown().containsKey(STRAIN));
+        expectClient(context, "a plain scion's hidden gene was told", minecraft -> ClientHerbal.get().hidden(STRAIN, Locus.FEED, false).gene() == null
+                && !ClientHerbal.get().met().containsKey(LEY));
+    }
+
+    private static void name(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(GlebeContent.HERBAL)));
+        context.waitTicks(3);
+        rightClick(context);
+        waitForClient(context, 40, "the Herbal never opened from the hand", minecraft -> minecraft.gui.screen() instanceof HerbalScreen);
+        context.waitTicks(3);
+        context.takeScreenshot("herbal-first-strain");
+        click(context, herbal(context, HerbalScreen::nameMiddle));
+        context.getInput().typeChars("Pale Runner");
+        context.takeScreenshot("herbal-naming");
+        context.getInput().pressKey(InputConstants.KEY_RETURN);
+        waitForClient(context, 40, "the name typed never came back from the server", minecraft -> "Pale Runner".equals(ClientHerbal.nameOf(STRAIN)));
+        context.waitTicks(2);
+        context.takeScreenshot("herbal-named");
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        waitForClient(context, 20, "the Herbal didn't close", minecraft -> minecraft.gui.screen() == null);
+        expectClient(context, "a scion of the strain doesn't bear its name", minecraft -> ScionItem.of(STRAIN).getHoverName().getString().equals("Pale Runner Scion"));
+
+        JadeSeen.cellData = null;
+        aimFrom(context, server, SOWN.getX() + 0.5, CELL, SOWN.getZ() - 1.5, SOWN.getX() + 0.5, CELL + 0.1, SOWN.getZ() + 0.5);
+        context.waitFor(minecraft -> JadeSeen.cellData != null && "Pale Runner".equals(JadeSeen.cellData.getStringOr("name", "")), 400);
+        context.waitTicks(5);
+        context.takeScreenshot("herbal-jade");
+    }
+
+    private static void mates(ClientGameTestContext context, TestServerContext server)
+    {
+        expect(!"Pale Runner".equals(called(server, MATE)), "a stranger sees the strain's name");
+        server.runOnServer(minecraft ->
+        {
+            var self = player(minecraft).getUUID();
+            var covenants = Covenants.get(minecraft);
+            expect(covenants.change(book -> book.invite(self, MATE)).done() && covenants.change(book -> book.accept(MATE, self)).done(), "no covenant was founded");
+        });
+        expect("Pale Runner".equals(called(server, MATE)), "a mate calls the strain " + called(server, MATE));
+
+        // A mate's later name is everyone's, and stays so once they part
+        server.runOnServer(minecraft ->
+        {
+            Herbals.get(minecraft).of(MATE).name(STRAIN, "Dusk Runner", minecraft.overworld().getGameTime() + 1);
+            expect(Covenants.get(minecraft).change(book -> book.eject(player(minecraft).getUUID(), MATE)).done(), "the mate could not be sent away");
+        });
+        waitForClient(context, 40, "the mate's name for the strain was lost with them", minecraft -> "Dusk Runner".equals(ClientHerbal.nameOf(STRAIN)));
+        context.waitTicks(2);
+        server.runOnServer(minecraft -> Herbals.rename(player(minecraft), STRAIN, "Pale Runner"));
+        waitForClient(context, 40, "the strain could not be renamed", minecraft -> "Pale Runner".equals(ClientHerbal.nameOf(STRAIN)));
+        expect("Dusk Runner".equals(called(server, MATE)), "after parting a name given by one changed the other's to " + called(server, MATE));
+    }
+
+    private static void bench(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runCommand("setblock " + BENCH.getX() + " " + BENCH.getY() + " " + BENCH.getZ() + " voidheart:grafting_bench");
+        tp(server, BENCH.getX() + 0.5, CELL, BENCH.getZ() - 2.5);
+        server.runOnServer(minecraft ->
+        {
+            var tile = tile(minecraft);
+            tile.setItem(GraftingBenchTile.MOTHER, ScionItem.of(STRAIN));
+            tile.setItem(GraftingBenchTile.FATHER, ScionItem.of(STRAIN));
+            player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            useOn(player(minecraft), BENCH);
+        });
+        waitForClient(context, 100, "the bench's screen never opened", minecraft -> minecraft.gui.screen() instanceof GraftingBenchScreen);
+        context.waitTicks(5);
+        context.takeScreenshot("herbal-bench-unknown");
+
+        press(context, "Herbal");
+        waitForClient(context, 20, "the bench's plate didn't open the Herbal", minecraft -> minecraft.gui.screen() instanceof HerbalScreen);
+        context.waitTicks(3);
+        press(context, "Back");
+        waitForClient(context, 20, "the Herbal didn't go back to the bench", minecraft -> minecraft.gui.screen() instanceof GraftingBenchScreen);
+        expect(server.computeOnServer(minecraft -> player(minecraft).containerMenu != player(minecraft).inventoryMenu), "reading the Herbal closed the bench");
+
+        // The strain crossed with itself shows what it hides one graft in four; written for whoever pressed Graft
+        press(context, "Graft");
+        int[] grafts = { 0 };
+        waitFor(context, server, 60 * GlebeBalance.GRAFT_TICKS, "sixty grafts never showed what both parents hide", minecraft ->
+        {
+            var tile = tile(minecraft);
+            tile.receive(EssenceRegistry.OFFERING, tile.spaceFor(EssenceRegistry.OFFERING));
+            for (int slot = GraftingBenchTile.OUTPUT; slot < GraftingBenchTile.OUTPUT + GraftingBenchTile.OUTPUTS; slot++)
+            {
+                var child = tile.getItem(slot);
+                if (child.isEmpty())
+                    continue;
+                grafts[0] += child.getCount();
+                if (ScionItem.genome(child).expressed(Locus.FEED) == LEY)
+                    return true;
+                tile.setItem(slot, ItemStack.EMPTY);
+            }
+            return false;
+        });
+        System.out.println("[GlebeHerbal] the hidden gene showed after " + grafts[0] + " grafts");
+        waitForClient(context, 40, "a child showing what neither parent showed proved nothing", minecraft ->
+                ClientHerbal.get().hidden(STRAIN, Locus.FEED, false).gene() == LEY && ClientHerbal.get().met().get(LEY) != null);
+        context.waitTicks(3);
+        context.takeScreenshot("herbal-bench-deduced");
+        server.runOnServer(minecraft ->
+        {
+            tile(minecraft).setItem(GraftingBenchTile.MOTHER, ScionItem.of(WildStock.cut(WildStock.Source.GILT_CLOVER, new SplittableRandom(2))));
+            tile(minecraft).setItem(GraftingBenchTile.FATHER, ScionItem.of(WildStock.cut(WildStock.Source.BLOOD_RUSHES, new SplittableRandom(5))));
+        });
+        context.waitTicks(5);
+        context.takeScreenshot("herbal-bench-far-parents");
+        // Over the first plant that may come, and over what a parent may hide
+        hover(context, new int[] { 434, 218 });
+        context.takeScreenshot("herbal-bench-may-come-hovered");
+        hover(context, new int[] { 200, 153 });
+        context.takeScreenshot("herbal-bench-gene-hovered");
+        context.runOnClient(minecraft -> minecraft.gui.setScreen(null));
+        context.waitTicks(3);
+    }
+
+    private static void pages(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runCommand("execute as @p at @s run voidheart glebe herbal fill");
+        waitForClient(context, 60, "the Herbal wasn't filled", minecraft -> ClientHerbal.get().grown().size() > 20);
+        context.runOnClient(minecraft -> minecraft.gui.setScreen(new HerbalScreen(null)));
+        context.waitTicks(3);
+        click(context, herbal(context, screen -> screen.strainMiddle(STRAIN)));
+        context.takeScreenshot("herbal-strains");
+        var graft = context.computeOnClient(minecraft -> ClientHerbal.get().grown().entrySet().stream()
+                .filter(grown -> grown.getValue().where() == Origin.Where.GRAFT).reduce((first, second) -> second).orElseThrow().getKey());
+        click(context, herbal(context, screen -> screen.strainMiddle(graft)));
+        context.takeScreenshot("herbal-graft");
+
+        click(context, herbal(context, screen -> screen.tabMiddle(true)));
+        click(context, herbal(context, screen -> screen.geneMiddle(LEY)));
+        context.takeScreenshot("herbal-gene-met");
+        expectClient(context, "every gene was met, so none shows dark", minecraft -> !ClientHerbal.get().met().containsKey(BLOOD));
+        click(context, herbal(context, screen -> screen.geneMiddle(BLOOD)));
+        context.takeScreenshot("herbal-gene-unmet");
+
+        // The smallest window the game plays in, and a wide one
+        resize(context, 854, 480, 2);
+        context.takeScreenshot("herbal-genes-small");
+        click(context, herbal(context, screen -> screen.tabMiddle(false)));
+        context.takeScreenshot("herbal-strains-small");
+        resize(context, 1920, 1080, 3);
+        context.takeScreenshot("herbal-strains-large");
+        resize(context, 1280, 720, 2);
+        context.runOnClient(minecraft -> minecraft.gui.setScreen(null));
+        context.waitTicks(3);
+    }
+
+    private static void icons(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runCommand("clear @a");
+        server.runOnServer(minecraft ->
+        {
+            var inventory = player(minecraft).getInventory();
+            int slot = 0;
+            for (var source : WildStock.Source.values())
+                if (slot < 35)
+                    inventory.setItem(slot++, ScionItem.of(WildStock.cut(source, new SplittableRandom(slot))));
+            inventory.setItem(slot, new ItemStack(GlebeContent.HERBAL));
+            inventory.setItem(slot + 1, new ItemStack(GlebeContent.SCION));
+        });
+        context.waitTicks(3);
+        context.runOnClient(minecraft -> minecraft.gui.setScreen(new InventoryScreen(minecraft.player)));
+        context.waitTicks(3);
+        context.takeScreenshot("herbal-scions-in-slots");
+        context.runOnClient(minecraft -> minecraft.gui.setScreen(null));
+
+        // In the hand, on the ground and in a frame
+        tp(server, -8.5, CELL, 0.5);
+        server.runCommand("fill -14 " + CELL + " 5 -4 " + (CELL + 3) + " 5 smooth_stone");
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            int x = -11;
+            for (var source : new WildStock.Source[] { WildStock.Source.STILL_KELP, WildStock.Source.LUMEN_CORAL, WildStock.Source.GILT_CLOVER, WildStock.Source.BRINE_WORT })
+            {
+                var stack = ScionItem.of(WildStock.cut(source, new SplittableRandom(x)));
+                var frame = new net.minecraft.world.entity.decoration.ItemFrame(level, new BlockPos(x, CELL + 1, 4), net.minecraft.core.Direction.NORTH);
+                frame.setItem(stack);
+                level.addFreshEntity(frame);
+                var dropped = new ItemEntity(level, x + 0.5, CELL + 0.2, 2.5, stack.copy(), 0, 0, 0);
+                dropped.setNeverPickUp();
+                level.addFreshEntity(dropped);
+                x++;
+            }
+        });
+        aimFrom(context, server, -9, CELL, 0.2, -9, CELL + 1, 4);
+        for (int slot : new int[] { 0, 5 })
+        {
+            context.runOnClient(minecraft -> minecraft.player.getInventory().setSelectedSlot(slot));
+            context.waitTicks(15);
+            context.takeScreenshot("herbal-scions-in-hand-" + slot);
+        }
+        context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+        context.waitTicks(3);
+        context.takeScreenshot("herbal-scion-third-person");
+        context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+        server.runCommand("kill @e[type=item]");
+        expect(server.computeOnServer(minecraft -> minecraft.overworld().getEntitiesOfClass(ItemEntity.class, new AABB(SOWN).inflate(30)).isEmpty()), "items were left lying");
+    }
+
+    private static String called(TestServerContext server, UUID player)
+    {
+        return server.computeOnServer(minecraft -> String.valueOf(Herbals.nameOf(minecraft, player, STRAIN)));
+    }
+
+    private static int[] herbal(ClientGameTestContext context, java.util.function.Function<HerbalScreen, int[]> place)
+    {
+        return context.computeOnClient(minecraft -> place.apply((HerbalScreen) minecraft.gui.screen()));
+    }
+
+    /** Clicks the plate with this text for real. */
+    private static void press(ClientGameTestContext context, String text)
+    {
+        click(context, context.computeOnClient(minecraft -> minecraft.gui.screen().children().stream()
+                .filter(child -> child instanceof AbstractWidget widget && widget.getMessage().getString().equals(text)).map(child -> (AbstractWidget) child)
+                .map(widget -> new int[] { widget.getX() + widget.getWidth() / 2, widget.getY() + widget.getHeight() / 2 }).findFirst()
+                .orElseThrow(() -> new AssertionError("no plate says " + text))));
+    }
+
+    private static GraftingBenchTile tile(MinecraftServer minecraft)
+    {
+        return (GraftingBenchTile) minecraft.overworld().getBlockEntity(BENCH);
+    }
+}

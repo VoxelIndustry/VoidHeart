@@ -1137,7 +1137,13 @@ public class ModelsProvider extends FabricModelProvider
         generator.generateFlatItem(VoidHeartItems.STUDY_LEAF, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.FOLIO, ModelTemplates.FLAT_ITEM);
         generateFlask(generator, VoidHeartItems.BLACK_BLOOD, "oil");
-        generator.generateFlatItem(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.SCION, ModelTemplates.FLAT_ITEM);
+        // A scion is drawn as its own strain, its flat sprite standing for scions in general, as in the research
+        var scion = net.voxelindustry.voidheart.common.content.glebe.GlebeContent.SCION;
+        var anyScion = generator.createFlatItemModel(scion, ModelTemplates.FLAT_ITEM);
+        generator.itemModelOutput.accept(scion, ItemModelUtils.conditional(
+                new net.minecraft.client.renderer.item.properties.conditional.HasComponent(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GENOME, true),
+                ItemModelUtils.specialModel(anyScion, new net.voxelindustry.voidheart.client.glebe.ScionItemRender.Unbaked()), ItemModelUtils.plainModel(anyScion)));
+        generator.generateFlatItem(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.HERBAL, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.SICKLE, ModelTemplates.FLAT_HANDHELD_ITEM);
         var glebeFruit = net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_FRUIT;
         generator.itemModelOutput.accept(glebeFruit, net.minecraft.client.data.models.model.ItemModelUtils.select(

@@ -270,6 +270,19 @@ public final class GlebeState extends SavedData
         return owners.get(lineage);
     }
 
+    /** The strains a player planted that still stand here, their sports aside. */
+    public List<Genome> plantedBy(UUID player)
+    {
+        var strains = new java.util.ArrayList<Genome>();
+        for (var entry : owners.int2ObjectEntrySet())
+        {
+            var founder = entry.getValue().equals(player) ? glebe.founder(entry.getIntKey()) : null;
+            if (founder != null)
+                strains.add(founder.genome());
+        }
+        return strains;
+    }
+
     /** Founds a planting, its first cell laid at once. */
     public Glebe.Planting plant(ServerLevel level, Genome genome, BlockPos pos, @Nullable UUID owner)
     {

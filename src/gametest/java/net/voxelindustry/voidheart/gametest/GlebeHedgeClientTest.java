@@ -170,7 +170,7 @@ public class GlebeHedgeClientTest implements FabricClientGameTest
             state.plant(level, LIT, new BlockPos(-4, CELL, 0), planter);
             state.plant(level, other, new BlockPos(4, CELL, 0), onePlanter ? planter : new java.util.UUID(1, 2));
         });
-        server.runCommand("execute as @p run voidheart glebe grow 200");
+        server.runCommand("execute as @p run voidheart glebe grow 400");
         context.waitTicks(2);
     }
 

@@ -9,6 +9,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
+import net.voxelindustry.voidheart.common.content.glebe.herbal.Herbals;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Locale;
@@ -18,12 +19,14 @@ import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
 /**
- * {@code /voidheart glebe info|grow <steps>|scion [wild]|weed [charged]|hedge|armed <habit> <temper> [great]|pot <habit> <temper> [great]|fruit [taste]|sap [temper]}: reviews the glebes near the
+ * {@code /voidheart glebe info|grow <steps>|scion [wild]|weed [charged]|hedge|armed <habit> <temper> [great]|pot <habit> <temper> [great]|fruit [taste]|sap [temper]|herbal fill|forget}: reviews the glebes near the
  * caller without waiting on their clock, and hands out filled pots.
  */
 public final class GlebeCommands
 {
     private static final int INFO_REACH = 16;
+    /** Strains written in a Herbal filled for review. */
+    private static final int HERBAL_STRAINS = 40;
     /** Steps an Armed strain raised for review grows: a patch with a few heads, or a clump filled out and ripe. */
     private static final int ARMED_STEPS = 120;
     private static final int ARMED_GREAT_STEPS = 160;
@@ -48,7 +51,10 @@ public final class GlebeCommands
                 .then(literal("scion").executes(context -> scion(context, false))
                         .then(literal("wild").executes(context -> scion(context, true))))
                 .then(literal("weed").executes(GlebeCommands::weed).then(literal("charged").executes(GlebeCommands::chargedWeed)))
-                .then(literal("hedge").executes(GlebeCommands::hedge)));
+                .then(literal("hedge").executes(GlebeCommands::hedge))
+                .then(literal("herbal")
+                        .then(literal("fill").executes(GlebeCommands::fillHerbal))
+                        .then(literal("forget").executes(GlebeCommands::forgetHerbal))));
     }
 
     @FunctionalInterface
@@ -75,6 +81,21 @@ public final class GlebeCommands
     private static Genome armedStrain(Allele habit, Allele temper, boolean great)
     {
         return Genome.pure(habit, great ? Allele.SESSILE : Allele.RUNNER, Allele.LIGHT, Allele.ARMED, temper, Allele.YIELDS, Allele.FIXED);
+    }
+
+    private static int fillHerbal(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        Herbals.fill(player, HERBAL_STRAINS, new SplittableRandom(player.level().getRandom().nextLong()));
+        context.getSource().sendSuccess(() -> Component.literal("Wrote " + HERBAL_STRAINS + " strains in the Herbal"), false);
+        return HERBAL_STRAINS;
+    }
+
+    private static int forgetHerbal(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        Herbals.forget(context.getSource().getPlayerOrException());
+        context.getSource().sendSuccess(() -> Component.literal("Started the Herbal over"), false);
+        return 1;
     }
 
     private static int info(CommandContext<CommandSourceStack> context)

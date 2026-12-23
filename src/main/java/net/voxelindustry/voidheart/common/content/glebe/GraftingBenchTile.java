@@ -3,6 +3,7 @@ package net.voxelindustry.voidheart.common.content.glebe;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -24,9 +25,11 @@ import net.voxelindustry.voidheart.common.content.essence.EssenceType;
 import net.voxelindustry.voidheart.common.content.essence.IEssenceReceiver;
 
 import net.voxelindustry.voidheart.common.content.creation.CreationStrandItem;
+import net.voxelindustry.voidheart.common.content.glebe.herbal.Herbals;
 import org.jspecify.annotations.Nullable;
 
 import java.util.SplittableRandom;
+import java.util.UUID;
 
 /**
  * Two parent scions, a mutagen and the scions grafted from them. While grafting is on and both parents lie in place, each graft pays its Offering, takes
@@ -68,6 +71,8 @@ public class GraftingBenchTile extends TileBase implements WorldlyContainer, IEs
     /** Not saved: a reloaded bench draws its children from a fresh seed. */
     private SplittableRandom random;
     private boolean waiting;
+    /** Whose Herbal its grafts are written in: whoever last set it grafting, or first opened one left grafting before anyone's was. */
+    private @Nullable UUID gardener;
     /** The allele a Strand of Creation in the mutagen slot forces, chosen on the screen. */
     private @Nullable Allele strandChoice;
 
@@ -162,6 +167,8 @@ public class GraftingBenchTile extends TileBase implements WorldlyContainer, IEs
             mutagen.shrink(1);
         }
         items.set(free, ScionItem.of(child));
+        if (gardener != null)
+            Herbals.grafted(level.getServer(), gardener, ScionItem.genome(mother), ScionItem.genome(father), child, took ? push : null);
         started = false;
         progress = 0;
         level.playSound(null, worldPosition, SoundEvents.SWEET_BERRY_BUSH_PICK_BERRIES, SoundSource.BLOCKS, 0.7F, 1.1F);
@@ -178,12 +185,23 @@ public class GraftingBenchTile extends TileBase implements WorldlyContainer, IEs
         return -1;
     }
 
+    /** Opened by a player, who becomes its gardener if it has none. */
+    void opened(Player player)
+    {
+        if (gardener != null)
+            return;
+        gardener = player.getUUID();
+        setChanged();
+    }
+
     /** A button pressed on the bench's screen. */
     public void press(ServerPlayer player, int id)
     {
         if (id == BUTTON_GRAFT)
         {
             grafting = !grafting;
+            if (grafting)
+                gardener = player.getUUID();
             if (!grafting && started)
             {
                 // Breaking a graft off keeps what it paid for the next
@@ -361,6 +379,7 @@ public class GraftingBenchTile extends TileBase implements WorldlyContainer, IEs
         started = tag.getBooleanOr("started", false);
         progress = started ? Math.clamp(tag.getIntOr("progress", 0), 0, GlebeBalance.GRAFT_TICKS) : 0;
         offering = Math.clamp(tag.getIntOr("offering", 0), 0, GlebeBalance.GRAFT_TANK);
+        gardener = tag.read("gardener", UUIDUtil.CODEC).orElse(null);
         strandChoice = tag.getString("strand_choice").flatMap(GraftingBenchTile::allele).orElse(null);
     }
 
@@ -373,6 +392,7 @@ public class GraftingBenchTile extends TileBase implements WorldlyContainer, IEs
         tag.putBoolean("started", started);
         tag.putInt("progress", progress);
         tag.putInt("offering", offering);
+        tag.storeNullable("gardener", UUIDUtil.CODEC, gardener);
         if (strandChoice != null)
             tag.putString("strand_choice", strandChoice.name());
     }

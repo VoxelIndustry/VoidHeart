@@ -23,6 +23,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.voxelindustry.voidheart.common.item.LoreBlockItem;
+import net.voxelindustry.voidheart.common.content.glebe.herbal.HerbalItem;
+import net.voxelindustry.voidheart.common.content.glebe.herbal.Herbals;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTiles;
@@ -77,6 +79,8 @@ public final class GlebeContent
     public static Block                     TRELLIS;
     public static Item                      SCION;
     public static Item                      SICKLE;
+    /** The book a gardener reads what they grew and met in. */
+    public static Item                      HERBAL;
     public static Item                      GLEBE_FRUIT;
     /** What a Glebe Fruit keeps of the strain it was picked from. */
     public static DataComponentType<FruitTaste> FRUIT_TASTE;
@@ -220,6 +224,7 @@ public final class GlebeContent
                         .networkSynchronized(ByteBufCodecs.fromCodec(PottedCutting.CODEC))
                         .build());
         GLEBE_POT = VoidHeartItems.registerItem("glebe_pot", properties -> new GlebePotItem(properties.stacksTo(1)));
+        HERBAL = VoidHeartItems.registerItem("herbal", HerbalItem::new);
         SICKLE = VoidHeartItems.registerItem("sickle", properties -> new SickleItem(properties.durability(250), MODID + ".sickle.lore"));
 
         FRUIT_TASTE = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, Identifier.fromNamespaceAndPath(MODID, "fruit_taste"),
@@ -231,6 +236,8 @@ public final class GlebeContent
                 .food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(3).saturationModifier(0.4F).build())));
         GlebeFruitItem.register();
         net.voxelindustry.voidheart.common.content.covenant.Covenants.onParting(GlebeState::parted);
+        Herbals.register();
+        SickleSight.register();
         GlebeStrikePayload.register();
         FruitBurstPayload.register();
         FruitBursts.register();

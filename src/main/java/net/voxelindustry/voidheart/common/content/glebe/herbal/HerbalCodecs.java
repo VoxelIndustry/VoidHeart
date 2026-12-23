@@ -1,0 +1,170 @@
+package net.voxelindustry.voidheart.common.content.glebe.herbal;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.netty.buffer.ByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.voxelindustry.voidheart.common.content.glebe.Allele;
+import net.voxelindustry.voidheart.common.content.glebe.Alleles;
+import net.voxelindustry.voidheart.common.content.glebe.Genome;
+import net.voxelindustry.voidheart.common.content.glebe.GlebeCodecs;
+import net.voxelindustry.voidheart.common.content.glebe.Locus;
+import net.voxelindustry.voidheart.common.content.glebe.WildStock;
+import net.voxelindustry.voidheart.common.content.glebe.herbal.Origin.Where;
+import net.voxelindustry.voidheart.common.content.glebe.herbal.StrainNames.Given;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.Function;
+
+/** How Herbals are saved and sent, kept apart from what they hold. */
+final class HerbalCodecs
+{
+    // Saved: genes by name, as genomes are, one no longer registered passed over
+
+    private static final Codec<Optional<Allele>> GENE = Codec.STRING.xmap(name -> Optional.ofNullable(Allele.byName(name)),
+            gene -> gene.map(allele -> allele.name().toLowerCase(Locale.ROOT)).orElse(""));
+
+    private static final Codec<List<Allele>> GENES = GENE.listOf().xmap(genes -> genes.stream().flatMap(Optional::stream).toList(),
+            genes -> genes.stream().map(Optional::of).toList());
+
+    private static final Codec<Origin> ORIGIN = RecordCodecBuilder.create(instance -> instance.group(
+            Codec.STRING.xmap(name -> named(Where.values(), name).orElse(Where.SCION), HerbalCodecs::name).fieldOf("where").forGetter(Origin::where),
+            GlebeCodecs.GENOME.optionalFieldOf("mother").forGetter(origin -> Optional.ofNullable(origin.mother())),
+            GlebeCodecs.GENOME.optionalFieldOf("father").forGetter(origin -> Optional.ofNullable(origin.father())),
+            Codec.STRING.optionalFieldOf("source").forGetter(origin -> Optional.ofNullable(origin.source()).map(HerbalCodecs::name))
+    ).apply(instance, (where, mother, father, source) -> new Origin(where, mother.orElse(null), father.orElse(null),
+            source.flatMap(name -> named(WildStock.Source.values(), name)).orElse(null))));
+
+    private static final Codec<GeneClues.Graft> GRAFT = RecordCodecBuilder.create(instance -> instance.group(
+            GlebeCodecs.GENOME.fieldOf("mother").forGetter(GeneClues.Graft::mother),
+            GlebeCodecs.GENOME.fieldOf("father").forGetter(GeneClues.Graft::father),
+            GlebeCodecs.GENOME.fieldOf("child").forGetter(GeneClues.Graft::child),
+            Codec.STRING.optionalFieldOf("forced").forGetter(graft -> Optional.ofNullable(graft.forced()).map(HerbalCodecs::name))
+    ).apply(instance, (mother, father, child, forced) -> new GeneClues.Graft(mother, father, child,
+            forced.flatMap(name -> named(Locus.values(), name)).orElse(null))));
+
+    private static final Codec<Given> GIVEN = RecordCodecBuilder.create(instance -> instance.group(
+            Codec.STRING.fieldOf("name").forGetter(Given::name),
+            Codec.LONG.fieldOf("at").forGetter(Given::at)
+    ).apply(instance, Given::new));
+
+    private static final Codec<Map<Locus, List<Allele>>> PROVEN = Codec.unboundedMap(Codec.STRING, GENES).xmap(saved ->
+    {
+        var proven = new LinkedHashMap<Locus, List<Allele>>();
+        saved.forEach((name, genes) -> named(Locus.values(), name).ifPresent(locus -> proven.put(locus, genes)));
+        return proven;
+    }, proven ->
+    {
+        var saved = new LinkedHashMap<String, List<Allele>>();
+        proven.forEach((locus, genes) -> saved.put(name(locus), genes));
+        return saved;
+    });
+
+    static final Codec<Herbal> HERBAL = RecordCodecBuilder.<Herbal.Saved>create(instance -> instance.group(
+            keyed(GlebeCodecs.GENOME.xmap(Optional::of, Optional::get), "strain", ORIGIN, "origin").optionalFieldOf("grown", Map.of()).forGetter(Herbal.Saved::grown),
+            keyed(GlebeCodecs.GENOME.xmap(Optional::of, Optional::get), "strain", ORIGIN, "origin").optionalFieldOf("loose", Map.of()).forGetter(Herbal.Saved::loose),
+            keyed(GENE, "gene", ORIGIN, "origin").optionalFieldOf("met", Map.of()).forGetter(Herbal.Saved::met),
+            keyed(GlebeCodecs.GENOME.xmap(Optional::of, Optional::get), "strain", PROVEN, "may").optionalFieldOf("proven", Map.of()).forGetter(Herbal.Saved::proven),
+            GRAFT.listOf().optionalFieldOf("grafts", List.of()).forGetter(Herbal.Saved::grafts),
+            keyed(GlebeCodecs.GENOME.xmap(Optional::of, Optional::get), "strain", GIVEN, "given").optionalFieldOf("named", Map.of()).forGetter(Herbal.Saved::named)
+    ).apply(instance, Herbal.Saved::new)).xmap(Herbal::restore, Herbal::save);
+
+    /** A map as a list of pairs in its own order, since genomes can't be keys of a compound. */
+    private static <K, V> Codec<Map<K, V>> keyed(Codec<Optional<K>> key, String keyName, Codec<V> value, String valueName)
+    {
+        Codec<Map.Entry<Optional<K>, V>> entry = RecordCodecBuilder.create(instance -> instance.group(
+                key.fieldOf(keyName).forGetter(Map.Entry::getKey),
+                value.fieldOf(valueName).forGetter(Map.Entry::getValue)
+        ).apply(instance, Map::entry));
+        return entry.listOf().xmap(entries ->
+        {
+            var map = new LinkedHashMap<K, V>();
+            entries.forEach(pair -> pair.getKey().ifPresent(held -> map.put(held, pair.getValue())));
+            return map;
+        }, map ->
+        {
+            var entries = new ArrayList<Map.Entry<Optional<K>, V>>(map.size());
+            map.forEach((held, with) -> entries.add(Map.entry(Optional.of(held), with)));
+            return entries;
+        });
+    }
+
+    private static String name(Enum<?> constant)
+    {
+        return constant.name().toLowerCase(Locale.ROOT);
+    }
+
+    private static <E extends Enum<E>> Optional<E> named(E[] constants, String name)
+    {
+        for (var constant : constants)
+            if (constant.name().equalsIgnoreCase(name))
+                return Optional.of(constant);
+        return Optional.empty();
+    }
+
+    // Sent: genes by their ids in the synced registry
+
+    private static final StreamCodec<ByteBuf, Allele> GENE_SENT = ByteBufCodecs.VAR_INT.map(id ->
+    {
+        var gene = Alleles.byRawId(id);
+        if (gene == null)
+            throw new IllegalArgumentException("No Glebe gene has the id " + id);
+        return gene;
+    }, Alleles::rawId);
+
+    static final StreamCodec<ByteBuf, Genome> STRAIN_SENT = StreamCodec.of((buffer, strain) ->
+    {
+        for (var locus : Locus.values())
+        {
+            GENE_SENT.encode(buffer, strain.expressed(locus));
+            GENE_SENT.encode(buffer, strain.hidden(locus));
+        }
+    }, buffer ->
+    {
+        var first = new Allele[Locus.values().length];
+        var second = new Allele[first.length];
+        for (int i = 0; i < first.length; i++)
+        {
+            first[i] = GENE_SENT.decode(buffer);
+            second[i] = GENE_SENT.decode(buffer);
+        }
+        return new Genome(first, second);
+    });
+
+    private static final StreamCodec<ByteBuf, Origin> ORIGIN_SENT = StreamCodec.composite(
+            constant(Where.values()), Origin::where,
+            ByteBufCodecs.optional(STRAIN_SENT), origin -> Optional.ofNullable(origin.mother()),
+            ByteBufCodecs.optional(STRAIN_SENT), origin -> Optional.ofNullable(origin.father()),
+            ByteBufCodecs.optional(constant(WildStock.Source.values())), origin -> Optional.ofNullable(origin.source()),
+            (where, mother, father, source) -> new Origin(where, mother.orElse(null), father.orElse(null), source.orElse(null)));
+
+    static final StreamCodec<ByteBuf, Herbal.Page> PAGE = StreamCodec.composite(
+            ByteBufCodecs.BOOL, Herbal.Page::whole,
+            map(STRAIN_SENT, ORIGIN_SENT), Herbal.Page::grown,
+            map(GENE_SENT, ORIGIN_SENT), Herbal.Page::met,
+            map(STRAIN_SENT, map(constant(Locus.values()), GENE_SENT.apply(ByteBufCodecs.list()))), Herbal.Page::proven,
+            Herbal.Page::new);
+
+    static final StreamCodec<ByteBuf, Map<Genome, String>> NAMES = map(STRAIN_SENT, ByteBufCodecs.stringUtf8(StrainNames.LONGEST * 4));
+
+    private static <K, V> StreamCodec<ByteBuf, Map<K, V>> map(StreamCodec<ByteBuf, K> key, StreamCodec<ByteBuf, V> value)
+    {
+        return ByteBufCodecs.map(LinkedHashMap::new, key, value);
+    }
+
+    private static <E extends Enum<E>> StreamCodec<ByteBuf, E> constant(E[] constants)
+    {
+        Function<Integer, E> byId = id -> constants[Math.floorMod(id, constants.length)];
+        return ByteBufCodecs.VAR_INT.map(byId, Enum::ordinal);
+    }
+
+    private HerbalCodecs()
+    {
+    }
+}

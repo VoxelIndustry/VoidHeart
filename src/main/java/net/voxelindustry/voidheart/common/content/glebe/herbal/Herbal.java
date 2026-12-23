@@ -1,0 +1,277 @@
+package net.voxelindustry.voidheart.common.content.glebe.herbal;
+
+import net.voxelindustry.voidheart.common.content.glebe.Allele;
+import net.voxelindustry.voidheart.common.content.glebe.Genome;
+import net.voxelindustry.voidheart.common.content.glebe.Locus;
+import net.voxelindustry.voidheart.common.content.glebe.herbal.StrainNames.Given;
+import org.jspecify.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * What one gardener's Herbal holds, written by what they do: every strain they have grown and where it came from, every gene they have met and where,
+ * what their grafts prove of the genes strains hide, and the names they gave. A client holds a copy of its own player's, kept up by {@link Page}s. Pure,
+ * and unit tested.
+ */
+public final class Herbal
+{
+    /** The most strains kept. Past it, the oldest without a name of its gardener's goes. */
+    static final int MOST_GROWN  = 512;
+    /** The most scions not yet planted whose origin is remembered, the oldest forgotten first. */
+    static final int MOST_LOOSE  = 256;
+    /** The most strains anything proven is kept of, beside those grown. */
+    static final int MOST_PROVEN = 512;
+
+    /**
+     * What a copy of the Herbal has yet to hear of.
+     *
+     * @param whole whether it is all there is, a copy starting over from it
+     */
+    public record Page(boolean whole, Map<Genome, Origin> grown, Map<Allele, Origin> met, Map<Genome, Map<Locus, List<Allele>>> proven)
+    {
+    }
+
+    /** What a Herbal is saved as. */
+    record Saved(Map<Genome, Origin> grown, Map<Genome, Origin> loose, Map<Allele, Origin> met, Map<Genome, Map<Locus, List<Allele>>> proven,
+                 List<GeneClues.Graft> grafts, Map<Genome, Given> named)
+    {
+    }
+
+    /**
+     * What a gardener knows of the gene a strain hides at a locus.
+     *
+     * @param gene the gene it hides, the one it shows again if it breeds true, or null while that isn't known
+     * @param may  every gene it may still hide
+     * @param sure whether it is known to hide some gene other than the one it shows
+     */
+    public record Hidden(@Nullable Allele gene, List<Allele> may, boolean sure)
+    {
+    }
+
+    private final LinkedHashMap<Genome, Origin> grown = new LinkedHashMap<>();
+    private final LinkedHashMap<Genome, Origin> loose = new LinkedHashMap<>();
+    private final LinkedHashMap<Allele, Origin> met   = new LinkedHashMap<>();
+    private final LinkedHashMap<Genome, Given>  named = new LinkedHashMap<>();
+    private final GeneClues                     clues = new GeneClues();
+
+    private final Set<Genome> newlyGrown  = new LinkedHashSet<>();
+    private final Set<Allele> newlyMet    = new LinkedHashSet<>();
+    private final Set<Genome> newlyProven = new LinkedHashSet<>();
+
+    public Herbal()
+    {
+    }
+
+    static Herbal restore(Saved saved)
+    {
+        var herbal = new Herbal();
+        herbal.grown.putAll(saved.grown());
+        herbal.loose.putAll(saved.loose());
+        herbal.met.putAll(saved.met());
+        saved.proven().forEach(herbal.clues::take);
+        herbal.clues.takeGrafts(saved.grafts());
+        herbal.named.putAll(saved.named());
+        return herbal;
+    }
+
+    Saved save()
+    {
+        return new Saved(grown, loose, met, proven(clues.strains()), clues.grafts(), named);
+    }
+
+    private Map<Genome, Map<Locus, List<Allele>>> proven(Collection<Genome> strains)
+    {
+        var proven = new LinkedHashMap<Genome, Map<Locus, List<Allele>>>();
+        for (var strain : strains)
+            proven.put(strain, clues.narrowed(strain));
+        return proven;
+    }
+
+    // Writing
+
+    /** Writes a scion cut from somewhere. */
+    public void cut(Genome strain, Origin origin, boolean seesHidden)
+    {
+        meet(strain, origin, seesHidden);
+        remember(strain, origin);
+    }
+
+    /**
+     * Writes a graft, with what it proves.
+     *
+     * @param forced the gene a mutagen forced on the child, or null where none did
+     */
+    public void graft(Genome mother, Genome father, Genome child, @Nullable Allele forced, boolean seesHidden)
+    {
+        meet(mother, Origin.UNKNOWN, seesHidden);
+        meet(father, Origin.UNKNOWN, seesHidden);
+        if (forced != null)
+            meet(forced, Origin.MUTAGEN);
+        bred(Origin.graft(mother, father), mother, father, child, forced == null ? null : forced.locus, seesHidden);
+    }
+
+    /** Writes a hedge cross cut from between two strains, which proves as much of them as a graft. */
+    public void hedge(Genome mother, Genome father, Genome child, boolean seesHidden)
+    {
+        bred(Origin.hedge(mother, father), mother, father, child, null, seesHidden);
+    }
+
+    private void bred(Origin origin, Genome mother, Genome father, Genome child, @Nullable Locus forced, boolean seesHidden)
+    {
+        meet(child, origin, seesHidden);
+        remember(child, origin);
+        newlyProven.addAll(clues.read(new GeneClues.Graft(mother, father, child, forced)));
+        clues.trim(MOST_PROVEN, grown::containsKey);
+    }
+
+    /** Writes a strain planted, false if it was grown before. */
+    public boolean grow(Genome strain, boolean seesHidden)
+    {
+        if (grown.containsKey(strain))
+            return false;
+        var origin = loose.remove(strain);
+        if (origin == null)
+            origin = Origin.UNKNOWN;
+        meet(strain, origin, seesHidden);
+        if (grown.size() >= MOST_GROWN)
+        {
+            for (var strains = grown.keySet().iterator(); strains.hasNext(); )
+            {
+                if (named.containsKey(strains.next()))
+                    continue;
+                strains.remove();
+                break;
+            }
+        }
+        grown.put(strain, origin);
+        newlyGrown.add(strain);
+        return true;
+    }
+
+    /** Meets every gene the strains grown hide, for whoever has come to see them. */
+    public void seeHidden()
+    {
+        grown.forEach((strain, origin) -> meet(strain, origin, true));
+    }
+
+    private void remember(Genome strain, Origin origin)
+    {
+        if (grown.containsKey(strain) || loose.containsKey(strain))
+            return;
+        if (loose.size() >= MOST_LOOSE)
+            loose.remove(loose.keySet().iterator().next());
+        loose.put(strain, origin);
+    }
+
+    /** Meets every gene a strain shows, and those it hides for whoever sees them. */
+    private void meet(Genome strain, Origin origin, boolean seesHidden)
+    {
+        for (var locus : Locus.values())
+        {
+            meet(strain.expressed(locus), origin);
+            if (seesHidden)
+                meet(strain.hidden(locus), origin);
+        }
+    }
+
+    private void meet(Allele gene, Origin origin)
+    {
+        if (met.putIfAbsent(gene, origin.place()) == null)
+            newlyMet.add(gene);
+    }
+
+    /** Names a strain, or takes its name back given a blank one. */
+    public void name(Genome strain, String name, long at)
+    {
+        // Names are ordered by when they were last given, so the newest shows wherever they are listed
+        named.remove(strain);
+        named.put(strain, new Given(StrainNames.clean(name), at));
+    }
+
+    /** Takes over names others gave, as when a covenant parts and each side keeps what everything was called. */
+    void keep(Map<Genome, Given> names)
+    {
+        var together = StrainNames.together(List.of(named, names));
+        named.clear();
+        named.putAll(together);
+    }
+
+    // Reading
+
+    /** Every strain grown, the first first, and where each came from. */
+    public Map<Genome, Origin> grown()
+    {
+        return Collections.unmodifiableMap(grown);
+    }
+
+    /** Every gene met, and where. */
+    public Map<Allele, Origin> met()
+    {
+        return Collections.unmodifiableMap(met);
+    }
+
+    /** The names this gardener gave, and those they kept from a covenant they left. */
+    public Map<Genome, Given> named()
+    {
+        return Collections.unmodifiableMap(named);
+    }
+
+    /** What is known of the gene a strain hides at a locus, everything to whoever studied The Hidden Seed. */
+    public Hidden hidden(Genome strain, Locus locus, boolean seesHidden)
+    {
+        var shown = strain.expressed(locus);
+        if (seesHidden)
+            return new Hidden(strain.hidden(locus), List.of(strain.hidden(locus)), strain.hidden(locus) != shown);
+        var may = clues.may(strain, locus);
+        return new Hidden(may.size() == 1 ? may.getFirst() : null, may, !may.contains(shown));
+    }
+
+    // Copies
+
+    /** Everything in it, for a copy starting over. */
+    public Page whole()
+    {
+        return new Page(true, new LinkedHashMap<>(grown), new LinkedHashMap<>(met), proven(clues.strains()));
+    }
+
+    /** What was written since this was last asked, or null for nothing. */
+    @Nullable Page news()
+    {
+        if (newlyGrown.isEmpty() && newlyMet.isEmpty() && newlyProven.isEmpty())
+            return null;
+        var strains = new LinkedHashMap<Genome, Origin>();
+        for (var strain : newlyGrown)
+            if (grown.containsKey(strain))
+                strains.put(strain, grown.get(strain));
+        var genes = new LinkedHashMap<Allele, Origin>();
+        for (var gene : newlyMet)
+            genes.put(gene, met.get(gene));
+        var page = new Page(false, strains, genes, proven(newlyProven));
+        newlyGrown.clear();
+        newlyMet.clear();
+        newlyProven.clear();
+        return page;
+    }
+
+    /** Copies in what a page tells. */
+    public void read(Page page)
+    {
+        if (page.whole())
+        {
+            grown.clear();
+            met.clear();
+            for (var strain : new ArrayList<>(clues.strains()))
+                clues.take(strain, Map.of());
+        }
+        grown.putAll(page.grown());
+        met.putAll(page.met());
+        page.proven().forEach(clues::take);
+    }
+}

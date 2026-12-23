@@ -401,6 +401,18 @@ public final class Glebe
         return List.copyOf(plantings.values());
     }
 
+    /** The first planting of a lineage still standing, which its others are sports of, or null for a lineage that is gone. */
+    public @Nullable Planting founder(int lineage)
+    {
+        Planting founder = null;
+        for (var planting : plantings.values())
+        {
+            if (planting.lineage == lineage && (founder == null || planting.id < founder.id))
+                founder = planting;
+        }
+        return founder;
+    }
+
     public List<Lineage> lineages()
     {
         return List.copyOf(lineages.values());

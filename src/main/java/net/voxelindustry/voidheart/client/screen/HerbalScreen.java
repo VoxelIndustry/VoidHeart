@@ -1,0 +1,626 @@
+package net.voxelindustry.voidheart.client.screen;
+
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvents;
+import net.voxelindustry.voidheart.client.glebe.ClientHerbal;
+import net.voxelindustry.voidheart.client.glebe.StrainAtlas;
+import net.voxelindustry.voidheart.client.screen.ResearchScreen.Bounds;
+import net.voxelindustry.voidheart.common.content.glebe.Allele;
+import net.voxelindustry.voidheart.common.content.glebe.Genome;
+import net.voxelindustry.voidheart.common.content.glebe.Locus;
+import net.voxelindustry.voidheart.common.content.glebe.herbal.StrainNames;
+import org.jspecify.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
+import static net.voxelindustry.voidheart.VoidHeart.MODID;
+import static net.voxelindustry.voidheart.client.screen.ResearchScreen.ACTIVE_COLOR;
+import static net.voxelindustry.voidheart.client.screen.ResearchScreen.FRONTIER_COLOR;
+import static net.voxelindustry.voidheart.client.screen.ResearchScreen.KNOWN_COLOR;
+import static net.voxelindustry.voidheart.client.screen.ResearchScreen.MUTED_COLOR;
+import static net.voxelindustry.voidheart.client.screen.ResearchScreen.READOUT_COLOR;
+import static net.voxelindustry.voidheart.client.screen.ResearchScreen.RULE_COLOR;
+import static net.voxelindustry.voidheart.client.screen.ResearchScreen.TEXT_COLOR;
+
+/**
+ * The Herbal, in the research slab's hole: on one page every strain its gardener has grown, on the other every gene there is, met ones drawn and the rest
+ * dark. A tablet beside them tells of the one picked: a strain's name, which its gardener may write, where it came from and what is known of its genes, or
+ * what a gene does and where it was met, or where it might be. Opened from the bench, it goes back to it.
+ * <p>
+ * Per frame: a blit for the slab, one for each sketch in view, at most a hundred or so, and their text. The rows out of view are skipped.
+ */
+public class HerbalScreen extends Screen
+{
+    private enum Page
+    {
+        STRAINS, GENES
+    }
+
+    private static final Identifier SLAB = Identifier.fromNamespaceAndPath(MODID, "dynamic/herbal_slab");
+
+    private static final int DEEP_COLOR  = 0xFF07050B;
+    private static final int PLATE_COLOR = 0xD00B0810;
+    private static final int HOVER_COLOR = 0xD01B1426;
+    private static final int LIT         = 0xFFFFFFFF;
+
+    private static final int RIM_MIN = 20, RIM_MAX = 40;
+    private static final int PAD        = 10;
+    /** How far in from the torn rim the list starts, which wanders into the slab. */
+    private static final int LIST_IN    = 16;
+    private static final int TOP        = 28;
+    private static final int BOTTOM     = 20;
+    private static final int TAB_Y      = 8;
+    private static final int TAB_W      = 56;
+    private static final int TAB_H      = 15;
+    private static final int BACK_W     = 44;
+    private static final int TABLET_MIN = 138, TABLET_MAX = 210;
+    private static final int LINE       = 10;
+
+    private static final int SKETCH     = 16;
+    private static final int ROW        = 24;
+    private static final int ROW_WIDTH  = 116;
+    private static final int LARGE      = 3;
+    private static final int NAME_X     = SKETCH * LARGE + 8;
+    /** How tall the tablet must be to stack a strain's parents. */
+    private static final int STACKS     = 2 * PAD + SKETCH * LARGE + 6 + LINE + 2 * SKETCH + 7 + 6 + Locus.values().length * LINE;
+    private static final int GENE_PITCH = 20;
+    private static final int GENE_ROW   = 26;
+    private static final int WHEEL      = 12;
+
+    // What was open last, to come back to
+    private static Page              page = Page.STRAINS;
+    private static @Nullable Genome  strain;
+    private static @Nullable Allele  gene;
+
+    /** A sketch on the tablet that can be clicked for its strain. */
+    private record Link(Bounds at, Genome strain)
+    {
+    }
+
+    private final @Nullable Screen back;
+    private final List<Link>       links = new ArrayList<>();
+    private List<Genome>           strains = List.of();
+    private int                    laidAt = -1;
+    private int                    left, right;
+    private Bounds                 list, tablet;
+    /** How wide the loci's names stand before their genes. */
+    private int                    labels;
+    private int                    scroll;
+    private ResearchButton         strainsTab, genesTab;
+    private EditBox                name;
+    private boolean                edited;
+
+    public HerbalScreen(@Nullable Screen back)
+    {
+        super(Component.translatable("item." + MODID + ".herbal"));
+        this.back = back;
+    }
+
+    @Override
+    protected void init()
+    {
+        int rim = Math.clamp((int) (width * 0.045F), RIM_MIN, RIM_MAX);
+        left = rim;
+        right = width - rim;
+        ResearchVoid.bakeSlab(minecraft, SLAB, width, height, left, right, height, false, 0x4E7BA1);
+
+        int inner = right - left - LIST_IN - 2 * PAD;
+        int tabletWidth = Math.clamp((int) (inner * 0.46F), TABLET_MIN, TABLET_MAX);
+        tablet = new Bounds(right - PAD - tabletWidth, TOP, tabletWidth, height - TOP - BOTTOM);
+        list = new Bounds(left + LIST_IN, TOP, tablet.x() - left - LIST_IN - PAD, tablet.height());
+
+        labels = 0;
+        for (var locus : Locus.values())
+            labels = Math.max(labels, font.width(HerbalWords.locus(locus)) + 5);
+
+        strainsTab = tab(list.x(), "strains", Page.STRAINS);
+        genesTab = tab(list.x() + TAB_W + 4, "genes", Page.GENES);
+        if (back != null)
+        {
+            var leave = addRenderableWidget(new ResearchButton(right - PAD - BACK_W, TAB_Y, BACK_W, TAB_H, true, pressed -> onClose()));
+            leave.setMessage(Component.translatable(MODID + ".herbal.back"));
+        }
+
+        name = addRenderableWidget(new EditBox(font, tablet.x() + PAD + NAME_X, tablet.y() + PAD + 1, tablet.width() - 2 * PAD - NAME_X, font.lineHeight + 1,
+                Component.translatable(MODID + ".herbal.name")));
+        name.setBordered(false);
+        name.setMaxLength(StrainNames.LONGEST);
+        name.setTextColor(TEXT_COLOR);
+        name.setHint(Component.translatable(MODID + ".herbal.name").withColor(READOUT_COLOR));
+        laidAt = -1;
+        layOut();
+        pick(strain);
+        show(page);
+    }
+
+    private ResearchButton tab(int x, String key, Page of)
+    {
+        var tab = addRenderableWidget(new ResearchButton(x, TAB_Y, TAB_W, TAB_H, true, pressed ->
+        {
+            writeName();
+            show(of);
+        }));
+        tab.setMessage(Component.translatable(MODID + ".herbal." + key));
+        return tab;
+    }
+
+    private void show(Page shown)
+    {
+        if (page != shown)
+            scroll = 0;
+        page = shown;
+        strainsTab.selected = page == Page.STRAINS;
+        genesTab.selected = page == Page.GENES;
+        name.setVisible(page == Page.STRAINS && strain != null && ClientHerbal.get().grown().containsKey(strain));
+        if (!name.isVisible())
+            setFocused(null);
+    }
+
+    /** Lists the strains grown again if the Herbal was written in: those with a name by it, then the rest, the newest first. */
+    private void layOut()
+    {
+        if (laidAt == ClientHerbal.revision())
+            return;
+        laidAt = ClientHerbal.revision();
+        var grown = new ArrayList<>(ClientHerbal.get().grown().keySet()).reversed();
+        var listed = new ArrayList<Genome>();
+        grown.stream().filter(one -> ClientHerbal.nameOf(one) != null).sorted(Comparator.comparing(ClientHerbal::nameOf, String.CASE_INSENSITIVE_ORDER))
+                .forEach(listed::add);
+        grown.stream().filter(one -> ClientHerbal.nameOf(one) == null).forEach(listed::add);
+        strains = listed;
+        if (strain == null && !strains.isEmpty())
+            pick(strains.getFirst());
+        else if (!edited && strain != null)
+            pick(strain);
+    }
+
+    private void pick(@Nullable Genome picked)
+    {
+        strain = picked;
+        var called = picked == null ? null : ClientHerbal.nameOf(picked);
+        name.setResponder(value ->
+        {
+        });
+        if (!name.getValue().equals(called == null ? "" : called))
+            name.setValue(called == null ? "" : called);
+        name.setResponder(value -> edited = true);
+        edited = false;
+        show(page);
+    }
+
+    /** Sends the name written, if one was. */
+    private void writeName()
+    {
+        if (edited && strain != null)
+            ClientHerbal.rename(strain, StrainNames.clean(name.getValue()));
+        edited = false;
+    }
+
+    // Input
+
+    @Override
+    public boolean keyPressed(KeyEvent event)
+    {
+        if (name.isFocused())
+        {
+            if (event.isConfirmation())
+            {
+                writeName();
+                setFocused(null);
+                return true;
+            }
+            if (!event.isEscape())
+            {
+                name.keyPressed(event);
+                return true;
+            }
+        }
+        else if (minecraft.options.keyInventory.matches(event))
+        {
+            onClose();
+            return true;
+        }
+        return super.keyPressed(event);
+    }
+
+    @Override
+    public boolean mouseScrolled(double x, double y, double scrollX, double scrollY)
+    {
+        scroll = Math.clamp(scroll - (int) Math.signum(scrollY) * WHEEL, 0, mostScroll());
+        return true;
+    }
+
+    private int mostScroll()
+    {
+        return Math.max(0, contentHeight() - list.height());
+    }
+
+    private int contentHeight()
+    {
+        if (page == Page.STRAINS)
+            return (strains.size() + columns() - 1) / columns() * ROW;
+        int rows = 0;
+        for (var locus : Locus.values())
+            rows += geneRows(locus);
+        return rows * GENE_ROW;
+    }
+
+    @Override
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick)
+    {
+        if (super.mouseClicked(event, doubleClick))
+            return true;
+        if (name.isFocused())
+        {
+            writeName();
+            setFocused(null);
+        }
+        for (var link : links)
+            if (link.at.contains(event.x(), event.y()))
+            {
+                click();
+                page = Page.STRAINS;
+                pick(link.strain);
+                return true;
+            }
+        if (page == Page.STRAINS)
+        {
+            var over = strainAt(event.x(), event.y());
+            if (over == null)
+                return false;
+            click();
+            writeName();
+            pick(over);
+            return true;
+        }
+        var over = geneAt(event.x(), event.y());
+        if (over == null)
+            return false;
+        click();
+        gene = over;
+        return true;
+    }
+
+    private void click()
+    {
+        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1));
+    }
+
+    private @Nullable Genome strainAt(double x, double y)
+    {
+        if (!list.contains(x, y))
+            return null;
+        int column = (int) (x - list.x()) / (list.width() / columns());
+        int at = (int) (y - list.y() + scroll) / ROW * columns() + Math.min(column, columns() - 1);
+        return at < strains.size() ? strains.get(at) : null;
+    }
+
+    private @Nullable Allele geneAt(double x, double y)
+    {
+        if (!list.contains(x, y))
+            return null;
+        int row = 0;
+        for (var locus : Locus.values())
+        {
+            var genes = Allele.bred(locus);
+            for (int i = 0; i < genes.size(); i++)
+                if (geneCell(row, i).contains(x, y))
+                    return genes.get(i);
+            row += geneRows(locus);
+        }
+        return null;
+    }
+
+    private int columns()
+    {
+        return Math.max(1, list.width() / ROW_WIDTH);
+    }
+
+    private int genesPerRow()
+    {
+        return Math.max(1, (list.width() - labels) / GENE_PITCH);
+    }
+
+    private int geneRows(Locus locus)
+    {
+        return Math.ceilDiv(Allele.bred(locus).size(), genesPerRow());
+    }
+
+    private Bounds geneCell(int row, int index)
+    {
+        return new Bounds(list.x() + labels + index % genesPerRow() * GENE_PITCH, list.y() + (row + index / genesPerRow()) * GENE_ROW - scroll, SKETCH + 2, SKETCH + 2);
+    }
+
+    // Drawing
+
+    @Override
+    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick)
+    {
+        layOut();
+        scroll = Math.clamp(scroll, 0, mostScroll());
+        links.clear();
+        graphics.fill(left, 0, right, height, DEEP_COLOR);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, SLAB, 0, 0, 0, 0, width, height, width, height);
+        graphics.centeredText(font, title, tablet.x() + tablet.width() / 2 - (back == null ? 0 : BACK_W / 2), TAB_Y + 4, KNOWN_COLOR);
+        ResearchScreen.tablet(graphics, tablet);
+
+        graphics.enableScissor(list.x(), list.y(), list.x() + list.width(), list.y() + list.height());
+        if (page == Page.STRAINS)
+            extractStrains(graphics, mouseX, mouseY);
+        else
+            extractGenes(graphics, mouseX, mouseY);
+        graphics.disableScissor();
+
+        if (page == Page.STRAINS && strain != null)
+            extractStrain(graphics, strain, mouseX, mouseY);
+        else if (page == Page.GENES && gene != null)
+            extractGene(graphics, gene, mouseX, mouseY);
+        else
+            graphics.textWithWordWrap(font, Component.translatable(MODID + ".herbal.pick_" + (page == Page.STRAINS ? "strain" : "gene")), tablet.x() + PAD,
+                    tablet.y() + PAD, tablet.width() - 2 * PAD, MUTED_COLOR, false);
+
+        String whisper = page == Page.GENES ? "genes_order" : strains.isEmpty() ? "none_grown" : null;
+        if (whisper != null)
+            ResearchScreen.whisper(graphics, font, Component.translatable(MODID + ".herbal." + whisper), MUTED_COLOR, width / 2, height);
+    }
+
+    private void extractStrains(GuiGraphicsExtractor graphics, int mouseX, int mouseY)
+    {
+        int columnWidth = list.width() / columns();
+        var over = strainAt(mouseX, mouseY);
+        for (int i = scroll / ROW * columns(); i < strains.size(); i++)
+        {
+            int x = list.x() + i % columns() * columnWidth;
+            int y = list.y() + i / columns() * ROW - scroll;
+            if (y >= list.y() + list.height())
+                break;
+            var shown = strains.get(i);
+            boolean picked = shown.equals(strain);
+            graphics.fill(x, y, x + columnWidth - 4, y + ROW - 2, shown == over ? HOVER_COLOR : PLATE_COLOR);
+            graphics.outline(x, y, columnWidth - 4, ROW - 2, picked ? FRONTIER_COLOR : RULE_COLOR);
+            StrainAtlas.strain(shown).blit(graphics, x + 3, y + 3, 1, LIT);
+            int textX = x + SKETCH + 7;
+            int room = columnWidth - 4 - SKETCH - 10;
+            boolean named = ClientHerbal.nameOf(shown) != null;
+            text(graphics, HerbalWords.strain(shown), textX, y + 3, room, named ? TEXT_COLOR : MUTED_COLOR);
+            text(graphics, named ? HerbalWords.kind(shown) : HerbalWords.marks(shown), textX, y + 12, room, READOUT_COLOR);
+            if (shown == over && font.width(HerbalWords.strain(shown)) > room)
+                ResearchScreen.wrappedTooltip(graphics, font, HerbalWords.strain(shown), mouseX, mouseY);
+        }
+    }
+
+    private void extractGenes(GuiGraphicsExtractor graphics, int mouseX, int mouseY)
+    {
+        var over = geneAt(mouseX, mouseY);
+        var met = ClientHerbal.get().met();
+        int row = 0;
+        for (var locus : Locus.values())
+        {
+            graphics.text(font, HerbalWords.locus(locus), list.x(), list.y() + row * GENE_ROW - scroll + 5, MUTED_COLOR, false);
+            var genes = Allele.bred(locus);
+            for (int i = 0; i < genes.size(); i++)
+            {
+                var cell = geneCell(row, i);
+                var shown = genes.get(i);
+                graphics.fill(cell.x(), cell.y(), cell.x() + cell.width(), cell.y() + cell.height(), shown == over ? HOVER_COLOR : PLATE_COLOR);
+                graphics.outline(cell.x(), cell.y(), cell.width(), cell.height(), shown == gene ? FRONTIER_COLOR : RULE_COLOR);
+                (met.containsKey(shown) ? StrainAtlas.gene(shown) : StrainAtlas.veiled(shown)).blit(graphics, cell.x() + 1, cell.y() + 1, 1, LIT);
+            }
+            row += geneRows(locus);
+        }
+        if (over != null)
+            ResearchScreen.wrappedTooltip(graphics, font, met.containsKey(over) ? HerbalWords.gene(over) : Component.translatable(MODID + ".herbal.unmet"), mouseX, mouseY);
+    }
+
+    private void extractStrain(GuiGraphicsExtractor graphics, Genome shown, int mouseX, int mouseY)
+    {
+        int x = tablet.x() + PAD;
+        int y = tablet.y() + PAD;
+        int room = tablet.width() - 2 * PAD;
+        frame(graphics, x, y);
+        StrainAtlas.strain(shown).blit(graphics, x, y, LARGE, LIT);
+
+        int besideX = x + NAME_X;
+        int beside = room - NAME_X;
+        var origin = ClientHerbal.get().grown().get(shown);
+        if (name.isVisible())
+            graphics.fill(besideX, y + 11, besideX + beside, y + 12, name.isFocused() ? FRONTIER_COLOR : RULE_COLOR);
+        else
+            text(graphics, HerbalWords.strain(shown), besideX, y + 1, beside, TEXT_COLOR);
+        graphics.textWithWordWrap(font, HerbalWords.kind(shown), besideX, y + 16, beside, MUTED_COLOR, false);
+
+        y += SKETCH * LARGE + 6;
+        text(graphics, origin == null ? Component.translatable(MODID + ".herbal.never_grown") : HerbalWords.origin(origin), x, y, room, READOUT_COLOR);
+        y += LINE;
+        if (origin != null && origin.mother() != null)
+        {
+            // One over the other for their names' sake, side by side where the genes under them need the room
+            boolean stacked = origin.father() != null && tablet.height() >= STACKS;
+            int each = stacked ? room : room / 2 - 2;
+            link(graphics, origin.mother(), x, y, origin.father() == null ? room : each, mouseX, mouseY);
+            if (stacked)
+                y += SKETCH + 3;
+            if (origin.father() != null)
+                link(graphics, origin.father(), stacked ? x : x + room / 2 + 2, y, each, mouseX, mouseY);
+            y += SKETCH + 4;
+        }
+        graphics.fill(x, y + 1, x + room, y + 2, RULE_COLOR);
+        y += 6;
+
+        for (var locus : Locus.values())
+        {
+            var expressed = shown.expressed(locus);
+            var hidden = ClientHerbal.get().hidden(shown, locus, ClientHerbal.seesHidden());
+            graphics.text(font, HerbalWords.locus(locus), x, y, READOUT_COLOR, false);
+            var gene = HerbalWords.gene(expressed);
+            graphics.text(font, gene, x + labels, y, TEXT_COLOR, false);
+            int behindX = x + labels + font.width(gene);
+            int behindRoom = room - labels - font.width(gene);
+            if (hidden.gene() == null)
+                text(graphics, Component.literal(" / ?"), behindX, y, behindRoom, hidden.sure() ? ACTIVE_COLOR : RULE_COLOR);
+            else if (hidden.gene() != expressed)
+                text(graphics, Component.literal(" / ").append(HerbalWords.gene(hidden.gene())), behindX, y, behindRoom, MUTED_COLOR);
+            if (mouseX >= x && mouseX < x + room && mouseY >= y - 1 && mouseY < y + LINE - 1)
+            {
+                var behind = HerbalWords.hidden(shown, locus);
+                ResearchScreen.wrappedTooltip(graphics, font, HerbalWords.lines(Component.translatable(expressed.traitKey()),
+                        (behind != null ? behind : Component.translatable(MODID + ".herbal.unknown")).copy().withColor(MUTED_COLOR)), mouseX, mouseY);
+            }
+            y += LINE;
+        }
+    }
+
+    private void extractGene(GuiGraphicsExtractor graphics, Allele shown, int mouseX, int mouseY)
+    {
+        int x = tablet.x() + PAD;
+        int y = tablet.y() + PAD;
+        int room = tablet.width() - 2 * PAD;
+        var met = ClientHerbal.get().met().get(shown);
+        frame(graphics, x, y);
+        (met != null ? StrainAtlas.gene(shown) : StrainAtlas.veiled(shown)).blit(graphics, x, y, LARGE, LIT);
+        int besideX = x + NAME_X;
+        text(graphics, met != null ? HerbalWords.gene(shown) : Component.translatable(MODID + ".herbal.unmet"), besideX, y + 1, room - NAME_X, met != null ? TEXT_COLOR : MUTED_COLOR);
+        graphics.text(font, HerbalWords.locus(shown.locus), besideX, y + 13, READOUT_COLOR, false);
+
+        y += SKETCH * LARGE + 8;
+        if (met == null)
+        {
+            paragraph(graphics, HerbalWords.hint(shown), x, y, room, MUTED_COLOR);
+            return;
+        }
+        y = paragraph(graphics, Component.translatable(shown.traitKey()), x, y, room, TEXT_COLOR) + 4;
+        y = paragraph(graphics, Component.translatable(MODID + ".herbal.met", HerbalWords.origin(met)), x, y, room, READOUT_COLOR) + 4;
+        graphics.fill(x, y, x + room, y + 1, RULE_COLOR);
+        y += 5;
+
+        // The strains to breed it from: those showing it, then those known to hide it
+        var showing = strains.stream().filter(one -> one.expressed(shown.locus) == shown).toList();
+        var hiding = strains.stream().filter(one -> one.expressed(shown.locus) != shown
+                && ClientHerbal.get().hidden(one, shown.locus, ClientHerbal.seesHidden()).gene() == shown).toList();
+        y = stock(graphics, "shown_by", showing, x, y, room, mouseX, mouseY);
+        stock(graphics, "hidden_in", hiding, x, y, room, mouseX, mouseY);
+    }
+
+    /** A line of strains' sketches under a heading, as many as one row takes; returns where the next goes. */
+    private int stock(GuiGraphicsExtractor graphics, String heading, List<Genome> of, int x, int y, int room, int mouseX, int mouseY)
+    {
+        if (of.isEmpty() || y + LINE + SKETCH > tablet.y() + tablet.height() - 4)
+            return y;
+        graphics.text(font, Component.translatable(MODID + ".herbal." + heading), x, y, READOUT_COLOR, false);
+        y += LINE;
+        for (int i = 0; i < of.size() && (i + 1) * GENE_PITCH <= room; i++)
+        {
+            var at = new Bounds(x + i * GENE_PITCH, y, SKETCH + 2, SKETCH + 2);
+            boolean over = at.contains(mouseX, mouseY);
+            graphics.fill(at.x(), at.y(), at.x() + at.width(), at.y() + at.height(), over ? HOVER_COLOR : PLATE_COLOR);
+            graphics.outline(at.x(), at.y(), at.width(), at.height(), RULE_COLOR);
+            StrainAtlas.strain(of.get(i)).blit(graphics, at.x() + 1, at.y() + 1, 1, LIT);
+            links.add(new Link(at, of.get(i)));
+            if (over)
+                ResearchScreen.wrappedTooltip(graphics, font, HerbalWords.strain(of.get(i)), mouseX, mouseY);
+        }
+        return y + SKETCH + 6;
+    }
+
+    /** A parent's sketch and name, to click for its own page. */
+    private void link(GuiGraphicsExtractor graphics, Genome to, int x, int y, int room, int mouseX, int mouseY)
+    {
+        var at = new Bounds(x, y, room, SKETCH + 2);
+        boolean over = at.contains(mouseX, mouseY);
+        if (over)
+            graphics.fill(x, y, x + room, y + SKETCH + 2, HOVER_COLOR);
+        StrainAtlas.strain(to).blit(graphics, x + 1, y + 1, 1, LIT);
+        text(graphics, HerbalWords.strain(to), x + SKETCH + 4, y + 5, room - SKETCH - 5, over ? TEXT_COLOR : MUTED_COLOR);
+        links.add(new Link(at, to));
+        if (over)
+            ResearchScreen.wrappedTooltip(graphics, font, HerbalWords.strain(to), mouseX, mouseY);
+    }
+
+    private static void frame(GuiGraphicsExtractor graphics, int x, int y)
+    {
+        graphics.fill(x - 1, y - 1, x + SKETCH * LARGE + 1, y + SKETCH * LARGE + 1, PLATE_COLOR);
+        graphics.outline(x - 2, y - 2, SKETCH * LARGE + 4, SKETCH * LARGE + 4, RULE_COLOR);
+    }
+
+    /** Text cut to the room it has. */
+    private void text(GuiGraphicsExtractor graphics, Component text, int x, int y, int room, int color)
+    {
+        graphics.text(font, font.plainSubstrByWidth(text.getString(), room), x, y, color, false);
+    }
+
+    private int paragraph(GuiGraphicsExtractor graphics, Component text, int x, int y, int room, int color)
+    {
+        for (var line : font.split(text, room))
+        {
+            graphics.text(font, line, x, y, color, false);
+            y += LINE;
+        }
+        return y;
+    }
+
+    // Leaving
+
+    @Override
+    public void onClose()
+    {
+        writeName();
+        minecraft.gui.setScreen(back);
+    }
+
+    @Override
+    public void removed()
+    {
+        super.removed();
+        minecraft.getTextureManager().release(SLAB);
+    }
+
+    @Override
+    public boolean isPauseScreen()
+    {
+        return false;
+    }
+
+    /** Where things are on the page shown, for game tests. */
+    public int[] strainMiddle(Genome of)
+    {
+        int at = strains.indexOf(of);
+        int columnWidth = list.width() / columns();
+        return at < 0 ? null : new int[] { list.x() + at % columns() * columnWidth + columnWidth / 2, list.y() + at / columns() * ROW - scroll + ROW / 2 };
+    }
+
+    public int[] geneMiddle(Allele of)
+    {
+        int row = 0;
+        for (var locus : Locus.values())
+        {
+            if (locus == of.locus)
+            {
+                var cell = geneCell(row, Allele.bred(locus).indexOf(of));
+                return new int[] { cell.x() + cell.width() / 2, cell.y() + cell.height() / 2 };
+            }
+            row += geneRows(locus);
+        }
+        return null;
+    }
+
+    public int[] tabMiddle(boolean genes)
+    {
+        var tab = genes ? genesTab : strainsTab;
+        return new int[] { tab.getX() + tab.getWidth() / 2, tab.getY() + tab.getHeight() / 2 };
+    }
+
+    public int[] nameMiddle()
+    {
+        return new int[] { name.getX() + name.getWidth() / 2, name.getY() + 4 };
+    }
+}

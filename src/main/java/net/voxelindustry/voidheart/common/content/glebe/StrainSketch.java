@@ -11,8 +11,8 @@ public final class StrainSketch
 {
     public static final int SIZE = 16;
 
-    static final int OUTLINE = 0xFF0C0610;
-    static final int GROUND  = 0xFF2A1F17;
+    public static final int OUTLINE = 0xFF0C0610;
+    public static final int GROUND  = 0xFF2A1F17;
 
     private StrainSketch()
     {
@@ -53,7 +53,8 @@ public final class StrainSketch
         return pixels;
     }
 
-    private static int[] bodyColours(Allele feed)
+    /** A plant's dark, middle and light tones, by what feeds it. */
+    public static int[] bodyColours(Allele feed)
     {
         return switch (feed.kind())
         {
@@ -213,9 +214,10 @@ public final class StrainSketch
         }
     }
 
-    private static void ripen(int[][] pixels, Allele yield, SplittableRandom random)
+    /** The colour a yield marks a ripe strain with, or 0 for one that gives nothing. */
+    public static int yieldColour(Allele yield)
     {
-        int mark = switch (yield.kind())
+        return switch (yield.kind())
         {
             case GLOW -> 0xFFF4F0C0;
             case FRUIT -> 0xFFE6A050;
@@ -226,6 +228,11 @@ public final class StrainSketch
             case ARMED -> 0xFFC8485A;
             case null, default -> yield.brought() != null ? yield.brought().opaque() : 0;
         };
+    }
+
+    private static void ripen(int[][] pixels, Allele yield, SplittableRandom random)
+    {
+        int mark = yieldColour(yield);
         if (mark == 0)
             return;
         for (int i = 0; i < 4; i++)
@@ -246,7 +253,8 @@ public final class StrainSketch
         return SIZE - 1;
     }
 
-    private static void outline(int[][] pixels)
+    /** Runs a dark line round whatever is drawn, the ground aside. */
+    public static void outline(int[][] pixels)
     {
         var copy = new int[SIZE][];
         for (int y = 0; y < SIZE; y++)
