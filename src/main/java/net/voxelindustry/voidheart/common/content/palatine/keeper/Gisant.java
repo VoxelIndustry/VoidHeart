@@ -756,7 +756,7 @@ public class Gisant extends PalatineKeeper
         sound(VoidHeartSounds.GISANT_SINK, position(), 2);
     }
 
-    /** Where it comes out: of a sleeper near its foe, or of the floor behind them. */
+    /** Where it comes out: of a sleeper near its foe, or of the floor behind them, or before them where they stand in a recess. */
     private void findWayOut(ServerLevel level)
     {
         through = null;
@@ -782,6 +782,9 @@ public class Gisant extends PalatineKeeper
         }
         var behind = foe.position().subtract(foe.getLookAngle().multiply(1, 0, 1).normalize().scale(STATION));
         var places = GisantStations.across(ground, foe.getX(), foe.getY(), foe.getZ(), behind.x, behind.z);
+        // Someone in a recess has only their front open
+        if (places == null)
+            places = GisantStations.beside(ground, foe.getX(), foe.getY(), foe.getZ(), behind.x, behind.z);
         if (places == null)
             return;
         // The second of the two comes out across from the first

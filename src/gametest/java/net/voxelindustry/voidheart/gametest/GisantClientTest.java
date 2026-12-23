@@ -84,6 +84,7 @@ public class GisantClientTest implements FabricClientGameTest
                 dodged(context, server);
                 kneels(context, server);
                 alone(context, server);
+                recessed(context, server);
                 salt(context, server);
                 shards(context, server);
                 setView(context, VIEW_CHUNKS);
@@ -390,6 +391,21 @@ public class GisantClientTest implements FabricClientGameTest
                 worked.add(ask(server, Gisant::form).getFirst());
         }
         expect(worked.contains(Form.BOTH) && !worked.contains(Form.SWEEP), "Left alone it should sweep there and back, it worked " + worked);
+    }
+
+    /** Hemmed in, with its foe's back to a wall so that nothing can stand across from them, one comes out of the floor before them. */
+    private static void recessed(ClientGameTestContext context, TestServerContext server)
+    {
+        open(context, server, 1);
+        server.runCommand("fill -12 " + FLAT_FEET + " -9 12 " + (FLAT_FEET + 8) + " -1 stone");
+        // What it began before the wall stood is worked to its end first
+        waitForPhase(context, server, 80, Phase.STRIDE);
+        double stuck = ask(server, Gisant::getZ).getFirst();
+        waitForPhase(context, server, 240, Phase.FORM);
+        double out = ask(server, Gisant::getZ).getFirst();
+        expect(out > stuck + 1, "It should come out before its foe, it is at " + out);
+        expect(ask(server, Gisant::form).getFirst() == Form.CLEAVE, "Nothing should sweep along a wall, it works " + ask(server, Gisant::form));
+        server.runCommand("fill -12 " + FLAT_FEET + " -9 12 " + (FLAT_FEET + 8) + " -1 air");
     }
 
     private static void salt(ClientGameTestContext context, TestServerContext server)
