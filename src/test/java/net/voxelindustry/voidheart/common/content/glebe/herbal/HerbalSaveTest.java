@@ -2,6 +2,7 @@ package net.voxelindustry.voidheart.common.content.glebe.herbal;
 
 import com.mojang.serialization.JsonOps;
 import io.netty.buffer.Unpooled;
+import net.voxelindustry.voidheart.common.content.glebe.Bower;
 import net.voxelindustry.voidheart.common.content.glebe.Genome;
 import net.voxelindustry.voidheart.common.content.glebe.Locus;
 import net.voxelindustry.voidheart.common.content.glebe.Pressure;
@@ -9,6 +10,7 @@ import net.voxelindustry.voidheart.common.content.glebe.WildStock;
 import net.voxelindustry.voidheart.common.content.glebe.herbal.Origin.Where;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.Map;
 import java.util.SplittableRandom;
 
@@ -44,6 +46,7 @@ class HerbalSaveTest
         herbal.grow(feeding(LEY, DARK), false);
         herbal.ripen(Genome.pure(SESSILE, STALK, ARMED, THORNED));
         herbal.ripen(Genome.pure(CANOPY, SAP));
+        herbal.raise(List.of(Bower.LENT, Bower.SHARP_STEEPING));
         herbal.name(PARENT, "Pale Runner", 40);
         herbal.name(feeding(DARK, DARK), "", 41);
         return herbal;
@@ -97,6 +100,16 @@ class HerbalSaveTest
         assertThat(HerbalCodecs.HERBAL.parse(JsonOps.INSTANCE, json).getOrThrow().found()).hasSize(3);
         json.remove("found");
         assertThat(HerbalCodecs.HERBAL.parse(JsonOps.INSTANCE, json).getOrThrow().found()).isEmpty();
+    }
+
+    @Test
+    void aBowerTakenOutIsPassedOverAndTheRestStays()
+    {
+        var json = HerbalCodecs.HERBAL.encodeStart(JsonOps.INSTANCE, written()).getOrThrow().getAsJsonObject();
+        json.getAsJsonArray("bowers").set(0, new com.google.gson.JsonPrimitive("gone"));
+        assertThat(HerbalCodecs.HERBAL.parse(JsonOps.INSTANCE, json).getOrThrow().bowers()).containsExactly(Bower.SHARP_STEEPING);
+        json.remove("bowers");
+        assertThat(HerbalCodecs.HERBAL.parse(JsonOps.INSTANCE, json).getOrThrow().bowers()).as("As saved before bowers were kept").isEmpty();
     }
 
     @Test

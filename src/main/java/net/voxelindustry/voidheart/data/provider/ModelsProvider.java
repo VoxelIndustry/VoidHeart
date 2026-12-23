@@ -421,7 +421,7 @@ public class ModelsProvider extends FabricModelProvider
      * A glebe's cells, each drawn as its growth in {@link net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage}, in several shapes turned at
      * random: carpets of leaf rosettes over their litter, stalks of cane and fronds crowned at their tops, creepers of vines and leaves on each side they
      * cling to, canopies of fronds over their mat, and roots of threaded soil with a bulb breaking it. Their leaves and bodies are tinted by their feed,
-     * what a ripe one yields by its yield; the weed and the Trellis are crosses.
+     * what a ripe one yields by its yield; the weed is a cross, and so is the Trellis, a bower's vines and dew hung on it.
      */
     private void registerGlebe()
     {
@@ -624,7 +624,29 @@ public class ModelsProvider extends FabricModelProvider
             generator.createMultifaceBlockStates(growth);
         }
         var trellis = net.voxelindustry.voidheart.common.content.glebe.GlebeContent.TRELLIS;
-        crossOr(generator, trellis, CovenantLook.COVENANT, "_covenant");
+        var bloom = net.voxelindustry.voidheart.common.content.glebe.TrellisBlock.BLOOM;
+        var dew = net.voxelindustry.voidheart.common.content.glebe.TrellisBlock.DEW;
+        var vines = ModelLocationUtils.getModelLocation(trellis, "_bower");
+        var vinesJson = glebeCellModel("voidheart:block/trellis", List.of());
+        appendFoliage(vinesJson, net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.bowerVines());
+        generator.modelOutput.accept(vines, () -> vinesJson);
+        var parts = MultiPartGenerator.multiPart(trellis)
+                .with(BlockModelGenerators.condition().term(CovenantLook.COVENANT, false),
+                        plainVariant(ModelTemplates.CROSS.create(trellis, TextureMapping.cross(trellis), generator.modelOutput)))
+                .with(BlockModelGenerators.condition().term(CovenantLook.COVENANT, true), plainVariant(ModelTemplates.CROSS.createWithSuffix(trellis, "_covenant",
+                        TextureMapping.cross(TextureMapping.getBlockTexture(trellis, "_covenant")), generator.modelOutput)))
+                .with(BlockModelGenerators.condition().negatedTerm(bloom, net.voxelindustry.voidheart.common.content.glebe.BowerBloom.NONE), plainVariant(vines));
+        for (int drop = 0; drop < net.voxelindustry.voidheart.common.content.glebe.GlebeBalance.DEW_HOLDS; drop++)
+        {
+            var hung = ModelLocationUtils.getModelLocation(trellis, "_dew_" + drop);
+            var hungJson = glebeCellModel("voidheart:block/trellis", List.of());
+            appendFoliage(hungJson, net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.bowerDew(drop));
+            generator.modelOutput.accept(hung, () -> hungJson);
+            int least = drop + 1;
+            var held = dew.getPossibleValues().stream().filter(drops -> drops > least).toArray(Integer[]::new);
+            parts.with(BlockModelGenerators.condition().term(dew, least, held), plainVariant(hung));
+        }
+        generator.blockStateOutput.accept(parts);
         generator.registerSimpleFlatItemModel(trellis);
 
         var bench = net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GRAFTING_BENCH;

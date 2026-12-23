@@ -252,6 +252,8 @@ public final class Glebe
     private final GlebeStoreys                    storeys   = new GlebeStoreys(this);
     private       int                             nextPlanting;
     private       int                             nextLineage;
+    /** Counts every cell that came, went or changed stage, so whoever looked over the glebe knows whether to look again. Not saved. */
+    private       int                             revision;
 
     /** Plants a scion, founding a lineage with the scion's own reach. */
     public Planting plant(Genome genome, long position)
@@ -599,7 +601,7 @@ public final class Glebe
         // Set back it may be taken, so rivals that rested beside it look again too
         wake(position);
         wakeCrowded(position, plantings.get(cell.planting));
-        return new Change(position, cell.planting, cell.stage());
+        return changed(position, cell.planting, cell.stage());
     }
 
     /** The heads of an Armed planting, its ripe cells, or the one a clump that blooms bears, in order; none for any other strain. */
@@ -848,7 +850,7 @@ public final class Glebe
             till(cell.planting, position, Tilling.RIPENED);
         plantings.get(cell.planting).active.add(position);
         wake(position);
-        return new Change(position, cell.planting, cell.stage());
+        return changed(position, cell.planting, cell.stage());
     }
 
     /**
@@ -867,7 +869,7 @@ public final class Glebe
         till(cell.planting, position, Tilling.RIPENED);
         planting.active.add(position);
         wake(position);
-        return new Change(position, cell.planting, cell.stage());
+        return changed(position, cell.planting, cell.stage());
     }
 
     /**
@@ -981,7 +983,7 @@ public final class Glebe
                 {
                     if (cell.stage() == Stage.RIPE)
                         till(id, position, Tilling.RIPENED);
-                    changes.add(new Change(position, id, cell.stage()));
+                    changes.add(changed(position, id, cell.stage()));
                     wake(position);
                     if (cell.stage() == Stage.GROWN)
                         wakeStoreys(position, planting);
@@ -1165,7 +1167,7 @@ public final class Glebe
     }
 
     /** Whether a cell is as far along as it comes: ripe, or one grown while another heads its planting. */
-    private boolean matured(long position)
+    boolean matured(long position)
     {
         var cell = cells.get(position);
         return cell.stage() == Stage.RIPE || cell.stage() == Stage.GROWN && headed(plantings.get(cell.planting)) && heads(cell.planting).length > 0;
@@ -1199,7 +1201,7 @@ public final class Glebe
             return;
         planting.roots.remove(root);
         claim(root, planting, lineage);
-        changes.add(new Change(root, planting.id, Stage.SPROUT));
+        changes.add(changed(root, planting.id, Stage.SPROUT));
     }
 
     /** Whether a step brings the cell nearer to ripe: fed, beside a symbiont, or a parasite on a host. */
@@ -1432,7 +1434,7 @@ public final class Glebe
         cell.age = 0;
         sport.cells.add(position);
         sport.active.add(position);
-        changes.add(new Change(position, sport.id, cell.stage()));
+        changes.add(changed(position, sport.id, cell.stage()));
         wake(position);
         wakeCrowded(position, planting);
         dropIfEmpty(planting);
@@ -1551,7 +1553,7 @@ public final class Glebe
                 return;
             claim(target, planting, lineage);
             lift(target, planting, ground, changes);
-            changes.add(new Change(target, planting.id, cells.get(target).stage()));
+            changes.add(changed(target, planting.id, cells.get(target).stage()));
             return;
         }
         if (defender.planting == planting.id)
@@ -1579,7 +1581,7 @@ public final class Glebe
             release(target, defender);
             claim(target, planting, lineage);
         }
-        changes.add(new Change(target, planting.id, Stage.SPROUT));
+        changes.add(changed(target, planting.id, Stage.SPROUT));
     }
 
     /** Whether a step could ever put this planting on the target as things stand, so a cell with no such side can rest. */
@@ -1608,7 +1610,7 @@ public final class Glebe
         if (!armed(planting) || !headNear(target, under, planting, ground))
             cells.get(target).age = below.age;
         if (below.stage() == Stage.RIPE)
-            changes.add(new Change(under, planting.id, Stage.GROWN));
+            changes.add(changed(under, planting.id, Stage.GROWN));
         below.age = GlebeBalance.GROWN_STEPS;
         planting.active.add(under);
         // Those that rested in its shadow may be out of it now
@@ -1718,8 +1720,21 @@ public final class Glebe
         return planting == null ? NONE : planting.lineage;
     }
 
+    /** Goes up as anything of the glebe changes, but for cells coming on within a stage. */
+    int revision()
+    {
+        return revision;
+    }
+
+    private Change changed(long position, int planting, @Nullable Stage stage)
+    {
+        revision++;
+        return new Change(position, planting, stage);
+    }
+
     private void claim(long position, Planting planting, Lineage lineage)
     {
+        revision++;
         cells.put(position, new Cell(planting.id));
         planting.cells.add(position);
         planting.active.add(position);
@@ -1729,6 +1744,7 @@ public final class Glebe
 
     private void release(long position, Cell cell)
     {
+        revision++;
         cells.remove(position);
         odd.remove(position);
         var planting = plantings.get(cell.planting);

@@ -180,6 +180,27 @@ final class GlebeVoidDraw
         group.account.record(ask, VoidEnergy.drawStanding(level, group.at, ask));
     }
 
+    /** Draws a tick's worth for a bower at work, from what feeds its Void-fed floor at the position, a pocket's reserve as so many growing cells would. */
+    void drawFor(ServerLevel level, BlockPos at, VoidDrawAccount account)
+    {
+        var pools = pools(level, at);
+        if (pools == WELL)
+            return;
+        if (pools != null)
+        {
+            account.record(GlebeBalance.BOWER_VOID_DRAW, VoidEnergy.drawStanding(level, at, GlebeBalance.BOWER_VOID_DRAW));
+            return;
+        }
+        var owner = level.dimension() == VoidHeart.VOID_WORLD_KEY ? VoidPocketState.getVoidPocketState(level).ownerAt(at).orElse(null) : null;
+        if (owner == null)
+            return;
+        long owing = owed.getLong(owner) + GlebeBalance.BOWER_VOID_DRAW / GlebeBalance.VOID_DRAW_PER_CELL;
+        long due = VoidDrawAccount.due(owing);
+        owed.put(owner, owing - due * GlebeBalance.POCKET_VOID_TICKS);
+        if (due > 0)
+            account.record(due, PocketHoard.get(level.getServer()).of(owner).extractEssence(EssenceRegistry.VOID, due));
+    }
+
     /** Whether a Void-fed cell at the position counts as fed: its group's draw was met, or with nothing asked of it, the place could give. */
     boolean met(ServerLevel level, long position)
     {

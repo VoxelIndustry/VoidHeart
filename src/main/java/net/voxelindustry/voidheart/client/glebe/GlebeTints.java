@@ -13,6 +13,8 @@ import net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeContent;
 import net.voxelindustry.voidheart.common.content.glebe.HedgeCrossBlock;
 import net.voxelindustry.voidheart.common.content.glebe.Locus;
+import net.voxelindustry.voidheart.common.content.glebe.StrainSketch;
+import net.voxelindustry.voidheart.common.content.glebe.TrellisBlock;
 
 import java.util.List;
 import java.util.Set;
@@ -72,6 +74,28 @@ public final class GlebeTints
             case ARMED -> 0xFFC8485A;
             case null, default -> 0xFFC99AD0;
         };
+    }
+
+    /** The vines on a bower's Trellis, a quiet green beside any flower. */
+    private static final int BOWER_VINES = 0xFF7FA884;
+
+    /** The flowers on a bower's Trellis, in its canopy's temper. */
+    private enum Blossom implements BlockTintSource
+    {
+        INSTANCE;
+
+        @Override
+        public int color(BlockState state)
+        {
+            var temper = state.getValue(TrellisBlock.BLOOM).temper;
+            return temper == null ? 0xFFFFFFFF : StrainSketch.temperColour(temper);
+        }
+
+        @Override
+        public Set<Property<?>> relevantProperties()
+        {
+            return Set.of(TrellisBlock.BLOOM);
+        }
     }
 
     /** One half of a hedge cross, in the hue of the strain it takes after. */
@@ -146,6 +170,7 @@ public final class GlebeTints
         BlockColorRegistry.register(List.of(feed, yield), GlebeContent.GLEBE_CARPET, GlebeContent.GLEBE_CANOPY, GlebeContent.GLEBE_ROOT);
         BlockColorRegistry.register(List.of(feed, yield, new Undergrowth()), GlebeContent.GLEBE_STALK, GlebeContent.GLEBE_CREEPER);
         BlockColorRegistry.register(List.of(new Half(HedgeCrossBlock.MOTHER), new Half(HedgeCrossBlock.FATHER)), GlebeContent.HEDGE_CROSS);
+        BlockColorRegistry.register(List.of(BlockTintSources.constant(BOWER_VINES), Blossom.INSTANCE), GlebeContent.TRELLIS);
         // A trunk yields nothing, so its second layer is left plain
         BlockColorRegistry.register(List.of(feed, BlockTintSources.constant(0xFFFFFFFF), new Undergrowth()), GlebeContent.GLEBE_TRUNK);
     }

@@ -278,6 +278,29 @@ public final class GlebeBalance
     public static final int    LARDER_BOTTLES = 16;
     public static final double LARDER_ODDS    = 1D / 64;
 
+    /** The roofed carpet cells, stalk cells and creeper cells on those stalks a bower takes, ripe to form and past sprouting to hold. */
+    public static final int    BOWER_FLOOR        = 9;
+    public static final int    BOWER_STALKS       = 4;
+    public static final int    BOWER_CREEPERS     = 4;
+    /** How much faster a bower on a Carrion-fed carpet goes, as one on Blood does. */
+    public static final double BOWER_CARRION_PACE = 2;
+    /** Void energy per tick one on a Void-fed carpet draws while someone rests in it or it gathers dew. */
+    public static final long   BOWER_VOID_DRAW    = 4;
+    /** How long after a blow given or taken someone in a bower rests, in ticks. */
+    public static final int    REST_AFTER_BLOW    = 200;
+    /** How many times faster corruption fades in Lent, how much each point that goes tires whoever loses it, and the least food it leaves them. */
+    public static final float  LENT_FADE          = 4;
+    public static final float  LENT_TIRES         = 2;
+    public static final int    LENT_LEAVES_FOOD   = 6;
+    /** How long resting in Harvest Home takes to give a heart, in ticks, and the most it gives. */
+    public static final int    HARVEST_HOME_TICKS  = 1200;
+    public static final int    HARVEST_HOME_HEARTS = 4;
+    /** How long a drop of dew takes to gather, in ticks, and how many hang at once. */
+    public static final int    DEW_TICKS          = 6000;
+    public static final int    DEW_HOLDS          = 4;
+    /** How near its floor an athanor's base brews with a bower's dew: two blocks from the crucibles beside it. */
+    public static final int    DEW_REACH          = 3;
+
     /** The odds a head mob slain by a planter leaves a seed. */
     public static final double HEAD_SEED_ODDS = 1D / 3;
     /** How often a far place's growth carries its rare gene hidden when cut. */

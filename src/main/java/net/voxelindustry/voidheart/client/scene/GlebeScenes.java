@@ -369,4 +369,116 @@ public final class GlebeScenes
             scene.highlight(80, scene.next(), pos);
         return scene.build();
     }
+
+    private static final int BOWER_LEAVES = 0xD8586A;
+
+    /** A canopy cell of a temper's strain, which shows nothing of it. */
+    private static BlockState leaves(int stage)
+    {
+        return cell(GlebeContent.GLEBE_CANOPY.defaultBlockState(), stage, Allele.NOTHING);
+    }
+
+    private static void stalk(Scene.Builder scene, int at, int grows, int ripens, BlockPos foot, Allele yield)
+    {
+        for (int y = 0; y < 3; y++)
+        {
+            var segment = GlebeContent.GLEBE_STALK.defaultBlockState().setValue(net.voxelindustry.voidheart.common.content.glebe.GlebeStalkBlock.TOP, y == 2);
+            var pos = foot.above(y);
+            if (grows == 0)
+                scene.place(at, pos, cell(segment, 2, yield));
+            else
+                grow(scene, at + y * 8, grows, ripens, pos, stage -> cell(segment, stage, yield));
+        }
+    }
+
+    /**
+     * A bower raised round a Trellis: its floor under its leaves, its stalks, the Trellis blooming, someone resting there as their hold on the void loosens,
+     * then the same garden over stalks in sap, its dew spent on an athanor, a creeper adding to it and a pool of black blood hurrying it on.
+     */
+    static Scene bower()
+    {
+        var wide = new SceneView(205, 26, 10, 0.5F, 1, 1);
+        var close = new SceneView(205, 24, 7.5F, 1.5F, 0.9F, 1);
+        var trellis = new BlockPos(1, 0, 1);
+        var bare = GlebeContent.TRELLIS.defaultBlockState();
+        var scene = Scene.builder(id("glebe_bower"))
+                .floor(-5, -3, 6, 5, -1, Blocks.GRASS_BLOCK.defaultBlockState());
+
+        scene.step("floor", 150, wide, ground(-2, 0.5));
+        scene.place(0, trellis, bare);
+        scene.highlight(10, scene.at(40), trellis);
+        var trunk = GlebeContent.GLEBE_TRUNK.defaultBlockState().setValue(GlebeCellBlock.FEED, Allele.of(Locus.FEED).indexOf(Allele.LIGHT));
+        var under = new BlockPos(-2, 0, 0);
+        for (int y = 0; y < 2; y++)
+            scene.place(4, under.above(y), trunk.setValue(net.voxelindustry.voidheart.common.content.glebe.GlebeTrunkBlock.TOP, y == 1));
+        int at = 4;
+        for (int out = 0; out <= 2; out++)
+        {
+            for (int x = -4; x <= 0; x++)
+                for (int z = -1; z <= 2; z++)
+                {
+                    var over = new BlockPos(x, 2, z);
+                    if (Math.max(Math.abs(x - under.getX()), Math.abs(z - under.getZ())) != out)
+                        continue;
+                    grow(scene, at, 24, 70, over, GlebeScenes::leaves);
+                    if (x != under.getX() || z != under.getZ())
+                        grow(scene, at + 30, 26, 76, over.below(2), stage -> fedBy(Allele.DARK, carpet(stage, Allele.DARK, Allele.NOTHING)));
+                    at += 2;
+                }
+        }
+
+        var stalks = List.of(new BlockPos(3, 0, 0), new BlockPos(3, 0, 2));
+        scene.step("stalks", 130, close, above(trellis, 0.5F));
+        for (var foot : stalks)
+            stalk(scene, 4, 24, 64, foot, Allele.FRUIT);
+        var lent = bare.setValue(net.voxelindustry.voidheart.common.content.glebe.TrellisBlock.BLOOM, net.voxelindustry.voidheart.common.content.glebe.BowerBloom.HUNGRY);
+        scene.place(92, trellis, lent);
+        scene.puff(92, SceneFx.poof(above(trellis, 0.6F), new Vec3(0.3, 0.3, 0.3)));
+
+        scene.step("rest", 130, wide, ground(-1.5, 1.5));
+        var enters = scene.at(0);
+        var comes = scene.at(6);
+        scene.reach(44, scene.next(), new Vec3(-0.8, 0.05, 1.6), 1.2F, BOWER_LEAVES);
+
+        var steeping = bare.setValue(net.voxelindustry.voidheart.common.content.glebe.TrellisBlock.BLOOM,
+                net.voxelindustry.voidheart.common.content.glebe.BowerBloom.THORNED);
+        var dew = net.voxelindustry.voidheart.common.content.glebe.TrellisBlock.DEW;
+        scene.step("dew", 170, wide, above(trellis, 0.8F));
+        for (var foot : stalks)
+            stalk(scene, 0, 0, 0, foot, Allele.SAP);
+        for (int drops = 0; drops <= 3; drops++)
+            scene.place(drops * 22, trellis, steeping.setValue(dew, drops));
+        var athanor = new BlockPos(-1, 0, 4);
+        scene.place(30, athanor, net.voxelindustry.voidheart.common.setup.VoidHeartBlocks.ATHANOR.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH));
+        scene.highlight(80, scene.at(120), athanor);
+        var goes = scene.at(10);
+        scene.place(120, trellis, steeping.setValue(dew, 2));
+        scene.puff(120, SceneFx.poof(above(athanor, 1.2F), new Vec3(0.25, 0.3, 0.25)));
+
+        scene.step("creeper", 120, close, above(stalks.getFirst(), 1));
+        int climbs = 6;
+        for (int y = 0; y < 3; y++)
+        {
+            for (var side : List.of(Direction.NORTH, Direction.WEST))
+            {
+                var pos = stalks.getFirst().above(y).relative(side.getOpposite());
+                grow(scene, climbs, 22, 50, pos, stage -> cell(GlebeContent.GLEBE_CREEPER.defaultBlockState(), stage, Allele.NOTHING)
+                        .setValue(GlebeCreeperBlock.FACES.get(side), true));
+                climbs += 6;
+            }
+        }
+        scene.puff(100, SceneFx.poof(above(trellis, 0.6F), new Vec3(0.3, 0.3, 0.3)));
+
+        scene.step("feed", 110, wide, ground(-2, 1));
+        for (int x = -4; x <= 0; x++)
+            for (int z = -1; z <= 2; z++)
+                if (x != under.getX() || z != under.getZ())
+                    scene.place(20 + (x + 4) * 5 + (z + 1) * 3, new BlockPos(x, 0, z), fedBy(Allele.BLOOD, carpet(2, Allele.BLOOD, Allele.NOTHING)));
+        scene.place(60, trellis, steeping.setValue(dew, 3));
+        scene.place(85, trellis, steeping.setValue(dew, 4));
+        scene.creature(enters, EntityTypes.PLAYER, ground(1.5, 4.8), List.of(new Scene.Leg(comes, ground(-0.8, 1.6), 30), new Scene.Leg(goes, ground(0.9, 4.6), 30)),
+                above(athanor, 0.5F), List.of(), Scene.Moment.NEVER);
+        return scene.build();
+    }
 }

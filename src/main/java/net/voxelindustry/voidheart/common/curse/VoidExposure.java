@@ -5,6 +5,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.voxelindustry.voidheart.common.content.glebe.BowerRests;
 import net.voxelindustry.voidheart.common.content.mausoleum.Mausoleums;
 import net.voxelindustry.voidheart.common.content.research.DiscoveryPlaces;
 import net.voxelindustry.voidheart.common.content.sanctum.Sanctums;
@@ -23,7 +24,8 @@ import java.util.UUID;
 
 /**
  * Once a second, each player's corruption drifts with where they stand: it climbs in the dungeons, the Daedalus, the Underway and the Shores, each to a ceiling of
- * its own, holds in a fissure's seep, climbs on a breach's flesh and under its overcast, deeper as it nears the harvest, and fades anywhere else, the pockets included.
+ * its own, holds in a fissure's seep, climbs on a breach's flesh and under its overcast, deeper as it nears the harvest, and fades anywhere else, the pockets included,
+ * faster for whoever rests in a bower that draws it out ({@link BowerRests}).
  */
 public final class VoidExposure
 {
@@ -65,7 +67,8 @@ public final class VoidExposure
             return;
 
         var depth = depthAt(player);
-        var drift = CorruptionDrift.of(Corruption.get(player), CARRY.getOrDefault(player.getUUID(), 0F), depth, seconds, CorruptionBalance.FADE_PER_MINUTE);
+        var drift = CorruptionDrift.of(Corruption.get(player), CARRY.getOrDefault(player.getUUID(), 0F), depth, seconds,
+                CorruptionBalance.FADE_PER_MINUTE * (depth == null ? BowerRests.fading(player) : 1));
         // Building and reviewing in creative never adds to it, but lets it fade
         if (drift.change() > 0 && player.isCreative())
             drift = new CorruptionDrift(0, 0);
@@ -73,7 +76,10 @@ public final class VoidExposure
         if (drift.change() > 0 && depth != null)
             Corruption.raise(player, drift.change(), depth.ceiling());
         else if (drift.change() < 0)
+        {
             Corruption.fade(player, -drift.change());
+            BowerRests.faded(player, -drift.change());
+        }
     }
 
     /**

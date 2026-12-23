@@ -9,6 +9,7 @@ import net.voxelindustry.voidheart.client.screen.HerbalScreen;
 import net.voxelindustry.voidheart.common.content.glebe.Allele;
 import net.voxelindustry.voidheart.common.content.glebe.Genome;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeContent;
+import net.voxelindustry.voidheart.common.content.glebe.GlebeStudies;
 import net.voxelindustry.voidheart.common.content.glebe.Harmony;
 import net.voxelindustry.voidheart.common.content.glebe.ScionItem;
 import net.voxelindustry.voidheart.common.content.glebe.herbal.Herbal;
@@ -170,6 +171,11 @@ public final class ClientHerbal
     public static boolean seesHidden()
     {
         return ResearchUnlocks.knows(GlebeContent.HIDDEN_SEED);
+    }
+
+    public static boolean knowsBowers()
+    {
+        return ResearchUnlocks.knows(GlebeStudies.THE_BOWER);
     }
 
     public static void rename(Genome strain, String name)

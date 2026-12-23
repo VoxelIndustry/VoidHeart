@@ -1,10 +1,60 @@
 {
-  "variants": {
-    "covenant=false": {
-      "model": "voidheart:block/trellis"
+  "multipart": [
+    {
+      "apply": {
+        "model": "voidheart:block/trellis"
+      },
+      "when": {
+        "covenant": "false"
+      }
     },
-    "covenant=true": {
-      "model": "voidheart:block/trellis_covenant"
+    {
+      "apply": {
+        "model": "voidheart:block/trellis_covenant"
+      },
+      "when": {
+        "covenant": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/trellis_bower"
+      },
+      "when": {
+        "bloom": "!none"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/trellis_dew_0"
+      },
+      "when": {
+        "dew": "1|2|3|4"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/trellis_dew_1"
+      },
+      "when": {
+        "dew": "2|3|4"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/trellis_dew_2"
+      },
+      "when": {
+        "dew": "3|4"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/trellis_dew_3"
+      },
+      "when": {
+        "dew": "4"
+      }
     }
-  }
+  ]
 }

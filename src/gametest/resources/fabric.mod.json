@@ -22,6 +22,8 @@
       "net.voxelindustry.voidheart.gametest.GlebeClientTest",
       "net.voxelindustry.voidheart.gametest.GlebeHabitsClientTest",
       "net.voxelindustry.voidheart.gametest.GlebeStoreysClientTest",
+      "net.voxelindustry.voidheart.gametest.GlebeBowerClientTest",
+      "net.voxelindustry.voidheart.gametest.GlebeBowerLookClientTest",
       "net.voxelindustry.voidheart.gametest.GlebeHarmoniesClientTest",
       "net.voxelindustry.voidheart.gametest.GlebeHarmoniesLookClientTest",
       "net.voxelindustry.voidheart.gametest.GlebeYieldsClientTest",

@@ -15,6 +15,7 @@ import net.voxelindustry.voidheart.common.content.covenant.CovenantBook;
 import net.voxelindustry.voidheart.common.content.covenant.CovenantPayloads;
 import net.voxelindustry.voidheart.common.content.covenant.Covenants;
 import net.voxelindustry.voidheart.common.content.glebe.Allele;
+import net.voxelindustry.voidheart.common.content.glebe.Bower;
 import net.voxelindustry.voidheart.common.content.glebe.Genome;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeContent;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeState;
@@ -27,6 +28,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -231,6 +233,17 @@ public final class Herbals extends SavedData
         var online = server.getPlayerList().getPlayer(gardener);
         if (online != null && !lines.isEmpty())
             online.sendOverlayMessage(ComponentUtils.formatList(lines, Component.literal(". ")));
+    }
+
+    /** Writes that bowers stand round a Trellis a player set, and says so of those that never did before. */
+    public static void raised(MinecraftServer server, UUID gardener, Collection<Bower> bowers)
+    {
+        var fresh = new ArrayList<Bower>();
+        write(server, gardener, (herbal, seesHidden) -> fresh.addAll(herbal.raise(bowers)));
+        var online = server.getPlayerList().getPlayer(gardener);
+        if (online != null && !fresh.isEmpty())
+            online.sendOverlayMessage(Component.translatable(MODID + ".herbal.harmony.found", ComponentUtils.formatList(
+                    fresh.stream().map(bower -> Component.translatable(bower.nameKey())).toList(), Component.literal(", "))));
     }
 
     /** Whether a gardener or any of their mates has grown a strain. */

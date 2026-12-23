@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.content.glebe.herbal;
 
+import net.voxelindustry.voidheart.common.content.glebe.Bower;
 import net.voxelindustry.voidheart.common.content.glebe.Genome;
 import net.voxelindustry.voidheart.common.content.glebe.Harmony;
 import net.voxelindustry.voidheart.common.content.glebe.Locus;
@@ -52,6 +53,28 @@ class HerbalTest
         var copy = new Herbal();
         copy.read(page);
         assertThat(copy.found()).containsExactlyElementsOf(herbal.found());
+    }
+
+    @Test
+    void aBowerIsWrittenOnceAndReadByMates()
+    {
+        var herbal = new Herbal();
+        assertThat(herbal.raise(List.of(Bower.LENT, Bower.POPPIED_REST))).containsExactly(Bower.LENT, Bower.POPPIED_REST);
+        assertThat(herbal.raise(List.of(Bower.POPPIED_REST, Bower.HARVEST_HOME))).as("Only the one never raised before").containsExactly(Bower.HARVEST_HOME);
+        var page = herbal.news();
+        assertThat(page.bowers()).containsExactly(Bower.LENT, Bower.POPPIED_REST, Bower.HARVEST_HOME);
+        assertThat(herbal.news()).as("Told once").isNull();
+
+        var copy = new Herbal();
+        copy.read(page);
+        assertThat(copy.bowers()).containsExactlyElementsOf(herbal.bowers());
+        copy.read(new Herbal().whole());
+        assertThat(copy.bowers()).as("Starting over from an empty one").isEmpty();
+
+        var own = new Herbal();
+        own.raise(List.of(Bower.LONG_STEEPING));
+        assertThat(Herbal.together(own, List.of(herbal)).bowers()).containsExactly(Bower.LONG_STEEPING, Bower.LENT, Bower.POPPIED_REST, Bower.HARVEST_HOME);
+        assertThat(own.bowers()).as("Each keeps only their own").containsExactly(Bower.LONG_STEEPING);
     }
 
     @Test

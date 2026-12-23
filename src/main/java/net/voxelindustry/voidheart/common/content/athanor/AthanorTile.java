@@ -23,6 +23,7 @@ import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
 import net.voxelindustry.voidheart.common.content.essence.EssenceType;
 import net.voxelindustry.voidheart.common.content.essence.IEssenceReceiver;
 import net.voxelindustry.voidheart.common.content.essence.RelayNetwork;
+import net.voxelindustry.voidheart.common.content.glebe.Bowers;
 import net.voxelindustry.voidheart.common.content.oil.Brew;
 import net.voxelindustry.voidheart.common.content.oil.Brews;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
@@ -885,7 +886,8 @@ public class AthanorTile extends TileBase implements net.voxelindustry.voidheart
         reserveDrawn.clear();
         reserveKey = null;
 
-        stack = Brews.apply(recipe.getOutput().copy(), getBrew());
+        var product = recipe.getOutput().copy();
+        stack = Brews.apply(product, level instanceof ServerLevel server ? Bowers.steep(server, worldPosition, owner, product, getBrew()) : getBrew());
         brewed = true;
         brew = null;
         brewing = false;

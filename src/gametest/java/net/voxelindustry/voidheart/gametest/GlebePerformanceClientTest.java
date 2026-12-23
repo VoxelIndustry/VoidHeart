@@ -4,6 +4,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -11,6 +12,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.voxelindustry.voidheart.common.content.glebe.Allele;
+import net.voxelindustry.voidheart.common.content.glebe.Bower;
+import net.voxelindustry.voidheart.common.content.glebe.BowerGarden;
 import net.voxelindustry.voidheart.common.content.glebe.Genome;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeContent;
@@ -20,6 +23,8 @@ import net.voxelindustry.voidheart.common.content.glebe.GlebeState;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeTrunkBlock;
 import net.voxelindustry.voidheart.common.content.glebe.Locus;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
@@ -28,7 +33,8 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
  * What a large ripe glebe of every habit costs to draw: a 48 by 48 field of carpets, roots, stalk columns, canopies on their trunks and a creeper wall,
  * every yield among them, set straight down with no glebe behind it. The chunks round it are rebuilt and frames drawn over it, then the same over the
  * bare ground, and both written to the log, so a change to the cells' models can be weighed. Beside it four unsteady strains grow on ground that shapes
- * their sports, and what their steps cost the server once settled is written too, as are those of a garden whose strains lend each other their feeds.
+ * their sports, and what their steps cost the server once settled is written too, as are those of a garden whose strains lend each other their feeds, and
+ * what a server tick costs over nine gardens each standing as a bower and over the same nine once their Trellises are gone.
  */
 public class GlebePerformanceClientTest implements FabricClientGameTest
 {
@@ -41,6 +47,15 @@ public class GlebePerformanceClientTest implements FabricClientGameTest
     private static final int LAYERED_STEPS = 6000;
 
     private static final int STOREYED_STEPS = 2000;
+
+    private static final int BOWERS_ACROSS  = 3;
+    private static final int BOWERS_SPACING = 20;
+    /** Ten whole steps of every planting and Trellis. */
+    private static final int BOWER_TICKS    = 1600;
+
+    private static final List<Long> TICKS = Collections.synchronizedList(new ArrayList<>());
+    private static volatile boolean timing;
+    private static          long    tickStarted;
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -72,6 +87,7 @@ public class GlebePerformanceClientTest implements FabricClientGameTest
                 log(context, "ripe glebe: " + grown);
                 layered(context, server);
                 storeyed(context, server);
+                bowers(context, server);
             }
             finally
             {
@@ -254,6 +270,69 @@ public class GlebePerformanceClientTest implements FabricClientGameTest
         aimCamera(server, x0 + LAYERED / 2.0, FLAT_FEET + 12, Z0 - 8, x0 + LAYERED / 2.0, FLAT_FEET, Z0 + LAYERED / 2.0);
         context.waitTicks(10);
         context.takeScreenshot("glebe-performance-storeyed");
+    }
+
+    /** Raises nine bowers side by side and times the server's ticks over them, awake and gathering dew, then with their Trellises broken. */
+    private static void bowers(ClientGameTestContext context, TestServerContext server)
+    {
+        int x0 = X0 + 240;
+        int across = BOWERS_ACROSS * BOWERS_SPACING;
+        ServerTickEvents.START_SERVER_TICK.register(_ -> tickStarted = System.nanoTime());
+        ServerTickEvents.END_SERVER_TICK.register(_ ->
+        {
+            if (timing)
+                TICKS.add(System.nanoTime() - tickStarted);
+        });
+        tp(server, x0 + across / 2.0, FLAT_FEET + 20, Z0 + across / 2.0);
+        context.waitTicks(20);
+        server.runCommand("execute as @a run voidheart research grant voidheart:the_bower");
+        int stood = server.computeOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            var glebe = GlebeState.get(level);
+            // Only the bowers' gardens are weighed
+            for (var planting : List.copyOf(glebe.glebe().plantings()))
+                for (long cell : planting.cells())
+                    level.setBlock(BlockPos.of(cell), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            int raised = 0;
+            for (var trellis : trellises(x0))
+                if (BowerGarden.raise(level, player(minecraft).getUUID(), trellis, Bower.LONG_STEEPING, Bower.SHARP_STEEPING, Allele.DARK))
+                    raised++;
+            return raised;
+        });
+        log(context, "bowers standing: " + stood + " of " + BOWERS_ACROSS * BOWERS_ACROSS);
+        context.waitTicks(200);
+        aimCamera(server, x0 + across / 2.0, FLAT_FEET + 22, Z0 - 14, x0 + across / 2.0, FLAT_FEET, Z0 + across / 2.0);
+        context.waitTicks(10);
+        context.takeScreenshot("glebe-performance-bowers");
+        log(context, "over them: " + ticks(context, server));
+        server.runOnServer(minecraft ->
+        {
+            for (var trellis : trellises(x0))
+                minecraft.overworld().setBlock(trellis, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        });
+        context.waitTicks(200);
+        log(context, "over the same gardens with no Trellis: " + ticks(context, server));
+    }
+
+    private static List<BlockPos> trellises(int x0)
+    {
+        var trellises = new ArrayList<BlockPos>();
+        for (int i = 0; i < BOWERS_ACROSS * BOWERS_ACROSS; i++)
+            trellises.add(new BlockPos(x0 + BOWERS_SPACING / 2 + i % BOWERS_ACROSS * BOWERS_SPACING, FLAT_FEET, Z0 + BOWERS_SPACING / 2 + i / BOWERS_ACROSS * BOWERS_SPACING));
+        return trellises;
+    }
+
+    /** What the server's next ticks cost in real time, which its own count of them isn't on the tests' clock: at their middle, their mean and their slowest in a hundred. */
+    private static String ticks(ClientGameTestContext context, TestServerContext server)
+    {
+        TICKS.clear();
+        timing = true;
+        context.waitTicks(BOWER_TICKS);
+        timing = false;
+        var taken = server.computeOnServer(minecraft -> TICKS.stream().sorted().toList());
+        return String.format(java.util.Locale.ROOT, "%.3f ms a tick at the middle, %.3f on average, %.3f for one in a hundred, over %d", taken.get(taken.size() / 2) / 1e6,
+                taken.stream().mapToLong(Long::longValue).average().orElse(0) / 1e6, taken.get(taken.size() * 99 / 100) / 1e6, taken.size());
     }
 
     private static Genome storey(Allele habit, Allele feed)

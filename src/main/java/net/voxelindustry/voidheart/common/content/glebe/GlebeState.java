@@ -42,7 +42,7 @@ public final class GlebeState extends SavedData
     private record Saved(int nextPlanting, int nextLineage, List<Glebe.SavedLineage> lineages, List<Glebe.SavedPlanting> plantings,
                          List<Glebe.SavedCell> cells, Map<String, UUID> owners, List<Long> trellisAt, List<UUID> trellisOwners, List<Long> unlaid,
                          List<Glebe.Hedge> hedges, List<Poured> poured, List<Long> widenedAt, List<UUID> widenedTo, List<Long> odd,
-                         List<SavedLarder> larders)
+                         List<SavedLarder> larders, List<Bowers.Saved> bowers)
     {
         static final Codec<Saved> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.INT.optionalFieldOf("next_planting", 0).forGetter(Saved::nextPlanting),
@@ -59,7 +59,8 @@ public final class GlebeState extends SavedData
                 Codec.LONG.listOf().optionalFieldOf("trellis_widened_at", List.of()).forGetter(Saved::widenedAt),
                 UUIDUtil.CODEC.listOf().optionalFieldOf("trellis_widened_to", List.of()).forGetter(Saved::widenedTo),
                 Codec.LONG.listOf().optionalFieldOf("odd", List.of()).forGetter(Saved::odd),
-                SavedLarder.CODEC.listOf().optionalFieldOf("larders", List.of()).forGetter(Saved::larders)
+                SavedLarder.CODEC.listOf().optionalFieldOf("larders", List.of()).forGetter(Saved::larders),
+                Bowers.Saved.CODEC.listOf().optionalFieldOf("bowers", List.of()).forGetter(Saved::bowers)
         ).apply(instance, Saved::new));
     }
 
@@ -74,6 +75,7 @@ public final class GlebeState extends SavedData
     private final Long2ObjectOpenHashMap<UUID> widened   = new Long2ObjectOpenHashMap<>();
     private final GlebeSchedule                schedule  = new GlebeSchedule();
     private final GlebeVoidDraw                voidDraw  = new GlebeVoidDraw();
+    private final Bowers                       bowers    = new Bowers();
     /** What befell each lineage lately, for Tilth runes watching it. Not saved. */
     private final it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<ArrayDeque<Tillage>> tillages = new it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<>();
 
@@ -136,6 +138,7 @@ public final class GlebeState extends SavedData
         poured.addAll(saved.poured());
         for (var larder : saved.larders())
             larders.put(larder.at(), new TrunkStorage(this, larder.holds()));
+        bowers.restore(saved.bowers().stream().filter(bower -> trellises.containsKey(bower.at())).toList());
         // What was still to be laid when it was saved is laid from the model as it stands, so blocks and cells agree again
         for (long position : saved.unlaid())
             pending.add(reconciling(position));
@@ -173,7 +176,7 @@ public final class GlebeState extends SavedData
         for (var chunk : parked.values())
             unlaid.addAll(chunk);
         return new Saved(glebe.nextPlanting(), glebe.nextLineage(), glebe.savedLineages(), glebe.savedPlantings(), glebe.savedCells(), savedOwners, at, by,
-                unlaid, glebe.hedges(), List.copyOf(poured), widenedAt, widenedTo, glebe.savedOdd(), savedLarders);
+                unlaid, glebe.hedges(), List.copyOf(poured), widenedAt, widenedTo, glebe.savedOdd(), savedLarders, bowers.save());
     }
 
     public static GlebeState get(ServerLevel level)
@@ -191,6 +194,12 @@ public final class GlebeState extends SavedData
     GlebeVoidDraw voidDraw()
     {
         return voidDraw;
+    }
+
+    /** What stands as a bower round this level's Trellises. */
+    public Bowers bowers()
+    {
+        return bowers;
     }
 
     /** Whether the cell at the position is fed as its next step would find it, or null when no cell stands there. */
@@ -714,6 +723,7 @@ public final class GlebeState extends SavedData
     {
         trellises.put(pos.asLong(), owner);
         widened.remove(pos.asLong());
+        bowers.forget(pos);
         wakeAround(pos);
         setDirty();
     }
@@ -721,6 +731,7 @@ public final class GlebeState extends SavedData
     public void removeTrellis(BlockPos pos)
     {
         widened.remove(pos.asLong());
+        bowers.forget(pos);
         if (trellises.remove(pos.asLong()) != null)
             setDirty();
     }
@@ -743,6 +754,7 @@ public final class GlebeState extends SavedData
             widened.put(pos.asLong(), covenant);
             wakeAround(pos);
         }
+        bowers.trellisesChanged();
         setDirty();
     }
 
@@ -830,6 +842,7 @@ public final class GlebeState extends SavedData
     {
         long now = level.getGameTime();
         gatherTillages(level, now);
+        bowers.tick(level, this, trellises.keySet());
         if (glebe.isEmpty() && pending.isEmpty() && parked.isEmpty())
             return;
         if (!parked.isEmpty() && now % 20 == 0)

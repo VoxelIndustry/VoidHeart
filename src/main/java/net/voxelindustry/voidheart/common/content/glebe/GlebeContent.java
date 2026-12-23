@@ -239,6 +239,7 @@ public final class GlebeContent
         net.voxelindustry.voidheart.common.content.covenant.Covenants.onParting(GlebeState::parted);
         Herbals.register();
         SickleSight.register();
+        BowerRests.register();
         GlebeStrikePayload.register();
         FruitBurstPayload.register();
         FruitBursts.register();

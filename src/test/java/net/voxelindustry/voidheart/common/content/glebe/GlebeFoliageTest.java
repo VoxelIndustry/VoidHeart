@@ -49,6 +49,16 @@ class GlebeFoliageTest
         return all;
     }
 
+    /** What a bower hangs on its Trellis: its vines, and each drop of dew. */
+    private static List<List<Part>> bower()
+    {
+        var all = new ArrayList<List<Part>>();
+        all.add(GlebeFoliage.bowerVines());
+        for (int drop = 0; drop < GlebeBalance.DEW_HOLDS; drop++)
+            all.add(GlebeFoliage.bowerDew(drop));
+        return all;
+    }
+
     private static List<List<Part>> every(Habit habit)
     {
         var all = new ArrayList<List<Part>>();
@@ -74,6 +84,7 @@ class GlebeFoliageTest
         var all = new ArrayList<List<Part>>();
         HABITS.forEach(habit -> all.addAll(every(habit)));
         all.add(GlebeFoliage.trunk());
+        all.addAll(bower());
         for (int shape = 0; shape < GlebeFoliage.SHAPES; shape++)
         {
             all.add(GlebeFoliage.undergrowth(shape));
@@ -243,6 +254,7 @@ class GlebeFoliageTest
         all.addAll(everyGreat());
         all.addAll(everyShape(BLOOMS));
         all.add(GlebeFoliage.trunk());
+        all.addAll(bower());
         all.add(GlebeFoliage.swollenTrunk());
         for (int shape = 0; shape < GlebeFoliage.SHAPES; shape++)
         {

@@ -10,6 +10,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.voxelindustry.voidheart.common.content.glebe.herbal.Herbals;
+import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Locale;
@@ -19,7 +20,7 @@ import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
 /**
- * {@code /voidheart glebe info|grow <steps>|scion [wild]|weed [charged]|hedge|sport [pressure]|armed <habit> <temper> [great]|pot <habit> <temper> [great]|fruit [taste]|sap [temper]|harmony <id>|herbal fill|forget}: reviews the glebes near the
+ * {@code /voidheart glebe info|grow <steps>|scion [wild]|weed [charged]|hedge|sport [pressure]|armed <habit> <temper> [great]|pot <habit> <temper> [great]|fruit [taste]|sap [temper]|harmony <id>|bower <id> [second]|bower dew <drops>|herbal fill|forget}: reviews the glebes near the
  * caller without waiting on their clock, and hands out filled pots.
  */
 public final class GlebeCommands
@@ -32,6 +33,8 @@ public final class GlebeCommands
     private static final int ARMED_GREAT_STEPS = 160;
     /** Steps a strain raised to show a harmony grows: past ripening, but a small patch. */
     private static final int HARMONY_STEPS = 60;
+    /** How far before the caller a bower's Trellis is set, so that it grows clear of them. */
+    private static final int BOWER_AHEAD = 6;
     /** How far from the caller it looks for a place to raise one. */
     private static final int ARMED_REACH = 4;
 
@@ -56,6 +59,7 @@ public final class GlebeCommands
                 .then(literal("hedge").executes(GlebeCommands::hedge))
                 .then(sports())
                 .then(harmonies())
+                .then(bowers())
                 .then(literal("herbal")
                         .then(literal("fill").executes(GlebeCommands::fillHerbal))
                         .then(literal("forget").executes(GlebeCommands::forgetHerbal))));
@@ -247,6 +251,63 @@ public final class GlebeCommands
         context.getSource().sendSuccess(() -> Component.literal("Raised " + glebe.planting(id).size() + " cells of " + glebe.planting(id).genome() + ", " + ripe
                 + " of them ripe"), true);
         return ripe;
+    }
+
+    /** Raises a bower before the caller, one its creepers have do something else besides if two are named, or fills the nearest one's Trellis with dew. */
+    private static LiteralArgumentBuilder<CommandSourceStack> bowers()
+    {
+        var node = literal("bower").then(literal("dew").then(argument("drops", IntegerArgumentType.integer(0, GlebeBalance.DEW_HOLDS)).executes(context ->
+                dew(context, IntegerArgumentType.getInteger(context, "drops")))));
+        for (var first : Bower.values())
+        {
+            var named = literal(first.id()).executes(context -> bower(context, first, null));
+            for (var second : Bower.values())
+                if (second != first && second.yield == first.yield)
+                    named.then(literal(second.id()).executes(context -> bower(context, first, second)));
+            node.then(named);
+        }
+        return node;
+    }
+
+    private static int bower(CommandContext<CommandSourceStack> context, Bower first, @Nullable Bower second) throws CommandSyntaxException
+    {
+        var source = context.getSource();
+        var player = source.getPlayerOrException();
+        var level = source.getLevel();
+        if (!GlebeState.growsIn(level) || !Knowledge.of(level.getServer(), player.getUUID()).getCompleted().contains(GlebeStudies.THE_BOWER))
+        {
+            source.sendFailure(Component.literal("No bower stands here: glebes don't grow in this dimension, or its raiser hasn't studied " + GlebeStudies.THE_BOWER));
+            return 0;
+        }
+        var trellis = player.blockPosition().relative(player.getDirection(), BOWER_AHEAD);
+        boolean stands = BowerGarden.raise(level, player.getUUID(), trellis, first, second, Allele.DARK);
+        if (!stands)
+        {
+            source.sendFailure(Component.literal("Nothing came of it round " + trellis.toShortString() + ": it wants open, lit soil all round. It lacks "
+                    + GlebeState.get(level).bowers().told(trellis).lacks()));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.literal("Raised " + first.id() + (second == null ? "" : " with " + second.id()) + " round the Trellis at "
+                + trellis.toShortString()), true);
+        return 1;
+    }
+
+    private static int dew(CommandContext<CommandSourceStack> context, int drops)
+    {
+        var source = context.getSource();
+        var level = source.getLevel();
+        var here = BlockPos.containing(source.getPosition());
+        var state = GlebeState.get(level);
+        for (var at : BlockPos.withinBoxByManhattanDistance(here, INFO_REACH, INFO_REACH, INFO_REACH))
+        {
+            if (!state.bowers().dew(level, state, at, drops))
+                continue;
+            var trellis = at.immutable();
+            source.sendSuccess(() -> Component.literal(drops + " drops of dew hang on the Trellis at " + trellis.toShortString()), true);
+            return 1;
+        }
+        source.sendFailure(Component.literal("No bower near gathers dew"));
+        return 0;
     }
 
     /**

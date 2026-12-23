@@ -120,6 +120,12 @@ public final class GlebeRei
         page(GlebeContent.TRELLIS, "first_furrow", line("glebe.trellis", GlebeBalance.TRELLIS_REACH),
                 line("glebe.trellis.trains", Math.round(GlebeBalance.STEP_TICKS / GlebeBalance.HEDGE_TRAINED_ODDS / 1200)));
 
+        page(GlebeContent.TRELLIS, "the_bower", line("glebe.bower.forms", GlebeBalance.BOWER_FLOOR, GlebeBalance.BOWER_STALKS, GlebeBalance.BOWER_CREEPERS),
+                line("glebe.bower.feed", GlebeBalance.BOWER_FLOOR, GlebeBalance.BOWER_VOID_DRAW),
+                line("glebe.bower.rests", GlebeBalance.REST_AFTER_BLOW / 20, number(GlebeBalance.LENT_FADE), GlebeBalance.HARVEST_HOME_TICKS / 20,
+                        GlebeBalance.HARVEST_HOME_HEARTS),
+                line("glebe.bower.dew", GlebeBalance.DEW_TICKS / 1200, GlebeBalance.DEW_HOLDS, GlebeBalance.DEW_REACH));
+
         // Each mutagen's push, and how often it misses on a heavy child
         var miss = line("glebe.mutagen_miss", number(GlebeBalance.MUTAGEN_MISS_PER_WEIGHT * 100), GlebeBalance.LIGHT_WEIGHT,
                 number(GlebeBalance.MUTAGEN_MISS_MOST * 100));
