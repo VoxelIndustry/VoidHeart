@@ -22,7 +22,7 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 /**
  * Machines of the Underway shut in a concrete room whose one doorway is walled up: a thin wall goes flying at whoever stands behind it, a thick one goes a
  * layer at a time, obsidian takes several kicks, a wall is found on the far side from whoever they hunt, and nothing gives while mobs may not grief or
- * where a way stands open.
+ * where a way stands open. One in a place too narrow for it to be searched for in kicks its way out all the same.
  */
 public class UnderwayKickClientTest implements FabricClientGameTest
 {
@@ -54,6 +54,8 @@ public class UnderwayKickClientTest implements FabricClientGameTest
             obsidianTakesMore(context, server);
             theFarDoorIsFound(context, server);
             nothingGives(context, server);
+            aNarrowPlaceIsLeft(context, server, 0);
+            aNarrowPlaceIsLeft(context, server, 1);
 
             clearScene(server);
             clearArea(server, X0);
@@ -171,6 +173,26 @@ public class UnderwayKickClientTest implements FabricClientGameTest
         stage(server, VoidHeartEntities.AUTOMATON);
         server.runCommand("gamemode survival @a");
         waitFor(context, server, 300, "The Automaton never found the doorway behind it", minecraft -> isOpen(minecraft, WALL, 0));
+        done(context, server);
+    }
+
+    /**
+     * A Marshal is searched for as two blocks wide, so in a passage of one the place it stands in is blocked as well, which once hung the server.
+     *
+     * @param reach how far the passage runs either way from where it stands, at 0 leaving it no room to come any nearer the middle of the place it is searched for in
+     */
+    private static void aNarrowPlaceIsLeft(ClientGameTestContext context, TestServerContext server, int reach)
+    {
+        room(server, WALL, "minecraft:cobblestone");
+        server.runCommand("fill " + (X0 - 3) + " " + FEET + " -3 " + (X0 + 3) + " " + (FEET + 3) + " 3 minecraft:cobblestone");
+        server.runCommand("fill " + X0 + " " + FEET + " " + -reach + " " + X0 + " " + (FEET + 2) + " " + reach + " air");
+        exposed(context, server);
+        aimCamera(server, X0 + 0.5, FEET, WALL + 7.5, X0 + 0.5, FEET + 1.2, WALL);
+        context.waitTicks(5);
+        stage(server, VoidHeartEntities.MARSHAL);
+        server.runCommand("gamemode survival @a");
+        waitFor(context, server, 1200, () -> "The Marshal never came out, " + server.computeOnServer(minecraft -> staged(minecraft).position() + " " + staged(minecraft).isUnderPressure()),
+                minecraft -> staged(minecraft).getZ() > WALL + 0.8);
         done(context, server);
     }
 
