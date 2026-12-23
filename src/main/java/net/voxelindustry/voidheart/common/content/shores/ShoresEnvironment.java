@@ -58,6 +58,7 @@ public final class ShoresEnvironment
         net.voxelindustry.voidheart.common.content.shores.flotsam.FlotsamTides.register();
         net.voxelindustry.voidheart.common.content.shores.dredge.Dredging.register();
         net.voxelindustry.voidheart.common.content.shores.hold.BorderHolds.register();
+        net.voxelindustry.voidheart.common.content.shores.transport.VaultDread.register();
         ServerTickEvents.END_SERVER_TICK.register(net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimHalls::tickServer);
         ServerTickEvents.END_SERVER_TICK.register(net.voxelindustry.voidheart.common.content.shores.pilgrim.PrecentorGate::tickServer);
         net.voxelindustry.voidheart.common.content.shores.pilgrim.WeepersVeil.register();

@@ -3,6 +3,8 @@ package net.voxelindustry.voidheart.common.world.atelier;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayPropBox;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -239,7 +241,28 @@ public enum AtelierProp
     MESS_WRECK(FLOOR, METAL, "3x1x3", 0, "12 0 16 36 7 30 pewter|21 7 20 27 9 26 void_metal|14 0 4 24 8 13 pewter|15 3 3 23 5 4 lamp_off"
             + "|2 0 30 16 4 34 pewter|34 0 6 46 4 10 pewter|38 0 31 46 4 43 pewter|4 0 8 8 4 21 pewter|8 0 18 12 2 28 pewter|36 0 18 40 2 28 pewter"
             + "|16 0 35 37 1 38 blade|0 0 40 28 1 43 blade|2 0 1 12 7 8 iron|12 1 0 32 3 2 walnut_dark|34 0 0 40 2 5 gear|40 0 44 44 3 48 spring"
-            + "|25 0 33 33 3 35 parts|40 0 12 47 2 17 iron|1 0 22 3 1 27 brass|44 0 20 47 3 26 copper");
+            + "|25 0 33 33 3 35 parts|40 0 12 47 2 17 iron|1 0 22 3 1 27 brass|44 0 20 47 3 26 copper"),
+    // The transport wrecked on the Shores
+    /** The door of the transport's vault, seen from the hold: a slab of iron with its wheel, its bolts still thrown from its free edge. */
+    VAULT_DOOR(FLOOR, METAL, "3x3x1", 0, "2 0 4 44 48 12 iron|5 4 3 41 8 4 pewter|5 40 3 41 44 4 pewter|5 8 3 9 40 4 pewter|37 8 3 41 40 4 pewter"
+            + "|21 22 1 25 26 4 brass|13 22 1 21 26 2 brass|25 22 1 33 26 2 brass|21 26 1 25 34 2 brass|21 14 1 25 22 2 brass|13 34 1 33 36 2 brass_dark|13 12 1 33 14 2 brass_dark"
+            + "|11 14 1 13 34 2 brass_dark|33 14 1 35 34 2 brass_dark|44 6 6 48 10 10 pewter|44 16 6 48 20 10 pewter|44 28 6 48 32 10 pewter|44 38 6 48 42 10 pewter"
+            + "|0 6 5 2 14 13 brass_dark|0 34 5 2 42 13 brass_dark|6 6 12 40 10 14 brass_dark|6 22 12 40 26 14 brass_dark|6 38 12 40 42 14 brass_dark"),
+    /** What the vault was built round: a cradle whose clasps stand open over a bed with nothing in it. */
+    WEAPON_CRADLE_EMPTY(FLOOR, METAL, "3x3x3", 0, "0 0 0 48 3 48 iron|5 3 5 43 7 43 void_metal|8 7 8 40 9 40 brass_dark|12 9 12 36 11 14 brass|12 9 34 36 11 36 brass|12 9 14 14 11 34 brass"
+            + "|34 9 14 36 11 34 brass|14 9 14 34 10 34 velvet"
+            + "|1 3 1 5 34 5 iron|43 3 1 47 34 5 iron|1 3 43 5 34 47 iron|43 3 43 47 34 47 iron"
+            + "|0 34 0 7 37 7 brass|41 34 0 48 37 7 brass|0 34 41 7 37 48 brass|41 34 41 48 37 48 brass"
+            + "|2 37 2 5 46 5 pewter|43 37 2 46 46 5 pewter|2 37 43 5 46 46 pewter|43 37 43 46 46 46 pewter"
+            + "|5 20 2 11 23 4 brass_dark|37 20 44 43 23 46 brass_dark|2 20 37 4 23 43 brass_dark|44 20 5 46 23 11 brass_dark"),
+    /** An engine's airscrew, five blocks across, and one with two of its blades snapped. */
+    AIRSCREW(FLOOR, METAL, "5x5x1", 0, Parts.SCREW_HUB + "|37 48 9 43 80 11 pewter|35 56 9 37 78 11 pewter|37 0 9 43 32 11 pewter|43 2 9 45 24 11 pewter"
+            + "|48 37 9 80 43 11 pewter|56 43 9 78 45 11 pewter|0 37 9 32 43 11 pewter|2 35 9 24 37 11 pewter"),
+    AIRSCREW_BROKEN(FLOOR, METAL, "5x5x1", 0, Parts.SCREW_HUB + "|37 48 9 43 60 11 pewter|39 60 9 43 64 11 pewter|37 0 9 43 32 11 pewter|43 2 9 45 24 11 pewter"
+            + "|48 37 9 80 43 11 pewter|56 43 9 78 45 11 pewter|26 37 9 32 43 11 pewter|22 37 9 26 40 11 pewter");
+
+    /** Those placed only in the transport wrecked on the Shores, never in an atelier. */
+    public static final Set<AtelierProp> TRANSPORTS = Collections.unmodifiableSet(EnumSet.of(VAULT_DOOR, WEAPON_CRADLE_EMPTY, AIRSCREW, AIRSCREW_BROKEN));
 
     public enum Mount
     {
@@ -304,6 +327,7 @@ public enum AtelierProp
 
     private static final class Parts
     {
+        static final String SCREW_HUB = "32 32 4 48 48 13 brass_dark|36 36 1 44 44 4 brass|38 38 13 42 42 16 iron";
         static final String DRAFTING_FRAME = "1 0 3 3 12 5 walnut_dark|29 0 3 31 12 5 walnut_dark|1 0 12 3 14 14 walnut_dark|29 0 12 31 14 14 walnut_dark|3 3 3 29 4 5 walnut_dark"
                 + "|0 12 2 32 13 6 walnut|0 13 6 32 14 10 walnut|0 14 10 32 15 14 walnut|0 13 1 32 14 2 brass_dark";
         static final String MOULD = "0 0 0 16 5 1 iron|0 0 15 16 5 16 iron|0 0 1 1 5 15 iron|15 0 1 16 5 15 iron";

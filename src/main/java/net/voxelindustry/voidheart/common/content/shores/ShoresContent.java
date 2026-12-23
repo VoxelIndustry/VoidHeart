@@ -98,6 +98,10 @@ public final class ShoresContent
     // The atelier's maker's survey from the sealed dominion's landing to his camp
     public static Block SURVEY_CAIRN;
     public static Block SURVEY_STAKE;
+    // The transport wrecked in the sealed dominion: its hull, whole and burnt
+    public static Block TRANSPORT_HULL;
+    public static Block TRANSPORT_HULL_STAIRS;
+    public static Block SCORCHED_TRANSPORT_HULL;
 
     // What stands on each muster kiln's hearth, where captives are made Taken
     public static Block KILN_CRUCIBLE;
@@ -394,6 +398,10 @@ public final class ShoresContent
         FIELD_CANVAS_STAIRS = VoidHeartBlocks.registerBlock("field_canvas_stairs",
                 properties -> new CustomStairsBlock(FIELD_CANVAS.defaultBlockState(), properties), canvas(), true);
         FIELD_CANVAS_SLAB = VoidHeartBlocks.registerBlock("field_canvas_slab", SlabBlock::new, canvas(), true);
+        TRANSPORT_HULL = VoidHeartBlocks.registerBlock("transport_hull", Block::new, hull(), true);
+        TRANSPORT_HULL_STAIRS = VoidHeartBlocks.registerBlock("transport_hull_stairs",
+                properties -> new CustomStairsBlock(TRANSPORT_HULL.defaultBlockState(), properties), hull(), true);
+        SCORCHED_TRANSPORT_HULL = VoidHeartBlocks.registerBlock("scorched_transport_hull", Block::new, hull(), true);
         // The survey's marks: a cairn of piled stones to a pickaxe, a wooden stake by hand
         SURVEY_CAIRN = VoidHeartBlocks.registerBlock("survey_cairn", net.voxelindustry.voidheart.common.content.shores.survey.SurveyCairnBlock::new,
                 BlockBehaviour.Properties.of()
@@ -413,6 +421,15 @@ public final class ShoresContent
                         .noOcclusion()
                         .ignitedByLava()
                         .pushReaction(PushReaction.POPPED), true);
+    }
+
+    private static BlockBehaviour.Properties hull()
+    {
+        return BlockBehaviour.Properties.of()
+                .mapColor(MapColor.METAL)
+                .requiresCorrectToolForDrops()
+                .sound(SoundType.NETHERITE_BLOCK)
+                .strength(5, 1200);
     }
 
     private static BlockBehaviour.Properties canvas()
