@@ -435,6 +435,13 @@ public final class VoidHeartSounds
     public static final SoundEvent BELL_ROPE_TAUT        = register("block.bell_rope.taut");
     public static final SoundEvent WEEPER_WEEP           = register("entity.weeper.weep");
     public static final SoundEvent WEEPER_TEAR           = register("entity.weeper.tear");
+    public static final SoundEvent PALLBEARERS_MASK_FELL = register("item.pallbearers_mask.fell");
+    public static final SoundEvent VERGERS_MASK_TURN     = register("item.vergers_mask.turn");
+    public static final SoundEvent NIGHTJARS_MASK_STOOP   = register("item.nightjars_mask.stoop");
+    public static final SoundEvent NIGHTJARS_MASK_THROUGH = register("item.nightjars_mask.through");
+    public static final SoundEvent GISANTS_MASK_RISE      = register("item.gisants_mask.rise");
+    public static final SoundEvent GISANTS_MASK_STRIKE    = register("item.gisants_mask.strike");
+    public static final SoundEvent HANDMAIDENS_MASK_GRASP = register("item.handmaidens_mask.grasp");
     public static final SoundEvent WEEPERS_VEIL_SPILL    = register("item.weepers_veil.spill");
     public static final SoundEvent WEEPER_SWEEP          = register("entity.weeper.sweep");
     public static final SoundEvent WEEPER_FLOOD          = register("entity.weeper.flood");

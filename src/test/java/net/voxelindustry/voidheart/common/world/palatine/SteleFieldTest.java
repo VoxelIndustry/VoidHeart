@@ -51,6 +51,15 @@ class SteleFieldTest
                     }
                 }
                 assertThat(glyphs).as("glyphs on the stele before %s", spot).isPositive();
+                // Its bands alone are lit, and its cell knows it
+                var high = interior.stele;
+                assertThat(high).isNotNull();
+                assertThat(Math.max(Math.abs(high.x() - spot.x()), Math.abs(high.z() - spot.z()))).as("the high stele before %s", spot).isLessThanOrEqualTo(5);
+                assertThat(high.y1() - high.y0()).as("the high stele's height").isEqualTo(interior.solid.stream().mapToInt(box -> box.maxY() - box.minY()).max().orElseThrow());
+                assertThat(interior.detail.stream().filter(box -> box.material() == PalatineMaterial.CARVED)).as("lit bands").isNotEmpty()
+                        .allMatch(box -> high.holds(box.minX(), box.minY(), box.minZ()) && high.holds(box.maxX(), box.maxY(), box.maxZ()));
+                assertThat(region.get(high.x0(), high.y0(), high.z0())).as("its foot at %s", high).isEqualTo(PalatineMaterial.CARVED);
+                assertThat(PalatinePlans.get(seed, NodePos.containing(high.x(), high.z())).steles).as("its cell's steles").contains(high);
                 checked++;
             }
         }

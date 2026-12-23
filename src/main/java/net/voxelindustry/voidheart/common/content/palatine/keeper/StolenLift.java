@@ -84,6 +84,14 @@ public final class StolenLift
         }
     }
 
+    /** Takes all of it at once from a player in the air. */
+    public static void strip(Player player)
+    {
+        weigh(player, THIRDS);
+        player.removeEffect(MobEffects.LEVITATION);
+        ground(player);
+    }
+
     private static void weigh(LivingEntity flyer, int taken)
     {
         // Taken off first, as a stronger one would otherwise give way to what was left of the weaker

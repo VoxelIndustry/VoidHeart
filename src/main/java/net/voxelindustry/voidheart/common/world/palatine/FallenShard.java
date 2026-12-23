@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalLong;
 import java.util.concurrent.ExecutionException;
 
 import static net.voxelindustry.voidheart.common.world.palatine.PalatineMaterial.*;
@@ -146,6 +147,17 @@ public record FallenShard(Volume well, double cx, double cy, double cz, double[]
             }
         }
         return found;
+    }
+
+    /** Which fallen shard the well over a column holds, by its tile, if it holds one. */
+    public static OptionalLong at(long key, int x, int z)
+    {
+        for (var shard : near(key, x, z, x, z))
+        {
+            var well = shard.well();
+            return OptionalLong.of((long) Math.floorDiv(well.centreX(), PITCH) << 32 | Math.floorDiv(well.centreZ(), PITCH) & 0xFFFFFFFFL);
+        }
+        return OptionalLong.empty();
     }
 
     /** Whether nothing stands over the well's roof within reach of the shard's tip, from every space as scattered, so it may break out there. */

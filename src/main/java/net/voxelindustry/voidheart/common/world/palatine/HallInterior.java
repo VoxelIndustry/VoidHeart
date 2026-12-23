@@ -90,6 +90,9 @@ final class HallInterior
     final List<VolumePlan.Stair> flights = new ArrayList<>();
     final List<CellPlan.Spot> spots = new ArrayList<>();
     final List<Sleeper> sleepers = new ArrayList<>();
+    /** A stele field's tallest, or a weighing hall's balance. */
+    @Nullable HighStele stele;
+    @Nullable Balance balance;
     /** The floors it joins to the hall's own. */
     final List<Volume> joined = new ArrayList<>();
     /** The room nothing else may take: what it stands, every way and the room over them. */

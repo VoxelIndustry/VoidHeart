@@ -23,6 +23,12 @@ public final class CellPlan
     public final List<PalatineVolumes.Volume> spaces;
     /** The figures of living metal whose front stands in the cell. */
     public final List<Sleeper> sleepers;
+    /** The reliquaries whose case stands in the cell. */
+    public final List<Reliquary.Site> reliquaries;
+    /** The steles that hold more to read, whose middle stands in the cell. */
+    public final List<HighStele> steles;
+    /** The balances of which a pan hangs in the cell. */
+    public final List<Balance> balances;
     private final int[][] buckets;
 
     /**
@@ -48,7 +54,8 @@ public final class CellPlan
         }
     }
 
-    CellPlan(NodePos node, List<PlanBox> boxes, List<Spot> spots, List<Flight> flights, List<SealedDoor> doors, List<PalatineVolumes.Volume> spaces, List<Sleeper> sleepers)
+    CellPlan(NodePos node, List<PlanBox> boxes, List<Spot> spots, List<Flight> flights, List<SealedDoor> doors, List<PalatineVolumes.Volume> spaces, List<Sleeper> sleepers,
+            List<Reliquary.Site> reliquaries, List<HighStele> steles, List<Balance> balances)
     {
         this.node = node;
         this.boxes = List.copyOf(boxes);
@@ -57,6 +64,9 @@ public final class CellPlan
         this.doors = List.copyOf(doors);
         this.spaces = List.copyOf(spaces);
         this.sleepers = List.copyOf(sleepers);
+        this.reliquaries = List.copyOf(reliquaries);
+        this.steles = List.copyOf(steles);
+        this.balances = List.copyOf(balances);
         buckets = bucket(node, this.boxes);
     }
 

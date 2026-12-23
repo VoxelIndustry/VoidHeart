@@ -22,6 +22,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.mob.WraithStain;
+import net.voxelindustry.voidheart.common.content.palatine.mask.KeeperMask;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds.MobSounds;
 import org.jspecify.annotations.Nullable;
@@ -306,6 +307,18 @@ public class Nightjar extends PalatineKeeper
     public void travel(Vec3 input)
     {
         setDeltaMovement(Vec3.ZERO);
+    }
+
+    @Override
+    protected KeeperMask leaves()
+    {
+        return KeeperMask.NIGHTJAR;
+    }
+
+    @Override
+    public void robbed(Player thief)
+    {
+        setOn(thief);
     }
 
     @Override

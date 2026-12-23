@@ -15,6 +15,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.projectile.Projectile;
@@ -28,6 +29,7 @@ import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.mob.WraithStain;
 import net.voxelindustry.voidheart.common.content.palatine.PalatineContent;
 import net.voxelindustry.voidheart.common.content.palatine.keeper.GisantForms.Form;
+import net.voxelindustry.voidheart.common.content.palatine.mask.KeeperMask;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds.MobSounds;
 import net.voxelindustry.voidheart.common.world.palatine.Sleeper;
@@ -377,6 +379,18 @@ public class Gisant extends PalatineKeeper
     public void travel(Vec3 input)
     {
         setDeltaMovement(Vec3.ZERO);
+    }
+
+    @Override
+    protected KeeperMask leaves()
+    {
+        return KeeperMask.GISANT;
+    }
+
+    @Override
+    public void robbed(Player thief)
+    {
+        provoke(thief);
     }
 
     @Override

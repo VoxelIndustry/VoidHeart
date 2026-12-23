@@ -184,6 +184,8 @@ final class VolumePlan
     final List<Stair> stairs = new ArrayList<>();
     final List<CellPlan.Spot> spots = new ArrayList<>();
     final List<Sleeper> sleepers = new ArrayList<>();
+    final List<HighStele> steles = new ArrayList<>();
+    final List<Balance> balances = new ArrayList<>();
     /** The flights laid. */
     final List<CellPlan.Flight> flights = new ArrayList<>();
     private final List<Stair> laid = new ArrayList<>();
@@ -853,6 +855,10 @@ final class VolumePlan
                 detail.addAll(interior.detail);
                 spots.addAll(interior.spots);
                 sleepers.addAll(interior.sleepers);
+                if (interior.stele != null)
+                    steles.add(interior.stele);
+                if (interior.balance != null)
+                    balances.add(interior.balance);
             }
         }
         for (var hanging : hangings)
@@ -1749,7 +1755,10 @@ final class VolumePlan
         var doors = plan.doors.stream().filter(door -> door.meets(minX, minZ, maxX, maxZ, 0)).toList();
         var spaces = settled.volumes().stream().filter(v -> v.kind() != Kind.TIER && v.meets(minX, minZ, maxX, maxZ, 0)).toList();
         var sleepers = plan.sleepers.stream().filter(sleeper -> sleeper.x() >= minX && sleeper.x() <= maxX && sleeper.z() >= minZ && sleeper.z() <= maxZ).toList();
-        return new CellPlan(node, plan.boxes(), spots, flights, doors, spaces, sleepers);
+        var reliquaries = plan.reliquaries.stream().map(Reliquary::site).filter(site -> site.x() >= minX && site.x() <= maxX && site.z() >= minZ && site.z() <= maxZ).toList();
+        var steles = plan.steles.stream().filter(stele -> stele.x() >= minX && stele.x() <= maxX && stele.z() >= minZ && stele.z() <= maxZ).toList();
+        var balances = plan.balances.stream().filter(balance -> balance.meets(minX, minZ, maxX, maxZ)).toList();
+        return new CellPlan(node, plan.boxes(), spots, flights, doors, spaces, sleepers, reliquaries, steles, balances);
     }
 
     private static boolean meets(CellPlan.Flight flight, int minX, int minZ, int maxX, int maxZ)

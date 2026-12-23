@@ -77,6 +77,8 @@
     "MixinLivingEntityDrowsy",
     "MixinLivingEntitySnufferShade",
     "MixinLivingEntityBatonBeat",
+    "MixinLivingEntityKeeperMasks",
+    "MixinEntityKeeperMaskHush",
     "MixinPlayerBloodWading",
     "MixinPlayerClotting",
     "MixinPlayerShieldingApparatus",

@@ -24,6 +24,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.daedalus.KnittingWalls;
 import net.voxelindustry.voidheart.common.content.mob.WraithStain;
+import net.voxelindustry.voidheart.common.content.palatine.mask.KeeperMask;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds.MobSounds;
 import org.jspecify.annotations.Nullable;
@@ -379,6 +380,18 @@ public class Handmaiden extends PalatineKeeper
         sound(VoidHeartSounds.HANDMAIDEN_ROUSE, foe.position(), 3);
         if (phase() == Phase.TEND || phase() == Phase.WATCH || phase() == Phase.GO)
             sink();
+    }
+
+    @Override
+    protected KeeperMask leaves()
+    {
+        return KeeperMask.HANDMAIDEN;
+    }
+
+    @Override
+    public void robbed(Player thief)
+    {
+        provoke(thief);
     }
 
     @Override

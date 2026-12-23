@@ -425,6 +425,11 @@ public class VoidHeartClient implements ClientModInitializer
         net.voxelindustry.voidheart.client.render.palatine.ConduitLightRender.register();
         net.voxelindustry.voidheart.client.palatine.SocketWakeClient.register();
         net.voxelindustry.voidheart.client.render.palatine.SocketWakeRender.register();
+        net.voxelindustry.voidheart.client.palatine.ReliquaryClient.register();
+        net.voxelindustry.voidheart.client.render.palatine.ReliquaryRender.register();
+        net.voxelindustry.voidheart.client.palatine.SteleReading.register();
+        net.voxelindustry.voidheart.client.palatine.BalanceClient.register();
+        net.voxelindustry.voidheart.client.render.palatine.BalanceRender.register();
         net.voxelindustry.voidheart.client.palatine.LampWakeClient.register();
         net.voxelindustry.voidheart.client.render.palatine.LampWakeRender.register();
         net.voxelindustry.voidheart.client.palatine.ConfluenceBeatClient.register();

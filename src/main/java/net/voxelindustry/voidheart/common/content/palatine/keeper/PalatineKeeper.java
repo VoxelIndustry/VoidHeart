@@ -1,6 +1,7 @@
 package net.voxelindustry.voidheart.common.content.palatine.keeper;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -14,6 +15,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -22,9 +24,16 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.mob.VoidMonster;
+import net.voxelindustry.voidheart.common.content.palatine.mask.KeeperMask;
+import net.voxelindustry.voidheart.common.content.palatine.mask.KeeperMasks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.common.world.palatine.VoidPalatine;
 import org.jspecify.annotations.Nullable;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * What every keeper of the palatine halls shares. Each holds to an office and lets whoever passes be until it is given a reason not to; a warp shard
@@ -43,6 +52,9 @@ public abstract class PalatineKeeper extends VoidMonster
     /** The halls are long and a keeper is seen from far down them, so one only rests once nobody could be watching. */
     private static final double REST_RANGE = 160;
 
+    /** Everyone who has struck it, or whose creature has. */
+    private final Set<UUID> fighters = new HashSet<>();
+
     protected PalatineKeeper(EntityType<? extends PalatineKeeper> type, Level level)
     {
         super(type, level);
@@ -57,11 +69,17 @@ public abstract class PalatineKeeper extends VoidMonster
         builder.define(DATA_SHARDS, 0);
     }
 
+    /** The mask it leaves whoever fought it. */
+    protected abstract KeeperMask leaves();
+
     /** Whether it goes about its office, nobody having given it a reason not to. */
     public abstract boolean isCalm();
 
     /** Sends it back to its office, whatever it was doing to anyone. */
     protected abstract void calmDown();
+
+    /** Somebody near took a splinter of a fallen shard, which it turns on them for if it can. */
+    public abstract void robbed(Player thief);
 
     /** How much of it is out of the stone, 1 whole to 0 sunk away, as it is drawn and as it darkens what is near. */
     public abstract float presence(float partialTicks);
@@ -171,6 +189,27 @@ public abstract class PalatineKeeper extends VoidMonster
         entityData.set(DATA_SHARDS, 0);
     }
 
+    @Override
+    public boolean hurtServer(ServerLevel level, DamageSource source, float damage)
+    {
+        // Counted first, since the blow may be its last
+        var by = source.getEntity() instanceof OwnableEntity owned && owned.getOwner() instanceof Player owner ? owner : source.getEntity();
+        boolean counted = damage > 0 && by instanceof Player player && !player.isSpectator() && fighters.add(player.getUUID());
+        boolean hurt = super.hurtServer(level, source, damage);
+        if (!hurt && counted)
+            fighters.remove(by.getUUID());
+        return hurt;
+    }
+
+    @Override
+    public void die(DamageSource source)
+    {
+        boolean stood = !isRemoved() && !dead;
+        super.die(source);
+        if (stood && dead && level() instanceof ServerLevel level)
+            KeeperMasks.fell(level.getServer(), leaves(), fighters);
+    }
+
     protected void sound(SoundEvent sound, Vec3 at, float volume)
     {
         level().playSound(null, at.x, at.y, at.z, sound, SoundSource.HOSTILE, volume, 0.95F + random.nextFloat() * 0.1F);
@@ -244,6 +283,7 @@ public abstract class PalatineKeeper extends VoidMonster
     {
         super.addAdditionalSaveData(output);
         output.putInt("Shards", shards());
+        output.store("Fighters", UUIDUtil.STRING_CODEC.listOf(), List.copyOf(fighters));
     }
 
     @Override
@@ -251,5 +291,7 @@ public abstract class PalatineKeeper extends VoidMonster
     {
         super.readAdditionalSaveData(input);
         entityData.set(DATA_SHARDS, input.getIntOr("Shards", 0));
+        fighters.clear();
+        fighters.addAll(input.read("Fighters", UUIDUtil.STRING_CODEC.listOf()).orElse(List.of()));
     }
 }

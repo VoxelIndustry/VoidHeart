@@ -17,7 +17,7 @@ import static net.voxelindustry.voidheart.common.world.palatine.PalatineVolumes.
  * A hall filled with a balance: a beam of living metal along its length, or across it where that finds no room, on a pivot drum hung by a tower of stone from the vault, or from a space
  * crossing over it, a pan hung on four
  * chains from each end. The low pan holds a single socket on a dais and is climbed to by one flight from the floor under the beam; the high pan
- * hangs level with a tier and is reached only by a bridge from it, empty. Under each pan the floor is laid in rings. Its tiers stay as a bare hall's,
+ * hangs level with a tier and is reached only by a bridge from it, empty until something is laid in the other ({@link Balance}). Under each pan the floor is laid in rings. Its tiers stay as a bare hall's,
  * climbed up its walls.
  */
 final class WeighingHall
@@ -115,6 +115,9 @@ final class WeighingHall
         interior.lay(bridge, "bridge");
         interior.spots.add(at(lowEnd - lowSide * 6, lowY, across, "weighing"));
         interior.spots.add(at(highEnd, highY, across, "pan"));
+        var socket = at(lowEnd, lowY, across, "");
+        var high = at(highEnd, highY, across, "");
+        interior.balance = new Balance(socket.x(), socket.y(), socket.z(), high.x(), high.y(), high.z(), pan);
         return interior;
     }
 

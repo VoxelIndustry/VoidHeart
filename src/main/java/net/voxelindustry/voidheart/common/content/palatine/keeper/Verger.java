@@ -22,6 +22,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.mob.WraithStain;
+import net.voxelindustry.voidheart.common.content.palatine.mask.KeeperMask;
 import net.voxelindustry.voidheart.common.content.salt.SaltWard;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds.MobSounds;
@@ -241,6 +242,18 @@ public class Verger extends PalatineKeeper
     {
         entityData.set(DATA_PHASE, (byte) phase.ordinal());
         phaseTicks = 0;
+    }
+
+    @Override
+    protected KeeperMask leaves()
+    {
+        return KeeperMask.VERGER;
+    }
+
+    @Override
+    public void robbed(Player thief)
+    {
+        setOn(thief);
     }
 
     @Override

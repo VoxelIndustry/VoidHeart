@@ -10327,6 +10327,119 @@
       }
     ]
   },
+  "item.pallbearers_mask.fell": {
+    "subtitle": "subtitles.voidheart.item.pallbearers_mask.fell",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.attack_impact",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.8
+      }
+    ]
+  },
+  "item.vergers_mask.turn": {
+    "subtitle": "subtitles.voidheart.item.vergers_mask.turn",
+    "sounds": [
+      {
+        "name": "minecraft:item.shield.block",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.7
+      },
+      {
+        "name": "minecraft:block.netherite_block.hit",
+        "type": "event",
+        "pitch": 0.7,
+        "volume": 1.0
+      }
+    ]
+  },
+  "item.nightjars_mask.stoop": {
+    "subtitle": "subtitles.voidheart.item.nightjars_mask.stoop",
+    "sounds": [
+      {
+        "name": "minecraft:entity.phantom.swoop",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.6
+      },
+      {
+        "name": "minecraft:item.trident.riptide_1",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.35
+      }
+    ]
+  },
+  "item.nightjars_mask.through": {
+    "subtitle": "subtitles.voidheart.item.nightjars_mask.through",
+    "sounds": [
+      {
+        "name": "minecraft:entity.phantom.bite",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.8
+      },
+      {
+        "name": "minecraft:entity.squid.squirt",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.7
+      }
+    ]
+  },
+  "item.gisants_mask.rise": {
+    "subtitle": "subtitles.voidheart.item.gisants_mask.rise",
+    "sounds": [
+      {
+        "name": "minecraft:block.netherite_block.place",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.8
+      },
+      {
+        "name": "minecraft:entity.illusioner.mirror_move",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.5
+      }
+    ]
+  },
+  "item.gisants_mask.strike": {
+    "subtitle": "subtitles.voidheart.item.gisants_mask.strike",
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.attack.sweep",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.9
+      },
+      {
+        "name": "minecraft:block.netherite_block.hit",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.9
+      }
+    ]
+  },
+  "item.handmaidens_mask.grasp": {
+    "subtitle": "subtitles.voidheart.item.handmaidens_mask.grasp",
+    "sounds": [
+      {
+        "name": "minecraft:entity.evoker_fangs.attack",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.6
+      },
+      {
+        "name": "minecraft:block.deepslate.break",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.9
+      }
+    ]
+  },
   "item.weepers_veil.spill": {
     "subtitle": "subtitles.voidheart.item.weepers_veil.spill",
     "sounds": [

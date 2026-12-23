@@ -13,6 +13,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.BodyRotationControl;
@@ -22,6 +23,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.mob.WraithStain;
+import net.voxelindustry.voidheart.common.content.palatine.mask.KeeperMask;
 import net.voxelindustry.voidheart.common.content.salt.SaltWard;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds.MobSounds;
@@ -265,6 +267,18 @@ public class Pallbearer extends PalatineKeeper
         blocked = 0;
         sinceNearer = 0;
         nearest = Double.MAX_VALUE;
+    }
+
+    @Override
+    protected KeeperMask leaves()
+    {
+        return KeeperMask.PALLBEARER;
+    }
+
+    @Override
+    public void robbed(Player thief)
+    {
+        provoke(thief);
     }
 
     @Override
@@ -599,13 +613,12 @@ public class Pallbearer extends PalatineKeeper
             return false;
         boolean hurt = super.hurtServer(level, source, damage);
         if (hurt && isAlive())
-            provoke(source);
+            provoke(source.getEntity());
         return hurt;
     }
 
-    private void provoke(DamageSource source)
+    private void provoke(@Nullable Entity by)
     {
-        var by = source.getEntity();
         if (by == null || !isFoe(by))
             return;
         noise = by.position();

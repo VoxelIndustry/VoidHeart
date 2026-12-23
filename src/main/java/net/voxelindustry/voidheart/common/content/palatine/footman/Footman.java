@@ -7,6 +7,7 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
@@ -286,6 +287,26 @@ public class Footman extends VoidMonster
         lost = false;
         unseen = 0;
         cock(Kind.LOOK, seen);
+    }
+
+    /** Runs to ink where it stands and rises somewhere else, its post from then on, its mask turning on somebody if it is given them. */
+    public void riseAt(ServerLevel level, Vec3 at, float yaw, @Nullable LivingEntity seen)
+    {
+        letBe();
+        ink(level);
+        snapTo(at.x, at.y, at.z, yaw, 0);
+        setYHeadRot(yaw);
+        setYBodyRot(yaw);
+        setPost(BlockPos.containing(at), yaw);
+        ink(level);
+        if (seen != null && seen.level() == level)
+            lookAt(seen);
+    }
+
+    private void ink(ServerLevel level)
+    {
+        level.sendParticles(ParticleTypes.SQUID_INK, getX(), getY() + 0.9, getZ(), 24, 0.2, 0.55, 0.2, 0.02);
+        level.playSound(null, getX(), getY(), getZ(), SoundEvents.SCULK_BLOCK_SPREAD, SoundSource.HOSTILE, 1, 0.5F);
     }
 
     private void look(ServerLevel level)

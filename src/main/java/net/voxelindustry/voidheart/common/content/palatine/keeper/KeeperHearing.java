@@ -54,7 +54,8 @@ public final class KeeperHearing
     private static HallNoise of(Holder<GameEvent> event, @org.jspecify.annotations.Nullable Entity maker)
     {
         // What the void's own do is no news to a keeper, nor is anyone in creative or spectating; a thing thrown is heard whoever threw it
-        if (maker instanceof Player player && (player.isCreative() || player.isSpectator()) || maker instanceof Enemy || maker instanceof KeeperPart)
+        if (maker instanceof Player player && (player.isCreative() || player.isSpectator()) || maker instanceof Enemy || maker instanceof KeeperPart
+                || maker != null && maker.dampensVibrations())
             return HallNoise.HUSHED;
         if (maker != null && maker.isSteppingCarefully() && event.is(GameEventTags.IGNORE_VIBRATIONS_SNEAKING))
             return HallNoise.HUSHED;

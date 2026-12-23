@@ -73,6 +73,14 @@ class ReliquaryTest
                     assertThat(region.isAir(nicheX, y, nicheZ)).as("the niche of " + where + " at height " + (y - spot.y())).isTrue();
                 assertThat(region.get(spot.x() + (back + Reliquary.NICHE_DEEP + 1) * dx, spot.y() + 4, spot.z() + (back + Reliquary.NICHE_DEEP + 1) * dz))
                         .as("the socket of " + where).isEqualTo(PalatineMaterial.SOCKET);
+                int caseX = spot.x() + 3 * dx;
+                int caseZ = spot.z() + 3 * dz;
+                var site = PalatinePlans.get(seed, NodePos.containing(caseX, caseZ)).reliquaries.stream().filter(s -> s.x() == caseX && s.z() == caseZ).findFirst().orElse(null);
+                assertThat(site).as("the site of " + where).isEqualTo(new Reliquary.Site(caseX, spot.y() + 1, caseZ, -dx, -dz));
+                assertThat(region.get(site.socketX(), site.socketY(), site.socketZ())).as("the socket of the site of " + where).isEqualTo(PalatineMaterial.SOCKET);
+                assertThat(site.holds(spot.x() + 2 * dx, spot.y(), spot.z() + 2 * dz) && site.holds(site.socketX(), site.socketY(), site.socketZ())).as("the plinth and socket of " + where).isTrue();
+                assertThat(site.holds(spot.x(), spot.y() - 1, spot.z())).as("the dais of " + where).isFalse();
+                assertThat(site.floor()).as("the floor of " + where).isEqualTo(flight.y());
                 // Its steps climb a block a step with room over them, from the bay's floor to the dais
                 for (int across = 0; across < flight.width(); across++)
                 {

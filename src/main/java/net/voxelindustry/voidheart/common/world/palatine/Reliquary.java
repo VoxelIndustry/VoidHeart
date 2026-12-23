@@ -22,6 +22,51 @@ import static net.voxelindustry.voidheart.common.world.palatine.PalatineVolumes.
  */
 public record Reliquary(Volume bay, int axis, int back, int out, int middle)
 {
+    /**
+     * Where a reliquary stands, as the halls' cells keep it for what is done there.
+     *
+     * @param x  the lower of its case's two blocks of glass, on the plinth
+     * @param dx which way it faces, one of {@code dx} and {@code dz} 1 or -1 and the other 0
+     */
+    public record Site(int x, int y, int z, int dx, int dz)
+    {
+        /** How far behind its case and over the case's foot its socket is set. */
+        public static final int SOCKET_BACK = CASE_ROW + NICHE_DEEP + 1;
+        public static final int SOCKET_UP = 3;
+        /** How far a block of it lies from its case at most, along either axis. */
+        public static final int REACH = SOCKET_BACK;
+
+        public int socketX()
+        {
+            return x - dx * SOCKET_BACK;
+        }
+
+        public int socketY()
+        {
+            return y + SOCKET_UP;
+        }
+
+        public int socketZ()
+        {
+            return z - dz * SOCKET_BACK;
+        }
+
+        /** Whether a block is of its case, the case's cap, its plinth or its socket. */
+        public boolean holds(int blockX, int blockY, int blockZ)
+        {
+            if (blockX == socketX() && blockY == socketY() && blockZ == socketZ())
+                return true;
+            int aside = Math.max(Math.abs(blockX - x), Math.abs(blockZ - z));
+            return aside == 0 && blockY >= y && blockY <= y + 2 || aside <= 1 && blockY == y - 1;
+        }
+
+        /** The height of the bay's floor its steps come down to. */
+        public int floor()
+        {
+            return y - 1 - STEPS;
+        }
+    }
+
     /** The share of the bays that fit one which hold one: all, since only about one bay in thirty fits, fewer than the one in twenty wanted. */
     static final double ODDS = 1;
     /** The dais's half width along the bay, its depth from the back wall and its steps' rise. */
@@ -32,6 +77,8 @@ public record Reliquary(Volume bay, int axis, int back, int out, int middle)
     static final int NICHE_HALF = 2;
     static final int NICHE_HIGH = 7;
     public static final int NICHE_DEEP = 2;
+    /** How far out from the back wall its case stands. */
+    static final int CASE_ROW = 2;
     /** The least a bay must run along its gallery and reach back from its mouth to hold one, and how far round it must lie clear. */
     static final int LEAST_LENGTH = 24;
     static final int LEAST_DEPTH = 20;
@@ -108,8 +155,8 @@ public record Reliquary(Volume bay, int axis, int back, int out, int middle)
         }
         int top = f + STEPS;
         out.add(slab(middle - 1, middle + 1, top, top, 1, 3, METAL, PlanBox.SET));
-        out.add(slab(middle, middle, top + 1, top + 2, 2, 2, GLASS, PlanBox.SET));
-        out.add(slab(middle, middle, top + 3, top + 3, 2, 2, METAL, PlanBox.SET));
+        out.add(slab(middle, middle, top + 1, top + 2, CASE_ROW, CASE_ROW, GLASS, PlanBox.SET));
+        out.add(slab(middle, middle, top + 3, top + 3, CASE_ROW, CASE_ROW, METAL, PlanBox.SET));
         // The niche: a socket at its back, a lit frame round it, a dark one outside that and a glyph lintel between
         out.add(slab(middle, middle, top + 4, top + 4, -NICHE_DEEP - 1, -NICHE_DEEP - 1, SOCKET, PlanBox.SET));
         frame(out, middle - NICHE_HALF - 1, middle + NICHE_HALF + 1, top, top + NICHE_HIGH, CARVED);
@@ -123,6 +170,13 @@ public record Reliquary(Volume bay, int axis, int back, int out, int middle)
     CellPlan.Spot spot()
     {
         return PalatineVolumes.at(axis, middle, floor() + STEPS, across(DAIS - 1), "reliquary");
+    }
+
+    Site site()
+    {
+        int row = across(CASE_ROW);
+        int y = floor() + STEPS + 1;
+        return axis == X ? new Site(middle, y, row, 0, -out) : new Site(row, y, middle, -out, 0);
     }
 
     /** Jambs and a head on the wall's face round the niche, open at the dais. */
