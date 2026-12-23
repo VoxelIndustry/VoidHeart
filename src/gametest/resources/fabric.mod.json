@@ -54,6 +54,7 @@
       "net.voxelindustry.voidheart.gametest.GraftingBenchClientTest",
       "net.voxelindustry.voidheart.gametest.GlebeHerbalClientTest",
       "net.voxelindustry.voidheart.gametest.GlebeSickleSightClientTest",
+      "net.voxelindustry.voidheart.gametest.GlebePressureClientTest",
       "net.voxelindustry.voidheart.gametest.GlebeMutagenClientTest",
       "net.voxelindustry.voidheart.gametest.GlebeGenesClientTest",
       "net.voxelindustry.voidheart.gametest.GlebeGroundClientTest",

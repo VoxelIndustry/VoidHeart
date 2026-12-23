@@ -74,7 +74,8 @@ public class SickleItem extends LoreItem
                 return InteractionResult.FAIL;
             genome = planting.genome();
             var founder = glebe.founder(planting.lineage());
-            origin = founder == null || founder == planting ? Origin.GLEBE : Origin.sport(founder.genome());
+            var shaped = planting.shaped();
+            origin = glebe.isSport(planting) ? Origin.sport(founder == planting ? null : founder.genome(), shaped.isEmpty() ? null : shaped.getLast()) : Origin.GLEBE;
         }
         // Wild growth goes with its cutting, leaving the water a sea plant stood in
         if (wild == WildStock.Source.EMBER_MYCELIUM)

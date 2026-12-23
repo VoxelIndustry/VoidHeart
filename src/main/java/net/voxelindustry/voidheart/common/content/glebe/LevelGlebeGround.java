@@ -6,6 +6,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
 import net.voxelindustry.voidheart.common.content.covenant.Covenants;
+import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.content.salt.SaltWard;
 import net.voxelindustry.voidheart.common.energy.fissure.VoidFissures;
 import net.voxelindustry.voidheart.common.energy.ley.LeyGrowers;
@@ -209,6 +210,20 @@ final class LevelGlebeGround implements GlebeGround
             case LEY -> GlebeBalance.GROWER_QUICKENING * LeyGrowers.supplyAt(level, BlockPos.of(position));
             default -> 0;
         };
+    }
+
+    @Override
+    public boolean marked(long position, Pressure pressure)
+    {
+        return state.marked(position, pressure, level.getGameTime());
+    }
+
+    /** Only once whoever planted it has studied Sport; what nobody planted is shaped by its place as it always was. */
+    @Override
+    public boolean shapes(int lineage)
+    {
+        var owner = state.ownerOf(lineage);
+        return owner == null || Knowledge.of(level.getServer(), owner).getCompleted().contains(GlebeStudies.SPORT);
     }
 
     private int light(BlockPos pos)

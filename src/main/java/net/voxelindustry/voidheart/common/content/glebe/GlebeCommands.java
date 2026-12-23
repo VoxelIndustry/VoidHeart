@@ -19,7 +19,7 @@ import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
 /**
- * {@code /voidheart glebe info|grow <steps>|scion [wild]|weed [charged]|hedge|armed <habit> <temper> [great]|pot <habit> <temper> [great]|fruit [taste]|sap [temper]|herbal fill|forget}: reviews the glebes near the
+ * {@code /voidheart glebe info|grow <steps>|scion [wild]|weed [charged]|hedge|sport [pressure]|armed <habit> <temper> [great]|pot <habit> <temper> [great]|fruit [taste]|sap [temper]|herbal fill|forget}: reviews the glebes near the
  * caller without waiting on their clock, and hands out filled pots.
  */
 public final class GlebeCommands
@@ -52,6 +52,7 @@ public final class GlebeCommands
                         .then(literal("wild").executes(context -> scion(context, true))))
                 .then(literal("weed").executes(GlebeCommands::weed).then(literal("charged").executes(GlebeCommands::chargedWeed)))
                 .then(literal("hedge").executes(GlebeCommands::hedge))
+                .then(sports())
                 .then(literal("herbal")
                         .then(literal("fill").executes(GlebeCommands::fillHerbal))
                         .then(literal("forget").executes(GlebeCommands::forgetHerbal))));
@@ -114,7 +115,13 @@ public final class GlebeCommands
             source.sendSuccess(() -> Component.literal("Planting " + planting.id() + " of lineage " + planting.lineage() + ": " + planting.size() + " cells, "
                     + planting.cost() + " active, lineage " + lineage.count() + "/" + lineage.reach() + ", "
                     + glebe.heads(planting.id()).length + " heads, weight " + planting.genome().weight() + ", "
-                    + planting.genome()), false);
+                    + planting.genome() + (planting.shaped().isEmpty() ? "" : ", shaped by " + planting.shaped())), false);
+        }
+        var cell = nearest(glebe, here);
+        if (cell != null)
+        {
+            var asked = GlebeState.get(level).pressures(level, cell);
+            source.sendSuccess(() -> Component.literal("The place at " + cell.toShortString() + " asks for " + (asked.isEmpty() ? "nothing" : asked)), false);
         }
         int count = shown;
         source.sendSuccess(() -> Component.literal(count + " plantings within " + INFO_REACH + " blocks, " + glebe.plantings().size() + " in the level"), false);
@@ -147,6 +154,43 @@ public final class GlebeCommands
         }
         source.sendFailure(Component.literal("No two strains of one side border each other ripe here without a hedge cross standing"));
         return 0;
+    }
+
+    /** The cell nearest a spot, or null with none in reach. */
+    private static @Nullable BlockPos nearest(Glebe glebe, BlockPos here)
+    {
+        for (var at : BlockPos.withinBoxByManhattanDistance(here, INFO_REACH, INFO_REACH, INFO_REACH))
+        {
+            if (glebe.cell(at.asLong()) != null)
+                return at.immutable();
+        }
+        return null;
+    }
+
+    /** Throws a sport at once at the cell nearest the caller, as its place asks or as a pressure named would. */
+    private static LiteralArgumentBuilder<CommandSourceStack> sports()
+    {
+        var node = literal("sport").executes(context -> sport(context, null));
+        for (var pressure : Pressure.values())
+            node.then(literal(pressure.id()).executes(context -> sport(context, pressure)));
+        return node;
+    }
+
+    private static int sport(CommandContext<CommandSourceStack> context, @Nullable Pressure pressure)
+    {
+        var source = context.getSource();
+        var state = GlebeState.get(source.getLevel());
+        var at = nearest(state.glebe(), BlockPos.containing(source.getPosition()));
+        var thrown = at == null ? null : state.sportNow(source.getLevel(), at, pressure);
+        if (thrown == null)
+        {
+            source.sendFailure(Component.literal(at == null ? "No glebe grows near"
+                    : "Nothing sprang at " + at.toShortString() + ": the strain shows that gene already, or it couldn't stand there"));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.literal("A sport sprang at " + at.toShortString() + ": " + thrown.genome()
+                + (thrown.shaped().isEmpty() ? "" : ", shaped by " + thrown.shaped())), true);
+        return 1;
     }
 
     private static int grow(CommandContext<CommandSourceStack> context, int steps)

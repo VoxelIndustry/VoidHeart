@@ -32,6 +32,32 @@ public final class GlebeBalance
     public static final double WILD_SPORT_ODDS  = 0.05;
     /** Ripe cells a planting needs before it throws a sport. */
     public static final int    SPORT_RIPE_CELLS = 8;
+    /** How many of its ripe cells a planting throwing a sport looks at for one its place asks something of. */
+    public static final int    SPORT_LOOKS      = 6;
+    /**
+     * The sports a lineage bears at once that took no ground to speak of. With as many standing it throws none by chance until one is cut or taken over, so a
+     * glebe left alone for hours keeps its strains apart rather than turn into as many as it has cells.
+     */
+    public static final int    LONE_SPORTS      = 8;
+    /** The share of the sports thrown where the place asks for something that give it; the rest are chance's. */
+    public static final double PRESSED_SHARE    = 0.75;
+    /**
+     * How deep feet wear a cell, one for each tick a creature walks in it: from how deep that presses, how deep it gets and the ticks one takes to fade. A
+     * creature crossing takes some six ticks over a cell, so one crossed twice a minute stays trodden.
+     */
+    public static final double TREAD_ENOUGH = 20;
+    public static final double TREAD_MOST   = 60;
+    public static final double TREAD_FADES  = 100;
+    /** The same for what falls on a cell: a death on it or beside it is worth three, and so in moments is anything left lying ten seconds. */
+    public static final double LITTER_ENOUGH = 1;
+    public static final double LITTER_MOST   = 3;
+    public static final double LITTER_FADES  = 2400;
+    public static final double LITTER_DEATH  = 3;
+    public static final int    LITTER_AGE    = 200;
+    /** The same for ripe cells cut away, one for each cut: a cell cut twice within some twenty minutes is one the blade shapes. */
+    public static final double BLADE_ENOUGH = 1.25;
+    public static final double BLADE_MOST   = 3;
+    public static final double BLADE_FADES  = 36000;
 
     /** Odds per step that two bordering strains of one planter raise a hedge cross, about once in an hour. */
     public static final double HEDGE_ODDS  = 1D / 400;

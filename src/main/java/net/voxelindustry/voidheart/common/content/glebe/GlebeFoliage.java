@@ -107,6 +107,11 @@ public final class GlebeFoliage
     public static final Sprite BUD     = new Sprite("hedge_cross_bud", 0, 0, 4, 4);
     public static final Sprite BUD_TOP = new Sprite("hedge_cross_bud", 4, 0, 4, 4);
 
+    /** The leaves and the stem of a sport's shoot, which `glebe_sport_textures.lua` draws. */
+    public static final Sprite STREAKED       = new Sprite("glebe_sport", 0, 0, 5, 9);
+    public static final Sprite STREAKED_SMALL = new Sprite("glebe_sport", 5, 0, 3, 5);
+    public static final Sprite STREAKED_STEM  = new Sprite("glebe_sport", 15, 0, 1, 16);
+
     /**
      * Where a canopy's burr hangs from, in from its block's north-west corner and under its roof, and a great one's, in pixels. It keeps clear of a trunk
      * under its cell, and is never turned, so a strike starts where it hung.
@@ -673,8 +678,7 @@ public final class GlebeFoliage
             heart[2] += random.nextInt(3) - 1;
             var rosette = new ArrayList<Part>();
             rosette(rosette, heart, 1, new SplittableRandom(random.nextLong()));
-            for (var part : rosette)
-                parts.add(new Part(part.from(), part.to(), part.origin(), part.pitch(), part.yaw(), part.roll(), part.faces(), Tint.UNDER, part.light()));
+            tinted(parts, rosette, Tint.UNDER);
         }
         return parts;
     }
@@ -718,10 +722,112 @@ public final class GlebeFoliage
                         leafward(heading + random.nextInt(31) - 15)));
                 from = to;
             }
-            for (var part : grown)
-                parts.add(new Part(part.from(), part.to(), part.origin(), part.pitch(), part.yaw(), part.roll(), part.faces(), tint, part.light()));
+            tinted(parts, grown, tint);
         }
         parts.add(box(new float[] { 8, HEDGE_VINES * HEDGE_RISE, 8 }, new float[] { 4, 4, 4 }, turn, 0, BUD, BUD_TOP, 0, Tint.NONE, CRYSTAL_LIGHT, true));
+        return parts;
+    }
+
+    /** Adds parts grown apart, all in one tint. */
+    private static void tinted(List<Part> parts, List<Part> grown, Tint tint)
+    {
+        for (var part : grown)
+            parts.add(new Part(part.from(), part.to(), part.origin(), part.pitch(), part.yaw(), part.roll(), part.faces(), tint, part.light()));
+    }
+
+    // The shoot of streaked leaves that gives a sport away, added to the plant it sprang on whatever that yields, in its own colours whatever it feeds on
+
+    /** On a carpet: up out of its leaves, clear of the middle, where a head would stand, and taller than they are. */
+    public static List<Part> oddCarpet(int shape)
+    {
+        var random = oddRandom(shape);
+        float side = random.nextInt(360);
+        var foot = around(new float[] { 8, 0, 8 }, 2.5F, side);
+        var top = around(new float[] { foot[0], 7.5F, foot[2] }, 0.5F, side);
+        return shoot(foot, top, 3, 52, 6, random.nextInt(360), 360, random);
+    }
+
+    /** On a stalk: jutting from its cane low down, under its fronds. */
+    public static List<Part> oddStalk(int shape)
+    {
+        var random = oddRandom(shape);
+        float side = random.nextInt(360);
+        return shoot(new float[] { 8, 2, 8 }, around(new float[] { 8, 5.5F, 8 }, 3, side), 3, 46, 0, leafward(side), 130, random);
+    }
+
+    /** On the segment topping a stalk, besides the one on its cane: up through its crown, so it shows over a thicket of them. */
+    public static List<Part> oddStalkTop(int shape)
+    {
+        var random = oddRandom(shape);
+        float side = random.nextInt(360);
+        return shoot(new float[] { 8, 12, 8 }, around(new float[] { 8, 24, 8 }, 1.5F, side), 3, 40, -6, random.nextInt(360), 360, random);
+    }
+
+    /** On a canopy: one sprig standing on its roof and one hanging under it, clear of a trunk's top, so it shows from above and from below. */
+    public static List<Part> oddCanopy(int shape)
+    {
+        var random = oddRandom(shape);
+        float side = 225 + random.nextInt(31) - 15;
+        var under = around(new float[] { 8, 14, 8 }, 5, side);
+        var parts = shoot(under, new float[] { under[0], 7.5F, under[2] }, 3, -36, -66, random.nextInt(360), 360, random);
+        var over = around(new float[] { 8, 14, 8 }, 3, side + 180);
+        parts.addAll(shoot(over, around(new float[] { over[0], 19, over[2] }, 1, side + 180), 3, 42, 0, random.nextInt(360), 360, random));
+        return parts;
+    }
+
+    /** On a root: out of the soil beside its bulb, leaning away from it, every part off the block's axes as the rest of its growth is. */
+    public static List<Part> oddRoot(int shape)
+    {
+        var random = oddRandom(shape);
+        float side = 24 + shape * 90 + random.nextInt(20);
+        var foot = around(new float[] { 8, 16, 8 }, 5, side);
+        return shoot(foot, around(new float[] { foot[0], 21.5F, foot[2] }, 1, side), 3, 55, 12, 17 + random.nextInt(10), 360, random);
+    }
+
+    /** On a creeper's mat over the north wall: out from the wall, two leaves rising and two hanging, all of them broad side to the room. */
+    public static List<Part> oddCreeperWall(int shape)
+    {
+        var random = oddRandom(shape);
+        float x = 7 + random.nextInt(3);
+        var foot = new float[] { x, 6, 1 };
+        var end = new float[] { x + random.nextInt(3) - 1, 8, 4.5F };
+        var parts = shoot(foot, end, 2, 74, 48, 180, 90, random);
+        parts.addAll(shoot(foot, end, 2, -52, -78, 180, 80, random));
+        return parts;
+    }
+
+    /** On a creeper's mat under a ceiling: hanging longer than its leaves. */
+    public static List<Part> oddCreeperCeiling(int shape)
+    {
+        var random = oddRandom(shape);
+        var foot = around(new float[] { 8, 15.7F, 8 }, 2, random.nextInt(360));
+        return shoot(foot, new float[] { foot[0], 9, foot[2] }, 3, -28, -62, random.nextInt(360), 360, random);
+    }
+
+    private static SplittableRandom oddRandom(int shape)
+    {
+        return new SplittableRandom(0x5907L + shape * 6421L);
+    }
+
+    /**
+     * A stem and its streaked leaves: long ones bowed from its end, spread round a way over an arc in degrees, a full turn all round it, and two small ones
+     * half way along it.
+     */
+    private static List<Part> shoot(float[] foot, float[] end, int leaves, float lowPitch, float highPitch, float way, float arc, SplittableRandom random)
+    {
+        var grown = new ArrayList<Part>();
+        grown.add(rod(foot, end, STREAKED_STEM, Tint.NONE, true));
+        boolean round = arc >= 360;
+        for (int i = 0; i < leaves; i++)
+        {
+            float yaw = way + (round ? i * 360F / leaves : (i / (leaves - 1F) - 0.5F) * arc) + random.nextInt(17) - 8;
+            arch(grown, STREAKED, 5, end, lowPitch + random.nextInt(13) - 6, highPitch + random.nextInt(9) - 4, yaw);
+        }
+        var middle = new float[] { (foot[0] + end[0]) / 2, (foot[1] + end[1]) / 2, (foot[2] + end[2]) / 2 };
+        for (int i = 0; i < 2; i++)
+            grown.add(leaf(STREAKED_SMALL, 0, STREAKED_SMALL.h(), middle, lowPitch * 0.8F, way + (round ? 60 + i * 180 : (i - 0.5F) * arc * 0.7F)));
+        var parts = new ArrayList<Part>();
+        tinted(parts, grown, Tint.NONE);
         return parts;
     }
 

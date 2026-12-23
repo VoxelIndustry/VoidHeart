@@ -6,14 +6,17 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.voxelindustry.voidheart.common.content.glebe.Allele;
+import net.voxelindustry.voidheart.common.content.glebe.Genome;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeContent;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeCreeperBlock;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeStalkBlock;
+import net.voxelindustry.voidheart.common.content.glebe.GlebeState;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeTrunkBlock;
 import net.voxelindustry.voidheart.common.content.glebe.Locus;
 
@@ -24,7 +27,8 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 /**
  * What a large ripe glebe of every habit costs to draw: a 48 by 48 field of carpets, roots, stalk columns, canopies on their trunks and a creeper wall,
  * every yield among them, set straight down with no glebe behind it. The chunks round it are rebuilt and frames drawn over it, then the same over the
- * bare ground, and both written to the log, so a change to the cells' models can be weighed.
+ * bare ground, and both written to the log, so a change to the cells' models can be weighed. Beside it four unsteady strains grow on ground that shapes
+ * their sports, and what their steps cost the server once settled is written too.
  */
 public class GlebePerformanceClientTest implements FabricClientGameTest
 {
@@ -32,6 +36,9 @@ public class GlebePerformanceClientTest implements FabricClientGameTest
     private static final int FRAMES = 200;
     private static final int X0     = 200;
     private static final int Z0     = -SIZE / 2;
+
+    private static final int LAYERED       = 34;
+    private static final int LAYERED_STEPS = 6000;
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -61,6 +68,7 @@ public class GlebePerformanceClientTest implements FabricClientGameTest
                 context.takeScreenshot("glebe-performance-grown");
                 log(context, "bare ground: " + bare);
                 log(context, "ripe glebe: " + grown);
+                layered(context, server);
             }
             finally
             {
@@ -149,6 +157,62 @@ public class GlebePerformanceClientTest implements FabricClientGameTest
                         level.setBlock(at, cell(GlebeContent.GLEBE_CARPET, 2, feed, yield), Block.UPDATE_CLIENTS);
                 }
         });
+    }
+
+    /**
+     * Grows four unsteady strains side by side on ground that shapes them, crossed by channels and low walls, until they have long settled into layers, and
+     * times what their steps still cost the server: a sport springing wakes its kin, which must come to rest again.
+     */
+    private static void layered(ClientGameTestContext context, TestServerContext server)
+    {
+        int x0 = X0 + 80;
+        tp(server, x0 + LAYERED / 2.0, FLAT_FEET + 14, Z0 - 6);
+        context.waitTicks(20);
+        server.runCommand("execute as @a run voidheart research grant voidheart:climbing_things");
+        server.runCommand("execute as @a run voidheart research grant voidheart:sport");
+        var alone = server.computeOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            for (int x = 0; x < LAYERED; x++)
+                for (int z = 0; z < LAYERED; z++)
+                {
+                    var at = new BlockPos(x0 + x, FLAT_GROUND, Z0 + z);
+                    if (x % 11 == 5)
+                        level.setBlock(at, Blocks.WATER.defaultBlockState(), Block.UPDATE_CLIENTS);
+                    else if (z % 11 == 5 && x % 11 < 4)
+                        level.setBlock(at.above(), Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+                }
+            var glebe = GlebeState.get(level);
+            for (int corner = 0; corner < 4; corner++)
+                glebe.plant(level, Genome.pure(Allele.HOLDS, Allele.WILD),
+                        new BlockPos(x0 + LAYERED / 4 + corner % 2 * LAYERED / 2, FLAT_FEET, Z0 + LAYERED / 4 + corner / 2 * LAYERED / 2),
+                        player(minecraft).getUUID());
+            return steps(glebe, level);
+        });
+        log(context, "a young glebe: " + alone);
+        var settled = server.computeOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            var glebe = GlebeState.get(level);
+            glebe.grow(level, LAYERED_STEPS);
+            return steps(glebe, level);
+        });
+        log(context, "a glebe settled into layers: " + settled);
+        context.waitTicks(40);
+        aimCamera(server, x0 + LAYERED / 2.0, FLAT_FEET + 12, Z0 - 8, x0 + LAYERED / 2.0, FLAT_FEET, Z0 + LAYERED / 2.0);
+        context.waitTicks(10);
+        context.takeScreenshot("glebe-performance-layered");
+    }
+
+    /** What a hundred steps cost, and how much of the glebe still asks for one. */
+    private static String steps(GlebeState glebe, ServerLevel level)
+    {
+        long start = System.nanoTime();
+        glebe.grow(level, 100);
+        double each = (System.nanoTime() - start) / 1e6 / 100;
+        var plantings = glebe.glebe().plantings();
+        return String.format(java.util.Locale.ROOT, "%.2f ms a step, %d cells in %d strains, %d of them awake", each,
+                plantings.stream().mapToInt(planting -> planting.size()).sum(), plantings.size(), plantings.stream().mapToInt(planting -> planting.cost()).sum());
     }
 
     private static void log(ClientGameTestContext context, String line)

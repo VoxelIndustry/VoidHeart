@@ -25,6 +25,10 @@ import java.util.random.RandomGenerator;
  * defender and more for a starved one, decides the odds of taking a cell, so young borders move and ripe ones settle. A Drifting or Wild planting
  * now and then throws a sport, a new planting of its lineage with one gene changed, which takes over the cells of its own lineage it beats.
  * <p>
+ * What presses on the place a sport is thrown decides most of them ({@link Pressure}): it takes the gene asked for twice, so it always shows, and takes over
+ * its kin's cells wherever what shaped it still holds. A cell goes only to a strain more of the place shaped, never back, so a lineage settles into the
+ * place it grows in.
+ * <p>
  * An Armed strain's ripe cells are heads, which strike and ripen again. Its cells keep heads apart: beside one that is ripe, or fed and on its way, the
  * rest stay grown. A Sessile one raises a single head for its whole clump.
  * <p>
@@ -132,17 +136,20 @@ public final class Glebe
         private final int             id;
         private final int             lineage;
         private final Genome          genome;
+        /** What shaped the strain, first to last, one that asked for two genes counted for each. Empty for one planted, and for a sport of chance. */
+        private final List<Pressure>  shaped;
         private final LongOpenHashSet cells  = new LongOpenHashSet();
         private final LongOpenHashSet active = new LongOpenHashSet();
         /** A Rhizome's lost cells, which it may send up again. Not saved: a reloaded glebe forgets them. */
         private final LongOpenHashSet roots  = new LongOpenHashSet();
         private       int             seenLoss;
 
-        private Planting(int id, int lineage, Genome genome)
+        private Planting(int id, int lineage, Genome genome, List<Pressure> shaped)
         {
             this.id = id;
             this.lineage = lineage;
             this.genome = genome;
+            this.shaped = List.copyOf(shaped);
         }
 
         public int id()
@@ -158,6 +165,12 @@ public final class Glebe
         public Genome genome()
         {
             return genome;
+        }
+
+        /** What of the place shaped the strain, first to last; empty for one planted, and for a sport of chance. */
+        public List<Pressure> shaped()
+        {
+            return shaped;
         }
 
         public int size()
@@ -218,6 +231,8 @@ public final class Glebe
     private final Int2ObjectMap<Planting>         plantings = new Int2ObjectLinkedOpenHashMap<>();
     private final Int2ObjectMap<Lineage>          lineages  = new Int2ObjectLinkedOpenHashMap<>();
     private final Long2ObjectOpenHashMap<Hedge>   hedges    = new Long2ObjectOpenHashMap<>();
+    /** Where sports sprang and still stand, each the one odd plant that gives its patch away. */
+    private final LongOpenHashSet                 odd       = new LongOpenHashSet();
     /** What befell lineages since {@link #tilled()} was last drained. Not saved. */
     private final List<Tilled>                    tilled    = new ArrayList<>();
     private       int                             nextPlanting;
@@ -236,7 +251,7 @@ public final class Glebe
             throw new IllegalStateException("A cell already stands at " + BlockPos.of(position));
         var lineage = new Lineage(nextLineage++, reach);
         lineages.put(lineage.id, lineage);
-        var planting = new Planting(nextPlanting++, lineage.id, genome);
+        var planting = new Planting(nextPlanting++, lineage.id, genome, List.of());
         plantings.put(planting.id, planting);
         claim(position, planting, lineage);
         return planting;
@@ -279,12 +294,15 @@ public final class Glebe
      */
     public static Glebe restore(int nextPlanting, int nextLineage, List<SavedLineage> lineages, List<SavedPlanting> plantings, List<SavedCell> cells)
     {
-        return restore(nextPlanting, nextLineage, lineages, plantings, cells, List.of());
+        return restore(nextPlanting, nextLineage, lineages, plantings, cells, List.of(), List.of());
     }
 
-    /** Rebuilds a saved glebe with the hedge crosses standing in it, those where a cell stands dropped. */
+    /**
+     * Rebuilds a saved glebe with the hedge crosses standing in it, those where a cell stands dropped, and the cells its sports sprang from, those with no
+     * cell left dropped.
+     */
     public static Glebe restore(int nextPlanting, int nextLineage, List<SavedLineage> lineages, List<SavedPlanting> plantings, List<SavedCell> cells,
-                                List<Hedge> hedges)
+                                List<Hedge> hedges, List<Long> odd)
     {
         var glebe = new Glebe();
         for (var saved : lineages)
@@ -292,7 +310,7 @@ public final class Glebe
         for (var saved : plantings)
         {
             if (glebe.lineages.containsKey(saved.lineage()))
-                glebe.plantings.putIfAbsent(saved.id(), new Planting(saved.id(), saved.lineage(), saved.genome()));
+                glebe.plantings.putIfAbsent(saved.id(), new Planting(saved.id(), saved.lineage(), saved.genome(), saved.shaped()));
         }
         for (var saved : cells)
         {
@@ -318,6 +336,11 @@ public final class Glebe
             if (!glebe.cells.containsKey(hedge.position()))
                 glebe.hedges.putIfAbsent(hedge.position(), hedge);
         }
+        for (long position : odd)
+        {
+            if (glebe.cells.containsKey(position))
+                glebe.odd.add(position);
+        }
         return glebe;
     }
 
@@ -325,8 +348,12 @@ public final class Glebe
     {
     }
 
-    public record SavedPlanting(int id, int lineage, Genome genome)
+    public record SavedPlanting(int id, int lineage, Genome genome, List<Pressure> shaped)
     {
+        SavedPlanting(int id, int lineage, Genome genome)
+        {
+            this(id, lineage, genome, List.of());
+        }
     }
 
     public record SavedCell(long position, int planting, int age)
@@ -340,7 +367,7 @@ public final class Glebe
 
     public List<SavedPlanting> savedPlantings()
     {
-        return plantings.values().stream().map(planting -> new SavedPlanting(planting.id, planting.lineage, planting.genome)).toList();
+        return plantings.values().stream().map(planting -> new SavedPlanting(planting.id, planting.lineage, planting.genome, planting.shaped)).toList();
     }
 
     public List<SavedCell> savedCells()
@@ -354,6 +381,17 @@ public final class Glebe
     public List<Hedge> hedges()
     {
         return List.copyOf(hedges.values());
+    }
+
+    public List<Long> savedOdd()
+    {
+        return List.copyOf(odd);
+    }
+
+    /** Whether a sport sprang at the position and still stands there. */
+    public boolean odd(long position)
+    {
+        return odd.contains(position);
     }
 
     public @Nullable Hedge hedgeAt(long position)
@@ -411,6 +449,12 @@ public final class Glebe
                 founder = planting;
         }
         return founder;
+    }
+
+    /** Whether a planting is a sport: another of its lineage was there before it, or the place shaped it, whatever is left of what it came of. */
+    public boolean isSport(Planting planting)
+    {
+        return !planting.shaped.isEmpty() || founder(planting.lineage) != planting;
     }
 
     public List<Lineage> lineages()
@@ -759,7 +803,7 @@ public final class Glebe
         double pace = genome.pace();
         var sides = sides(habit);
 
-        sport(planting, random, changes);
+        sport(planting, ground, random, changes);
         if (!plantings.containsKey(id))
             return changes;
         if (spread == Allele.RHIZOME)
@@ -1008,7 +1052,7 @@ public final class Glebe
         return symbiontBeside(position, held) ? bonus + GlebeBalance.SYMBIONT_HOLD : bonus;
     }
 
-    private void sport(Planting planting, RandomGenerator random, List<Change> changes)
+    private void sport(Planting planting, GlebeGround ground, RandomGenerator random, List<Change> changes)
     {
         var steadiness = planting.genome.expressed(Locus.STEADINESS);
         double odds = switch (steadiness.kind())
@@ -1019,6 +1063,9 @@ public final class Glebe
         };
         if (odds == 0 || random.nextDouble() >= odds)
             return;
+        // What shaped it may have come to hold further on since its cells rested, so a strain that shifts looks over its ground as it does
+        if (!planting.shaped.isEmpty())
+            planting.active.addAll(planting.cells);
         var ripe = new LongArrayList();
         for (long position : planting.cells())
         {
@@ -1027,10 +1074,56 @@ public final class Glebe
         }
         if (ripe.size() < GlebeBalance.SPORT_RIPE_CELLS)
             return;
+        // The first of a few cells the place asks something of throws it, so a row along a wall counts for more than its few cells
         long position = ripe.getLong(random.nextInt(ripe.size()));
-        var sport = new Planting(nextPlanting++, planting.lineage, planting.genome.sport(random));
+        for (int look = 1; look < GlebeBalance.SPORT_LOOKS && pressures(position, ground).isEmpty(); look++)
+            position = ripe.getLong(random.nextInt(ripe.size()));
+        var pressures = pressures(position, ground);
+        var pressure = !pressures.isEmpty() && random.nextDouble() < GlebeBalance.PRESSED_SHARE ? pressures.get(random.nextInt(pressures.size())) : null;
+        if (pressure != null || loneSports(planting.lineage) < GlebeBalance.LONE_SPORTS)
+            sport(planting, position, pressure, ground, random, changes);
+    }
+
+    /** How many odd plants of a lineage stand for sports of too few cells to throw any themselves. */
+    int loneSports(int lineage)
+    {
+        int lone = 0;
+        for (long position : odd)
+        {
+            var planting = plantings.get(cells.get(position).planting);
+            if (planting.lineage == lineage && planting.size() < GlebeBalance.SPORT_RIPE_CELLS)
+                lone++;
+        }
+        return lone;
+    }
+
+    /** Throws a sport at one of a planting's cells, the one a pressure asks for or, for none, one of chance. */
+    void sport(Planting planting, long position, @Nullable Pressure pressure, GlebeGround ground, RandomGenerator random, List<Change> changes)
+    {
+        var genome = pressure == null ? planting.genome.sport(random) : planting.genome.bent(pressure.asks(planting.genome));
+        var habit = genome.expressed(Locus.HABIT);
+        // One that couldn't stand where it sprang never does, rather than leave a hole
+        if (habit != planting.genome.expressed(Locus.HABIT) && !ground.holds(position, habit, planting.lineage))
+            return;
+
+        var shaped = new ArrayList<Pressure>();
+        for (var before : planting.shaped)
+        {
+            if (before == pressure || genome.expressed(before.locus) == planting.genome.expressed(before.locus))
+                shaped.add(before);
+        }
+        if (pressure != null)
+            shaped.add(pressure);
+        // The same sport thrown again joins the one already standing
+        var sport = pressure == null ? null : planted(planting.lineage, genome, shaped);
+        if (sport == null)
+        {
+            sport = new Planting(nextPlanting++, planting.lineage, genome, shaped);
+            plantings.put(sport.id, sport);
+        }
         tilled.add(new Tilled(planting.lineage, position, Tilling.SPORTED));
-        plantings.put(sport.id, sport);
+        if (!besideOwn(position, sport))
+            odd.add(position);
         var cell = cells.get(position);
         planting.cells.remove(position);
         planting.active.remove(position);
@@ -1042,6 +1135,107 @@ public final class Glebe
         wake(position);
         wakeCrowded(position, planting);
         dropIfEmpty(planting);
+    }
+
+    private @Nullable Planting planted(int lineage, Genome genome, List<Pressure> shaped)
+    {
+        for (var planting : plantings.values())
+        {
+            if (planting.lineage == lineage && planting.shaped.equals(shaped) && planting.genome.equals(genome))
+                return planting;
+        }
+        return null;
+    }
+
+    private boolean besideOwn(long position, Planting planting)
+    {
+        for (var side : BORDERS)
+        {
+            if (planting.cells.contains(BlockPos.offset(position, side[0], side[1], side[2])))
+                return true;
+        }
+        return false;
+    }
+
+    /**
+     * What the place asks of the strain growing at a position that it doesn't show, in the order they are declared; none where no cell stands or its planter
+     * has yet to learn how a place shapes a strain. Where something that shaped a strain still holds, nothing else asks for a gene in the same place, so a
+     * strain never turns back and forth between two.
+     */
+    public List<Pressure> pressures(long position, GlebeGround ground)
+    {
+        var cell = cells.get(position);
+        var planting = cell == null ? null : plantings.get(cell.planting);
+        if (planting == null || !ground.shapes(planting.lineage))
+            return List.of();
+        var pressing = new ArrayList<Pressure>();
+        for (var pressure : Pressure.values())
+        {
+            if (pressure.asks(planting.genome) != null && !settled(planting, position, pressure, ground) && presses(pressure, position, planting.lineage, ground))
+                pressing.add(pressure);
+        }
+        return pressing;
+    }
+
+    /** Whether something else that shaped a strain at the same locus still holds at the position. */
+    private boolean settled(Planting planting, long position, Pressure pressure, GlebeGround ground)
+    {
+        for (var before : planting.shaped)
+        {
+            if (before != pressure && before.locus == pressure.locus && presses(before, position, planting.lineage, ground))
+                return true;
+        }
+        return false;
+    }
+
+    /** Whether a pressure holds at the position of a lineage's cell, whatever strain stands there. */
+    private boolean presses(Pressure pressure, long position, int lineage, GlebeGround ground)
+    {
+        if (pressure.feed() != null)
+            return ground.fed(position, pressure.feed());
+        return switch (pressure)
+        {
+            case RIVAL -> besideRival(position, lineage, ground);
+            // Taken out from under itself, a stalk would fall
+            case WALL -> !stalkOver(position) && ground.holds(position, Allele.CREEPER, lineage);
+            default -> ground.marked(position, pressure);
+        };
+    }
+
+    /** Whether a cell another lineage may contest stands beside the position, across a corner included, so a jagged border is one unbroken belt. */
+    private boolean besideRival(long position, int lineage, GlebeGround ground)
+    {
+        for (int dx = -1; dx <= 1; dx++)
+        {
+            for (int dy = -1; dy <= 1; dy++)
+            {
+                for (int dz = -1; dz <= 1; dz++)
+                {
+                    int other = lineageAt(BlockPos.offset(position, dx, dy, dz));
+                    if (other != NONE && other != lineage && !ground.mates(lineage, other))
+                        return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private boolean stalkOver(long position)
+    {
+        var above = cells.get(BlockPos.offset(position, 0, 1, 0));
+        return above != null && plantings.get(above.planting).genome.expressed(Locus.HABIT) == Allele.STALK;
+    }
+
+    /** How many times over what holds at the position shaped the strain. */
+    int atHome(Planting planting, long position, GlebeGround ground)
+    {
+        int home = 0;
+        for (var pressure : planting.shaped)
+        {
+            if (presses(pressure, position, planting.lineage, ground))
+                home++;
+        }
+        return home;
     }
 
     private void attempt(Planting planting, Lineage lineage, long target, GlebeGround ground, RandomGenerator random, List<Change> changes)
@@ -1068,6 +1262,7 @@ public final class Glebe
         {
             lost.cells.remove(target);
             lost.active.remove(target);
+            odd.remove(target);
             defender.planting = planting.id;
             defender.age = 0;
             planting.cells.add(target);
@@ -1141,9 +1336,16 @@ public final class Glebe
             if (defender.stage() == Stage.RIPE)
                 beats--;
         }
-        // Kin only take ground from kin that could never take it back, so a lineage's plantings settle instead of trading cells for ever
-        else if (held.genome.expressed(Locus.RIVALRY).attack > attacker.genome.expressed(Locus.RIVALRY).defence)
-            return 0;
+        else
+        {
+            // Of kin, whichever more of the place shaped takes the ground, and never gives it back while the place stays as it is
+            int home = atHome(attacker, target, ground) - atHome(held, target, ground);
+            if (home != 0)
+                return home > 0 ? 1 : 0;
+            // Kin only take ground from kin that could never take it back, so a lineage's plantings settle instead of trading cells for ever
+            if (held.genome.expressed(Locus.RIVALRY).attack > attacker.genome.expressed(Locus.RIVALRY).defence)
+                return 0;
+        }
         return Math.min(1, Math.max(0, beats) * GlebeBalance.CONTEST_ODDS);
     }
 
@@ -1225,6 +1427,7 @@ public final class Glebe
     private void release(long position, Cell cell)
     {
         cells.remove(position);
+        odd.remove(position);
         var planting = plantings.get(cell.planting);
         planting.cells.remove(position);
         planting.active.remove(position);

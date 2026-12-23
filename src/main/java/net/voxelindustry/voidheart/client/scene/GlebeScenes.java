@@ -163,8 +163,8 @@ public final class GlebeScenes
     }
 
     /**
-     * An ink sac laid beside the parents forcing Dark on the child, the child planted and growing dark beside its Light-fed parent; a Wild strain throwing
-     * a sport that spreads in another colour; and a scion burnt to Rogation Ash in a Void Furnace.
+     * An ink sac laid beside the parents forcing Dark on the child, the child planted and growing dark beside its Light-fed parent; a Wild strain by
+     * water throwing a sport that feeds on it and spreads along it; and a scion burnt to Rogation Ash in a Void Furnace.
      */
     static Scene sport()
     {
@@ -172,8 +172,15 @@ public final class GlebeScenes
         var bench = BlockPos.ZERO;
         var near = new SceneView(205, 30, 5, 0.5F, 0.6F, 0.8F);
         var field = new SceneView(205, 42, 9, 1, 0.2F, 1.4F);
+        // A channel lies along the far side, for the sport its water calls for
+        var grass = Blocks.GRASS_BLOCK.defaultBlockState();
         var scene = Scene.builder(id("glebe_sport"))
-                .floor(-4, -2, 6, 5, -1, Blocks.GRASS_BLOCK.defaultBlockState());
+                .floor(-4, -2, 4, 5, -1, grass)
+                .floor(6, -2, 6, 5, -1, grass)
+                .floor(5, -2, 5, -1, -1, grass)
+                .floor(5, 4, 5, 5, -1, grass)
+                .floor(5, 0, 5, 3, -1, Blocks.WATER.defaultBlockState())
+                .floor(5, 0, 5, 3, -2, Blocks.DIRT.defaultBlockState());
 
         var mother = Genome.pure(Allele.CARPET, Allele.RUNNER, Allele.LIGHT, Allele.FRUIT, Allele.INERT, Allele.YIELDS, Allele.FIXED);
         var father = Genome.pure(Allele.CARPET, Allele.RUNNER, Allele.WATER, Allele.FRUIT, Allele.INERT, Allele.YIELDS, Allele.FIXED);
@@ -203,15 +210,15 @@ public final class GlebeScenes
         for (int index = 0; index < dark.size(); index++)
             grow(scene, 16 + index * 8, 24, 60, dark.get(index), stage -> carpet(stage, Allele.DARK, Allele.FRUIT));
 
-        // A Wild strain throws a sport: one ripe cell turns, and its kind spreads over its own
-        scene.step("wild", 130, field, above(new BlockPos(2, 0, 1), 0));
-        var turned = new BlockPos(2, 0, 2);
-        scene.puff(20, SceneFx.glint(above(turned, 0.2F)));
+        // A Wild strain by water throws a sport that feeds on it: one odd plant, whose kind takes the cells the water reaches
+        var turned = new BlockPos(4, 0, 2);
+        scene.step("wild", 130, field, above(turned, 0.4F));
+        scene.puff(20, SceneFx.glint(above(turned, 0.4F)));
         scene.highlight(20, scene.at(60), turned);
-        scene.place(20, turned, carpet(2, Allele.DARK, Allele.GLOW));
-        List<BlockPos> taken = List.of(new BlockPos(3, 0, 2), new BlockPos(2, 0, 3), new BlockPos(2, 0, 1), new BlockPos(3, 0, 3));
+        scene.place(20, turned, carpet(2, Allele.WATER, Allele.FRUIT).setValue(GlebeCellBlock.ODD, true));
+        List<BlockPos> taken = List.of(new BlockPos(3, 0, 2), new BlockPos(3, 0, 3), new BlockPos(3, 0, 1), new BlockPos(2, 0, 2));
         for (int index = 0; index < taken.size(); index++)
-            scene.place(40 + index * 16, taken.get(index), carpet(2, Allele.DARK, Allele.GLOW));
+            scene.place(40 + index * 16, taken.get(index), carpet(2, Allele.WATER, Allele.FRUIT));
 
         // A scion burnt on void energy leaves Rogation Ash, a mutagen of its own
         var furnace = new BlockPos(-2, 0, -1);

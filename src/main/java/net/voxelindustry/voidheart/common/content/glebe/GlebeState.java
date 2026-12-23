@@ -38,7 +38,7 @@ public final class GlebeState extends SavedData
 {
     private record Saved(int nextPlanting, int nextLineage, List<Glebe.SavedLineage> lineages, List<Glebe.SavedPlanting> plantings,
                          List<Glebe.SavedCell> cells, Map<String, UUID> owners, List<Long> trellisAt, List<UUID> trellisOwners, List<Long> unlaid,
-                         List<Glebe.Hedge> hedges, List<Poured> poured, List<Long> widenedAt, List<UUID> widenedTo)
+                         List<Glebe.Hedge> hedges, List<Poured> poured, List<Long> widenedAt, List<UUID> widenedTo, List<Long> odd)
     {
         static final Codec<Saved> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.INT.optionalFieldOf("next_planting", 0).forGetter(Saved::nextPlanting),
@@ -53,7 +53,8 @@ public final class GlebeState extends SavedData
                 GlebeCodecs.HEDGE.listOf().optionalFieldOf("hedges", List.of()).forGetter(Saved::hedges),
                 Poured.CODEC.listOf().optionalFieldOf("poured", List.of()).forGetter(Saved::poured),
                 Codec.LONG.listOf().optionalFieldOf("trellis_widened_at", List.of()).forGetter(Saved::widenedAt),
-                UUIDUtil.CODEC.listOf().optionalFieldOf("trellis_widened_to", List.of()).forGetter(Saved::widenedTo)
+                UUIDUtil.CODEC.listOf().optionalFieldOf("trellis_widened_to", List.of()).forGetter(Saved::widenedTo),
+                Codec.LONG.listOf().optionalFieldOf("odd", List.of()).forGetter(Saved::odd)
         ).apply(instance, Saved::new));
     }
 
@@ -89,6 +90,8 @@ public final class GlebeState extends SavedData
     private final java.util.ArrayDeque<Death> deaths = new java.util.ArrayDeque<>();
     /** Black blood poured on Blood-fed glebes, until each bottle's worth is drunk. */
     private final java.util.ArrayList<Poured> poured = new java.util.ArrayList<>();
+    /** What feet, falls and blades left on the cells they touched, for the sports thrown there. */
+    private final GlebeMarks marks = new GlebeMarks();
     /** Cells waiting for the budget to take a column of flesh back, unsaved: one a restart forgets is picked again in time. */
     private final LongLinkedOpenHashSet        reclaiming = new LongLinkedOpenHashSet();
     private       boolean                      scheduled;
@@ -100,7 +103,8 @@ public final class GlebeState extends SavedData
 
     private GlebeState(Saved saved)
     {
-        glebe = Glebe.restore(saved.nextPlanting(), saved.nextLineage(), saved.lineages(), saved.plantings(), saved.cells(), saved.hedges());
+        glebe = Glebe.restore(saved.nextPlanting(), saved.nextLineage(), saved.lineages(), saved.plantings(), saved.cells(), saved.hedges(),
+                saved.odd());
         saved.owners().forEach((lineage, owner) ->
         {
             try
@@ -150,7 +154,7 @@ public final class GlebeState extends SavedData
         for (var chunk : parked.values())
             unlaid.addAll(chunk);
         return new Saved(glebe.nextPlanting(), glebe.nextLineage(), glebe.savedLineages(), glebe.savedPlantings(), glebe.savedCells(), savedOwners, at, by,
-                unlaid, glebe.hedges(), List.copyOf(poured), widenedAt, widenedTo);
+                unlaid, glebe.hedges(), List.copyOf(poured), widenedAt, widenedTo, glebe.savedOdd());
     }
 
     public static GlebeState get(ServerLevel level)
@@ -380,6 +384,32 @@ public final class GlebeState extends SavedData
         }
     }
 
+    /** Notes that something befell a cell, which presses on the sports thrown there once it is marked deep enough; nothing where no cell stands. */
+    void mark(ServerLevel level, BlockPos pos, Pressure pressure, double by)
+    {
+        if (glebe.cell(pos.asLong()) != null && marks.deepen(pressure, pos.asLong(), by, level.getGameTime()))
+            glebe.wake(pos.asLong());
+    }
+
+    /** Marks the cells a creature died on: those round its feet, and those of a root under them. */
+    void fell(ServerLevel level, BlockPos pos)
+    {
+        for (var near : BlockPos.betweenClosed(pos.offset(-1, -1, -1), pos.offset(1, 0, 1)))
+            mark(level, near, Pressure.LITTER, GlebeBalance.LITTER_DEATH);
+    }
+
+    /** Whether what befell the position presses on what grows there still. */
+    boolean marked(long position, Pressure pressure, long now)
+    {
+        return marks.presses(pressure, position, now);
+    }
+
+    /** What the place asks of the strain growing at the position, see {@link Glebe#pressures}. */
+    public List<Pressure> pressures(ServerLevel level, BlockPos pos)
+    {
+        return glebe.pressures(pos.asLong(), new LevelGlebeGround(level, this));
+    }
+
     /** Whether a creature died near the position lately. */
     boolean carrionNear(BlockPos pos, long now)
     {
@@ -513,11 +543,14 @@ public final class GlebeState extends SavedData
         return false;
     }
 
-    /** Forgets a cell whose block went, and looks again round it. */
-    public void lost(BlockPos pos)
+    /** Forgets a cell whose block went, and looks again round it. A ripe one cut away leaves its mark on the ground. */
+    public void lost(ServerLevel level, BlockPos pos)
     {
-        if (glebe.cell(pos.asLong()) == null)
+        var cell = glebe.cell(pos.asLong());
+        if (cell == null)
             return;
+        if (cell.stage() == Glebe.Stage.RIPE)
+            mark(level, pos, Pressure.BLADE, 1);
         glebe.remove(pos.asLong());
         forgetGoneLineages();
         setDirty();
@@ -539,6 +572,26 @@ public final class GlebeState extends SavedData
         var hedge = glebe.hedge(id, 0, new LevelGlebeGround(level, this), random);
         stand(level, hedge);
         return hedge == null ? null : BlockPos.of(hedge.position());
+    }
+
+    /**
+     * Throws a sport at once at a cell, for review: the one a pressure asks for as though it held there, or for none the first the place asks for, if it asks
+     * for any, else one of chance. Null when no cell stands there or the strain already shows what the pressure asks for.
+     */
+    Glebe.@Nullable Planting sportNow(ServerLevel level, BlockPos pos, @Nullable Pressure pressure)
+    {
+        var ground = new LevelGlebeGround(level, this);
+        var cell = glebe.cell(pos.asLong());
+        var planting = cell == null ? null : glebe.planting(cell.planting());
+        if (planting == null || pressure != null && pressure.asks(planting.genome()) == null)
+            return null;
+        var asked = glebe.pressures(pos.asLong(), ground);
+        var changes = new java.util.ArrayList<Glebe.Change>();
+        glebe.sport(planting, pos.asLong(), pressure != null || asked.isEmpty() ? pressure : asked.getFirst(), ground, random, changes);
+        enqueue(changes, level.getGameTime());
+        setDirty();
+        var thrown = glebe.planting(glebe.cell(pos.asLong()).planting());
+        return thrown == planting ? null : thrown;
     }
 
     private void stand(ServerLevel level, Glebe.@Nullable Hedge hedge)
@@ -682,6 +735,8 @@ public final class GlebeState extends SavedData
                 schedule.add(planting.id(), now - random.nextInt(GlebeBalance.STEP_TICKS));
         }
 
+        if (now % MARKS_FADE_EVERY == 0)
+            marks.fade(now);
         voidDraw.tick(level, glebe);
         GlebeStrikes.tick(level, this);
         int budget = lay(level, GlebeBalance.CHANGES_PER_TICK);
@@ -882,7 +937,7 @@ public final class GlebeState extends SavedData
         if (planting == null)
             return;
         var state = GlebeContent.roomFor(planting.genome().expressed(Locus.HABIT), current)
-                    ? GlebeContent.cellState(level, pos, planting.genome(), cell.stage(), glebe.great(change.position())) : null;
+                    ? GlebeContent.cellState(level, pos, planting.genome(), cell.stage(), glebe.great(change.position()), glebe.odd(change.position())) : null;
         if (state == null)
         {
             // Something was set here, or what held the cell went, since the glebe looked, so it gives the cell up
@@ -924,4 +979,6 @@ public final class GlebeState extends SavedData
     }
 
     private static final int MAX_DEATHS = 256;
+    /** How often marks faded away are forgotten, in ticks. */
+    private static final int MARKS_FADE_EVERY = 1200;
 }

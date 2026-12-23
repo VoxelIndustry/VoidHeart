@@ -27,6 +27,10 @@ class GlebeFoliageTest
     private static final List<java.util.function.IntFunction<List<Part>>> GREAT = List.of(GlebeFoliage::greatCarpet, GlebeFoliage::greatRoot,
             GlebeFoliage::greatStalk, GlebeFoliage::greatCreeperWall, GlebeFoliage::greatCreeperCeiling, GlebeFoliage::greatCanopy);
 
+    /** The shoot a sport gives away its odd plant by, for every habit, and the one topping a stalk. */
+    private static final List<java.util.function.IntFunction<List<Part>>> ODD = List.of(GlebeFoliage::oddCarpet, GlebeFoliage::oddRoot,
+            GlebeFoliage::oddStalk, GlebeFoliage::oddStalkTop, GlebeFoliage::oddCreeperWall, GlebeFoliage::oddCreeperCeiling, GlebeFoliage::oddCanopy);
+
     private static List<List<Part>> everyGreat()
     {
         var all = new ArrayList<List<Part>>();
@@ -65,6 +69,8 @@ class GlebeFoliageTest
         {
             all.add(GlebeFoliage.undergrowth(shape));
             all.add(GlebeFoliage.hedgeCross(shape));
+            for (var odd : ODD)
+                all.add(odd.apply(shape));
         }
         for (var parts : all)
             for (var part : parts)
@@ -191,6 +197,8 @@ class GlebeFoliageTest
         {
             all.add(GlebeFoliage.undergrowth(shape));
             all.add(GlebeFoliage.hedgeCross(shape));
+            for (var odd : ODD)
+                all.add(odd.apply(shape));
         }
         for (var parts : all)
             for (var part : parts)
@@ -260,7 +268,10 @@ class GlebeFoliageTest
     {
         var grown = every(GlebeFoliage::rootGrowth);
         for (int shape = 0; shape < GlebeFoliage.SHAPES; shape++)
+        {
             grown.add(GlebeFoliage.greatRoot(shape));
+            grown.add(GlebeFoliage.oddRoot(shape));
+        }
         for (var parts : grown)
             for (var part : parts)
                 for (var face : part.faces().keySet())
@@ -354,6 +365,35 @@ class GlebeFoliageTest
                 float x = part.origin()[0], z = part.origin()[2];
                 assertThat(x > 11 || x < 5 || z > 11 || z < 5).as("a rosette rooted under the middle at " + x + ", " + z).isTrue();
             }
+        }
+    }
+
+    /** A sport's shoot stands out of the plant it sprang on: untinted, taller than a ripe carpet or bulb, and hanging lower than a canopy's fronds. */
+    @Test
+    void aSportsShootStandsOutOfItsPlant()
+    {
+        for (int shape = 0; shape < GlebeFoliage.SHAPES; shape++)
+        {
+            for (var odd : ODD)
+                assertThat(odd.apply(shape)).allMatch(part -> part.tint() == GlebeFoliage.Tint.NONE);
+            assertThat(top(GlebeFoliage.oddCarpet(shape))).isBetween(GlebeFoliage.CARPET_HEIGHT[2] + 3, 16F);
+            assertThat(top(GlebeFoliage.oddRoot(shape))).isGreaterThan(16 + GlebeFoliage.BULB_HEIGHT[2]);
+            assertThat(top(GlebeFoliage.oddStalkTop(shape))).isGreaterThan(top(GlebeFoliage.stalk(2, shape, Allele.NOTHING, true)) + 2);
+            float under = Float.MAX_VALUE;
+            for (var part : GlebeFoliage.oddCanopy(shape))
+                for (var corner : part.corners())
+                    under = Math.min(under, corner[1]);
+            assertThat(under).isLessThan(5F);
+            assertThat(top(GlebeFoliage.oddCanopy(shape))).isGreaterThan(18F);
+            for (var part : GlebeFoliage.oddCarpet(shape))
+                for (var corner : part.corners())
+                    assertThat(corner[1]).isGreaterThan(-0.5F);
+            for (var part : GlebeFoliage.oddRoot(shape))
+                for (var corner : part.corners())
+                    assertThat(corner[1]).isGreaterThan(15.4F);
+            for (var part : GlebeFoliage.oddCreeperWall(shape))
+                for (var corner : part.corners())
+                    assertThat(corner[2]).isGreaterThan(-0.1F);
         }
     }
 }

@@ -33,6 +33,21 @@ public interface GlebeGround
         return false;
     }
 
+    /**
+     * Whether a place still bears the mark of what befell it lately: feet crossing it, things lying or dying on it, or ripe cells cut away. Only
+     * {@link Pressure#TREAD}, {@link Pressure#LITTER} and {@link Pressure#BLADE} are ever asked for.
+     */
+    default boolean marked(long position, Pressure pressure)
+    {
+        return false;
+    }
+
+    /** Whether what a place asks shapes the sports of this lineage, once its planter knows a strain can be pushed. */
+    default boolean shapes(int lineage)
+    {
+        return true;
+    }
+
     /** Whether a weed could stand where this cell does: on the ground, in the open and with nothing of its stalk over it. */
     default boolean sprouts(long position)
     {

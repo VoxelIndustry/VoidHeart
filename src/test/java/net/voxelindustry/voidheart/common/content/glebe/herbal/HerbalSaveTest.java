@@ -4,6 +4,7 @@ import com.mojang.serialization.JsonOps;
 import io.netty.buffer.Unpooled;
 import net.voxelindustry.voidheart.common.content.glebe.Genome;
 import net.voxelindustry.voidheart.common.content.glebe.Locus;
+import net.voxelindustry.voidheart.common.content.glebe.Pressure;
 import net.voxelindustry.voidheart.common.content.glebe.WildStock;
 import net.voxelindustry.voidheart.common.content.glebe.herbal.Origin.Where;
 import org.junit.jupiter.api.Test;
@@ -36,7 +37,7 @@ class HerbalSaveTest
         herbal.graft(PARENT, PARENT, feeding(DARK, DARK), null, false);
         herbal.graft(PARENT, PARENT, feeding(BLOOD, BLOOD), BLOOD, false);
         herbal.hedge(PARENT, feeding(LEY, LEY), feeding(LIGHT, LEY), false);
-        herbal.cut(feeding(LEY, DARK), Origin.sport(PARENT), false);
+        herbal.cut(feeding(LEY, DARK), Origin.sport(PARENT, Pressure.LEY), false);
         herbal.cut(feeding(WATER, WATER), Origin.GLEBE, false);
         herbal.grow(PARENT, false);
         herbal.grow(feeding(DARK, DARK), false);
@@ -104,6 +105,6 @@ class HerbalSaveTest
     void everyWayAStrainComesIsSaved()
     {
         assertThat(saved(written()).save().loose().values().stream().map(Origin::where)).contains(Where.WILD, Where.GRAFT, Where.HEDGE, Where.GLEBE);
-        assertThat(saved(written()).grown().get(feeding(LEY, DARK))).isEqualTo(Origin.sport(PARENT));
+        assertThat(saved(written()).grown().get(feeding(LEY, DARK))).isEqualTo(Origin.sport(PARENT, Pressure.LEY));
     }
 }

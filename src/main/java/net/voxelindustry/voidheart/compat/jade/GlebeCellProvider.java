@@ -10,6 +10,7 @@ import net.voxelindustry.voidheart.common.content.glebe.Allele;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeState;
 import net.voxelindustry.voidheart.common.content.glebe.Locus;
+import net.voxelindustry.voidheart.common.content.glebe.Pressure;
 import net.voxelindustry.voidheart.common.content.glebe.herbal.Herbals;
 import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.IBlockComponentProvider;
@@ -23,8 +24,8 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
  * What a glebe cell shows of its strain, read from its block state: how ripe it is, what feeds it and, once grown, what it gives. The server says what the
- * viewer and their covenant call its strain, its temper unless it leaves creatures be, whether it is a sport and whether it holds all the ground it can. Its
- * other genes only show in what it does, or on a scion cut from it. The server also says whether the cell is fed, so a cell waiting on its feed, such as a Void-fed one whose
+ * viewer and their covenant call its strain, its temper unless it leaves creatures be, whether it is a sport and what of the place shaped it, which genes the place asks
+ * its sports for, and whether it holds all the ground it can. Its other genes only show in what it does, or on a scion cut from it. The server also says whether the cell is fed, so a cell waiting on its feed, such as a Void-fed one whose
  * pylons give too little, says so, and whether an Armed one is raising a head.
  */
 public class GlebeCellProvider implements IBlockComponentProvider
@@ -35,6 +36,8 @@ public class GlebeCellProvider implements IBlockComponentProvider
     private static final String NAME = "name";
     private static final String TEMPER = "temper";
     private static final String SPORT = "sport";
+    private static final String SHAPED = "shaped";
+    private static final String LEANS = "leans";
     private static final String RESTING = "resting";
 
     private static final Identifier UID = Identifier.fromNamespaceAndPath(MODID, "glebe_cell");
@@ -53,6 +56,10 @@ public class GlebeCellProvider implements IBlockComponentProvider
             tooltip.add(Component.translatable(sport ? "voidheart.jade.glebe.named_sport" : "voidheart.jade.glebe.named", name).withStyle(ChatFormatting.WHITE));
         else if (sport)
             tooltip.add(Component.translatable("voidheart.jade.glebe.sport").withStyle(ChatFormatting.WHITE));
+        var shaped = data.getStringOr(SHAPED, "");
+        if (!shaped.isEmpty())
+            tooltip.add(Component.translatable("voidheart.jade.glebe.shaped", listed(shaped, id -> Component.translatable(Pressure.byId(id).nameKey())))
+                    .withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("voidheart.jade.glebe.stage." + stage).withStyle(stage == 2 ? ChatFormatting.GOLD : ChatFormatting.GRAY));
         var feed = Allele.of(Locus.FEED).get(state.getValue(GlebeCellBlock.FEED));
         tooltip.add(Component.translatable("voidheart.jade.glebe.feed", allele(feed)).withStyle(ChatFormatting.GRAY));
@@ -72,6 +79,14 @@ public class GlebeCellProvider implements IBlockComponentProvider
             tooltip.add(Component.translatable(feed == Allele.VOID ? "voidheart.jade.glebe.unfed.void" : "voidheart.jade.glebe.unfed").withStyle(ChatFormatting.RED));
         if (data.getBooleanOr(RESTING, false))
             tooltip.add(Component.translatable("voidheart.jade.glebe.resting").withStyle(ChatFormatting.GRAY));
+        var leans = data.getStringOr(LEANS, "");
+        if (!leans.isEmpty())
+            tooltip.add(Component.translatable("voidheart.jade.glebe.leans", listed(leans, id -> allele(Allele.byName(id)))).withStyle(ChatFormatting.LIGHT_PURPLE));
+    }
+
+    private static Component listed(String ids, java.util.function.Function<String, Component> name)
+    {
+        return net.minecraft.network.chat.ComponentUtils.formatList(java.util.List.of(ids.split(" ")), Component.literal(", "), name);
     }
 
     /** Whether an Armed cell's head is ready to strike, on its way or left to another; without the server's word, only that it is Armed. */
@@ -107,7 +122,13 @@ public class GlebeCellProvider implements IBlockComponentProvider
                     var temper = planting.genome().expressed(Locus.TEMPER);
                     if (temper != Allele.INERT)
                         tag.putString(TEMPER, temper.name());
-                    tag.putBoolean(SPORT, glebe.founder(planting.lineage()) != planting);
+                    tag.putBoolean(SPORT, glebe.isSport(planting));
+                    if (!planting.shaped().isEmpty())
+                        tag.putString(SHAPED, planting.shaped().stream().distinct().map(Pressure::id).collect(java.util.stream.Collectors.joining(" ")));
+                    var leans = planting.genome().expressed(Locus.STEADINESS) == Allele.FIXED ? java.util.List.<Pressure>of()
+                                : GlebeState.get(level).pressures(level, accessor.getPosition());
+                    if (!leans.isEmpty())
+                        tag.putString(LEANS, leans.stream().map(pressure -> pressure.asks(planting.genome()).name()).collect(java.util.stream.Collectors.joining(" ")));
                     var lineage = glebe.lineage(planting.lineage());
                     tag.putBoolean(RESTING, lineage != null && lineage.count() >= lineage.reach());
                 }

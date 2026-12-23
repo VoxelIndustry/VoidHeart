@@ -269,6 +269,7 @@ public final class GlebeContent
             if (GlebeState.growsIn(level))
             {
                 GlebeState.get(level).died(level, entity.blockPosition());
+                GlebeState.get(level).fell(level, entity.blockPosition());
                 // Its loot already lies there, dropped before this event; eaten now, before any head seed falls, so the seed is never eaten
                 if (!(entity instanceof net.minecraft.world.entity.player.Player))
                     GlebeTempers.eatCorpse(level, entity);
@@ -364,15 +365,15 @@ public final class GlebeContent
     /** The cell a strain stands as here, or null when a creeper has nothing left to cling to. */
     public static @org.jspecify.annotations.Nullable BlockState cellState(net.minecraft.world.level.BlockGetter level, BlockPos pos, Genome genome, Glebe.Stage stage)
     {
-        return cellState(level, pos, genome, stage, false);
+        return cellState(level, pos, genome, stage, false, false);
     }
 
-    /** The cell a strain stands as here, a great plant's head or not. */
+    /** The cell a strain stands as here, a great plant's head or not, and one a sport sprang from or not. */
     static @org.jspecify.annotations.Nullable BlockState cellState(net.minecraft.world.level.BlockGetter level, BlockPos pos, Genome genome, Glebe.Stage stage,
-                                                                  boolean great)
+                                                                  boolean great, boolean odd)
     {
         var state = blockFor(genome.expressed(Locus.HABIT)).defaultBlockState().setValue(GlebeCellBlock.STAGE, stage.ordinal())
-                .setValue(GlebeCellBlock.GLOWING, stage == Glebe.Stage.RIPE && genome.expressed(Locus.YIELD) == Allele.GLOW)
+                .setValue(GlebeCellBlock.ODD, odd)
                 .setValue(GlebeCellBlock.FEED, Allele.of(Locus.FEED).indexOf(genome.expressed(Locus.FEED)))
                 .setValue(GlebeCellBlock.YIELD, great ? GlebeCellBlock.GREAT : GlebeCellBlock.yieldValue(genome.expressed(Locus.YIELD)));
         state = GlebeCellBlock.withUndergrowth(state, level, pos);
@@ -383,7 +384,7 @@ public final class GlebeContent
 
     private static int light(BlockState state)
     {
-        return state.getValue(GlebeCellBlock.GLOWING) ? GlebeBalance.GLOW_LIGHT : 0;
+        return GlebeCellBlock.glows(state) ? GlebeBalance.GLOW_LIGHT : 0;
     }
 
     public static boolean isCell(BlockState state)

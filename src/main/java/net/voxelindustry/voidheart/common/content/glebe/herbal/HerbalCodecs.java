@@ -10,6 +10,7 @@ import net.voxelindustry.voidheart.common.content.glebe.Alleles;
 import net.voxelindustry.voidheart.common.content.glebe.Genome;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeCodecs;
 import net.voxelindustry.voidheart.common.content.glebe.Locus;
+import net.voxelindustry.voidheart.common.content.glebe.Pressure;
 import net.voxelindustry.voidheart.common.content.glebe.WildStock;
 import net.voxelindustry.voidheart.common.content.glebe.herbal.Origin.Where;
 import net.voxelindustry.voidheart.common.content.glebe.herbal.StrainNames.Given;
@@ -37,9 +38,10 @@ final class HerbalCodecs
             Codec.STRING.xmap(name -> named(Where.values(), name).orElse(Where.SCION), HerbalCodecs::name).fieldOf("where").forGetter(Origin::where),
             GlebeCodecs.GENOME.optionalFieldOf("mother").forGetter(origin -> Optional.ofNullable(origin.mother())),
             GlebeCodecs.GENOME.optionalFieldOf("father").forGetter(origin -> Optional.ofNullable(origin.father())),
-            Codec.STRING.optionalFieldOf("source").forGetter(origin -> Optional.ofNullable(origin.source()).map(HerbalCodecs::name))
-    ).apply(instance, (where, mother, father, source) -> new Origin(where, mother.orElse(null), father.orElse(null),
-            source.flatMap(name -> named(WildStock.Source.values(), name)).orElse(null))));
+            Codec.STRING.optionalFieldOf("source").forGetter(origin -> Optional.ofNullable(origin.source()).map(HerbalCodecs::name)),
+            Codec.STRING.optionalFieldOf("shaped").forGetter(origin -> Optional.ofNullable(origin.shaped()).map(HerbalCodecs::name))
+    ).apply(instance, (where, mother, father, source, shaped) -> new Origin(where, mother.orElse(null), father.orElse(null),
+            source.flatMap(name -> named(WildStock.Source.values(), name)).orElse(null), shaped.flatMap(name -> named(Pressure.values(), name)).orElse(null))));
 
     private static final Codec<GeneClues.Graft> GRAFT = RecordCodecBuilder.create(instance -> instance.group(
             GlebeCodecs.GENOME.fieldOf("mother").forGetter(GeneClues.Graft::mother),
@@ -142,7 +144,8 @@ final class HerbalCodecs
             ByteBufCodecs.optional(STRAIN_SENT), origin -> Optional.ofNullable(origin.mother()),
             ByteBufCodecs.optional(STRAIN_SENT), origin -> Optional.ofNullable(origin.father()),
             ByteBufCodecs.optional(constant(WildStock.Source.values())), origin -> Optional.ofNullable(origin.source()),
-            (where, mother, father, source) -> new Origin(where, mother.orElse(null), father.orElse(null), source.orElse(null)));
+            ByteBufCodecs.optional(constant(Pressure.values())), origin -> Optional.ofNullable(origin.shaped()),
+            (where, mother, father, source, shaped) -> new Origin(where, mother.orElse(null), father.orElse(null), source.orElse(null), shaped.orElse(null)));
 
     static final StreamCodec<ByteBuf, Herbal.Page> PAGE = StreamCodec.composite(
             ByteBufCodecs.BOOL, Herbal.Page::whole,

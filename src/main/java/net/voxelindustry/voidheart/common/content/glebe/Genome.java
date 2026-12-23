@@ -125,6 +125,12 @@ public record Genome(Allele[] first, Allele[] second)
         return with(locus, turned, firstSlot);
     }
 
+    /** This strain breeding true for another allele, as a sport the place asked for does, so it always shows. */
+    public Genome bent(Allele allele)
+    {
+        return with(allele.locus, allele, true).with(allele.locus, allele, false);
+    }
+
     /** This strain with one of the two alleles at a locus replaced. */
     public Genome with(Locus locus, Allele allele, boolean firstSlot)
     {

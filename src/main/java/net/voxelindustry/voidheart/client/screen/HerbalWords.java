@@ -110,6 +110,8 @@ final class HerbalWords
     static Component origin(Origin origin)
     {
         var where = MODID + ".herbal.from." + origin.where().name().toLowerCase(Locale.ROOT);
+        if (origin.shaped() != null)
+            return Component.translatable(where + ".shaped", Component.translatable(origin.shaped().nameKey()));
         if (origin.source() == null)
             return Component.translatable(where);
         return Component.translatable(where, Component.translatable(MODID + ".rei.glebe.source." + origin.source().name().toLowerCase(Locale.ROOT)));

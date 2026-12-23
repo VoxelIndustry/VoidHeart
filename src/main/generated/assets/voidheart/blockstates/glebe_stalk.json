@@ -1718,6 +1718,141 @@
       "when": {
         "undergrown": "true"
       }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/glebe_stalk_odd_0"
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_odd_0",
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_odd_0",
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_odd_0",
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_odd_1"
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_odd_1",
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_odd_1",
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_odd_1",
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_odd_2"
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_odd_2",
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_odd_2",
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_odd_2",
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_odd_3"
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_odd_3",
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_odd_3",
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_odd_3",
+          "y": 270
+        }
+      ],
+      "when": {
+        "odd": "true"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/glebe_stalk_top_odd_0"
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_top_odd_0",
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_top_odd_0",
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_top_odd_0",
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_top_odd_1"
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_top_odd_1",
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_top_odd_1",
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_top_odd_1",
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_top_odd_2"
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_top_odd_2",
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_top_odd_2",
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_top_odd_2",
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_top_odd_3"
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_top_odd_3",
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_top_odd_3",
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_top_odd_3",
+          "y": 270
+        }
+      ],
+      "when": {
+        "odd": "true",
+        "top": "true"
+      }
     }
   ]
 }

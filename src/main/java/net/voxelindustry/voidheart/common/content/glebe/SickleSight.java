@@ -123,8 +123,7 @@ public final class SickleSight
         var state = GlebeState.get(level);
         var glebe = state.glebe();
         int lineage = glebe.lineageAt(pos.asLong());
-        var founder = glebe.founder(lineage);
-        if (founder == null)
+        if (glebe.lineage(lineage) == null)
             return List.of();
         var rivals = new HashMap<Integer, Boolean>();
         var owner = state.ownerOf(lineage);
@@ -133,6 +132,7 @@ public final class SickleSight
         {
             if (planting.lineage() != lineage)
                 continue;
+            boolean sport = glebe.isSport(planting);
             for (long cell : planting.cells())
             {
                 int sides = 0;
@@ -142,7 +142,7 @@ public final class SickleSight
                     if (other != Glebe.NONE && other != lineage && rivals.computeIfAbsent(other, with -> !mates(level, owner, state.ownerOf(with))))
                         sides |= 1 << side.get3DDataValue();
                 }
-                spots.add(new Spot(cell, planting != founder, sides));
+                spots.add(new Spot(cell, sport, sides));
             }
         }
         return spots;
