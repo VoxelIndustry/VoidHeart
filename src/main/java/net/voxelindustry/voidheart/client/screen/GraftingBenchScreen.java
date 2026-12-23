@@ -325,13 +325,15 @@ public class GraftingBenchScreen extends AbstractContainerScreen<GraftingBenchMe
             var hidden = ClientHerbal.get().hidden(genome, locus, ClientHerbal.seesHidden());
             var name = Component.translatable(alleleKey(expressed)).getString();
             graphics.text(font, name, x, y, choice != null && choice.locus == locus ? ACTIVE_COLOR : TEXT_COLOR, false);
-            // What it hides, once the Herbal can tell, or that it hides something
+            // What it hides, once the Herbal can tell, or that it hides something, or that it hides nothing else
             if (hidden.sure())
             {
                 var carried = " / " + (hidden.gene() == null ? "?" : Component.translatable(alleleKey(hidden.gene())).getString());
                 graphics.text(font, font.plainSubstrByWidth(carried, TRAITS_W - font.width(name)), x + font.width(name), y,
                         hidden.gene() == null ? ACTIVE_COLOR : MUTED_COLOR, false);
             }
+            else if (hidden.gene() != null)
+                HerbalWords.stud(graphics, x + font.width(name) + HerbalWords.STUD_GAP, y);
             if (mouseX >= x && mouseX < x + TRAITS_W && mouseY >= y - 1 && mouseY < y + TRAIT_LINE - 1)
             {
                 var lines = new ArrayList<Component>();

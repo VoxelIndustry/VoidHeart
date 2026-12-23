@@ -136,7 +136,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     static final int LID_LOW_COLOR  = 0xFF4A3860;
 
     static final int         RULE_COLOR     = 0xFF4A3860;
-    private static final int BAR_BACK_COLOR = 0xFF08050C;
+    static final int         BAR_BACK_COLOR = 0xFF08050C;
     private static final int TABLET_COLOR   = 0xF40B0810;
     private static final int SPENT_SHADE    = 0xB0100A18;
     /** Feeds after which an item gives nothing, past which its count falls back as it recovers. */
@@ -163,7 +163,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     private static final int DETAIL_STEP   = 24;
     /** How far one notch of the wheel scrolls a tablet still too tall once it is as wide as it may be, and its scroll bar. */
     private static final int DETAIL_SCROLL = LINE * 2;
-    private static final int SCROLL_BAR_W  = 2;
+    static final int         SCROLL_BAR_W  = 2;
     /** A cursor position off every screen, for what lies under the card. */
     private static final int NOWHERE       = -10000;
     private static final int GLYPH_SIZE    = 16;

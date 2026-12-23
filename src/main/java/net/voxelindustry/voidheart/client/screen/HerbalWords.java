@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.client.screen;
 
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -18,9 +19,13 @@ import java.util.Locale;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
-/** How the Herbal and the Grafting Bench put strains and genes into words. */
+/** How the Herbal and the Grafting Bench put strains and genes into words, and mark what is known of them. */
 final class HerbalWords
 {
+    static final int STUD     = 5;
+    /** From a gene's name to the stud after it. */
+    static final int STUD_GAP = 4;
+
     private HerbalWords()
     {
     }
@@ -35,11 +40,21 @@ final class HerbalWords
         return Component.translatable(GraftingBenchScreen.locusKey(locus));
     }
 
-    /** What a strain is called, or its habit and what feeds it for one without a name. */
+    /** What a strain is called, or its habit and what feeds it for one without a name, numbered if another grown before it shows the same genes. */
     static Component strain(Genome strain)
     {
         var name = ClientHerbal.nameOf(strain);
-        return name != null ? Component.literal(name) : kind(strain);
+        if (name != null)
+            return Component.literal(name);
+        int place = ClientHerbal.lookalikes().place(strain);
+        return place == 1 ? kind(strain) : Component.translatable(MODID + ".herbal.lookalike", kind(strain), numeral(place));
+    }
+
+    /** Roman as far as vanilla names its levels. */
+    private static Component numeral(int number)
+    {
+        var key = "enchantment.level." + number;
+        return Language.getInstance().has(key) ? Component.translatable(key) : Component.literal(String.valueOf(number));
     }
 
     static Component kind(Genome strain)
@@ -47,7 +62,10 @@ final class HerbalWords
         return Component.translatable(MODID + ".herbal.kind", gene(strain.expressed(Locus.FEED)), gene(strain.expressed(Locus.HABIT)));
     }
 
-    /** What sets a strain apart past its habit and feed: its yield and temper, or its spread for one with neither. */
+    /**
+     * What sets a strain apart past its habit and feed: its yield and temper, then how it spreads and meets rivals where that isn't as most do, and its
+     * steadiness where nothing else tells it from another.
+     */
     static Component marks(Genome strain)
     {
         var marks = new ArrayList<Component>();
@@ -55,9 +73,23 @@ final class HerbalWords
             marks.add(gene(strain.expressed(Locus.YIELD)));
         if (strain.expressed(Locus.TEMPER) != Allele.INERT)
             marks.add(gene(strain.expressed(Locus.TEMPER)));
-        if (marks.isEmpty())
+        if (marks.isEmpty() || strain.expressed(Locus.SPREAD) != Allele.RUNNER)
             marks.add(gene(strain.expressed(Locus.SPREAD)));
+        if (strain.expressed(Locus.RIVALRY) != Allele.YIELDS)
+            marks.add(gene(strain.expressed(Locus.RIVALRY)));
+        if (ClientHerbal.lookalikes().bySteadiness(strain))
+            marks.add(gene(strain.expressed(Locus.STEADINESS)));
         return listed(marks);
+    }
+
+    /** The lilac stud after a gene proven to hide nothing else, {@link #STUD} wide. */
+    static void stud(GuiGraphicsExtractor graphics, int x, int y)
+    {
+        for (int row = 0; row < STUD; row++)
+        {
+            int in = Math.abs(row - STUD / 2);
+            graphics.fill(x + in, y + 1 + row, x + STUD - in, y + 2 + row, ResearchScreen.KNOWN_COLOR);
+        }
     }
 
     static MutableComponent listed(Collection<? extends Component> parts)

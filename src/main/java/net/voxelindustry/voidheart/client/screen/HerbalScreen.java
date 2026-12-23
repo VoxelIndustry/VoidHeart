@@ -8,6 +8,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.voxelindustry.voidheart.client.glebe.ClientHerbal;
@@ -25,11 +26,13 @@ import java.util.List;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 import static net.voxelindustry.voidheart.client.screen.ResearchScreen.ACTIVE_COLOR;
+import static net.voxelindustry.voidheart.client.screen.ResearchScreen.BAR_BACK_COLOR;
 import static net.voxelindustry.voidheart.client.screen.ResearchScreen.FRONTIER_COLOR;
 import static net.voxelindustry.voidheart.client.screen.ResearchScreen.KNOWN_COLOR;
 import static net.voxelindustry.voidheart.client.screen.ResearchScreen.MUTED_COLOR;
 import static net.voxelindustry.voidheart.client.screen.ResearchScreen.READOUT_COLOR;
 import static net.voxelindustry.voidheart.client.screen.ResearchScreen.RULE_COLOR;
+import static net.voxelindustry.voidheart.client.screen.ResearchScreen.SCROLL_BAR_W;
 import static net.voxelindustry.voidheart.client.screen.ResearchScreen.TEXT_COLOR;
 
 /**
@@ -71,10 +74,13 @@ public class HerbalScreen extends Screen
     private static final int ROW_WIDTH  = 116;
     private static final int LARGE      = 3;
     private static final int NAME_X     = SKETCH * LARGE + 8;
-    /** How tall the tablet must be to stack a strain's parents. */
-    private static final int STACKS     = 2 * PAD + SKETCH * LARGE + 6 + LINE + 2 * SKETCH + 7 + 6 + Locus.values().length * LINE;
+    /** How many lines of where a strain came from fit beside its sketch. */
+    private static final int ORIGIN_LINES = 4;
+    /** From a gene, or a parent, to the next one along or under it. */
     private static final int GENE_PITCH = 20;
-    private static final int GENE_ROW   = 26;
+    /** From one locus's genes to the next one's, wider than between a locus's own lines so that each reads as one group. */
+    private static final int LOCUS_GAP  = 6;
+    private static final int THUMB_MIN  = 10;
     private static final int WHEEL      = 12;
 
     // What was open last, to come back to
@@ -134,9 +140,10 @@ public class HerbalScreen extends Screen
         name = addRenderableWidget(new EditBox(font, tablet.x() + PAD + NAME_X, tablet.y() + PAD + 1, tablet.width() - 2 * PAD - NAME_X, font.lineHeight + 1,
                 Component.translatable(MODID + ".herbal.name")));
         name.setBordered(false);
+        name.setTextShadow(false);
         name.setMaxLength(StrainNames.LONGEST);
         name.setTextColor(TEXT_COLOR);
-        name.setHint(Component.translatable(MODID + ".herbal.name").withColor(READOUT_COLOR));
+        name.setHint(Component.translatable(MODID + ".herbal.name").withColor(READOUT_COLOR).withoutShadow());
         laidAt = -1;
         layOut();
         pick(strain);
@@ -249,10 +256,7 @@ public class HerbalScreen extends Screen
     {
         if (page == Page.STRAINS)
             return (strains.size() + columns() - 1) / columns() * ROW;
-        int rows = 0;
-        for (var locus : Locus.values())
-            rows += geneRows(locus);
-        return rows * GENE_ROW;
+        return genesTop(Locus.values().length) - LOCUS_GAP;
     }
 
     @Override
@@ -309,14 +313,12 @@ public class HerbalScreen extends Screen
     {
         if (!list.contains(x, y))
             return null;
-        int row = 0;
         for (var locus : Locus.values())
         {
             var genes = Allele.bred(locus);
             for (int i = 0; i < genes.size(); i++)
-                if (geneCell(row, i).contains(x, y))
+                if (geneCell(locus, i).contains(x, y))
                     return genes.get(i);
-            row += geneRows(locus);
         }
         return null;
     }
@@ -336,9 +338,19 @@ public class HerbalScreen extends Screen
         return Math.ceilDiv(Allele.bred(locus).size(), genesPerRow());
     }
 
-    private Bounds geneCell(int row, int index)
+    /** How far down the page a locus's genes start, or the page's end past the last one. */
+    private int genesTop(int locus)
     {
-        return new Bounds(list.x() + labels + index % genesPerRow() * GENE_PITCH, list.y() + (row + index / genesPerRow()) * GENE_ROW - scroll, SKETCH + 2, SKETCH + 2);
+        int top = 0;
+        for (int above = 0; above < locus; above++)
+            top += geneRows(Locus.values()[above]) * GENE_PITCH + LOCUS_GAP;
+        return top;
+    }
+
+    private Bounds geneCell(Locus locus, int index)
+    {
+        return new Bounds(list.x() + labels + index % genesPerRow() * GENE_PITCH, list.y() + genesTop(locus.ordinal()) + index / genesPerRow() * GENE_PITCH - scroll,
+                SKETCH + 2, SKETCH + 2);
     }
 
     // Drawing
@@ -360,6 +372,7 @@ public class HerbalScreen extends Screen
         else
             extractGenes(graphics, mouseX, mouseY);
         graphics.disableScissor();
+        extractScrollBar(graphics);
 
         if (page == Page.STRAINS && strain != null)
             extractStrain(graphics, strain, mouseX, mouseY);
@@ -372,6 +385,18 @@ public class HerbalScreen extends Screen
         String whisper = page == Page.GENES ? "genes_order" : strains.isEmpty() ? "none_grown" : null;
         if (whisper != null)
             ResearchScreen.whisper(graphics, font, Component.translatable(MODID + ".herbal." + whisper), MUTED_COLOR, width / 2, height);
+    }
+
+    private void extractScrollBar(GuiGraphicsExtractor graphics)
+    {
+        int most = mostScroll();
+        if (most == 0)
+            return;
+        int x = list.x() + list.width() + 2;
+        int thumb = Math.max(THUMB_MIN, list.height() * list.height() / contentHeight());
+        int y = list.y() + (list.height() - thumb) * scroll / most;
+        graphics.fill(x, list.y(), x + SCROLL_BAR_W, list.y() + list.height(), BAR_BACK_COLOR);
+        graphics.fill(x, y, x + SCROLL_BAR_W, y + thumb, MUTED_COLOR);
     }
 
     private void extractStrains(GuiGraphicsExtractor graphics, int mouseX, int mouseY)
@@ -393,9 +418,10 @@ public class HerbalScreen extends Screen
             int room = columnWidth - 4 - SKETCH - 10;
             boolean named = ClientHerbal.nameOf(shown) != null;
             text(graphics, HerbalWords.strain(shown), textX, y + 3, room, named ? TEXT_COLOR : MUTED_COLOR);
-            text(graphics, named ? HerbalWords.kind(shown) : HerbalWords.marks(shown), textX, y + 12, room, READOUT_COLOR);
-            if (shown == over && font.width(HerbalWords.strain(shown)) > room)
-                ResearchScreen.wrappedTooltip(graphics, font, HerbalWords.strain(shown), mouseX, mouseY);
+            var under = named ? HerbalWords.kind(shown) : HerbalWords.marks(shown);
+            text(graphics, under, textX, y + 12, room, READOUT_COLOR);
+            if (shown == over && (font.width(HerbalWords.strain(shown)) > room || font.width(under) > room))
+                ResearchScreen.wrappedTooltip(graphics, font, List.of(HerbalWords.strain(shown), under.copy().withColor(MUTED_COLOR)), mouseX, mouseY);
         }
     }
 
@@ -403,22 +429,21 @@ public class HerbalScreen extends Screen
     {
         var over = geneAt(mouseX, mouseY);
         var met = ClientHerbal.get().met();
-        int row = 0;
         for (var locus : Locus.values())
         {
-            graphics.text(font, HerbalWords.locus(locus), list.x(), list.y() + row * GENE_ROW - scroll + 5, MUTED_COLOR, false);
+            graphics.text(font, HerbalWords.locus(locus), list.x(), list.y() + genesTop(locus.ordinal()) - scroll + 5, MUTED_COLOR, false);
             var genes = Allele.bred(locus);
             for (int i = 0; i < genes.size(); i++)
             {
-                var cell = geneCell(row, i);
+                var cell = geneCell(locus, i);
                 var shown = genes.get(i);
                 graphics.fill(cell.x(), cell.y(), cell.x() + cell.width(), cell.y() + cell.height(), shown == over ? HOVER_COLOR : PLATE_COLOR);
                 graphics.outline(cell.x(), cell.y(), cell.width(), cell.height(), shown == gene ? FRONTIER_COLOR : RULE_COLOR);
                 (met.containsKey(shown) ? StrainAtlas.gene(shown) : StrainAtlas.veiled(shown)).blit(graphics, cell.x() + 1, cell.y() + 1, 1, LIT);
             }
-            row += geneRows(locus);
         }
-        if (over != null)
+        // The tablet already names the one picked
+        if (over != null && over != gene)
             ResearchScreen.wrappedTooltip(graphics, font, met.containsKey(over) ? HerbalWords.gene(over) : Component.translatable(MODID + ".herbal.unmet"), mouseX, mouseY);
     }
 
@@ -437,22 +462,19 @@ public class HerbalScreen extends Screen
             graphics.fill(besideX, y + 11, besideX + beside, y + 12, name.isFocused() ? FRONTIER_COLOR : RULE_COLOR);
         else
             text(graphics, HerbalWords.strain(shown), besideX, y + 1, beside, TEXT_COLOR);
-        graphics.textWithWordWrap(font, HerbalWords.kind(shown), besideX, y + 16, beside, MUTED_COLOR, false);
+        extractOrigin(graphics, origin == null ? Component.translatable(MODID + ".herbal.never_grown") : HerbalWords.origin(origin), besideX, y + 15, beside,
+                mouseX, mouseY);
 
         y += SKETCH * LARGE + 6;
-        text(graphics, origin == null ? Component.translatable(MODID + ".herbal.never_grown") : HerbalWords.origin(origin), x, y, room, READOUT_COLOR);
-        y += LINE;
         if (origin != null && origin.mother() != null)
         {
-            // One over the other for their names' sake, side by side where the genes under them need the room
-            boolean stacked = origin.father() != null && tablet.height() >= STACKS;
-            int each = stacked ? room : room / 2 - 2;
-            link(graphics, origin.mother(), x, y, origin.father() == null ? room : each, mouseX, mouseY);
-            if (stacked)
-                y += SKETCH + 3;
+            link(graphics, origin.mother(), x, y, room, mouseX, mouseY);
+            y += GENE_PITCH;
             if (origin.father() != null)
-                link(graphics, origin.father(), stacked ? x : x + room / 2 + 2, y, each, mouseX, mouseY);
-            y += SKETCH + 4;
+            {
+                link(graphics, origin.father(), x, y, room, mouseX, mouseY);
+                y += GENE_PITCH;
+            }
         }
         graphics.fill(x, y + 1, x + room, y + 2, RULE_COLOR);
         y += 6;
@@ -466,9 +488,12 @@ public class HerbalScreen extends Screen
             graphics.text(font, gene, x + labels, y, TEXT_COLOR, false);
             int behindX = x + labels + font.width(gene);
             int behindRoom = room - labels - font.width(gene);
-            if (hidden.gene() == null)
-                text(graphics, Component.literal(" / ?"), behindX, y, behindRoom, hidden.sure() ? ACTIVE_COLOR : RULE_COLOR);
-            else if (hidden.gene() != expressed)
+            // Only what is known, as at the bench: that a gene may hide one is so of nearly all, and told on hovering it
+            if (hidden.gene() == null && hidden.sure())
+                text(graphics, Component.literal(" / ?"), behindX, y, behindRoom, ACTIVE_COLOR);
+            else if (hidden.gene() == expressed)
+                HerbalWords.stud(graphics, behindX + HerbalWords.STUD_GAP, y);
+            else if (hidden.gene() != null)
                 text(graphics, Component.literal(" / ").append(HerbalWords.gene(hidden.gene())), behindX, y, behindRoom, MUTED_COLOR);
             if (mouseX >= x && mouseX < x + room && mouseY >= y - 1 && mouseY < y + LINE - 1)
             {
@@ -478,6 +503,25 @@ public class HerbalScreen extends Screen
             }
             y += LINE;
         }
+    }
+
+    /** Where a strain came from, in what lines fit beside its sketch, and whole on hovering it if they don't take it all. */
+    private void extractOrigin(GuiGraphicsExtractor graphics, Component origin, int x, int y, int room, int mouseX, int mouseY)
+    {
+        var lines = font.getSplitter().splitLines(origin, room, Style.EMPTY);
+        int fitting = Math.min(lines.size(), ORIGIN_LINES);
+        for (int i = 0; i < fitting; i++)
+        {
+            var line = lines.get(i).getString();
+            // The last that fits runs on into the next, to be cut with an ellipsis
+            if (i == ORIGIN_LINES - 1 && lines.size() > ORIGIN_LINES)
+                line += " " + lines.get(i + 1).getString();
+            text(graphics, Component.literal(line), x, y + i * font.lineHeight, room, MUTED_COLOR);
+        }
+        if (lines.size() <= ORIGIN_LINES)
+            return;
+        if (new Bounds(x, y, room, fitting * font.lineHeight).contains(mouseX, mouseY))
+            ResearchScreen.wrappedTooltip(graphics, font, origin, mouseX, mouseY);
     }
 
     private void extractGene(GuiGraphicsExtractor graphics, Allele shown, int mouseX, int mouseY)
@@ -511,14 +555,18 @@ public class HerbalScreen extends Screen
         stock(graphics, "hidden_in", hiding, x, y, room, mouseX, mouseY);
     }
 
-    /** A line of strains' sketches under a heading, as many as one row takes; returns where the next goes. */
+    /** A line of strains' sketches under a heading, as many as one row takes, its last place counting those left over; returns where the next goes. */
     private int stock(GuiGraphicsExtractor graphics, String heading, List<Genome> of, int x, int y, int room, int mouseX, int mouseY)
     {
         if (of.isEmpty() || y + LINE + SKETCH > tablet.y() + tablet.height() - 4)
             return y;
         graphics.text(font, Component.translatable(MODID + ".herbal." + heading), x, y, READOUT_COLOR, false);
         y += LINE;
-        for (int i = 0; i < of.size() && (i + 1) * GENE_PITCH <= room; i++)
+        int places = room / GENE_PITCH;
+        int drawn = of.size() <= places ? of.size() : places - 1;
+        if (drawn < of.size())
+            graphics.text(font, "+" + (of.size() - drawn), x + drawn * GENE_PITCH + 2, y + 5, MUTED_COLOR, false);
+        for (int i = 0; i < drawn; i++)
         {
             var at = new Bounds(x + i * GENE_PITCH, y, SKETCH + 2, SKETCH + 2);
             boolean over = at.contains(mouseX, mouseY);
@@ -532,17 +580,18 @@ public class HerbalScreen extends Screen
         return y + SKETCH + 6;
     }
 
-    /** A parent's sketch and name, to click for its own page. */
+    /** A parent's sketch and name on a plate as the list's are, to click for its own page. */
     private void link(GuiGraphicsExtractor graphics, Genome to, int x, int y, int room, int mouseX, int mouseY)
     {
         var at = new Bounds(x, y, room, SKETCH + 2);
         boolean over = at.contains(mouseX, mouseY);
-        if (over)
-            graphics.fill(x, y, x + room, y + SKETCH + 2, HOVER_COLOR);
+        graphics.fill(x, y, x + room, y + SKETCH + 2, over ? HOVER_COLOR : PLATE_COLOR);
+        graphics.outline(x, y, room, SKETCH + 2, RULE_COLOR);
         StrainAtlas.strain(to).blit(graphics, x + 1, y + 1, 1, LIT);
-        text(graphics, HerbalWords.strain(to), x + SKETCH + 4, y + 5, room - SKETCH - 5, over ? TEXT_COLOR : MUTED_COLOR);
+        int textRoom = room - SKETCH - 8;
+        text(graphics, HerbalWords.strain(to), x + SKETCH + 5, y + 5, textRoom, over ? TEXT_COLOR : MUTED_COLOR);
         links.add(new Link(at, to));
-        if (over)
+        if (over && font.width(HerbalWords.strain(to)) > textRoom)
             ResearchScreen.wrappedTooltip(graphics, font, HerbalWords.strain(to), mouseX, mouseY);
     }
 
@@ -552,10 +601,10 @@ public class HerbalScreen extends Screen
         graphics.outline(x - 2, y - 2, SKETCH * LARGE + 4, SKETCH * LARGE + 4, RULE_COLOR);
     }
 
-    /** Text cut to the room it has. */
+    /** Text cut to the room it has, ending on an ellipsis where it was. */
     private void text(GuiGraphicsExtractor graphics, Component text, int x, int y, int room, int color)
     {
-        graphics.text(font, font.plainSubstrByWidth(text.getString(), room), x, y, color, false);
+        graphics.text(font, CovenantPlate.fit(font, text, room), x, y, color, false);
     }
 
     private int paragraph(GuiGraphicsExtractor graphics, Component text, int x, int y, int room, int color)
@@ -600,17 +649,8 @@ public class HerbalScreen extends Screen
 
     public int[] geneMiddle(Allele of)
     {
-        int row = 0;
-        for (var locus : Locus.values())
-        {
-            if (locus == of.locus)
-            {
-                var cell = geneCell(row, Allele.bred(locus).indexOf(of));
-                return new int[] { cell.x() + cell.width() / 2, cell.y() + cell.height() / 2 };
-            }
-            row += geneRows(locus);
-        }
-        return null;
+        var cell = geneCell(of.locus, Allele.bred(of.locus).indexOf(of));
+        return new int[] { cell.x() + cell.width() / 2, cell.y() + cell.height() / 2 };
     }
 
     public int[] tabMiddle(boolean genes)

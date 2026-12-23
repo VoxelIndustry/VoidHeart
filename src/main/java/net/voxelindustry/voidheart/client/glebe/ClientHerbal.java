@@ -10,6 +10,7 @@ import net.voxelindustry.voidheart.common.content.glebe.ScionItem;
 import net.voxelindustry.voidheart.common.content.glebe.herbal.Herbal;
 import net.voxelindustry.voidheart.common.content.glebe.herbal.HerbalItem;
 import net.voxelindustry.voidheart.common.content.glebe.herbal.HerbalPayloads;
+import net.voxelindustry.voidheart.common.content.glebe.herbal.Lookalikes;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Map;
@@ -21,6 +22,8 @@ public final class ClientHerbal
     /** Read by the integrated server's thread too, as it asks a scion's name. */
     private static volatile Map<Genome, String> names = Map.of();
     private static int revision;
+    private static Lookalikes lookalikes = Lookalikes.NONE;
+    private static int lookalikesAt = -1;
 
     private ClientHerbal()
     {
@@ -58,6 +61,17 @@ public final class ClientHerbal
     public static int revision()
     {
         return revision;
+    }
+
+    /** What tells apart the strains grown that read the same, worked out again once something was written. */
+    public static Lookalikes lookalikes()
+    {
+        if (lookalikesAt != revision)
+        {
+            lookalikes = Lookalikes.of(herbal.grown().keySet());
+            lookalikesAt = revision;
+        }
+        return lookalikes;
     }
 
     public static @Nullable String nameOf(Genome strain)

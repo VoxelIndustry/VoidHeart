@@ -254,13 +254,57 @@ public class GlebeHerbalClientTest implements FabricClientGameTest
         // The smallest window the game plays in, and a wide one
         resize(context, 854, 480, 2);
         context.takeScreenshot("herbal-genes-small");
+        // More strains show it than its row has places
+        click(context, herbal(context, screen -> screen.geneMiddle(LIGHT)));
+        hover(context, herbal(context, screen -> screen.geneMiddle(WATER)));
+        context.getInput().scroll(-20);
+        context.waitTicks(2);
+        context.takeScreenshot("herbal-genes-small-scrolled");
         click(context, herbal(context, screen -> screen.tabMiddle(false)));
         context.takeScreenshot("herbal-strains-small");
+        // Where a weed grows, at its longest, runs past the lines beside its sketch and is read whole by hovering them
+        var moss = WildStock.cut(WildStock.Source.DUST_MOSS, new SplittableRandom(3));
+        server.runOnServer(minecraft ->
+        {
+            Herbals.cut(player(minecraft), moss, Origin.wild(WildStock.Source.DUST_MOSS));
+            Herbals.planted(player(minecraft), moss, null);
+        });
+        waitForClient(context, 40, "a cut and planted moss wasn't written", minecraft -> ClientHerbal.get().grown().containsKey(moss));
+        context.runOnClient(minecraft -> minecraft.gui.setScreen(new HerbalScreen(null)));
+        context.waitTicks(3);
+        click(context, herbal(context, screen -> screen.strainMiddle(moss)));
+        context.takeScreenshot("herbal-wild-small");
+        var beside = herbal(context, HerbalScreen::nameMiddle);
+        hover(context, new int[] { beside[0], beside[1] + 20 });
+        context.takeScreenshot("herbal-wild-small-hovered");
+        lookalikes(context, server);
         resize(context, 1920, 1080, 3);
         context.takeScreenshot("herbal-strains-large");
         resize(context, 1280, 720, 2);
         context.runOnClient(minecraft -> minecraft.gui.setScreen(null));
         context.waitTicks(3);
+    }
+
+    /** Two strains showing the named one's genes, one hiding another gene and one unsteady, read apart from it and from each other. */
+    private static void lookalikes(ClientGameTestContext context, TestServerContext server)
+    {
+        var hides = Genome.carrying(new Allele[] { CARPET, RUNNER, LIGHT, GLOW, INERT, YIELDS, FIXED }, SEEP);
+        var drifts = Genome.carrying(new Allele[] { CARPET, RUNNER, LIGHT, GLOW, INERT, YIELDS, DRIFTING }, LEY);
+        server.runOnServer(minecraft ->
+        {
+            Herbals.planted(player(minecraft), hides, null);
+            Herbals.planted(player(minecraft), drifts, null);
+        });
+        waitForClient(context, 40, "the lookalikes weren't written", minecraft -> ClientHerbal.get().grown().containsKey(drifts));
+        expectClient(context, "a strain showing another's genes isn't numbered after it", minecraft ->
+                ClientHerbal.lookalikes().place(STRAIN) == 1 && ClientHerbal.lookalikes().place(hides) > 1);
+        expectClient(context, "strains differing in steadiness alone aren't told apart by it", minecraft ->
+                ClientHerbal.lookalikes().bySteadiness(hides) && ClientHerbal.lookalikes().bySteadiness(drifts));
+        resize(context, 1280, 720, 2);
+        context.runOnClient(minecraft -> minecraft.gui.setScreen(new HerbalScreen(null)));
+        context.waitTicks(3);
+        click(context, herbal(context, screen -> screen.strainMiddle(hides)));
+        context.takeScreenshot("herbal-lookalikes");
     }
 
     private static void icons(ClientGameTestContext context, TestServerContext server)
