@@ -10,6 +10,7 @@ import net.voxelindustry.voidheart.common.content.abomination.AbominationDesign;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationStats;
 import net.voxelindustry.voidheart.common.content.abomination.jar.GlassJarItem;
 import net.voxelindustry.voidheart.common.content.sin.RavenousBite;
+import net.voxelindustry.voidheart.common.content.sin.appetite.Appetites;
 import net.voxelindustry.voidheart.common.content.sin.appetite.RubbedSap;
 import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
 
@@ -50,6 +51,9 @@ public final class SapUses
         var temper = sap.get(GlebeContent.SAP_TEMPER);
         if (temper == SapTemper.HUNGRY && RavenousBite.bites(on))
         {
+            // One as thick with it as it gets keeps the bottle
+            if (Appetites.sapOn(on).left() >= RubbedSap.fresh().left())
+                return true;
             on.set(VoidHeartDataComponents.RUBBED_SAP, RubbedSap.fresh());
             player.playSound(SoundEvents.HONEYCOMB_WAX_ON, 0.8F, 0.6F + player.level().getRandom().nextFloat() * 0.2F);
             useUp(sap, player);

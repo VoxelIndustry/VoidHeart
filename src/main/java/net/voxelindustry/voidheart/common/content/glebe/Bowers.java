@@ -316,18 +316,27 @@ public final class Bowers
         }
     }
 
-    /** The bower a player rests in, awake or not: one of their side's for whoever rests, on its floor or a step from it, with no blow lately. */
+    /**
+     * The bower a player rests in: one of their side's for whoever rests, on its floor or a step from it, with no blow lately. Where several reach them it is
+     * the one they rest in already, or else one awake, before any asleep.
+     */
     private @Nullable Round under(ServerLevel level, GlebeState state, ServerPlayer player, long now)
     {
         if (!player.isAlive() || player.isSpectator() || BowerRests.fought(player, now))
             return null;
         var feet = player.blockPosition();
+        var resting = rests.get(player.getUUID());
+        Round found = null;
         for (var round : rounds.values())
         {
-            if (round.first != null && round.first.rests() && near(round, feet, 1, 1) && state.sides(level, state.trellisOwner(round.at), player.getUUID()))
+            if (round.first == null || !round.first.rests() || !near(round, feet, 1, 1) || !state.sides(level, state.trellisOwner(round.at), player.getUUID()))
+                continue;
+            if (round.awake && resting != null && resting.at().equals(round.at))
                 return round;
+            if (found == null || round.awake && !found.awake)
+                found = round;
         }
-        return null;
+        return found;
     }
 
     /** Whether some of a bower's floor lies this near a position. */

@@ -98,9 +98,7 @@ public final class Herbals extends SavedData
     private static void joined(ServerPlayer player, MinecraftServer server)
     {
         var herbals = get(server);
-        if (!herbals.byPlayer.containsKey(player.getUUID()))
-            herbals.begin(server, player.getUUID());
-        var herbal = herbals.of(player.getUUID());
+        var herbal = herbals.opened(server, player.getUUID());
         if (seesHidden(server, player.getUUID()))
             herbal.seeHidden();
         var news = herbal.news();
@@ -142,6 +140,14 @@ public final class Herbals extends SavedData
         });
     }
 
+    /** A gardener's Herbal, started from what they had planted if nothing was written in it yet, whether they are there or not. */
+    private Herbal opened(MinecraftServer server, UUID player)
+    {
+        if (!byPlayer.containsKey(player))
+            begin(server, player);
+        return of(player);
+    }
+
     /** Starts a gardener's Herbal from the glebes they had planted before it was kept. */
     private void begin(MinecraftServer server, UUID player)
     {
@@ -165,7 +171,7 @@ public final class Herbals extends SavedData
     private static void write(MinecraftServer server, UUID player, BiConsumer<Herbal, Boolean> writing)
     {
         var herbals = get(server);
-        var herbal = herbals.of(player);
+        var herbal = herbals.opened(server, player);
         boolean seesHidden = seesHidden(server, player);
         if (seesHidden)
             herbal.seeHidden();
@@ -307,7 +313,7 @@ public final class Herbals extends SavedData
             everyone.add(parting.owner());
             everyone.addAll(Covenants.matesOf(server, parting.owner()));
         }
-        var together = StrainNames.together(everyone.stream().map(player -> herbals.of(player).named()).toList());
+        var together = StrainNames.together(everyone.stream().map(player -> herbals.opened(server, player).named()).toList());
         everyone.forEach(player -> herbals.of(player).keep(together));
         herbals.setDirty();
     }

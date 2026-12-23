@@ -219,6 +219,20 @@ class PressureTest
     }
 
     @Test
+    void anOddPlantThatTurnsAgainBesideItsNewKindIsOddNoMore()
+    {
+        var field = shore();
+        var glebe = grown(MOTHER, field, 200, 5);
+        throwAt(glebe, at(17, 20), Pressure.WATER, field);
+        throwAt(glebe, at(17, 21), Pressure.WATER, field);
+        var turned = throwAt(glebe, at(17, 21), Pressure.RIVAL, field);
+        assertThat(glebe.odd(at(17, 20))).isTrue();
+        assertThat(throwAt(glebe, at(17, 20), Pressure.RIVAL, field)).isSameAs(turned);
+        assertThat(glebe.odd(at(17, 20))).isFalse();
+        assertThat(glebe.odd(at(17, 21))).as("the one its new kind sprang from").isTrue();
+    }
+
+    @Test
     void aSportOfChanceKeepsWhatShapedItsMotherButGainsNothingByIt()
     {
         var field = shore();

@@ -600,6 +600,7 @@ public final class Glebe
         till(cell.planting, position, tilling);
         // Set back it may be taken, so rivals that rested beside it look again too
         wake(position);
+        wakeStoreys(position, plantings.get(cell.planting));
         wakeCrowded(position, plantings.get(cell.planting));
         return changed(position, cell.planting, cell.stage());
     }
@@ -1280,7 +1281,10 @@ public final class Glebe
         planting.carried = carried;
     }
 
-    /** Has the cells a root feeds or a canopy shades look again, now that it does or no longer does. */
+    /**
+     * Has the cells a root feeds, a canopy shades, or a creeper or Symbiont holds to their ground look again, now that it does or no longer does, and the
+     * rivals beside them, which rested against it.
+     */
     private void wakeStoreys(long position, Planting planting)
     {
         var habit = planting.genome.expressed(Locus.HABIT);
@@ -1295,6 +1299,11 @@ public final class Glebe
             for (int down = 1; down <= GlebeBalance.SHADE_DEPTH; down++)
                 wake(BlockPos.offset(position, 0, -down, 0));
         }
+        else if (habit == Allele.CREEPER)
+            wake(position, 2);
+        // It tends cells two over and under it, whose rivals stand one further
+        if (planting.genome.expressed(Locus.RIVALRY) == Allele.SYMBIONT)
+            wake(position, 3);
     }
 
     /** Whether a ripe Symbiont of another planting tends the cell, whatever habit either has. */
@@ -1425,7 +1434,10 @@ public final class Glebe
             plantings.put(sport.id, sport);
         }
         tilled.add(new Tilled(planting.lineage, position, Tilling.SPORTED));
-        if (!besideOwn(position, sport))
+        // One that joins its kind's patch is no longer odd there, whatever sprang on it before
+        if (besideOwn(position, sport))
+            odd.remove(position);
+        else
             odd.add(position);
         var cell = cells.get(position);
         planting.cells.remove(position);
@@ -1436,6 +1448,7 @@ public final class Glebe
         sport.active.add(position);
         changes.add(changed(position, sport.id, cell.stage()));
         wake(position);
+        wakeStoreys(position, planting);
         wakeCrowded(position, planting);
         dropIfEmpty(planting);
     }
@@ -1572,6 +1585,7 @@ public final class Glebe
             planting.cells.add(target);
             planting.active.add(target);
             wake(target);
+            wakeStoreys(target, lost);
             wakeCrowded(target, lost);
             dropIfEmpty(lost);
         }
