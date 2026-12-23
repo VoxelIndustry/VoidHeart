@@ -33,6 +33,7 @@ public final class GlebeRei
                 line("glebe.blood", GlebeBalance.BLOOD_POOL_REACH, GlebeBalance.BLOOD_REACH, GlebeBalance.BLOOD_TICKS / 1200),
                 line("glebe.grower"),
                 line("glebe.reclaim", Math.round(GlebeBalance.RECLAIM_ODDS * 100)),
+                line("glebe.storeys", GlebeBalance.ROOT_CARRY, GlebeBalance.ROOT_LENDS, GlebeBalance.SHADE_DEPTH, GlebeBalance.CREEPER_HOLD),
                 line("glebe.spread", GlebeBalance.SPORE_RADIUS, GlebeBalance.RHIZOME_RADIUS, Math.round(GlebeBalance.CONTEST_ODDS * 100)),
                 line("glebe.sports", number(GlebeBalance.DRIFT_SPORT_ODDS * 100), number(GlebeBalance.WILD_SPORT_ODDS * 100), GlebeBalance.SPORT_RIPE_CELLS,
                         GlebeBalance.LONE_SPORTS),

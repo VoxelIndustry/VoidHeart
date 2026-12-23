@@ -22,8 +22,8 @@ import static net.voxelindustry.voidheart.client.scene.ResearchScenes.above;
 import static net.voxelindustry.voidheart.client.scene.ResearchScenes.id;
 
 /**
- * The Glebe: a weed cut for its scion, planted and spreading over the ground, ripening and reaching a Trellis's build; a graft at the bench; and the habits
- * that climb, stand, hang overhead and run under the ground.
+ * The Glebe: a weed cut for its scion, planted and spreading over the ground, ripening and reaching a Trellis's build; a graft at the bench; the habits
+ * that climb, stand, hang overhead and run under the ground; and what they lend each other, grown in layers.
  */
 public final class GlebeScenes
 {
@@ -282,6 +282,91 @@ public final class GlebeScenes
             grow(scene, root, 30, 60, pos, stage -> cell(GlebeContent.GLEBE_ROOT.defaultBlockState(), stage, Allele.ESSENCE));
             root += 8;
         }
+        return scene.build();
+    }
+
+    private static BlockState fedBy(Allele feed, BlockState cell)
+    {
+        return cell.setValue(GlebeCellBlock.FEED, Allele.of(Locus.FEED).indexOf(feed));
+    }
+
+    /**
+     * Sprouts of a Water strain waiting away from a channel until a root brings its water inland under them, a Dark strain growing by day under a canopy,
+     * and a creeper climbing a stalk where there is no wall, binding what grows beside it.
+     */
+    static Scene storeys()
+    {
+        var wide = new SceneView(205, 34, 10, 1, 0.3F, 1.6F);
+        var grass = Blocks.GRASS_BLOCK.defaultBlockState();
+        var scene = Scene.builder(id("glebe_storeys"))
+                .floor(-4, -2, 4, 5, -1, grass)
+                .floor(6, -2, 6, 5, -1, grass)
+                .floor(5, -2, 5, 0, -1, grass)
+                .floor(5, 5, 5, 5, -1, grass)
+                .floor(5, 1, 5, 4, -1, Blocks.WATER.defaultBlockState())
+                .floor(5, 1, 5, 4, -2, Blocks.DIRT.defaultBlockState());
+
+        List<BlockPos> inland = List.of(new BlockPos(-1, 0, 3), new BlockPos(-2, 0, 3), new BlockPos(-1, 0, 2), new BlockPos(-2, 0, 2), new BlockPos(-3, 0, 3));
+        scene.step("dry", 70, wide, above(inland.getFirst(), 0.2F));
+        for (var pos : inland)
+            scene.place(0, pos, fedBy(Allele.WATER, carpet(0)));
+        scene.highlight(16, scene.next(), inland.getFirst());
+
+        scene.step("root", 170, wide, ground(1.5, 3));
+        int at = 4;
+        for (int x = 4; x >= -3; x--)
+        {
+            for (int z = 2; z <= 3; z++)
+                grow(scene, at + (z - 2) * 4, 18, 90, new BlockPos(x, -1, z),
+                        stage -> fedBy(Allele.WATER, cell(GlebeContent.GLEBE_ROOT.defaultBlockState(), stage, Allele.NOTHING)));
+            at += 9;
+        }
+        for (int index = 0; index < inland.size(); index++)
+        {
+            scene.place(80 + index * 6, inland.get(index), fedBy(Allele.WATER, carpet(1)));
+            scene.place(125 + index * 6, inland.get(index), fedBy(Allele.WATER, carpet(2)));
+        }
+
+        var trunk = GlebeContent.GLEBE_TRUNK.defaultBlockState().setValue(GlebeCellBlock.FEED, Allele.of(Locus.FEED).indexOf(Allele.LIGHT));
+        scene.step("canopy", 150, new SceneView(205, 20, 9, 2, 1.2F, 0.6F), ground(2.5, 1.5));
+        for (int y = 0; y < 3; y++)
+            scene.place(2, new BlockPos(2, y, 0), trunk.setValue(net.voxelindustry.voidheart.common.content.glebe.GlebeTrunkBlock.TOP, y == 2));
+        int leaf = 2;
+        for (var pos : List.of(new BlockPos(2, 3, 0), new BlockPos(1, 3, 0), new BlockPos(3, 3, 0), new BlockPos(2, 3, 1), new BlockPos(2, 3, -1),
+                new BlockPos(1, 3, 1), new BlockPos(3, 3, 1), new BlockPos(1, 3, -1), new BlockPos(3, 3, -1)))
+        {
+            grow(scene, leaf, 24, 90, pos, stage -> cell(GlebeContent.GLEBE_CANOPY.defaultBlockState(), stage, Allele.FRUIT));
+            leaf += 4;
+        }
+        int shaded = 50;
+        for (var pos : List.of(new BlockPos(2, 0, 1), new BlockPos(1, 0, 1), new BlockPos(3, 0, 1), new BlockPos(1, 0, 0), new BlockPos(3, 0, 0)))
+        {
+            grow(scene, shaded, 26, 60, pos, stage -> fedBy(Allele.DARK, cell(GlebeContent.GLEBE_CARPET.defaultBlockState(), stage, Allele.GLOW)));
+            shaded += 7;
+        }
+
+        scene.step("creeper", 150, new SceneView(205, 24, 8, -1.5F, 0.9F, 0.8F), ground(-1.5, 0.5));
+        for (int y = 0; y < 3; y++)
+        {
+            var segment = GlebeContent.GLEBE_STALK.defaultBlockState().setValue(net.voxelindustry.voidheart.common.content.glebe.GlebeStalkBlock.TOP, y == 2);
+            scene.place(0, new BlockPos(-2, y, 0), cell(segment, 1, Allele.NOTHING));
+        }
+        List<BlockPos> beside = List.of(new BlockPos(-1, 0, 1), new BlockPos(-3, 0, 1));
+        for (var pos : beside)
+            scene.place(0, pos, carpet(1));
+        int climbs = 8;
+        for (int y = 0; y < 3; y++)
+        {
+            for (var side : List.of(Direction.NORTH, Direction.WEST))
+            {
+                var pos = new BlockPos(-2, y, 0).relative(side.getOpposite());
+                grow(scene, climbs, 26, 0, pos, stage -> cell(GlebeContent.GLEBE_CREEPER.defaultBlockState(), stage, Allele.NOTHING)
+                        .setValue(GlebeCreeperBlock.FACES.get(side), true));
+                climbs += 9;
+            }
+        }
+        for (var pos : beside)
+            scene.highlight(80, scene.next(), pos);
         return scene.build();
     }
 }

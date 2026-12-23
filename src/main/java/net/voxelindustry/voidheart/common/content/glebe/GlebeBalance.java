@@ -64,8 +64,15 @@ public final class GlebeBalance
     /** The most neighbours of one planting whose odds count in full. */
     public static final int    HEDGE_PAIRS = 8;
 
-    /** How much harder a cell holds while a ripe Symbiont of its habit, of another planting, stands beside it. A Symbiont also ripens it unfed. */
+    /** How much harder a cell holds while a ripe Symbiont of another planting stands beside, over or under it. A Symbiont also ripens it unfed. */
     public static final int    SYMBIONT_HOLD   = 1;
+    /** How much harder a cell holds, against rivals and flesh alike, while a grown creeper of its side stands beside it. */
+    public static final int    CREEPER_HOLD    = 1;
+    /** How many blocks along itself a root carries its feed from where the place gives it, and how far over it that reaches what grows there. */
+    public static final int    ROOT_CARRY      = 16;
+    public static final int    ROOT_LENDS      = 6;
+    /** How far under a canopy its shade reaches: from the ground it hangs over to itself. */
+    public static final int    SHADE_DEPTH     = 3;
     /** Odds per step a ripe Parasitic cell drains a ripe rival beside it back to grown, feeding on it. */
     public static final double PARASITE_ODDS   = 0.15;
     /** The most cells a Sessile planting grows to, all in one clump. */

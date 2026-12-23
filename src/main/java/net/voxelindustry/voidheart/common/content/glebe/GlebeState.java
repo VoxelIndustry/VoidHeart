@@ -16,6 +16,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 import net.voxelindustry.voidheart.common.content.covenant.CovenantBook;
+import net.voxelindustry.voidheart.common.content.covenant.Covenants;
 import net.voxelindustry.voidheart.common.content.hoard.Widening;
 import net.voxelindustry.voidheart.common.world.daedalus.VoidDaedalus;
 import net.voxelindustry.voidheart.common.world.dungeon.VoidDungeons;
@@ -183,7 +184,25 @@ public final class GlebeState extends SavedData
             return null;
         // A parasite beside a host feeds on it, as its step would
         var ground = new LevelGlebeGround(level, this);
-        return glebe.hasHost(pos.asLong(), ground) || ground.fed(pos.asLong(), planting.genome().expressed(Locus.FEED));
+        return glebe.hasHost(pos.asLong(), ground) || glebe.fed(pos.asLong(), planting, ground);
+    }
+
+    /** Which habit of its side lends the cell at the position its feed, or null when the place itself feeds it or nothing does. */
+    public GlebeStoreys.@Nullable Lender lenderAt(ServerLevel level, BlockPos pos)
+    {
+        return glebe.lender(pos.asLong(), new LevelGlebeGround(level, this));
+    }
+
+    /** Whether a creeper of its side binds the cell at the position to its ground. */
+    public boolean boundAt(ServerLevel level, BlockPos pos)
+    {
+        return glebe.bound(pos.asLong(), new LevelGlebeGround(level, this));
+    }
+
+    /** Whether two planters are one side: the same one, or mates of one covenant. What nobody planted is on nobody's side. */
+    boolean sides(ServerLevel level, @Nullable UUID owner, @Nullable UUID other)
+    {
+        return owner != null && other != null && Covenants.allied(level.getServer(), owner, other);
     }
 
     /** Whether an Armed cell at the position leaves the head to another near it, or null when none past sprouting stands there. */
@@ -262,7 +281,7 @@ public final class GlebeState extends SavedData
                 if (dx * dx + dy * dy + dz * dz > reachSq)
                     continue;
                 var cell = state.glebe.cell(position);
-                if (cell != null && cell.stage() == Glebe.Stage.RIPE && (state.glebe.hasHost(position, ground) || ground.fed(position, feed)))
+                if (cell != null && cell.stage() == Glebe.Stage.RIPE && (state.glebe.hasHost(position, ground) || state.glebe.fed(position, planting, ground)))
                     return true;
             }
         }
@@ -318,11 +337,11 @@ public final class GlebeState extends SavedData
         return sown;
     }
 
-    /** Whether a strain could take the position as its own planter's: a place a glebe of its habit holds. */
+    /** Whether a strain could take the position as its own planter's: a place a glebe of its habit holds, fed by itself or by the strains of their side there. */
     public boolean mayHold(ServerLevel level, BlockPos pos, Genome genome, @Nullable UUID owner)
     {
         return LevelGlebeGround.holds(level, this, pos.asLong(), genome.expressed(Locus.HABIT), owner)
-               && new LevelGlebeGround(level, this).fed(pos.asLong(), genome.expressed(Locus.FEED));
+               && glebe.wouldFeed(pos.asLong(), genome, lineage -> sides(level, owner, ownerOf(lineage)), new LevelGlebeGround(level, this));
     }
 
     /** Whether the glebe's ground at the position meets the feed, by its own measures. */
@@ -756,7 +775,7 @@ public final class GlebeState extends SavedData
             if (!ticking(level, planting))
                 continue;
             enqueue(glebe.step(id, ground, random), now);
-            voidDraw.refresh(level, glebe, planting, GlebeYields.pour(level, this, planting, ground).wanting());
+            voidDraw.refresh(level, glebe, planting, ground, GlebeYields.pour(level, this, planting, ground).wanting());
             GlebeTempers.puff(level, this, planting);
             hedge(level, id, ground);
             for (long cell : glebe.reclaimers(id, ground, random::nextDouble))

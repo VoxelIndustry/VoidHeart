@@ -1,0 +1,332 @@
+package net.voxelindustry.voidheart.gametest;
+
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.glebe.Allele;
+import net.voxelindustry.voidheart.common.content.glebe.Genome;
+import net.voxelindustry.voidheart.common.content.glebe.GlebeBalance;
+import net.voxelindustry.voidheart.common.content.glebe.GlebeContent;
+import net.voxelindustry.voidheart.common.content.glebe.GlebeState;
+import net.voxelindustry.voidheart.common.content.glebe.GlebeStoreys;
+import net.voxelindustry.voidheart.common.content.glebe.Locus;
+import net.voxelindustry.voidheart.common.content.glebe.ScionItem;
+import net.voxelindustry.voidheart.common.energy.creative.CreativeEnergyContent;
+import net.voxelindustry.voidheart.common.energy.grid.VoidGrid;
+import net.voxelindustry.voidheart.common.energy.grid.VoidGridContent;
+import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
+
+import java.util.List;
+
+import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
+
+/**
+ * What strains of one side lend each other in the level. A root by a channel carries its water inland to a carpet growing over it, which one over bare
+ * ground never gets, until the root is cut between them. A Dark carpet ripens at noon under a canopy and waits in the open. A creeper set on a stalk by hand
+ * climbs it away from any wall, binds it, and falls with it. A root carries a pylon's field to a carpet past its edge, drawing on it where the root meets
+ * the field, so the carpet stops when the field runs dry. Jade names what lends a feed.
+ */
+public class GlebeStoreysClientTest implements FabricClientGameTest
+{
+    private static final int GROUND = FLAT_GROUND;
+    private static final int CELL   = FLAT_FEET;
+
+    // The channel, the lane its root runs down and the carpets over it and beside it
+    private static final int      CHANNEL_X = 40;
+    private static final int      LANE_END  = 60;
+    private static final BlockPos ROOT      = new BlockPos(CHANNEL_X + 1, GROUND, 0);
+    private static final BlockPos INLAND    = new BlockPos(56, CELL, 0);
+    private static final BlockPos ROOTLESS  = new BlockPos(56, CELL, 9);
+
+    private static final BlockPos CANOPY = new BlockPos(75, CELL + 2, 0);
+    private static final BlockPos SHADED = new BlockPos(76, CELL, 1);
+    private static final BlockPos BRIGHT = new BlockPos(75, CELL, 10);
+
+    private static final BlockPos STALK = new BlockPos(90, CELL, 0);
+
+    private static final BlockPos WELL  = new BlockPos(200, CELL, 40);
+    private static final BlockPos PYLON = new BlockPos(212, CELL, 40);
+
+    @Override
+    public void runTest(ClientGameTestContext context)
+    {
+        var saved = saveClient(context);
+        try (var world = context.worldBuilder().create())
+        {
+            var server = world.getServer();
+            try
+            {
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+                world.getConnection().waitForChunksRender();
+                freezeTime(server, "noon");
+                server.runCommand("gamemode creative @a");
+                server.runCommand("execute as @a run voidheart research grant voidheart:climbing_things");
+                tpFlying(server, 65.5, CELL + 14, -12.5);
+                context.waitTicks(20);
+                world.getConnection().waitForChunksRender();
+                server.runCommand("fill 36 " + GROUND + " -8 100 " + GROUND + " 14 oak_planks");
+                server.runCommand("fill 36 " + CELL + " -8 100 " + (CELL + 8) + " 14 air");
+                rootCarriesWater(context, server);
+                canopyShades(context, server);
+                creeperClimbsStalks(context, server);
+                rootCarriesVoid(context, server);
+            }
+            finally
+            {
+                hideGui(context, false);
+                restoreClient(context, server, saved);
+            }
+        }
+    }
+
+    private static Genome strain(Allele habit, Allele spread, Allele feed, Allele yield)
+    {
+        return Genome.pure(habit, spread, feed, yield, Allele.INERT, Allele.YIELDS, Allele.FIXED);
+    }
+
+    private static void rootCarriesWater(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runCommand("fill " + (CHANNEL_X + 1) + " " + GROUND + " -1 " + LANE_END + " " + GROUND + " 1 grass_block");
+        server.runCommand("fill " + CHANNEL_X + " " + GROUND + " -1 " + CHANNEL_X + " " + GROUND + " 1 water");
+        server.runCommand("fill 55 " + GROUND + " 8 57 " + GROUND + " 10 grass_block");
+        context.waitTicks(5);
+        plant(server, strain(Allele.CARPET, Allele.RUNNER, Allele.WATER, Allele.FRUIT), INLAND);
+        plant(server, strain(Allele.CARPET, Allele.RUNNER, Allele.WATER, Allele.FRUIT), ROOTLESS);
+        grow(server, 20);
+        expect(age(server, INLAND) == 0, "the carpet grew inland to age " + age(server, INLAND) + " before any root came");
+
+        plant(server, strain(Allele.ROOT, Allele.RUNNER, Allele.WATER, Allele.NOTHING), ROOT);
+        grow(server, 500);
+        context.waitTicks(5);
+        int inland = age(server, INLAND);
+        expect(inland == GlebeBalance.RIPE_STEPS, "the carpet over the root is only of age " + inland);
+        expect(lender(server, INLAND) == GlebeStoreys.Lender.ROOT, "the inland carpet is fed by " + lender(server, INLAND) + ", not the root under it");
+        expect(lender(server, INLAND.below()) == GlebeStoreys.Lender.ROOT, "the root under the carpet isn't fed along itself");
+        expect(age(server, ROOTLESS) == 0, "the carpet with no root under it grew to age " + age(server, ROOTLESS));
+        expect(server.computeOnServer(GlebeStoreysClientTest::mismatched) == 0, "a cell's block isn't its strain's habit once a carpet lies over a root");
+        System.out.println("[Glebe storeys] root lane " + cells(server, Allele.ROOT) + " cells, carpets " + cells(server, Allele.CARPET));
+
+        jade(context, server, INLAND, "root", "glebe-storeys-jade-root");
+        hideGui(context, true);
+        aimFrom(context, server, 50.5, CELL + 6, -8.5, 50.5, GROUND, 0.5);
+        context.takeScreenshot("glebe-storeys-root-lane");
+        aimFrom(context, server, INLAND.getX() - 1.5, CELL + 1.5, -3.2, INLAND.getX() + 0.5, CELL, 0.5);
+        context.takeScreenshot("glebe-storeys-carpet-over-root");
+
+        // Stone laid across the lane cuts the root in two
+        server.runCommand("fill 50 " + (GROUND - 2) + " -1 50 " + GROUND + " 1 stone");
+        context.waitTicks(5);
+        grow(server, 1);
+        expect(!fed(server, INLAND), "the inland carpet is still fed with its root cut off from the water");
+        expect(age(server, INLAND) == GlebeBalance.RIPE_STEPS, "the inland carpet wilted with its root cut");
+    }
+
+    private static void canopyShades(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runCommand("fill 71 " + GROUND + " -4 79 " + GROUND + " 4 grass_block");
+        server.runCommand("fill 74 " + GROUND + " 9 76 " + GROUND + " 11 grass_block");
+        context.waitTicks(5);
+        plant(server, strain(Allele.CANOPY, Allele.RUNNER, Allele.LIGHT, Allele.NOTHING), CANOPY);
+        plant(server, strain(Allele.CARPET, Allele.RUNNER, Allele.DARK, Allele.GLOW), SHADED);
+        plant(server, strain(Allele.CARPET, Allele.RUNNER, Allele.DARK, Allele.GLOW), BRIGHT);
+        grow(server, 6);
+        expect(age(server, SHADED) == 0, "the Dark carpet grew before the canopy stood over it");
+        grow(server, 200);
+        context.waitTicks(5);
+        expect(age(server, SHADED) == GlebeBalance.RIPE_STEPS, "the Dark carpet under the canopy is only of age " + age(server, SHADED));
+        expect(lender(server, SHADED) == GlebeStoreys.Lender.CANOPY, "the shaded carpet is fed by " + lender(server, SHADED) + ", not the canopy over it");
+        expect(age(server, BRIGHT) == 0, "the Dark carpet in the open grew at noon to age " + age(server, BRIGHT));
+
+        jade(context, server, SHADED, "canopy", "glebe-storeys-jade-canopy");
+        hideGui(context, true);
+        aimFrom(context, server, 75.5, CELL + 0.6, -7.5, 75.5, CELL + 1, 0.5);
+        context.takeScreenshot("glebe-storeys-canopy");
+    }
+
+    private static void creeperClimbsStalks(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runCommand("fill 86 " + GROUND + " -4 94 " + GROUND + " 4 grass_block");
+        context.waitTicks(5);
+        // Set apart, so there is room to climb between them
+        for (var pos : List.of(STALK, STALK.offset(2, 0, 1), STALK.offset(0, 0, 3)))
+            plant(server, strain(Allele.STALK, Allele.BUD, Allele.LIGHT, Allele.NOTHING), pos);
+        grow(server, 60);
+        context.waitTicks(5);
+        // By hand, on the stalk's side, with no wall anywhere near
+        var set = STALK.west();
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            for (int up = 0; up < 4; up++)
+                if (!level.getBlockState(set.above(up)).isAir())
+                    level.setBlockAndUpdate(set.above(up), Blocks.AIR.defaultBlockState());
+            var player = player(minecraft);
+            player.setItemInHand(InteractionHand.MAIN_HAND, ScionItem.of(strain(Allele.CREEPER, Allele.RUNNER, Allele.LIGHT, Allele.FRUIT)));
+            var hit = new BlockHitResult(Vec3.atCenterOf(STALK).relative(Direction.WEST, 0.18), Direction.WEST, STALK, false);
+            player.gameMode.useItemOn(player, player.level(), player.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
+        });
+        context.waitTicks(2);
+        expect(server.computeOnServer(minecraft -> minecraft.overworld().getBlockState(set).is(GlebeContent.GLEBE_CREEPER)),
+                "a creeper scion didn't take on a stalk's side, but left " + server.computeOnServer(minecraft -> minecraft.overworld().getBlockState(set)));
+        grow(server, 120);
+        context.waitTicks(5);
+        int climbing = cells(server, Allele.CREEPER);
+        expect(climbing >= 9, "the creeper grew only " + climbing + " cells on the stalks");
+        expect(server.computeOnServer(minecraft -> GlebeState.get(minecraft.overworld()).boundAt(minecraft.overworld(), STALK)), "the creeper doesn't bind the stalk it climbs");
+        System.out.println("[Glebe storeys] " + climbing + " creeper cells on " + cells(server, Allele.STALK) + " of stalk");
+
+        hideGui(context, true);
+        aimFrom(context, server, STALK.getX() - 4.5, CELL + 1.5, -4.5, STALK.getX() + 0.5, CELL + 1.3, 1);
+        context.takeScreenshot("glebe-storeys-creeper");
+        aimFrom(context, server, STALK.getX() - 2.2, CELL + 1.2, -1.2, STALK.getX() + 0.5, CELL + 1.2, 0.5);
+        context.takeScreenshot("glebe-storeys-creeper-near");
+
+        // One stalk alone, with room all round it
+        var lone = new BlockPos(97, CELL, 10);
+        server.runCommand("setblock 97 " + GROUND + " 10 grass_block");
+        context.waitTicks(2);
+        plant(server, strain(Allele.STALK, Allele.RUNNER, Allele.LIGHT, Allele.NOTHING), lone);
+        grow(server, 400);
+        plant(server, strain(Allele.CREEPER, Allele.RUNNER, Allele.LIGHT, Allele.NOTHING), lone.west());
+        grow(server, 500);
+        context.waitTicks(5);
+        int wound = server.computeOnServer(minecraft ->
+        {
+            int sides = 0;
+            for (var side : Direction.Plane.HORIZONTAL)
+                if (minecraft.overworld().getBlockState(lone.relative(side)).is(GlebeContent.GLEBE_CREEPER))
+                    sides++;
+            return sides;
+        });
+        expect(wound == 4, "the creeper wound round only " + wound + " sides of a lone stalk");
+        aimFrom(context, server, lone.getX() - 2.8, CELL + 1.6, lone.getZ() - 3.2, lone.getX() + 0.5, CELL + 1.4, lone.getZ() + 0.5);
+        context.takeScreenshot("glebe-storeys-creeper-lone");
+
+        server.runCommand("fill 85 " + CELL + " -5 98 " + (CELL + 6) + " 11 air replace voidheart:glebe_stalk");
+        context.waitTicks(10);
+        expect(cells(server, Allele.CREEPER) == 0, cells(server, Allele.CREEPER) + " creeper cells hang on nothing with their stalks gone");
+    }
+
+    private static void rootCarriesVoid(ClientGameTestContext context, TestServerContext server)
+    {
+        tpFlying(server, PYLON.getX() + 0.5, CELL + 10, 30.5);
+        context.waitTicks(20);
+        server.runCommand("fill 194 " + GROUND + " 32 250 " + GROUND + " 48 oak_planks");
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            level.setBlockAndUpdate(WELL, CreativeEnergyContent.CREATIVE_VOID_WELL.defaultBlockState());
+            level.setBlockAndUpdate(PYLON, VoidGridContent.AZURIUM_PYLON.defaultBlockState());
+            level.setBlockAndUpdate(PYLON.above(), VoidHeartBlocks.LARGE_AZURIUM_BUNDLE.defaultBlockState().setValue(BlockStateProperties.FACING, Direction.UP));
+        });
+        waitFor(context, server, 200, "the pylon's field never rose",
+                minecraft -> !VoidGrid.pylonsCovering(minecraft.overworld(), PYLON.offset(4, -1, 0)).isEmpty());
+        int edge = server.computeOnServer(minecraft ->
+        {
+            int x = PYLON.getX() + 4;
+            while (!VoidGrid.pylonsCovering(minecraft.overworld(), new BlockPos(x + 1, GROUND, PYLON.getZ())).isEmpty())
+                x++;
+            return x;
+        });
+        expect(server.computeOnServer(minecraft -> VoidGrid.creativeWellsCovering(minecraft.overworld(), new BlockPos(edge, GROUND, PYLON.getZ())).isEmpty()),
+                "the creative well covers the field's edge itself");
+        int past = edge + 5;
+        server.runCommand("fill " + (edge - 3) + " " + GROUND + " 40 " + (edge + 8) + " " + GROUND + " 40 grass_block");
+        context.waitTicks(5);
+        plant(server, strain(Allele.ROOT, Allele.RUNNER, Allele.VOID, Allele.NOTHING), new BlockPos(edge - 2, GROUND, 40));
+        grow(server, 700);
+        var carpet = new BlockPos(past, CELL, 40);
+        expect(server.computeOnServer(minecraft -> minecraft.overworld().getBlockState(carpet.below()).is(GlebeContent.GLEBE_ROOT)),
+                "the root never grew " + (past - edge) + " blocks out of the field");
+
+        // On the real clock, so what the carpet takes is drawn
+        plant(server, strain(Allele.CARPET, Allele.SESSILE, Allele.VOID, Allele.NOTHING), carpet);
+        waitFor(context, server, 40 * GlebeBalance.STEP_TICKS, () -> "the carpet past the field never grew on what the root carries, age " + age(server, carpet),
+                minecraft -> age(minecraft, carpet) >= GlebeBalance.GROWN_STEPS);
+        expect(lender(server, carpet) == GlebeStoreys.Lender.ROOT, "the carpet past the field is fed by " + lender(server, carpet) + ", not the root");
+
+        server.runOnServer(minecraft -> minecraft.overworld().setBlockAndUpdate(WELL, Blocks.AIR.defaultBlockState()));
+        context.waitTicks(2 * GlebeBalance.STEP_TICKS + 20);
+        int before = age(server, carpet);
+        context.waitTicks(3 * GlebeBalance.STEP_TICKS);
+        expect(age(server, carpet) == before, "the carpet kept growing with the field its root meets unsupplied, from age " + before + " to " + age(server, carpet));
+        System.out.println("[Glebe storeys] field ends at x " + edge + ", carried carpet stopped at age " + before);
+    }
+
+    /** Looks down at a cell until Jade is told what lends its feed, and captures the tooltip. */
+    private static void jade(ClientGameTestContext context, TestServerContext server, BlockPos cell, String lent, String name)
+    {
+        hideGui(context, false);
+        JadeSeen.cellData = null;
+        aimFrom(context, server, cell.getX() + 0.5, CELL + 0.2, cell.getZ() - 1.4, cell.getX() + 0.5, CELL + 0.05, cell.getZ() + 0.5);
+        context.waitFor(minecraft -> cell.equals(JadeSeen.shown) && JadeSeen.cellData != null && lent.equals(JadeSeen.cellData.getStringOr("lent", "")), 400);
+        context.waitTicks(10);
+        context.takeScreenshot(name);
+    }
+
+    private static void plant(TestServerContext server, Genome genome, BlockPos pos)
+    {
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            expect(GlebeState.get(level).holds(level, pos, genome.expressed(Locus.HABIT), player(minecraft).getUUID()),
+                    "nothing holds a " + genome.expressed(Locus.HABIT) + " at " + pos);
+            GlebeState.get(level).plant(level, genome, pos, player(minecraft).getUUID());
+        });
+    }
+
+    private static void grow(TestServerContext server, int steps)
+    {
+        server.runOnServer(minecraft -> GlebeState.get(minecraft.overworld()).grow(minecraft.overworld(), steps));
+    }
+
+    private static GlebeStoreys.Lender lender(TestServerContext server, BlockPos pos)
+    {
+        return server.computeOnServer(minecraft -> GlebeState.get(minecraft.overworld()).lenderAt(minecraft.overworld(), pos));
+    }
+
+    private static boolean fed(TestServerContext server, BlockPos pos)
+    {
+        return server.computeOnServer(minecraft -> Boolean.TRUE.equals(GlebeState.get(minecraft.overworld()).fedAt(minecraft.overworld(), pos)));
+    }
+
+    private static int age(TestServerContext server, BlockPos pos)
+    {
+        return server.computeOnServer(minecraft -> age(minecraft, pos));
+    }
+
+    private static int age(MinecraftServer minecraft, BlockPos pos)
+    {
+        var cell = GlebeState.get(minecraft.overworld()).glebe().cell(pos.asLong());
+        return cell == null ? -1 : cell.age();
+    }
+
+    private static int cells(TestServerContext server, Allele habit)
+    {
+        return server.computeOnServer(minecraft -> GlebeState.get(minecraft.overworld()).glebe().plantings().stream()
+                .filter(planting -> planting.genome().expressed(Locus.HABIT) == habit).mapToInt(planting -> planting.size()).sum());
+    }
+
+    private static int mismatched(MinecraftServer minecraft)
+    {
+        int count = 0;
+        for (var planting : GlebeState.get(minecraft.overworld()).glebe().plantings())
+        {
+            var block = GlebeContent.blockFor(planting.genome().expressed(Locus.HABIT));
+            for (long cell : planting.cells())
+            {
+                if (!minecraft.overworld().getBlockState(BlockPos.of(cell)).is(block))
+                    count++;
+            }
+        }
+        return count;
+    }
+}

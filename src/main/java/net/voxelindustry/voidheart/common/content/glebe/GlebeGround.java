@@ -12,11 +12,29 @@ public interface GlebeGround
      */
     boolean holds(long position, Allele habit, int lineage);
 
+    /** Whether a creeper could hold on there by a wall or an overhang, a stalk it would climb not counting: what makes a place ask for one. */
+    default boolean walled(long position, int lineage)
+    {
+        return holds(position, Allele.CREEPER, lineage);
+    }
+
     /** Whether salt lies on the straight way between two positions, so a spore or rhizome can't jump it. */
     boolean barred(long from, long to);
 
-    /** Whether what this feed allele needs is present at the position. */
+    /** Whether the place itself meets this feed allele at the position. What strains lend each other is the glebe's to say, see {@link GlebeStoreys}. */
     boolean fed(long position, Allele feed);
+
+    /** Whether nothing but soil, air and growth lies between a root and a cell somewhere over it, so what the root carries comes up to it. */
+    default boolean opens(long root, long position)
+    {
+        return true;
+    }
+
+    /** Whether enough of a feed the place gives at one position comes through the root carrying it to feed a cell at another: a carried draw has to be met too. */
+    default boolean carries(long source, long position, Allele feed)
+    {
+        return true;
+    }
 
     /** Whether two lineages are one side's, a planter's or their covenant's, whose Armed cells keep their heads apart and whose strains cross in hedges. */
     default boolean sameSide(int lineage, int other)

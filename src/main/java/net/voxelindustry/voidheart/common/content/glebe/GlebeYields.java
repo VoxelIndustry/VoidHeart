@@ -94,12 +94,11 @@ public final class GlebeYields
         var brought = planting == null ? null : planting.genome().expressed(Locus.YIELD).brought();
         if (brought == null)
             return;
-        var feed = planting.genome().expressed(Locus.FEED);
         for (long position : planting.cells())
         {
             var cell = state.glebe().cell(position);
             var pos = BlockPos.of(position);
-            if (cell != null && cell.stage() == Glebe.Stage.RIPE && level.isLoaded(pos) && ground.fed(position, feed))
+            if (cell != null && cell.stage() == Glebe.Stage.RIPE && level.isLoaded(pos) && state.glebe().fed(position, planting, ground))
                 brought.gives().ripe(level, pos);
         }
     }
@@ -218,7 +217,7 @@ public final class GlebeYields
             var cell = glebe.cell(position);
             if (cell == null || cell.stage() != Glebe.Stage.RIPE)
                 continue;
-            boolean fed = feed != Allele.VOID || ground.fed(position, feed);
+            boolean fed = feed != Allele.VOID || glebe.fed(position, planting, ground);
             for (var side : Direction.values())
             {
                 probe.set(BlockPos.getX(position) + side.getStepX(), BlockPos.getY(position) + side.getStepY(), BlockPos.getZ(position) + side.getStepZ());

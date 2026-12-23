@@ -105,7 +105,7 @@ public final class ResearchScenes
         script("burden_and_hand", AbominationScenes::labourer, "alms_sac", "clutching_hand");
         script("first_furrow", GlebeScenes::furrow, "scion", "sickle", "trellis", "void_weed");
         script("grafting", GlebeScenes::graft, "grafting_bench");
-        script("climbing_things", GlebeScenes::habits);
+        scripts("climbing_things", List.of(GlebeScenes::habits, GlebeScenes::storeys));
         script("sport", GlebeScenes::sport, "rogation_ash", "sour_sap");
         scripts("thorns_and_thistles", List.of(GlebeArmedScenes::heads, GlebeArmedScenes::habits));
         script("walking_garden", GlebeArmedScenes::pots, "glebe_pot");

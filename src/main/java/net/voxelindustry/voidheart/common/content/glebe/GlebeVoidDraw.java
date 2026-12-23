@@ -25,7 +25,8 @@ import java.util.UUID;
  * What Void-fed glebes draw to grow. Out in the world, a cell still growing or ripening draws void energy from the fields covering it every tick, and a
  * ripe Essence cell draws while it pours; in a pocket no field covers, growing cells pay Void essence from the pocket owner's reserve instead. Cells
  * are grouped by what their draw takes from, regrouped each time their planting steps, and a group whose draw was met over the step counts as fed on the
- * next one. Nothing is saved: a reloaded glebe asks again from nothing.
+ * next one. What a root carries out of the fields to a cell is drawn where the root meets them, for every cell it serves. Nothing is saved: a reloaded
+ * glebe asks again from nothing.
  */
 final class GlebeVoidDraw
 {
@@ -37,6 +38,8 @@ final class GlebeVoidDraw
         final boolean              well;
         final VoidDrawAccount      account = new VoidDrawAccount();
         final LongArrayList        cells   = new LongArrayList();
+        /** The cells it draws for that stand elsewhere, a root carrying the feed to them. */
+        final LongArrayList        carried = new LongArrayList();
         int                        growing;
         int                        pouring;
 
@@ -50,6 +53,8 @@ final class GlebeVoidDraw
 
     private final Int2ObjectOpenHashMap<List<Group>> byPlanting = new Int2ObjectOpenHashMap<>();
     private final Long2ObjectOpenHashMap<Group>      byCell     = new Long2ObjectOpenHashMap<>();
+    /** Apart from {@link #byCell}, or a cell would count as fed by its own place and carry on by itself what a root brought it. */
+    private final Long2ObjectOpenHashMap<Group>      byCarried  = new Long2ObjectOpenHashMap<>();
     private final Int2LongOpenHashMap                refreshed  = new Int2LongOpenHashMap();
     /** The key grouping every cell under a creative well, kept apart from the fields and reserves the rest draw on. */
     private static final Object WELL = new Object();
@@ -69,7 +74,7 @@ final class GlebeVoidDraw
      * Regroups a planting's cells after it stepped, given the ripe cells that wanted to pour essence on that step, fed or not, so a starved one keeps being
      * asked its draw and only pours again once that is met.
      */
-    void refresh(ServerLevel level, Glebe glebe, Glebe.Planting planting, LongSet wanting)
+    void refresh(ServerLevel level, Glebe glebe, Glebe.Planting planting, GlebeGround ground, LongSet wanting)
     {
         forget(planting.id());
         if (planting.genome().expressed(Locus.FEED) != Allele.VOID)
@@ -87,38 +92,49 @@ final class GlebeVoidDraw
             if (!growing && !pouring)
                 continue;
             var pos = BlockPos.of(position);
-            Object key;
             UUID owner = null;
-            // A creative well feeds what it covers alone, whatever fields reach there too
-            var pools = CreativeSources.wells(level).covers(pos) ? null : VoidEnergy.drawsFrom(level, pos);
-            if (pools == null)
-                key = WELL;
-            else if (!pools.isEmpty())
-                key = pools;
-            else if (pockets != null && !pouring)
+            var key = pools(level, pos);
+            long source = key != null ? Glebe.NOWHERE : glebe.carriedFrom(position, planting, ground);
+            // A pocket no field covers pays its growth from the owner's reserve, unless that is spent and a root brings some
+            if (key == null && pockets != null && !pouring)
             {
-                // A pocket no field covers pays its growth from the owner's reserve
                 owner = pockets.ownerAt(pos).orElse(null);
-                if (owner == null)
-                    continue;
+                if (source != Glebe.NOWHERE && !reserves(level, owner))
+                    owner = null;
                 key = owner;
             }
-            else
-                // Outside every field: nothing to draw, so the place alone decides
+            boolean carried = key == null && source != Glebe.NOWHERE;
+            if (carried)
+            {
+                pos = BlockPos.of(source);
+                key = pools(level, pos);
+            }
+            // Outside every field: nothing to draw, so the place alone decides
+            if (key == null)
                 continue;
             var found = owner;
-            var group = groups.computeIfAbsent(key, any -> new Group(pos, found, any == WELL));
+            var at = pos;
+            var group = groups.computeIfAbsent(key, any -> new Group(at, found, any == WELL));
             if (growing)
                 group.growing++;
             else
                 group.pouring++;
-            group.cells.add(position);
-            byCell.put(position, group);
+            (carried ? group.carried : group.cells).add(position);
+            (carried ? byCarried : byCell).put(position, group);
         }
         if (groups.isEmpty())
             return;
         byPlanting.put(planting.id(), new ArrayList<>(groups.values()));
         refreshed.put(planting.id(), level.getGameTime());
+    }
+
+    /** What a cell there draws on: the fields covering it, or a creative well, which feeds what it covers alone whatever fields reach there too. */
+    private static @Nullable Object pools(ServerLevel level, BlockPos pos)
+    {
+        if (CreativeSources.wells(level).covers(pos))
+            return WELL;
+        var pools = VoidEnergy.drawsFrom(level, pos);
+        return pools.isEmpty() ? null : pools;
     }
 
     /** Draws a tick's worth for every group, letting go of plantings that are gone or stopped stepping. */
@@ -174,6 +190,15 @@ final class GlebeVoidDraw
         return couldGive(level, BlockPos.of(position));
     }
 
+    /** Whether the draw asked at the end of a root for a cell it carries the feed to is met, or with nothing asked yet, the place there could give. */
+    boolean metFrom(ServerLevel level, long position, long source)
+    {
+        var group = probing ? null : byCarried.get(position);
+        if (group != null && !group.well && group.account.asked() > 0)
+            return group.account.met(true);
+        return CreativeSources.wells(level).covers(BlockPos.of(source)) || couldGive(level, BlockPos.of(source));
+    }
+
     private static boolean couldGive(ServerLevel level, BlockPos pos)
     {
         // Standing fields alone: a frame walking by is never drawn on, so it must not count either
@@ -181,8 +206,12 @@ final class GlebeVoidDraw
             return true;
         if (level.dimension() != VoidHeart.VOID_WORLD_KEY || !VoidEnergy.drawsFrom(level, pos).isEmpty())
             return false;
-        return VoidPocketState.getVoidPocketState(level).ownerAt(pos)
-                .map(owner -> PocketHoard.get(level.getServer()).of(owner).reserve().amountOf(EssenceRegistry.VOID) > 0).orElse(false);
+        return VoidPocketState.getVoidPocketState(level).ownerAt(pos).map(owner -> reserves(level, owner)).orElse(false);
+    }
+
+    private static boolean reserves(ServerLevel level, @Nullable UUID owner)
+    {
+        return owner != null && PocketHoard.get(level.getServer()).of(owner).reserve().amountOf(EssenceRegistry.VOID) > 0;
     }
 
     private void forget(int planting)
@@ -199,6 +228,8 @@ final class GlebeVoidDraw
         {
             for (int i = 0; i < group.cells.size(); i++)
                 byCell.remove(group.cells.getLong(i), group);
+            for (int i = 0; i < group.carried.size(); i++)
+                byCarried.remove(group.carried.getLong(i), group);
         }
     }
 }

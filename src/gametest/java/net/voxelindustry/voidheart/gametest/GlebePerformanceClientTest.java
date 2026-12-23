@@ -28,7 +28,7 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
  * What a large ripe glebe of every habit costs to draw: a 48 by 48 field of carpets, roots, stalk columns, canopies on their trunks and a creeper wall,
  * every yield among them, set straight down with no glebe behind it. The chunks round it are rebuilt and frames drawn over it, then the same over the
  * bare ground, and both written to the log, so a change to the cells' models can be weighed. Beside it four unsteady strains grow on ground that shapes
- * their sports, and what their steps cost the server once settled is written too.
+ * their sports, and what their steps cost the server once settled is written too, as are those of a garden whose strains lend each other their feeds.
  */
 public class GlebePerformanceClientTest implements FabricClientGameTest
 {
@@ -39,6 +39,8 @@ public class GlebePerformanceClientTest implements FabricClientGameTest
 
     private static final int LAYERED       = 34;
     private static final int LAYERED_STEPS = 6000;
+
+    private static final int STOREYED_STEPS = 2000;
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -69,6 +71,7 @@ public class GlebePerformanceClientTest implements FabricClientGameTest
                 log(context, "bare ground: " + bare);
                 log(context, "ripe glebe: " + grown);
                 layered(context, server);
+                storeyed(context, server);
             }
             finally
             {
@@ -202,6 +205,60 @@ public class GlebePerformanceClientTest implements FabricClientGameTest
         aimCamera(server, x0 + LAYERED / 2.0, FLAT_FEET + 12, Z0 - 8, x0 + LAYERED / 2.0, FLAT_FEET, Z0 + LAYERED / 2.0);
         context.waitTicks(10);
         context.takeScreenshot("glebe-performance-layered");
+    }
+
+    /**
+     * Grows a garden in storeys: water roots running out from channels under water carpets and canopies, stalks and creepers over them, whose steps ask what
+     * carries a feed for every cell the place doesn't feed, and times it young and settled.
+     */
+    private static void storeyed(ClientGameTestContext context, TestServerContext server)
+    {
+        int x0 = X0 + 160;
+        tp(server, x0 + LAYERED / 2.0, FLAT_FEET + 14, Z0 - 6);
+        context.waitTicks(20);
+        var young = server.computeOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            var glebe = GlebeState.get(level);
+            // Only the garden's own steps are weighed
+            for (var planting : List.copyOf(glebe.glebe().plantings()))
+                for (long cell : planting.cells())
+                    level.setBlock(BlockPos.of(cell), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            for (int x = 0; x < LAYERED; x += LAYERED - 1)
+                for (int z = 0; z < LAYERED; z++)
+                    level.setBlock(new BlockPos(x0 + x, FLAT_GROUND, Z0 + z), Blocks.WATER.defaultBlockState(), Block.UPDATE_CLIENTS);
+            var owner = player(minecraft).getUUID();
+            for (int side = 0; side < 2; side++)
+                for (int row = 0; row < 2; row++)
+                {
+                    int x = x0 + (side == 0 ? 3 : LAYERED - 4);
+                    int z = Z0 + LAYERED / 4 + row * LAYERED / 2;
+                    glebe.plant(level, storey(Allele.ROOT, Allele.WATER), new BlockPos(x, FLAT_GROUND, z), owner);
+                    glebe.plant(level, storey(Allele.CARPET, Allele.WATER), new BlockPos(x, FLAT_FEET, z), owner);
+                    glebe.plant(level, storey(Allele.CANOPY, Allele.WATER), new BlockPos(x, FLAT_FEET + 2, z + 1), owner);
+                    glebe.plant(level, storey(Allele.CARPET, Allele.DARK), new BlockPos(x, FLAT_FEET, z + 2), owner);
+                    glebe.plant(level, storey(Allele.STALK, Allele.LIGHT), new BlockPos(x, FLAT_FEET, z - 3), owner);
+                }
+            return steps(glebe, level);
+        });
+        log(context, "a young garden in storeys: " + young);
+        var settled = server.computeOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            var glebe = GlebeState.get(level);
+            glebe.grow(level, STOREYED_STEPS);
+            return steps(glebe, level);
+        });
+        log(context, "a garden settled in storeys: " + settled);
+        context.waitTicks(40);
+        aimCamera(server, x0 + LAYERED / 2.0, FLAT_FEET + 12, Z0 - 8, x0 + LAYERED / 2.0, FLAT_FEET, Z0 + LAYERED / 2.0);
+        context.waitTicks(10);
+        context.takeScreenshot("glebe-performance-storeyed");
+    }
+
+    private static Genome storey(Allele habit, Allele feed)
+    {
+        return Genome.pure(habit, Allele.RUNNER, feed, Allele.NOTHING, Allele.INERT, Allele.YIELDS, Allele.FIXED);
     }
 
     /** What a hundred steps cost, and how much of the glebe still asks for one. */

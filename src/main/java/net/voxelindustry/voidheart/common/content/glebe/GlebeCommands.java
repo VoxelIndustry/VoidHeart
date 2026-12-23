@@ -122,6 +122,10 @@ public final class GlebeCommands
         {
             var asked = GlebeState.get(level).pressures(level, cell);
             source.sendSuccess(() -> Component.literal("The place at " + cell.toShortString() + " asks for " + (asked.isEmpty() ? "nothing" : asked)), false);
+            var lender = GlebeState.get(level).lenderAt(level, cell);
+            var bound = GlebeState.get(level).boundAt(level, cell);
+            source.sendSuccess(() -> Component.literal("Its cell is " + (Boolean.TRUE.equals(GlebeState.get(level).fedAt(level, cell)) ? "fed" : "unfed")
+                    + (lender == null ? "" : ", lent by a " + lender.name().toLowerCase(Locale.ROOT)) + (bound ? ", bound by a creeper" : "")), false);
         }
         int count = shown;
         source.sendSuccess(() -> Component.literal(count + " plantings within " + INFO_REACH + " blocks, " + glebe.plantings().size() + " in the level"), false);

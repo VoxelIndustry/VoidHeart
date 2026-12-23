@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.gametest;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.Minecraft;
@@ -15,11 +16,14 @@ import java.util.List;
 
 import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 
-/** The scenes of the researches where the Glebe meets the other constellations, each step captured: Verdant Growth, Living Sod and Perennial. */
+/**
+ * The scenes of the researches where the Glebe meets the other constellations, each step captured: Verdant Growth, Living Sod and Perennial; and those of
+ * Climbing Things, whose strains lend each other their feeds.
+ */
 public class GlebeTieScenesClientTest implements FabricClientGameTest
 {
     private static final BlockPos REPOSITORY = new BlockPos(0, FLAT_FEET, 3);
-    private static final List<String> RESEARCHES = List.of("verdant_growth", "living_sod", "perennial");
+    private static final List<String> RESEARCHES = List.of("climbing_things", "verdant_growth", "living_sod", "perennial");
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -57,13 +61,22 @@ public class GlebeTieScenesClientTest implements FabricClientGameTest
                     if (!context.computeOnClient(client -> screen(client).sceneOpen()))
                         throw new AssertionError("The research " + research + " should have a scene to open");
                     hover(context, new int[] { 2, 2 });
-                    int steps = context.computeOnClient(client -> screen(client).sceneSteps());
-                    for (int step = 0; step < steps; step++)
+                    int tabs = context.computeOnClient(client -> screen(client).sceneTabs());
+                    for (int tab = 0; tab < tabs; tab++)
                     {
-                        int held = step;
-                        context.runOnClient(client -> screen(client).holdScene(held));
-                        context.waitTicks(2);
-                        context.takeScreenshot("glebe-tie-scene-" + name + "-step" + step);
+                        if (tab > 0)
+                        {
+                            context.getInput().pressKey(InputConstants.KEY_TAB);
+                            context.waitTicks(3);
+                        }
+                        int steps = context.computeOnClient(client -> screen(client).sceneSteps());
+                        for (int step = 0; step < steps; step++)
+                        {
+                            int held = step;
+                            context.runOnClient(client -> screen(client).holdScene(held));
+                            context.waitTicks(2);
+                            context.takeScreenshot("glebe-tie-scene-" + name + (tab > 0 ? "-tab" + tab : "") + "-step" + step);
+                        }
                     }
                 }
             }

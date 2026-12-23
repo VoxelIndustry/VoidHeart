@@ -33,6 +33,7 @@
     "minecraft:end_stone",
     "minecraft:soul_sand",
     "minecraft:soul_soil",
-    "minecraft:terracotta"
+    "minecraft:terracotta",
+    "voidheart:glebe_root"
   ]
 }
