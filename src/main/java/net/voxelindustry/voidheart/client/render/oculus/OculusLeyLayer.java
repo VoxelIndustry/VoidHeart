@@ -15,6 +15,7 @@ import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
 import net.voxelindustry.voidheart.client.render.energy.GlowDraw;
 import net.voxelindustry.voidheart.client.render.energy.ley_taint.LeyTaintLook;
 import net.voxelindustry.voidheart.client.render.energy.ley_taint.LeyTaintView;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.oculus.OculusLeyPayloads;
 import net.voxelindustry.voidheart.common.ley.LeyDebugPayload;
 import net.voxelindustry.voidheart.common.ley.anchor.AnchorView;
@@ -113,7 +114,7 @@ public final class OculusLeyLayer
 
         var levelState = context.levelState();
         var camera = levelState.cameraRenderState;
-        float time = (levelState.gameTime % 24000L) + levelState.worldPartialTicks;
+        float time = GameClock.looping(levelState.gameTime, levelState.worldPartialTicks);
         for (var projector : OculusRenderer.projectors())
         {
             if (projector.view().dormant())

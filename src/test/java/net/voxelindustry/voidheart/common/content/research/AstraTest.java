@@ -71,7 +71,7 @@ class AstraTest
     @Test
     void advance_burn_worksAPileFasterThanTheBaseRateWould()
     {
-        int pile = 60;
+        int pile = 600;
         double coldSeconds = pile / AstraBalance.BASE_RATE;
         var astra = Astra.COLD.fed(pile);
         double seconds = 0;
@@ -88,18 +88,19 @@ class AstraTest
     @Test
     void advance_cools_onceNothingIsLeftToWork()
     {
-        var hot = new Astra(0, 0, 0, 0, 20);
+        var hot = new Astra(0, 0, 0, 0, AstraBalance.ABLAZE_HEAT * 2);
 
         var later = hot.advance(AstraBalance.HEAT_HALF_LIFE);
 
-        assertThat(later.heat()).isCloseTo(10, within(1E-9));
+        assertThat(hot.burn()).isEqualTo(Astra.Burn.ABLAZE);
+        assertThat(later.heat()).isCloseTo(AstraBalance.ABLAZE_HEAT, within(1E-9));
         assertThat(hot.advance(AstraBalance.HEAT_HALF_LIFE * 8).burn()).isEqualTo(Astra.Burn.COLD);
     }
 
     @Test
     void advance_comesOutNearTheSame_howeverTheTimeIsSplit()
     {
-        var start = Astra.COLD.fed(40);
+        var start = Astra.COLD.fed(400);
 
         var whole = start.advance(300);
         var pieces = start;
@@ -115,8 +116,8 @@ class AstraTest
     void lacking_isWhatAFeedStillNeedsToMakeTheNextBreakthrough()
     {
         assertThat(Astra.COLD.lacking()).isEqualTo((int) Astra.costOf(0));
-        assertThat(new Astra(2, 1.5, 0, 0, 0).lacking()).isEqualTo(3);
-        assertThat(new Astra(10, 0, 0, 0, 0).lacking()).isZero();
+        assertThat(new Astra(2, 1.5, 0, 0, 0).lacking()).isEqualTo((int) Astra.costOf(0) - 3);
+        assertThat(new Astra(Astra.costOf(0) + 4, 0, 0, 0, 0).lacking()).isZero();
     }
 
     @Test
@@ -151,9 +152,10 @@ class AstraTest
     void settle_worksEveryAstraApart()
     {
         var data = new PlayerKnowledge();
-        data.addInsights(30);
+        int pile = (int) Astra.costOf(0) + 10;
+        data.addInsights(pile);
         data.settle(0, RULES, TREE);
-        data.feedAstra(CROWN, 20);
+        data.feedAstra(CROWN, pile);
 
         data.settle(20 * 3600, RULES, TREE);
 
@@ -165,7 +167,7 @@ class AstraTest
     void reveal_onTheStar_spendsItsOwnConstellationsBreakthroughs_neverAnothers()
     {
         var data = new PlayerKnowledge();
-        data.addInsights(100);
+        data.addInsights((int) (Astra.costOf(0) + Astra.costOf(1)) + 10);
         data.settle(0, RULES, TREE);
         // Two breakthroughs of the thorn's, none of the crown's
         data.feedAstra(THORN, (int) (Astra.costOf(0) + Astra.costOf(1)));

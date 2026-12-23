@@ -93,7 +93,7 @@ public final class BatonHud
         var keep = beat(entity, time);
         if (keep == null)
             return 0;
-        float since = time + partialTicks - (keep.nextBeat(time) - keep.period());
+        float since = time - (keep.nextBeat(time) - keep.period()) + partialTicks;
         return Mth.clamp(1 - since / FLASH, 0, 1);
     }
 
@@ -128,9 +128,8 @@ public final class BatonHud
         if (keep == null)
             return;
         float partialTicks = delta.getGameTimeDeltaPartialTick(false);
-        float now = time + partialTicks;
-        float until = keep.nextBeat(time) - now;
-        float since = now - (keep.nextBeat(time) - keep.period());
+        float until = keep.nextBeat(time) - time - partialTicks;
+        float since = time - (keep.nextBeat(time) - keep.period()) + partialTicks;
         int bright = FAINT + (BRIGHT - FAINT) * keep.chain() / BatonBeat.LONGEST;
         int cell;
         float alpha;

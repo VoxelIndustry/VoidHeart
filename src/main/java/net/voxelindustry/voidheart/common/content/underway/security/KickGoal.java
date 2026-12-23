@@ -25,8 +25,8 @@ import java.util.EnumSet;
 class KickGoal extends Goal
 {
     private static final double SPEED = 1;
-    /** How near where it kicks from it must stand. */
-    private static final double AT_STAND = 0.6;
+    /** How near where it kicks from it must stand. One block wide but searched for as two, a machine shut in a single block is half a block off each way. */
+    private static final double AT_STAND = 0.75;
 
     private final SecurityMob mob;
     private final boolean     opensDoors;

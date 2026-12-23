@@ -1,7 +1,13 @@
 package net.voxelindustry.voidheart.common.content.works;
 
+import org.jspecify.annotations.Nullable;
+
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 
 /**
  * What crafts take their ingredients from: one hoard less what it holds back, or a member's own hoard first and their covenant's after it.
@@ -116,5 +122,33 @@ public interface Stock<K>
                 return view;
             }
         };
+    }
+
+    /**
+     * Takes whatever kinds match out of each stock in turn, turning to the next only once the one before has none left of any of them.
+     *
+     * @param order which matching kinds of a stock to take first, or null when it makes no difference
+     * @return what was taken, no more than the amount
+     */
+    static <K> Map<K, Long> takeInTurn(List<Stock<K>> stocks, Predicate<K> matches, @Nullable Comparator<K> order, long amount)
+    {
+        var taken = new LinkedHashMap<K, Long>();
+        long left = amount;
+        for (var stock : stocks)
+        {
+            if (left <= 0)
+                break;
+            var kinds = stock.view().keySet().stream().filter(matches);
+            for (var kind : (order == null ? kinds : kinds.sorted(order)).toList())
+            {
+                if (left <= 0)
+                    break;
+                long got = stock.extract(kind, left);
+                if (got > 0)
+                    taken.merge(kind, got, Long::sum);
+                left -= got;
+            }
+        }
+        return taken;
     }
 }

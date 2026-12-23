@@ -13,6 +13,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.invasion.ArterySide;
 import net.voxelindustry.voidheart.common.invasion.BreachArteryBlock;
 import net.voxelindustry.voidheart.common.invasion.InvasionContent;
@@ -81,7 +82,7 @@ public final class ArteryPulseRender
         }
         var levelState = context.levelState();
         var camera = levelState.cameraRenderState.pos;
-        double now = level.getGameTime() + levelState.worldPartialTicks;
+        double now = GameClock.exact(level.getGameTime(), levelState.worldPartialTicks);
         if (level != traced || Math.abs(level.getGameTime() - tracedAt) >= RETRACE_TICKS)
             retrace(level, camera);
         if (CHAINS.isEmpty())

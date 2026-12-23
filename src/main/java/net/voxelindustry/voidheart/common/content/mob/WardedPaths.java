@@ -10,12 +10,15 @@ import net.minecraft.world.level.pathfinder.PathFinder;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.pathfinder.PathfindingContext;
 import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
+import net.voxelindustry.voidheart.common.content.shores.transport.TransportWard;
 import net.voxelindustry.voidheart.common.energy.ley.LeyWards;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Paths that go around the reach of every Ley Ward keeping the mob's kind out, as wraiths go around salt. The wards are gathered once per search, since a
+ * Paths that go around the reach of every Ley Ward keeping the mob's kind out, as wraiths go around salt, and creatures of the void around the transport
+ * wrecked on the Shores. The wards are gathered once per search, since a
  * node's type is asked thousands of times in one. Wards the mob already stands in are left out, so it can always walk out of one.
  */
 public final class WardedPaths
@@ -50,7 +53,27 @@ public final class WardedPaths
         };
     }
 
-    private static boolean kept(List<LeyWards.Keep> keeps, int x, int y, int z)
+    /** A reach a path may not enter. */
+    private interface Kept
+    {
+        boolean contains(double x, double y, double z);
+    }
+
+    private static List<Kept> keeping(Mob mob)
+    {
+        var wards = LeyWards.keepingOut(mob);
+        var transport = mob instanceof VoidMonster ? TransportWard.around(mob.level(), mob.position()) : null;
+        if (wards.isEmpty() && transport == null)
+            return List.of();
+        var keeps = new ArrayList<Kept>();
+        for (var ward : wards)
+            keeps.add(ward::contains);
+        if (transport != null)
+            keeps.add((x, y, z) -> transport.wards(x, z));
+        return keeps;
+    }
+
+    private static boolean kept(List<Kept> keeps, int x, int y, int z)
     {
         for (var keep : keeps)
         {
@@ -62,13 +85,13 @@ public final class WardedPaths
 
     private static final class Walk extends WalkNodeEvaluator
     {
-        private List<LeyWards.Keep> keeps = List.of();
+        private List<Kept> keeps = List.of();
 
         @Override
         public void prepare(PathNavigationRegion region, Mob mob)
         {
             super.prepare(region, mob);
-            keeps = LeyWards.keepingOut(mob);
+            keeps = keeping(mob);
         }
 
         @Override
@@ -89,13 +112,13 @@ public final class WardedPaths
 
     private static final class Fly extends FlyNodeEvaluator
     {
-        private List<LeyWards.Keep> keeps = List.of();
+        private List<Kept> keeps = List.of();
 
         @Override
         public void prepare(PathNavigationRegion region, Mob mob)
         {
             super.prepare(region, mob);
-            keeps = LeyWards.keepingOut(mob);
+            keeps = keeping(mob);
         }
 
         @Override

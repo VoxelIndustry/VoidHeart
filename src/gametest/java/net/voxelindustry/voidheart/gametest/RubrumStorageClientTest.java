@@ -59,18 +59,6 @@ public class RubrumStorageClientTest implements FabricClientGameTest
     {
         EnergyTestKit.expectRegistered("rubrum_construct_core", "rubrum_construct_frame", "rubrum_cell", "cell_socket", "socket_wall");
 
-        var emptyA = new ItemStack(RubrumContent.RUBRUM_CELL);
-        var emptyB = new ItemStack(RubrumContent.RUBRUM_CELL);
-        expect(ItemStack.isSameItemSameComponents(emptyA, emptyB), "Empty cells should stack");
-        expect(ItemStack.isSameItemSameComponents(RubrumCellItem.full(), RubrumCellItem.full()), "Full cells should stack");
-        var half = new ItemStack(RubrumContent.RUBRUM_CELL);
-        RubrumCellItem.setCharge(half, 1_000);
-        var otherHalf = half.copy();
-        expect(ItemStack.isSameItemSameComponents(half, otherHalf), "Cells of the same charge should stack");
-        RubrumCellItem.setCharge(otherHalf, 2_000);
-        expect(!ItemStack.isSameItemSameComponents(half, otherHalf), "Cells of different charge should not stack");
-        expect(emptyA.getMaxStackSize() > 1, "Cells should have a stack size above one");
-
         TestWorldSave save;
         long largeStored;
         try (var world = context.worldBuilder().create())
@@ -84,6 +72,7 @@ public class RubrumStorageClientTest implements FabricClientGameTest
             context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
             context.waitTicks(10);
 
+            cellsStack();
             formSmall(context, server);
             charge(context, server);
             bud(context, server);
@@ -115,6 +104,24 @@ public class RubrumStorageClientTest implements FabricClientGameTest
         }
     }
 
+    /**
+     * Run once a world is open, since items have no components before.
+     */
+    private static void cellsStack()
+    {
+        var emptyA = new ItemStack(RubrumContent.RUBRUM_CELL);
+        var emptyB = new ItemStack(RubrumContent.RUBRUM_CELL);
+        expect(ItemStack.isSameItemSameComponents(emptyA, emptyB), "Empty cells should stack");
+        expect(ItemStack.isSameItemSameComponents(RubrumCellItem.full(), RubrumCellItem.full()), "Full cells should stack");
+        var half = new ItemStack(RubrumContent.RUBRUM_CELL);
+        RubrumCellItem.setCharge(half, 1_000);
+        var otherHalf = half.copy();
+        expect(ItemStack.isSameItemSameComponents(half, otherHalf), "Cells of the same charge should stack");
+        RubrumCellItem.setCharge(otherHalf, 2_000);
+        expect(!ItemStack.isSameItemSameComponents(half, otherHalf), "Cells of different charge should not stack");
+        expect(emptyA.getMaxStackSize() > 1, "Cells should have a stack size above one");
+    }
+
     //
     // Small construct
     //
@@ -124,14 +131,19 @@ public class RubrumStorageClientTest implements FabricClientGameTest
         setBlock(server, SMALL, RubrumContent.RUBRUM_CONSTRUCT_CORE);
         context.waitTicks(2);
 
-        // An empty hand on a loose core shows the small frame
-        server.runOnServer(minecraft ->
+        // A loose core shows the small frame untouched, and an empty hand turns to the large one, none, then back
+        server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY));
+        for (var shown : new Size[]{Size.SMALL, Size.LARGE, null, Size.SMALL})
         {
-            var player = player(minecraft);
-            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-            useAt(minecraft, SMALL, Vec3.atCenterOf(SMALL).add(0, 0.5, 0));
-        });
-        expect(core(server, SMALL, RubrumConstructTile::previewSize) == Size.SMALL, "The first use on a loose core should preview the small frame");
+            var actual = core(server, SMALL, RubrumConstructTile::previewSize);
+            expect(actual == shown, "A loose core should show " + shown + " next, shows " + actual);
+            if (shown == null)
+                expect(core(server, SMALL, RubrumConstructTile::expectedSize) == Size.LARGE, "Hiding the preview should keep the size picked");
+            server.runOnServer(minecraft -> useAt(minecraft, SMALL, Vec3.atCenterOf(SMALL).add(0, 0.5, 0)));
+        }
+        // Set down again, so what follows shows what a core does untouched
+        setBlock(server, SMALL, Blocks.AIR);
+        setBlock(server, SMALL, RubrumContent.RUBRUM_CONSTRUCT_CORE);
 
         // Half the frame up, so the ghosts show only what is missing
         server.runOnServer(minecraft ->
@@ -147,7 +159,10 @@ public class RubrumStorageClientTest implements FabricClientGameTest
         aimFrom(context, server, SMALL.getX() + 4.5, FLAT_FEET, SMALL.getZ() - 3.5, SMALL.getX() + 0.5, SMALL.getY() + 0.5, SMALL.getZ() + 0.5, 5);
         context.takeScreenshot("rubrum-construct-preview");
         context.getInput().pressKey(InputConstants.KEY_F1);
+        aimFrom(context, server, SMALL.getX() + 0.5, FLAT_FEET, SMALL.getZ() - 2.5, SMALL.getX() + 0.5, SMALL.getY() + 0.5, SMALL.getZ() + 0.5, 40);
+        context.takeScreenshot("rubrum-construct-preview-jade");
         expect(!core(server, SMALL, RubrumConstructTile::isFormed), "Half a frame should not form a construct");
+        expect(core(server, SMALL, tile -> tile.missingFrame().size()) == 12, "With its lower ring up, the small frame should lack 12 blocks");
 
         buildFrame(server, SMALL, Size.SMALL);
         waitFor(context, server, 40, "The small construct should form once its frame is whole",
@@ -637,11 +652,13 @@ public class RubrumStorageClientTest implements FabricClientGameTest
         context.waitTicks(2);
         server.runOnServer(minecraft ->
         {
-            player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-            useAt(minecraft, LARGE, Vec3.atCenterOf(LARGE).add(0, 0.5, 0));
-            useAt(minecraft, LARGE, Vec3.atCenterOf(LARGE).add(0, 0.5, 0));
+            // One corner down, and one spot taken by something else
+            minecraft.overworld().setBlock(LARGE.offset(-2, -2, -2), RubrumContent.RUBRUM_CONSTRUCT_FRAME.defaultBlockState(), Block.UPDATE_ALL);
+            minecraft.overworld().setBlock(LARGE.offset(2, -2, -2), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
         });
-        expect(core(server, LARGE, RubrumConstructTile::previewSize) == Size.LARGE, "A second use should preview the large frame");
+        context.waitTicks(5);
+        expect(core(server, LARGE, RubrumConstructTile::previewSize) == Size.LARGE, "A frame block on the large cube's edge should turn the preview to it");
+        expect(core(server, LARGE, tile -> tile.missingFrame().size()) == 43, "With one corner down, the large frame should lack 43 blocks");
         context.getInput().pressKey(InputConstants.KEY_F1);
         aimFrom(context, server, LARGE.getX() + 6.5, FLAT_FEET + 2, LARGE.getZ() - 5.5, LARGE.getX() + 0.5, LARGE.getY() + 0.5, LARGE.getZ() + 0.5, 5);
         context.takeScreenshot("rubrum-construct-preview-large");
@@ -650,6 +667,13 @@ public class RubrumStorageClientTest implements FabricClientGameTest
         buildFrame(server, LARGE, Size.LARGE);
         waitFor(context, server, 40, "The large construct should form once its frame is whole",
                 minecraft -> minecraft.overworld().getBlockEntity(LARGE) instanceof RubrumConstructTile tile && tile.isFormed() && tile.layout() == Size.LARGE);
+        expect(core(server, LARGE, RubrumConstructTile::previewSize) == null, "A formed construct should show no missing frame");
+
+        // Flush against it, a whole side of its frame stands where a second large one would go
+        var beside = LARGE.offset(4, 0, 0);
+        setBlock(server, beside, RubrumContent.RUBRUM_CONSTRUCT_CORE);
+        expect(core(server, beside, RubrumConstructTile::previewSize) == Size.SMALL, "A formed neighbour's frame should not turn a new core to the large size");
+        setBlock(server, beside, Blocks.AIR);
 
         // N0's advanced construct: 8 medium rubrum and 4 medium azurium
         var sockets = ConstructLayout.sockets(Size.LARGE);

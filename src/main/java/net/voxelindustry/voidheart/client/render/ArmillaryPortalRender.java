@@ -46,16 +46,9 @@ public final class ArmillaryPortalRender
     private static final float MOTE_REACH   = 1.75F;
     private static final int   MOTE_ALPHA   = 170;
     private static final int   NEUTRAL_RGB  = 0xB89CF2;
-    private static final long  TIME_WRAP    = 1 << 20;
 
     private ArmillaryPortalRender()
     {
-    }
-
-    /** Game time wrapped to what a float holds to the partial tick. The animations it drives can't show the jump, which comes once in many hours of play. */
-    public static float animationTime(long gameTime, float partialTicks)
-    {
-        return gameTime % TIME_WRAP + partialTicks;
     }
 
     public static int themeColor(@Nullable DungeonTheme theme)

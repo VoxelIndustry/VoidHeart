@@ -48,7 +48,7 @@ final class ConstructInteraction
     }
 
     /**
-     * Returns PASS when the click means nothing here, so the core can show its preview instead.
+     * Returns PASS when the click means nothing here, so the core can turn its preview instead.
      */
     static InteractionResult useEmptyHand(Level level, Player player, Vec3 hit, @Nullable RubrumConstructTile core)
     {
@@ -144,7 +144,8 @@ final class ConstructInteraction
             var offset = framePos.subtract(pos);
             if (core.isFormed() && core.layout() != null && ConstructLayout.partAt(core.layout(), offset) != null)
                 return core;
-            if (loose == null && (ConstructLayout.partAt(ConstructLayout.Size.SMALL, offset) != null || ConstructLayout.partAt(ConstructLayout.Size.LARGE, offset) != null))
+            // A loose core is what a loose frame block is being raised for, so it wins over a formed one nearby
+            if ((loose == null || loose.isFormed() && !core.isFormed()) && (ConstructLayout.partAt(ConstructLayout.Size.SMALL, offset) != null || ConstructLayout.partAt(ConstructLayout.Size.LARGE, offset) != null))
                 loose = core;
         }
         return loose;

@@ -14,6 +14,7 @@ import net.minecraft.util.ARGB;
 import net.minecraft.util.LightCoordsUtil;
 import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
 import net.voxelindustry.voidheart.client.shores.ShoresClient;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.world.shores.HauledWorld;
 import net.voxelindustry.voidheart.common.world.shores.ThroneVision;
 import net.voxelindustry.voidheart.common.world.shores.VoidShores;
@@ -168,7 +169,7 @@ public final class ShoresSkyRender
         if (!inShores())
             return;
         var level = Minecraft.getInstance().level;
-        double time = level.getGameTime() + context.levelState().worldPartialTicks;
+        double time = GameClock.exact(level.getGameTime(), context.levelState().worldPartialTicks);
         long from = ShoresClient.times().visionFrom();
         float far = ThroneVision.farShape(from, time);
         submitVision(context, from, time);

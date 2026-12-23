@@ -14,6 +14,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.essence.RavenousStorageBlock;
 import net.voxelindustry.voidheart.common.content.essence.RavenousStorageTile;
 import org.jspecify.annotations.Nullable;
@@ -73,7 +74,7 @@ public class RavenousStorageRender implements BlockEntityRenderer<RavenousStorag
         state.shown = !storage.isUnattuned() && tile.getBlockState().getValue(RavenousStorageBlock.PART) == RavenousStorageBlock.RavenousStoragePart.BASE;
         state.fill = Mth.clamp(storage.amount() / (float) storage.maximumAmount(), 0F, 1F);
         state.color = VoidBeamRender.aspectColor(storage.type());
-        state.time = tile.getLevel().getGameTime() + partialTicks;
+        state.time = GameClock.looping(tile.getLevel().getGameTime(), partialTicks);
         state.seed = tile.getBlockPos().asLong();
     }
 

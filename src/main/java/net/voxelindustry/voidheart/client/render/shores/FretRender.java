@@ -22,6 +22,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.armor.ArmorSight;
 import net.voxelindustry.voidheart.client.shores.ShoresClient;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.world.shores.ShoresFret;
 import net.voxelindustry.voidheart.common.world.shores.VoidShores;
 import org.joml.Vector3f;
@@ -114,7 +115,7 @@ public final class FretRender
         if (level == null || level.dimension() != VoidShores.WORLD_KEY)
             return;
         var levelState = context.levelState();
-        double now = level.getGameTime() + levelState.worldPartialTicks;
+        double now = GameClock.exact(level.getGameTime(), levelState.worldPartialTicks);
         var bank = field(level, now);
         if (!bank.any())
             return;

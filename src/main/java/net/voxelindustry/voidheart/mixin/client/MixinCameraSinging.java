@@ -4,6 +4,7 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.voxelindustry.voidheart.client.SingingSway;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -32,7 +33,7 @@ public abstract class MixinCameraSinging
         if (level == null || !SingingSway.isSwaying())
             return;
         float partialTick = deltaTracker.getGameTimeDeltaPartialTick(true);
-        float time = level.getGameTime() % 24000L + partialTick;
+        float time = GameClock.looping(level.getGameTime(), partialTick);
         setRotation(yRot() + SingingSway.yawOffset(time, partialTick), xRot() + SingingSway.pitchOffset(time, partialTick));
     }
 }

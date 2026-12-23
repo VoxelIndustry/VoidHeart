@@ -22,6 +22,7 @@ import net.minecraft.util.ARGB;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.shores.ShoresClient;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.world.shores.ShoresTerrain;
 import net.voxelindustry.voidheart.common.world.shores.ShoresTide;
 import net.voxelindustry.voidheart.common.world.shores.VoidShores;
@@ -130,7 +131,7 @@ public final class TideRender
         }
         var levelState = context.levelState();
         float partialTicks = levelState.worldPartialTicks;
-        double time = ShoresClient.times().tide(level.getGameTime() + partialTicks);
+        double time = ShoresClient.times().tide(GameClock.exact(level.getGameTime(), partialTicks));
         if (!ShoresClient.synced() || ShoresTide.line(time) <= 0)
             return;
         Vec3 camera = levelState.cameraRenderState.pos;
@@ -174,7 +175,7 @@ public final class TideRender
             }
         });
 
-        double scroll = (level.getGameTime() + partialTicks) * CREST_SPEED / CREST_TILE;
+        double scroll = GameClock.exact(level.getGameTime(), partialTicks) * CREST_SPEED / CREST_TILE % 1;
         collector.submitCustomGeometry(poseStack, RenderTypes.entityTranslucent(CREST_TEXTURE), (pose, buffer) ->
                 foam(pose, buffer, level, camera, from, to, seaward, fronts, CREST_DEPTH, CREST_TILE, -scroll, CREST_ALPHA));
         collector.submitCustomGeometry(poseStack, RenderTypes.entityTranslucent(EDGE_TEXTURE), (pose, buffer) ->

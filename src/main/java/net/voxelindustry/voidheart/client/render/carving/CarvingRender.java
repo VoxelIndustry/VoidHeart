@@ -21,6 +21,7 @@ import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
 import net.voxelindustry.voidheart.client.render.energy.GlowDraw;
 import net.voxelindustry.voidheart.client.render.rune.FaceRuneTextures;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.carving.Carving;
 import net.voxelindustry.voidheart.common.content.carving.CarvingFragmentItem;
 import net.voxelindustry.voidheart.common.content.carving.CarvingFrame;
@@ -164,7 +165,7 @@ public final class CarvingRender
         var levelState = context.levelState();
         var camera = levelState.cameraRenderState.pos;
         // In double, so the glow still moves smoothly once the game time is past what a float holds to the tick
-        double time = levelState.gameTime + (double) levelState.worldPartialTicks;
+        double time = GameClock.exact(levelState.gameTime, levelState.worldPartialTicks);
         var collector = context.submitNodeCollector();
         var poseStack = context.poseStack();
 

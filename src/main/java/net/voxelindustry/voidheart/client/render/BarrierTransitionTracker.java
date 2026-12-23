@@ -15,16 +15,16 @@ public class BarrierTransitionTracker
 
     private static final int FORGET_AFTER = 200;
 
-    private record Seen(boolean solid, float flippedAt, float lastSeen) {}
+    private record Seen(boolean solid, double flippedAt, double lastSeen) {}
 
     private static final Map<BlockPos, Seen> SEEN = new HashMap<>();
 
-    private static float lastCleanup;
+    private static double lastCleanup;
 
     /**
      * @return the transition progress from 0 to 1 since the barrier last flipped, or -1 when it is not transitioning
      */
-    public static float update(BlockPos pos, boolean solid, float time)
+    public static float update(BlockPos pos, boolean solid, double time)
     {
         cleanup(time);
 
@@ -36,10 +36,10 @@ public class BarrierTransitionTracker
             return -1;
         }
 
-        float flippedAt = seen.solid() != solid ? time : seen.flippedAt();
+        double flippedAt = seen.solid() != solid ? time : seen.flippedAt();
         SEEN.put(pos.immutable(), new Seen(solid, flippedAt, time));
 
-        float progress = (time - flippedAt) / DURATION;
+        float progress = (float) (time - flippedAt) / DURATION;
         return progress >= 0 && progress < 1 ? progress : -1;
     }
 
@@ -52,7 +52,7 @@ public class BarrierTransitionTracker
         return seen != null && seen.flippedAt() >= 0 ? OptionalLong.of((long) seen.flippedAt()) : OptionalLong.empty();
     }
 
-    private static void cleanup(float time)
+    private static void cleanup(double time)
     {
         // Game time going backward means another world was joined
         if (time < lastCleanup)

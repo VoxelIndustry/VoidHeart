@@ -5,8 +5,10 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.minecraft.client.CameraType;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.equipment.ArmorType;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.abomination.Abomination;
 import net.voxelindustry.voidheart.common.content.abomination.ImpureReincarnation;
@@ -15,6 +17,7 @@ import net.voxelindustry.voidheart.common.content.backportal.BackPortalMark;
 import net.voxelindustry.voidheart.common.content.backportal.BackPortalRules;
 import net.voxelindustry.voidheart.common.content.backportal.BackPortals;
 import net.voxelindustry.voidheart.common.content.blight.Blueprints;
+import net.voxelindustry.voidheart.common.content.chthonian.ChthonianContent;
 import net.voxelindustry.voidheart.common.content.secondheart.HeartRules;
 import net.voxelindustry.voidheart.common.content.secondheart.SecondHeart;
 
@@ -25,7 +28,8 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 
 /**
  * The Emergency Back Portal: entering the Underway teaches it; a second heart or a reincarnation never spends one; each real death spends one carried and
- * hands it back bound, the rest coming back too; a bound one opens over five seconds and takes its user back, and used again while opening it closes.
+ * hands it back bound, the rest coming back too; a bound one opens over five seconds and takes its user back, and used again while opening it closes. A grave mod
+ * taking the pack at death leaves them, and worn Firmament armour, to come back all the same.
  */
 public class EmergencyBackPortalClientTest implements FabricClientGameTest
 {
@@ -63,6 +67,7 @@ public class EmergencyBackPortalClientTest implements FabricClientGameTest
             closingCancels(context, server, markB);
             returnsToTheDeath(context, server, markA, DEATH_A_X);
             returnsAcrossDimensions(context, server);
+            graveLeavesThePortal(context, server);
         }
     }
 
@@ -272,6 +277,41 @@ public class EmergencyBackPortalClientTest implements FabricClientGameTest
                 "Expected the used portal gone from the server's inventory"));
         expectGoneOnClient(context, mark);
         context.takeScreenshot("back-portal-arrived-nether");
+    }
+
+    /** A grave mod takes the pack just before it would drop: what comes back with the player must be out of its reach by then. */
+    private static void graveLeavesThePortal(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runOnServer(minecraft ->
+        {
+            var inventory = player(minecraft).getInventory();
+            inventory.clearContent();
+            inventory.add(new ItemStack(BackPortalContent.EMERGENCY_BACK_PORTAL, 2));
+            inventory.add(new ItemStack(Items.DIRT, 5));
+            player(minecraft).setItemSlot(EquipmentSlot.CHEST, new ItemStack(ChthonianContent.FIRMAMENT_ARMOR.get(ArmorType.CHESTPLATE)));
+            GraveStandIn.open();
+        });
+        try
+        {
+            server.runCommand("execute in minecraft:overworld run tp @a " + DEATH_A_X + " " + FLAT_FEET + " " + Z + " -90 0");
+            context.waitTicks(20);
+            server.runOnServer(minecraft -> player(minecraft).hurtServer(player(minecraft).level(), player(minecraft).damageSources().generic(), 1000));
+            waitFor(context, server, 100, "Expected the player to respawn", minecraft -> player(minecraft).isAlive());
+            context.waitTicks(10);
+            server.runOnServer(minecraft ->
+            {
+                var buried = GraveStandIn.buried();
+                expect(buried.stream().anyMatch(stack -> stack.is(Items.DIRT)), "Expected the grave to take the rest of the pack, got " + buried);
+                expect(unbound(minecraft) == 1 && bound(minecraft).size() == 1, "Expected the portals back past a grave, got " + unbound(minecraft)
+                        + " unbound and " + bound(minecraft).size() + " bound, buried " + buried);
+                expect(ChthonianContent.isFirmament(player(minecraft).getItemBySlot(EquipmentSlot.CHEST)),
+                        "Expected the Firmament chestplate back past a grave, buried " + buried);
+            });
+        }
+        finally
+        {
+            GraveStandIn.close();
+        }
     }
 
     private static void returnsToTheDeath(ClientGameTestContext context, TestServerContext server, BackPortalMark mark, double x)

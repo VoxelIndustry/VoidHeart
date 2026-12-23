@@ -15,6 +15,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierLockBlock;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierLockTile;
 import org.jspecify.annotations.Nullable;
@@ -73,13 +74,13 @@ public class AtelierLockRender implements BlockEntityRenderer<AtelierLockTile, A
         BlockEntityRenderer.super.extractRenderState(lock, state, partialTicks, cameraPosition, breakProgress);
         state.facing = lock.getBlockState().getValue(AtelierLockBlock.FACING);
         var level = lock.getLevel();
-        float now = level == null ? 0 : level.getGameTime() + partialTicks;
+        double now = level == null ? 0 : GameClock.exact(level.getGameTime(), partialTicks);
         state.core = lock.hasCore();
-        float settle = state.core ? Mth.clamp((now - lock.getCoreSince()) / ALIGN_TICKS, 0, 1) : 0;
+        float settle = state.core ? Mth.clamp((float) (now - lock.getCoreSince()) / ALIGN_TICKS, 0, 1) : 0;
         float eased = settle * settle * (3 - 2 * settle);
-        float turnedFor = state.core ? lock.getCoreSince() : now;
+        double turnedFor = state.core ? lock.getCoreSince() : now;
         for (int ring = 0; ring < 2; ring++)
-            state.angles[ring] = (turnedFor * RING_SPEEDS[ring]) % Mth.TWO_PI * (1 - eased);
+            state.angles[ring] = (float) (turnedFor * RING_SPEEDS[ring] % Mth.TWO_PI) * (1 - eased);
         // The block is solid, so it is lit by the air its face looks into
         state.faceLight = level == null ? state.lightCoords : LightCoordsUtil.getLightCoords(level, lock.getBlockPos().relative(state.facing));
     }

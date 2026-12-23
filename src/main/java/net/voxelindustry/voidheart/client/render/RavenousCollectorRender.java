@@ -15,6 +15,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.model.RavenousCollectorModel;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.essence.RavenousCollectorTile;
 
 public class RavenousCollectorRender extends GeoBlockRenderer<RavenousCollectorTile, BlockEntityRenderState>
@@ -69,7 +70,7 @@ public class RavenousCollectorRender extends GeoBlockRenderer<RavenousCollectorT
                     growth,
                     VoidBeamRender.aspectColor(collector.storage().type()),
                     harvestPos.asLong(),
-                    collector.getLevel().getGameTime() + partialTick));
+                    GameClock.looping(collector.getLevel().getGameTime(), partialTick)));
         }
 
         @Override
@@ -123,7 +124,7 @@ public class RavenousCollectorRender extends GeoBlockRenderer<RavenousCollectorT
                     storage.amount() / (float) storage.maximumAmount(),
                     VoidBeamRender.aspectColor(storage.type()),
                     collector.getBlockPos().asLong(),
-                    collector.getLevel().getGameTime() + partialTick));
+                    GameClock.looping(collector.getLevel().getGameTime(), partialTick)));
         }
 
         @Override

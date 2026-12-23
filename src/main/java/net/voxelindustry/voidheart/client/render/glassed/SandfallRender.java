@@ -15,6 +15,7 @@ import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.render.SolidQuads;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.glassed.SandfallCycle;
 import net.voxelindustry.voidheart.common.content.glassed.SandfallSourceTile;
 import org.jspecify.annotations.Nullable;
@@ -88,7 +89,7 @@ public class SandfallRender implements BlockEntityRenderer<SandfallSourceTile, S
             return;
         state.top = sheet[0];
         state.bottom = sheet[1];
-        state.scroll = (level.getGameTime() % 100_000 + partialTicks) * SCROLL_SPEED;
+        state.scroll = GameClock.looping(level.getGameTime(), partialTicks) * SCROLL_SPEED;
 
         var cursor = tile.getBlockPos().mutable();
         int blocks = Math.min(SandfallCycle.MAX_LENGTH, Mth.ceil(sheet[1]));

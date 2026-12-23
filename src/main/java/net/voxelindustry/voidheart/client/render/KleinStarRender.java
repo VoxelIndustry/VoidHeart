@@ -32,6 +32,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.voxelindustry.voidheart.client.particle.KleinStarDrawParticle;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.kleinstar.KleinStar;
 import net.voxelindustry.voidheart.common.content.kleinstar.KleinStarBalance;
 import net.voxelindustry.voidheart.common.content.kleinstar.KleinStarBurstPayload;
@@ -310,7 +311,7 @@ public final class KleinStarRender
             return drawn;
         }
 
-        void trace(float time, Vec3 at)
+        void trace(double time, Vec3 at)
         {
             if (trail.isEmpty() || time > trail.getLast().time())
                 trail.addLast(new Trace(time, at));
@@ -319,7 +320,7 @@ public final class KleinStarRender
         }
     }
 
-    private record Trace(float time, Vec3 at)
+    private record Trace(double time, Vec3 at)
     {
     }
 
@@ -778,13 +779,14 @@ public final class KleinStarRender
         var levelState = context.levelState();
         var camera = levelState.cameraRenderState.pos;
         float partialTicks = levelState.worldPartialTicks;
-        float time = level.getGameTime() + partialTicks;
+        float time = GameClock.looping(level.getGameTime(), partialTicks);
+        double now = GameClock.exact(level.getGameTime(), partialTicks);
 
         var frame = new Frame(camera);
         for (var fx : STARS.values())
-            star(frame, fx, time, partialTicks);
+            star(frame, fx, time, now, partialTicks);
         for (var burst : BURSTS)
-            burst(frame, burst, time);
+            burst(frame, burst, time, now);
 
         var player = Minecraft.getInstance().player;
         if (player != null)
@@ -841,7 +843,7 @@ public final class KleinStarRender
         frame.halo().flat(new Vec3(at.x, ground, at.z), PREVIEW_MARK, ARGB.color(alpha / 2, WHITE));
     }
 
-    private static void star(Frame frame, StarFx fx, float time, float partialTicks)
+    private static void star(Frame frame, StarFx fx, float time, double now, float partialTicks)
     {
         var star = fx.star;
         float age = star.tickCount + partialTicks;
@@ -874,15 +876,15 @@ public final class KleinStarRender
 
         if (fx.path != null)
         {
-            fx.trace(time, center);
+            fx.trace(now, center);
             Trace newer = null;
             for (var older = fx.trail.descendingIterator(); older.hasNext(); )
             {
                 var trace = older.next();
                 if (newer != null)
                 {
-                    float near = Math.max(0, 1 - (time - newer.time()) / TRAIL_TICKS);
-                    float far = Math.max(0, 1 - (time - trace.time()) / TRAIL_TICKS);
+                    float near = Math.max(0, 1 - (float) (now - newer.time()) / TRAIL_TICKS);
+                    float far = Math.max(0, 1 - (float) (now - trace.time()) / TRAIL_TICKS);
                     frame.glow().ribbon(newer.at(), trace.at(), size * TRAIL_WIDTH * near, size * TRAIL_WIDTH * far,
                             ARGB.color(Math.round(TRAIL_ALPHA * near), INNER_COLOR), ARGB.color(Math.round(TRAIL_ALPHA * far), OUTER_COLOR));
                 }
@@ -892,7 +894,7 @@ public final class KleinStarRender
 
         for (var arc : fx.arcs)
         {
-            float left = 1 - (time - arc.born) / arc.life;
+            float left = 1 - (float) (now - arc.born) / arc.life;
             if (left <= 0)
                 continue;
             int core = ARGB.color(Math.round(ARC_CORE_ALPHA * left), CORE_COLOR);
@@ -911,9 +913,9 @@ public final class KleinStarRender
         return Math.floorMod((int) (time / ticksEach) + offset, FRAMES);
     }
 
-    private static void burst(Frame frame, Burst burst, float time)
+    private static void burst(Frame frame, Burst burst, float time, double now)
     {
-        float ticks = time - burst.start();
+        float ticks = (float) (now - burst.start());
         if (ticks < 0)
             return;
 

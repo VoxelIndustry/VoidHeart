@@ -13,6 +13,7 @@ import net.minecraft.util.ARGB;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.beam.BeamResolution;
 import net.voxelindustry.voidheart.common.content.beam.BeamResolution.LegEnd;
 import net.voxelindustry.voidheart.common.content.shatterforge.ShatterForgeTile;
@@ -136,7 +137,7 @@ public final class ForgeTracePulse
         var forgePos = forge.getBlockPos();
         var plan = plan(forge, forgePos);
         var held = heldTime;
-        var time = held >= 0 ? held : Math.floorMod(level.getGameTime() - since, (long) plan.period()) + partialTicks;
+        var time = held >= 0 ? held : GameClock.looping(level.getGameTime() - since, partialTicks, plan.period());
         var camera = new Vector3f((float) (cameraPosition.x - forgePos.getX()), (float) (cameraPosition.y - forgePos.getY()),
                 (float) (cameraPosition.z - forgePos.getZ()));
 

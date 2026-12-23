@@ -9,7 +9,7 @@ import java.util.function.BiConsumer;
 
 /**
  * Holds nothing: it is there so a bundle is filed in its level's {@link AlliciumShade.Sources} on both sides whenever it is loaded, and taken out when
- * it is broken or unloaded, as the chunk brings and drops its block entities. Bundles written by the Daedalus come with theirs.
+ * it is broken or unloaded, as the chunk brings and drops its block entities. Bundles written by the Daedalus and the Shores' tombs come with theirs.
  */
 public class AlliciumBundleTile extends BlockEntity
 {

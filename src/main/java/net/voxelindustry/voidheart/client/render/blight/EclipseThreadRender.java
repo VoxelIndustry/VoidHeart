@@ -231,7 +231,7 @@ public final class EclipseThreadRender
         float formed = Mth.clamp((float) (now - thread.since()) / FORM_TICKS, 0, 1);
         var from = thread.newer();
         var to = from.lerp(thread.older(), formed);
-        float sway = SWAY * (1 - thread.taut()) * Mth.sin((float) now * SWAY_RATE + thread.phase());
+        float sway = SWAY * (1 - thread.taut()) * Mth.sin(now * SWAY_RATE + thread.phase());
         strand(pose, buffer, from, to, sway, 1, camera, facing, 255, thread.taut() >= 0.5F ? CinchLook.TAUT_WIDTH : WIDTH);
     }
 

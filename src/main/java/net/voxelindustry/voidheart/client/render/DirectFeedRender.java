@@ -9,6 +9,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.essence.DirectFeed;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
 import net.voxelindustry.voidheart.common.content.essence.EssenceType;
@@ -138,7 +139,7 @@ public final class DirectFeedRender
         if (beams.isEmpty())
             return;
 
-        float time = level.getGameTime() + partialTicks;
+        float time = GameClock.looping(level.getGameTime(), partialTicks);
         context.submitNodeCollector().submitCustomGeometry(context.poseStack(), RenderTypes.beaconBeam(VoidBeamRender.VEIL_TEXTURE, true), (pose, buffer) ->
         {
             for (var beam : beams)

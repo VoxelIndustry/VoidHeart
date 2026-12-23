@@ -14,6 +14,7 @@ import net.minecraft.util.ARGB;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.shores.ShoresClient;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.shores.mark.BarqueHolds;
 import net.voxelindustry.voidheart.common.world.shores.BarqueTide;
 import net.voxelindustry.voidheart.common.world.shores.VoidShores;
@@ -80,7 +81,7 @@ public final class BarqueHoldRender
         }
         var levelState = context.levelState();
         float partialTicks = levelState.worldPartialTicks;
-        double depth = BarqueTide.depth(ShoresClient.times().tide(level.getGameTime() + partialTicks));
+        double depth = BarqueTide.depth(ShoresClient.times().tide(GameClock.exact(level.getGameTime(), partialTicks)));
         if (depth < BarqueTide.LEAST)
             return;
         Vec3 camera = levelState.cameraRenderState.pos;

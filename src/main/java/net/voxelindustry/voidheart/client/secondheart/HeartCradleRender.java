@@ -16,6 +16,7 @@ import net.minecraft.util.ARGB;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.render.VoidBeamRender;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
 import net.voxelindustry.voidheart.common.content.secondheart.ventricle.HeartCradleTile;
 import net.voxelindustry.voidheart.common.content.secondheart.ventricle.VentricleCeremony.Phase;
@@ -115,7 +116,7 @@ public class HeartCradleRender implements BlockEntityRenderer<HeartCradleTile, H
         if (!cradle.isComplete() || phase != Phase.KINDLING && phase != Phase.BEATING)
             return;
         state.rite = true;
-        state.time = level.getGameTime() + partialTicks;
+        state.time = GameClock.looping(level.getGameTime(), partialTicks);
         float ticks = cradle.clientProgress() + (cradle.isRunning() ? partialTicks : 0);
         state.pulses = phase == Phase.KINDLING ? VentricleRhythm.kindling(ticks) : VentricleRhythm.beating(ticks);
     }

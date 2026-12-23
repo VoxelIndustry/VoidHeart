@@ -58,7 +58,7 @@ public final class HeartMotes
     }
 
     /** Every mote pixel showing at this time, heads and tails. */
-    public static List<Speck> at(float time, int seed, float period, List<int[]> origins)
+    public static List<Speck> at(double time, int seed, float period, List<int[]> origins)
     {
         var specks = new ArrayList<Speck>();
         if (origins.isEmpty())
@@ -67,7 +67,7 @@ public final class HeartMotes
         int alive = (int) Math.ceil(LIFE_TICKS / period) + 1;
         for (int beat = latest; beat > latest - alive; beat--)
         {
-            float age = time - HeartBeat.start(beat, seed, period);
+            float age = (float) (time - HeartBeat.start(beat, seed, period));
             if (age < 0 || age >= LIFE_TICKS)
                 continue;
             int hash = hash(beat, seed);

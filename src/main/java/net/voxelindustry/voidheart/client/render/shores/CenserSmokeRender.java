@@ -20,6 +20,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.armor.ArmorSight;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.shores.mark.CenserSmokes;
 import net.voxelindustry.voidheart.common.world.shores.VoidShores;
 import org.joml.Vector3f;
@@ -114,7 +115,7 @@ public final class CenserSmokeRender
         var orientation = context.levelState().cameraRenderState.orientation;
         var right = orientation.transform(new Vector3f(HALF, 0, 0));
         var up = orientation.transform(new Vector3f(0, HALF, 0));
-        double sway = (level.getGameTime() + partialTicks) * SWAY_SPEED;
+        double sway = GameClock.exact(level.getGameTime(), partialTicks) * SWAY_SPEED;
         float sights = 1 - ArmorSight.clearSight(partialTicks) * SIGHTS_THIN;
         context.submitNodeCollector().submitCustomGeometry(context.poseStack(), TYPE, (pose, buffer) ->
         {

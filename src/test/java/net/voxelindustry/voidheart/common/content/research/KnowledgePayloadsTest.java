@@ -50,22 +50,25 @@ class KnowledgePayloadsTest
     }
 
     @Test
-    void actionCodec_distinguishesConfirmedAndUnconfirmedToggles()
+    void actionCodec_keepsConfirmationAndCount()
     {
         var target = Optional.of(id("research"));
         var first = new KnowledgePayloads.Action(KnowledgePayloads.Action.Kind.TOGGLE, target);
         var confirmed = new KnowledgePayloads.Action(KnowledgePayloads.Action.Kind.TOGGLE, target, true);
+        var handful = new KnowledgePayloads.Action(KnowledgePayloads.Action.Kind.FEED_ASTRA, target, false, 60);
         var buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), RegistryAccess.EMPTY);
 
         try
         {
             KnowledgePayloads.Action.STREAM_CODEC.encode(buffer, first);
             KnowledgePayloads.Action.STREAM_CODEC.encode(buffer, confirmed);
+            KnowledgePayloads.Action.STREAM_CODEC.encode(buffer, handful);
 
             var receivedFirst = KnowledgePayloads.Action.STREAM_CODEC.decode(buffer);
             assertThat(receivedFirst).isEqualTo(first);
             assertThat(receivedFirst.confirmed()).isFalse();
             assertThat(KnowledgePayloads.Action.STREAM_CODEC.decode(buffer)).isEqualTo(confirmed);
+            assertThat(KnowledgePayloads.Action.STREAM_CODEC.decode(buffer)).isEqualTo(handful);
             assertThat(buffer.isReadable()).isFalse();
         }
         finally

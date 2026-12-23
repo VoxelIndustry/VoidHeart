@@ -9,6 +9,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.sin.RavenousBite;
 import net.voxelindustry.voidheart.common.content.sin.Sin;
 
@@ -70,7 +71,7 @@ public final class RavenousBitePreview
 
         var levelState = context.levelState();
         var camera = levelState.cameraRenderState.pos;
-        float time = (levelState.gameTime % 24000L) + levelState.worldPartialTicks;
+        float time = GameClock.looping(levelState.gameTime, levelState.worldPartialTicks);
         int color = ARGB.color(Math.round(Mth.lerp(0.5F + 0.5F * Mth.sin(time * PULSE_RATE), LOW_ALPHA, HIGH_ALPHA)), COLOR);
         var drawn = List.copyOf(boxes);
         context.submitNodeCollector().submitCustomGeometry(context.poseStack(), VoidHeartRenderTypes.GLOW, (pose, buffer) ->

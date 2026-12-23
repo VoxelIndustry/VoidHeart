@@ -52,8 +52,8 @@ final class ShoresClear
     }
 
     /**
-     * Whether something laid before keeps a column it may neither build on nor level, for its ground to read as its own: a wreck's box, a mark's reach, or
-     * the camp's pad and the blend round it.
+     * Whether something laid before keeps a column it may neither build on nor level, for its ground to read as its own: a wreck's box, a mark's reach, the
+     * camp's pad and the blend round it, or the wrecked transport's crater.
      */
     private static boolean kept(ShoresStructure structure, int x, int z)
     {
@@ -63,6 +63,7 @@ final class ShoresClear
             case ShoresMarks marks -> marks.at(x, z) != null;
             case ShoresCamp camp -> x >= camp.west() - ShoresCamp.BLEND && x < camp.west() + ShoresCamp.WIDTH + ShoresCamp.BLEND
                                     && -z >= ShoresCamp.SOUTH - ShoresCamp.BLEND && -z < ShoresCamp.SOUTH + ShoresCamp.DEPTH + ShoresCamp.BLEND;
+            case ShoresTransport transport -> transport.digs(x, z);
             default -> false;
         };
     }

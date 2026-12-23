@@ -9,6 +9,7 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.voxelindustry.voidheart.client.screen.ResearchScreen.Bounds;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.world.daedalus.Compass;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayLineChart;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayLink;
@@ -96,7 +97,7 @@ public class LineMapScreen extends Screen
         int rule = tablet.y() + PAD + font.lineHeight + PAD / 2;
         graphics.fill(tablet.x() + PAD, rule, tablet.x() + tablet.width() - PAD, rule + 1, ResearchScreen.RULE_COLOR);
 
-        float time = minecraft.level != null ? minecraft.level.getGameTime() + a : 0;
+        float time = minecraft.level != null ? GameClock.looping(minecraft.level.getGameTime(), a) : 0;
         drawGrid(graphics);
         drawLines(graphics);
         drawGalleries(graphics);

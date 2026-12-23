@@ -21,6 +21,7 @@ import net.minecraft.util.Util;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.works.OfficiantFolds;
 import org.joml.Quaternionf;
 
@@ -251,7 +252,7 @@ public final class OfficiantFoldRender
         var body = new Layer();
         var rim = new Layer();
         var glint = new Layer();
-        float worldTime = level.getGameTime() + context.levelState().cameraRenderState.cameraEntityPartialTicks;
+        float worldTime = GameClock.looping(level.getGameTime(), context.levelState().cameraRenderState.cameraEntityPartialTicks);
         for (var fold : FOLDS)
         {
             float open = fold.openness(now);

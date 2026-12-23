@@ -73,6 +73,7 @@ public final class ShoresPlan
         }
     };
     private volatile ShoresCamp camp;
+    private volatile ShoresTransport transport;
     /** The snapped towers on the last islets off the west and east ends, or {@link #NOTHING} where none fitted. */
     private final ShoresStructure[] isletTowers = new ShoresStructure[2];
     private volatile ShoresSurvey survey;
@@ -270,6 +271,27 @@ public final class ShoresPlan
         return laid;
     }
 
+    /** The transport wrecked in the sealed dominion, laid out on first use, or null for any other dominion. */
+    public ShoresTransport transport(int dominion)
+    {
+        if (dominion != ShoresLanding.SEALED)
+            return null;
+        var laid = transport;
+        if (laid == null)
+        {
+            synchronized (this)
+            {
+                laid = transport;
+                if (laid == null)
+                {
+                    laid = new ShoresTransport(this);
+                    transport = laid;
+                }
+            }
+        }
+        return laid;
+    }
+
     /** Where the natives of a dominion's strand stand at generation, worked out on first use. */
     public ShoresNatives natives(int dominion)
     {
@@ -448,12 +470,13 @@ public final class ShoresPlan
 
     private List<ShoresStructure> levellingBeforeDroves(int dominion)
     {
-        ShoresStructure first = dominion == ShoresLanding.SEALED ? camp(dominion) : muster(dominion);
-        return first == null ? List.of(citadel(dominion), moorings(dominion)) : List.of(first, citadel(dominion), moorings(dominion));
+        if (dominion == ShoresLanding.SEALED)
+            return List.of(camp(dominion), transport(dominion), citadel(dominion), moorings(dominion));
+        return List.of(muster(dominion), citadel(dominion), moorings(dominion));
     }
 
     /**
-     * What levels a dominion's land, in order: its muster or the sealed dominion's camp, then its way and citadel, then its moorings' towers, then its
+     * What levels a dominion's land, in order: its muster or the sealed dominion's camp and wrecked transport, then its way and citadel, then its moorings' towers, then its
      * drove roads, then the rock of its tombs, then its pilgrim's marks, then what crosses its borders, west and east, then at either end of the coast the
      * snapped tower on the last islet past it.
      */
@@ -537,7 +560,7 @@ public final class ShoresPlan
     }
 
     /**
-     * What stands on a dominion, in the order it levels the land: its muster or the sealed dominion's camp, then its way and citadel, then its moorings,
+     * What stands on a dominion, in the order it levels the land: its muster or the sealed dominion's camp and wrecked transport, then its way and citadel, then its moorings,
      * then its drove roads, then its tombs, then its marks, then what crosses its borders, then a snapped tower on the last islet at either end, then the
      * wrecks on its strand, which level nothing, and last in the sealed dominion the atelier's maker's survey.
      */

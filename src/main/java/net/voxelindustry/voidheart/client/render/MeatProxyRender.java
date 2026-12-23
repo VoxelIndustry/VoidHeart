@@ -14,6 +14,7 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.resources.model.ModelBakery;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.research.MeatProxyTile;
 import org.jspecify.annotations.Nullable;
 
@@ -73,7 +74,7 @@ public class MeatProxyRender implements BlockEntityRenderer<MeatProxyTile, MeatP
         BlockEntityRenderer.super.extractRenderState(tile, state, partialTicks, cameraPosition, breakProgress);
 
         var pos = tile.getBlockPos();
-        state.time = tile.getLevel().getGameTime() % 24000 + partialTicks;
+        state.time = GameClock.looping(tile.getLevel().getGameTime(), partialTicks);
         boolean bearing = tile.isBearing() && tile.isActive();
         state.swell = BrainBoxes.pulse(state.time, bearing ? BEARING_TICKS : CALM_TICKS, bearing ? BEARING_THROB : CALM_THROB, pos.hashCode());
 

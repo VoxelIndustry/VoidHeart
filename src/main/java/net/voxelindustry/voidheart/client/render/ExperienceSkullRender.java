@@ -20,6 +20,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.steamlayer.math.interpolator.Interpolators;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.client.util.GuiSprites;
 import net.voxelindustry.voidheart.client.util.MathUtil;
 import net.voxelindustry.voidheart.common.block.StateProperties;
@@ -143,12 +144,10 @@ public class ExperienceSkullRender implements BlockEntityRenderer<ExperienceSkul
         matrices.popPose();
     }
 
-    private float getAnimationDelta(long gameTime, float period, float offset, float tickDelta)
+    private float getAnimationDelta(long gameTime, int period, int offset, float tickDelta)
     {
-        var halfPeriod = period / 2;
-        var delta = (gameTime + offset) % period;
-
-        delta = delta + tickDelta;
+        var halfPeriod = period / 2F;
+        var delta = GameClock.looping(gameTime + offset, tickDelta, period);
 
         if (delta >= halfPeriod)
             delta = (delta - halfPeriod) / halfPeriod;
