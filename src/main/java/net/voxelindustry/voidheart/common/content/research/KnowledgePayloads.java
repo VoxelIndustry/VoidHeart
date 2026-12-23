@@ -390,9 +390,11 @@ public class KnowledgePayloads
 
     /**
      * Sent when a player presses something on the repository screen.
+     *
+     * @param confirmed whether the player was warned that breaking off a running research loses its momentum, and pressed again
+     * @param count     how many insights to feed to an astra or take back from it, unread by the other kinds
      */
-    /** @param confirmed whether the player was warned that breaking off a running research loses its momentum, and pressed again */
-    public record Action(Kind kind, Optional<Identifier> research, boolean confirmed) implements CustomPacketPayload
+    public record Action(Kind kind, Optional<Identifier> research, boolean confirmed, int count) implements CustomPacketPayload
     {
         public static final Type<Action> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "knowledge_action"));
 
@@ -400,6 +402,7 @@ public class KnowledgePayloads
                 ByteBufCodecs.idMapper(index -> Kind.values()[index], Kind::ordinal), Action::kind,
                 ByteBufCodecs.optional(Identifier.STREAM_CODEC), Action::research,
                 ByteBufCodecs.BOOL, Action::confirmed,
+                ByteBufCodecs.VAR_INT, Action::count,
                 Action::new);
 
         public Action(Kind kind, Optional<Identifier> research)
@@ -407,14 +410,19 @@ public class KnowledgePayloads
             this(kind, research, false);
         }
 
+        public Action(Kind kind, Optional<Identifier> research, boolean confirmed)
+        {
+            this(kind, research, confirmed, 1);
+        }
+
         public enum Kind
         {
             BUY_INSIGHT,
             REVEAL,
             TOGGLE,
-            /** Feeds one insight to the astra of the constellation named in place of a research. */
+            /** Feeds insights to the astra of the constellation named in place of a research. */
             FEED_ASTRA,
-            /** Takes back one insight waiting on the orbit of the astra of the constellation named in place of a research. */
+            /** Takes back insights waiting on the orbit of the astra of the constellation named in place of a research. */
             WITHDRAW_ASTRA
         }
 
@@ -426,22 +434,25 @@ public class KnowledgePayloads
     }
 
     /**
-     * Sent once an astra was fed or an insight taken back, after the snapshot showing it, whether or not it took. Snapshots also come of themselves, so
+     * Sent once an astra was fed or insights taken back, after the snapshot showing it, whether or not it took. Snapshots also come of themselves, so
      * the screen could not tell from them which of its presses they already count.
+     *
+     * @param count how many insights the press asked for, not how many were moved
      */
-    public record AstraAnswered(Action.Kind kind, Identifier constellation) implements CustomPacketPayload
+    public record AstraAnswered(Action.Kind kind, Identifier constellation, int count) implements CustomPacketPayload
     {
         public static final Type<AstraAnswered> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "astra_answered"));
 
         public static final StreamCodec<RegistryFriendlyByteBuf, AstraAnswered> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.idMapper(index -> Action.Kind.values()[index], Action.Kind::ordinal), AstraAnswered::kind,
                 Identifier.STREAM_CODEC, AstraAnswered::constellation,
+                ByteBufCodecs.VAR_INT, AstraAnswered::count,
                 AstraAnswered::new);
 
         private static void send(ServerPlayer player, Action action)
         {
             if (action.kind() == Action.Kind.FEED_ASTRA || action.kind() == Action.Kind.WITHDRAW_ASTRA)
-                action.research().ifPresent(constellation -> ServerPlayNetworking.send(player, new AstraAnswered(action.kind(), constellation)));
+                action.research().ifPresent(constellation -> ServerPlayNetworking.send(player, new AstraAnswered(action.kind(), constellation, action.count())));
         }
 
         @Override
@@ -530,8 +541,8 @@ public class KnowledgePayloads
             case BUY_INSIGHT -> data.pourInsight(Knowledge.rules(), data.cap(Knowledge.rules(), tree));
             case REVEAL -> action.research().filter(id -> reveal(player, data, tree, id)).isPresent();
             case TOGGLE -> action.research().filter(id -> mayToggle(data, tree, id) && (action.confirmed() || !losesMomentum(data, id)) && data.toggleActive(id)).isPresent();
-            case FEED_ASTRA -> action.research().filter(constellation -> hasAstra(data, tree, constellation) && data.feedAstra(constellation, 1) > 0).isPresent();
-            case WITHDRAW_ASTRA -> action.research().filter(constellation -> data.withdrawAstra(constellation, 1) > 0).isPresent();
+            case FEED_ASTRA -> action.research().filter(constellation -> hasAstra(data, tree, constellation) && data.feedAstra(constellation, action.count()) > 0).isPresent();
+            case WITHDRAW_ASTRA -> action.research().filter(constellation -> data.withdrawAstra(constellation, action.count()) > 0).isPresent();
         };
 
         if (changed)
