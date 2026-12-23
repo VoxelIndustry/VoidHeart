@@ -3,6 +3,7 @@ package net.voxelindustry.voidheart.common.content.palatine.keeper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
+import net.voxelindustry.voidheart.common.content.palatine.wreck.DisruptionFields;
 import net.voxelindustry.voidheart.common.content.salt.SaltWard;
 
 /**
@@ -46,6 +47,6 @@ final class KeeperGround implements HallGround
     public boolean barred(int x, int y, int z)
     {
         pos.set(x, y, z);
-        return !level.isLoaded(pos) || SaltWard.isSalt(level, pos);
+        return !level.isLoaded(pos) || SaltWard.isSalt(level, pos) || DisruptionFields.holds(level, net.minecraft.world.phys.Vec3.atCenterOf(pos));
     }
 }

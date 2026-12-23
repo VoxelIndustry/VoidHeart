@@ -37,6 +37,8 @@ public abstract class ModuleBlock extends Block
     public static final Module ASHLAR = Module.of("course", 8, 4, 8);
     public static final Module VEINS = Module.of("vein", 4, 4, 4);
     public static final Module PANELS = Module.of("panel", 2, 2, 2);
+    /** Riveted hull plate in sheets, their seams staggered from course to course. */
+    public static final Module HULL = Module.of("hull", 8, 4, 8);
 
     protected ModuleBlock(Properties properties)
     {
@@ -100,6 +102,20 @@ public abstract class ModuleBlock extends Block
         public Module module()
         {
             return PANELS;
+        }
+    }
+
+    public static final class Plated extends ModuleBlock
+    {
+        public Plated(Properties properties)
+        {
+            super(properties);
+        }
+
+        @Override
+        public Module module()
+        {
+            return HULL;
         }
     }
 }

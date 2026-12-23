@@ -2,6 +2,7 @@ package net.voxelindustry.voidheart.common.world.palatine;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.LongPredicate;
 
 /**
  * Everything written in one node's cell, as boxes in the order they are written, bucketed by chunk, and the spaces, flights and sealed doors that meet
@@ -12,6 +13,7 @@ public final class CellPlan
     private static final int CHUNKS = Palatine.CHUNKS_PER_CELL;
     private static final int CHUNK = 16;
     private static final int LAYER = CHUNK * CHUNK;
+    private static final LongPredicate NONE_MENDED = site -> false;
 
     public final NodePos node;
     public final List<PlanBox> boxes;
@@ -29,7 +31,14 @@ public final class CellPlan
     public final List<HighStele> steles;
     /** The balances of which a pan hangs in the cell. */
     public final List<Balance> balances;
+    /** The Kernacian sites whose hall or whose pylons' fields meet the cell. */
+    public final List<WreckSite> sites;
+    /** What the machines broke and left, written over the halls until their site is mended. */
+    private final List<PlanBox> ruins;
+    /** The site each box of the ruins belongs to, by its place in {@link #sites}. */
+    private final int[] ruinOf;
     private final int[][] buckets;
+    private final int[][] ruinBuckets;
 
     /**
      * @param kindOf what the spot stands on: a floor, a gallery, a bridge or ring hung in another space, a flight's top, a span over a cut
@@ -55,7 +64,7 @@ public final class CellPlan
     }
 
     CellPlan(NodePos node, List<PlanBox> boxes, List<Spot> spots, List<Flight> flights, List<SealedDoor> doors, List<PalatineVolumes.Volume> spaces, List<Sleeper> sleepers,
-            List<Reliquary.Site> reliquaries, List<HighStele> steles, List<Balance> balances)
+            List<Reliquary.Site> reliquaries, List<HighStele> steles, List<Balance> balances, List<WreckSite> sites, List<List<PlanBox>> ruinsOfSites)
     {
         this.node = node;
         this.boxes = List.copyOf(boxes);
@@ -67,7 +76,21 @@ public final class CellPlan
         this.reliquaries = List.copyOf(reliquaries);
         this.steles = List.copyOf(steles);
         this.balances = List.copyOf(balances);
+        this.sites = List.copyOf(sites);
+        var ruins = new ArrayList<PlanBox>();
+        var owners = new ArrayList<Integer>();
+        for (int site = 0; site < ruinsOfSites.size(); site++)
+        {
+            for (var box : ruinsOfSites.get(site))
+            {
+                ruins.add(box);
+                owners.add(site);
+            }
+        }
+        this.ruins = List.copyOf(ruins);
+        ruinOf = owners.stream().mapToInt(Integer::intValue).toArray();
         buckets = bucket(node, this.boxes);
+        ruinBuckets = bucket(node, this.ruins);
     }
 
     private static int[][] bucket(NodePos node, List<PlanBox> boxes)
@@ -94,11 +117,40 @@ public final class CellPlan
         return buckets;
     }
 
-    private int[] bucketOf(int x, int z)
+    private int bucketOf(int x, int z)
     {
         int chunkX = (x - node.minX()) >> 4;
         int chunkZ = (z - node.minZ()) >> 4;
-        return buckets[chunkZ * CHUNKS + chunkX];
+        return chunkZ * CHUNKS + chunkX;
+    }
+
+    @FunctionalInterface
+    public interface Chunks
+    {
+        void at(int chunkX, int chunkZ);
+    }
+
+    /** Every chunk of the cell the machines of a site broke or left something in, or one of its fields reaches. */
+    public void chunksOf(long id, Chunks out)
+    {
+        int owner = -1;
+        for (int i = 0; i < sites.size(); i++)
+        {
+            if (sites.get(i).id() == id)
+                owner = i;
+        }
+        if (owner < 0)
+            return;
+        var site = sites.get(owner);
+        for (int bucket = 0; bucket < ruinBuckets.length; bucket++)
+        {
+            int chunkX = (node.minX() >> 4) + bucket % CHUNKS, chunkZ = (node.minZ() >> 4) + bucket / CHUNKS;
+            boolean touched = site.meets(chunkX << 4, Palatine.MIN_Y, chunkZ << 4, (chunkX << 4) + 15, Palatine.MAX_Y, (chunkZ << 4) + 15);
+            for (int index : ruinBuckets[bucket])
+                touched |= ruinOf[index] == owner;
+            if (touched)
+                out.at(chunkX, chunkZ);
+        }
     }
 
     /** Index of a block in a chunk's column buffer, as {@link #paintChunk} fills it. */
@@ -112,30 +164,76 @@ public final class CellPlan
      */
     public void paintChunk(int blockX, int blockZ, byte[] column)
     {
+        paintChunk(blockX, blockZ, column, NONE_MENDED);
+    }
+
+    /** The same, with the sites given by their ids as the halls had them before the machines came. */
+    public void paintChunk(int blockX, int blockZ, byte[] column, LongPredicate mended)
+    {
         java.util.Arrays.fill(column, (byte) PalatineMaterial.AIR.ordinal());
-        for (int index : bucketOf(blockX, blockZ))
+        int bucket = bucketOf(blockX, blockZ);
+        for (int index : buckets[bucket])
+            paint(boxes.get(index), blockX, blockZ, column);
+        for (int index : ruinBuckets[bucket])
         {
-            var box = boxes.get(index);
-            int x0 = Math.max(box.minX(), blockX) - blockX;
-            int x1 = Math.min(box.maxX(), blockX + 15) - blockX;
-            int z0 = Math.max(box.minZ(), blockZ) - blockZ;
-            int z1 = Math.min(box.maxZ(), blockZ + 15) - blockZ;
-            if (x0 > x1 || z0 > z1)
+            if (!mended.test(sites.get(ruinOf[index]).id()))
+                paint(ruins.get(index), blockX, blockZ, column);
+        }
+        for (var site : sites)
+        {
+            if (mended.test(site.id()))
                 continue;
-            byte value = (byte) box.material().ordinal();
-            int mode = box.mode();
-            for (int y = box.minY(); y <= box.maxY(); y++)
+            for (var pylon : site.pylons())
+                darken(pylon, blockX, blockZ, column);
+        }
+    }
+
+    private static void paint(PlanBox box, int blockX, int blockZ, byte[] column)
+    {
+        int x0 = Math.max(box.minX(), blockX) - blockX;
+        int x1 = Math.min(box.maxX(), blockX + 15) - blockX;
+        int z0 = Math.max(box.minZ(), blockZ) - blockZ;
+        int z1 = Math.min(box.maxZ(), blockZ + 15) - blockZ;
+        if (x0 > x1 || z0 > z1)
+            return;
+        byte value = (byte) box.material().ordinal();
+        int mode = box.mode();
+        for (int y = box.minY(); y <= box.maxY(); y++)
+        {
+            for (int z = z0; z <= z1; z++)
             {
-                for (int z = z0; z <= z1; z++)
+                int row = index(0, y, z);
+                for (int x = x0; x <= x1; x++)
                 {
-                    int row = index(0, y, z);
-                    for (int x = x0; x <= x1; x++)
-                    {
-                        if (mode == PlanBox.SET)
-                            column[row + x] = value;
-                        else
-                            column[row + x] = (byte) box.over(PalatineMaterial.of(column[row + x])).ordinal();
-                    }
+                    if (mode == PlanBox.SET)
+                        column[row + x] = value;
+                    else
+                        column[row + x] = (byte) box.over(PalatineMaterial.of(column[row + x])).ordinal();
+                }
+            }
+        }
+    }
+
+    /** Puts out whatever of the halls' light a pylon's field holds in a chunk. */
+    private static void darken(WreckSite.Pylon pylon, int blockX, int blockZ, byte[] column)
+    {
+        int reach = WreckSite.Pylon.REACH;
+        int core = pylon.y() + WreckSite.Pylon.CORE;
+        int y0 = Math.max(core - reach, Palatine.MIN_Y);
+        int y1 = Math.min(core + reach, Palatine.MAX_Y);
+        if (!pylon.meets(blockX, y0, blockZ, blockX + 15, y1, blockZ + 15))
+            return;
+        for (int y = y0; y <= y1; y++)
+        {
+            for (int z = 0; z < CHUNK; z++)
+            {
+                int row = index(0, y, z);
+                for (int x = 0; x < CHUNK; x++)
+                {
+                    var material = PalatineMaterial.of(column[row + x]);
+                    var dead = material.dead();
+                    if (dead != material && pylon.holds(blockX + x, y, blockZ + z))
+                        column[row + x] = (byte) dead.ordinal();
                 }
             }
         }
@@ -144,12 +242,31 @@ public final class CellPlan
     /** What stands at one block of this cell, the same as {@link #paintChunk} writes there. */
     public PalatineMaterial materialAt(int x, int y, int z)
     {
+        return materialAt(x, y, z, NONE_MENDED);
+    }
+
+    public PalatineMaterial materialAt(int x, int y, int z, LongPredicate mended)
+    {
         var material = PalatineMaterial.AIR;
-        for (int index : bucketOf(x, z))
+        int bucket = bucketOf(x, z);
+        for (int index : buckets[bucket])
         {
             var box = boxes.get(index);
             if (box.contains(x, y, z))
                 material = box.over(material);
+        }
+        for (int index : ruinBuckets[bucket])
+        {
+            var box = ruins.get(index);
+            if (box.contains(x, y, z) && !mended.test(sites.get(ruinOf[index]).id()))
+                material = box.over(material);
+        }
+        if (material.dead() == material)
+            return material;
+        for (var site : sites)
+        {
+            if (site.holds(x, y, z) && !mended.test(site.id()))
+                return material.dead();
         }
         return material;
     }

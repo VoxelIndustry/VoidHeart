@@ -4,6 +4,9 @@ import it.unimi.dsi.fastutil.floats.FloatArrayList;
 import it.unimi.dsi.fastutil.ints.Int2FloatOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 
+import java.util.Collection;
+import java.util.Set;
+import java.util.function.LongPredicate;
 import java.util.Arrays;
 
 /**
@@ -208,6 +211,15 @@ public final class HorizonForm
         return x | z << 9 | y << 18 | face << 28;
     }
 
+    /** The machines' sites the server says are mended, on the client. */
+    private static volatile LongPredicate mended = id -> false;
+
+    public static void mended(Collection<Long> ids)
+    {
+        var known = Set.copyOf(ids);
+        mended = known::contains;
+    }
+
     /** Paints the cell a chunk at a time as the chunk writer does, counting each fine voxel's opaque blocks and finding the lit faces. */
     static Painted paint(CellPlan plan)
     {
@@ -224,7 +236,7 @@ public final class HorizonForm
             {
                 int blockX = node.minX() + chunkX * CHUNK;
                 int blockZ = node.minZ() + chunkZ * CHUNK;
-                plan.paintChunk(blockX, blockZ, column);
+                plan.paintChunk(blockX, blockZ, column, mended);
                 Arrays.fill(counts, 0);
                 for (int y = 0; y < Palatine.HEIGHT; y++)
                 {

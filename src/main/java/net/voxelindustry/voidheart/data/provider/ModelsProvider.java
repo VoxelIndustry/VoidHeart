@@ -1206,6 +1206,8 @@ public class ModelsProvider extends FabricModelProvider
                         new BlightSeepRender.Unbaked(warpScythe, "scythe")),
                 ItemModelUtils.when(ItemDisplayContext.GUI, ItemModelUtils.plainModel(warpScytheSeeping))));
         generator.generateFlatItem(VoidHeartItems.WARP_SHARD, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(net.voxelindustry.voidheart.common.content.palatine.wreck.WreckContent.DISRUPTION_CORE, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(net.voxelindustry.voidheart.common.content.palatine.wreck.WreckContent.DISRUPTION_SPIKE, ModelTemplates.FLAT_ITEM);
         var scythe = generator.createFlatItemModel(VoidHeartItems.VOID_BLIGHT_SCYTHE, ModelTemplates.FLAT_HANDHELD_ITEM);
         generator.itemModelOutput.accept(VoidHeartItems.VOID_BLIGHT_SCYTHE, ItemModelUtils.select(new DisplayContext(),
                 ItemModelUtils.composite(ItemModelUtils.plainModel(scythe), ItemModelUtils.specialModel(scythe, new BlightEdgeRender.Unbaked("scythe"))),

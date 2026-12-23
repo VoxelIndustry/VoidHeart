@@ -51,7 +51,7 @@ public class GlyphBlock extends Block
 
     private BlockState orientedIn(BlockState state, LevelReader level, BlockPos pos)
     {
-        return oriented(state, direction -> level.getBlockState(pos.relative(direction)).is(this));
+        return oriented(state, direction -> level.getBlockState(pos.relative(direction)).getBlock() instanceof GlyphBlock);
     }
 
     @Override

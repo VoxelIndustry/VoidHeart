@@ -22,13 +22,13 @@ class HallInteriorTest
     /** The least share of the courts drawn to hold the seat that find room for it. */
     private static final double SEATED = 0.6;
     private static final List<HallInterior.Kind> KINDS = List.of(HallInterior.Kind.CARCERI, HallInterior.Kind.HYPOSTYLE, HallInterior.Kind.AUDIENCE,
-            HallInterior.Kind.WEIGHING, HallInterior.Kind.LAMPADARIUM, HallInterior.Kind.SLEEPERS, HallInterior.Kind.STELES);
+            HallInterior.Kind.WEIGHING, HallInterior.Kind.LAMPADARIUM, HallInterior.Kind.SLEEPERS, HallInterior.Kind.STELES, HallInterior.Kind.STAND, HallInterior.Kind.SKIRMISH);
 
     /** The halls or courts scattered round the middle drawn to hold an interior of this kind. */
     private static List<Volume> halls(long seed, HallInterior.Kind kind)
     {
         var halls = new ArrayList<Volume>();
-        int reach = kind == HallInterior.Kind.AUDIENCE || kind == HallInterior.Kind.STELES ? COURT_REACH : REACH;
+        int reach = kind == HallInterior.Kind.AUDIENCE || kind == HallInterior.Kind.STELES || kind == HallInterior.Kind.STAND ? COURT_REACH : REACH;
         for (var v : PalatineVolumes.scatter(seed, -reach, -reach, reach, reach).volumes())
         {
             if (HallInterior.kindOf(seed, v) == kind)
@@ -124,6 +124,8 @@ class HallInteriorTest
                     assertThat(inWhole.flights).as(name).isEqualTo(alone.flights);
                     assertThat(inWhole.spots).as(name).isEqualTo(alone.spots);
                     assertThat(inWhole.joined).as(name).isEqualTo(alone.joined);
+                    assertThat(inWhole.wrecks).as(name).isEqualTo(alone.wrecks);
+                    assertThat(inWhole.ruins).as(name).isEqualTo(alone.ruins);
                     compared++;
                 }
             }

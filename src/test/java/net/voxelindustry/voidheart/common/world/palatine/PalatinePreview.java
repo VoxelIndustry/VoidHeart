@@ -548,6 +548,13 @@ class PalatinePreview
             case CARVED_DARK -> new double[] { 0.50, 0.52, 0.52 };
             case REEDED -> new double[] { 0.47, 0.48, 0.51 };
             case METAL -> new double[] { 0.36, 0.40, 0.48 };
+            case CRACKED -> new double[] { 0.44, 0.42, 0.42 };
+            case SCORCHED -> new double[] { 0.20, 0.19, 0.19 };
+            case PLATE, WRECK_STAIR_NORTH, WRECK_STAIR_EAST, WRECK_STAIR_SOUTH, WRECK_STAIR_WEST -> new double[] { 0.66, 0.56, 0.44 };
+            case PLATE_TORN -> new double[] { 0.42, 0.34, 0.27 };
+            case GIRDER -> new double[] { 0.30, 0.26, 0.24 };
+            case GRILLE -> new double[] { 0.70, 0.48, 0.24 };
+            case EYE -> new double[] { 0.36, 0.20, 0.50 };
             default -> new double[] { 0.55, 0.56, 0.58 };
         };
         double shade = switch (hit.face())
@@ -671,6 +678,14 @@ class PalatinePreview
             case CARVED_DARK -> 0x4E5A58;
             case REEDED -> 0x4A5054;
             case METAL -> 0x506078;
+            case CRACKED -> 0x70685F;
+            case SCORCHED -> 0x302C2A;
+            case LIGHT_DEAD, GLYPH_DEAD -> 0x3A4440;
+            case PLATE -> 0xB09070;
+            case PLATE_TORN -> 0x705840;
+            case GIRDER -> 0x50443C;
+            case GRILLE -> 0xC08040;
+            case EYE -> 0x9050D0;
             default -> 0xE0D080;
         };
     }

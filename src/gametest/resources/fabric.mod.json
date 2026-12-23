@@ -374,6 +374,8 @@
       "net.voxelindustry.voidheart.gametest.HandmaidenClientTest",
       "net.voxelindustry.voidheart.gametest.FootmanClientTest",
       "net.voxelindustry.voidheart.gametest.KeeperMasksClientTest",
+      "net.voxelindustry.voidheart.gametest.KernacianWreckLookClientTest",
+      "net.voxelindustry.voidheart.gametest.PalatineWreckClientTest",
       "net.voxelindustry.voidheart.gametest.PalatineOfferingsClientTest",
       "net.voxelindustry.voidheart.gametest.PalatineLootClientTest",
       "net.voxelindustry.voidheart.gametest.DaedalusPropsClientTest",

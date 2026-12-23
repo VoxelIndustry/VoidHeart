@@ -23,7 +23,7 @@ final class PalatineChunkWriter
         int minX = chunk.getPos().getMinBlockX();
         int minZ = chunk.getPos().getMinBlockZ();
         var column = COLUMN.get();
-        PalatinePlans.paintChunk(key, minX, minZ, column);
+        PalatinePlans.paintChunk(key, minX, minZ, column, MendedSites.MENDED);
 
         var sections = chunk.getSections();
         int sectionOffset = (Palatine.MIN_Y - chunk.getMinY()) / SECTION;
@@ -60,6 +60,7 @@ final class PalatineChunkWriter
                 section.release();
             }
         }
+        WreckBlocks.write(chunk, key);
         primeHeightmaps(chunk, tops, topY);
     }
 
@@ -72,7 +73,7 @@ final class PalatineChunkWriter
         int localZ = z - minZ;
         if (localX >= 0 && localX < SECTION && localZ >= 0 && localZ < SECTION)
             return PalatineMaterial.of(column[CellPlan.index(localX, y, localZ)]);
-        return PalatinePlans.materialAt(key, x, y, z);
+        return PalatinePlans.materialAt(key, x, y, z, MendedSites.MENDED);
     }
 
     private static boolean isAir(byte[] column, int start)

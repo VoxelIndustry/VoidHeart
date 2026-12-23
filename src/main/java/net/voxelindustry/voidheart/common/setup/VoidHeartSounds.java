@@ -545,6 +545,11 @@ public final class VoidHeartSounds
     public static final SoundEvent PALATINE_LAMP_KINDLE = register("palatine.lamp_kindle");
     /** A confluence's core beating as the drops gather in it. */
     public static final SoundEvent PALATINE_CONFLUENCE_BEAT = register("palatine.confluence_beat");
+    /** A disruption pylon the machines left turning, winding down and going out, and a spike driven in. */
+    public static final SoundEvent DISRUPTION_PYLON_HUM  = register("block.disruption_pylon.hum");
+    public static final SoundEvent DISRUPTION_PYLON_WIND = register("block.disruption_pylon.wind");
+    public static final SoundEvent DISRUPTION_PYLON_OUT  = register("block.disruption_pylon.out");
+    public static final SoundEvent DISRUPTION_SPIKE_PLANT = register("entity.disruption_spike.plant");
 
     // An Abyss Well: its mirror waking, an astra lit, the constellation held, the mirror breaking, its portal; and the halls' gate parting for whoever came by one
     public static final SoundEvent ABYSS_WELL_FORM  = register("block.abyss_well.form");

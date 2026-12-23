@@ -70,6 +70,9 @@ public final class VoidExposure
         // Building and reviewing in creative never adds to it, but lets it fade
         if (drift.change() > 0 && player.isCreative())
             drift = new CorruptionDrift(0, 0);
+        // A disruption field keeps the void out, though it can't draw out what is already in
+        if (drift.change() > 0 && net.voxelindustry.voidheart.common.content.palatine.wreck.DisruptionFields.shelters(player))
+            drift = new CorruptionDrift(0, 0);
         CARRY.put(player.getUUID(), drift.carry());
         if (drift.change() > 0 && depth != null)
             Corruption.raise(player, drift.change(), depth.ceiling());

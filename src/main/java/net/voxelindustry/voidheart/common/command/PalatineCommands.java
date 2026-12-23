@@ -23,6 +23,7 @@ import net.voxelindustry.voidheart.common.content.palatine.stele.SteleState;
 import net.voxelindustry.voidheart.common.content.palatine.mask.KeeperMask;
 import net.voxelindustry.voidheart.common.content.palatine.mask.KeeperMasks;
 import net.voxelindustry.voidheart.common.content.palatine.mask.MaskState;
+import net.voxelindustry.voidheart.common.content.palatine.wreck.WreckMending;
 import net.voxelindustry.voidheart.common.world.palatine.Reliquary;
 import net.voxelindustry.voidheart.common.world.palatine.NodePos;
 import net.voxelindustry.voidheart.common.world.palatine.CellPlan;
@@ -98,11 +99,52 @@ final class PalatineCommands
                         .then(literal("high").executes(context -> spot(context, "pan", "In a balance's high pan"))))
                 .then(literal("confluence").executes(context -> spot(context, "confluence", "Before a confluence")))
                 .then(KeeperCommands.build())
+                .then(wrecks())
                 .then(masks())
                 .then(literal("breath").executes(PalatineCommands::breath)
                         .then(literal("free").executes(context -> holdBreath(context, -1)))
                         .then(argument("percent", DoubleArgumentType.doubleArg(0, 100))
                                 .executes(context -> holdBreath(context, DoubleArgumentType.getDouble(context, "percent") / 100)))));
+    }
+
+    /** What the Kernacian machines left: where to stand before each kind of it, and what its pylons and the halls do about it. */
+    private static LiteralArgumentBuilder<CommandSourceStack> wrecks()
+    {
+        return literal("wreck")
+                .then(literal("stand").executes(context -> spot(context, "stand", "In a stand's fields")))
+                .then(literal("skirmish").executes(context -> spot(context, "skirmish", "In a skirmish's field")))
+                .then(literal("pylon").executes(context -> spot(context, "pylon", "Before a disruption pylon")))
+                .then(literal("tank").executes(context -> spot(context, "ram", "Before a tank's hatch")))
+                .then(literal("mess").executes(context -> spot(context, "mess", "By a felled Mess")))
+                .then(literal("dragoon").executes(context -> spot(context, "dragoon", "By a felled Dragoon")))
+                .then(literal("giant").executes(context -> spot(context, "titan", "In the giant's chamber"))
+                        .then(literal("foot").executes(context -> spot(context, "titan_foot", "Before the hand the giant is climbed by"))))
+                .then(literal("shut").executes(context -> inHalls(context, "Its pylons near here wind down", (player, halls) -> WreckMending.shutNear(halls, player))))
+                .then(literal("mend").executes(context -> inHalls(context, "The halls come for the nearest site whose pylons are all out",
+                        (player, halls) -> WreckMending.hurry(halls, player.blockPosition()))))
+                .then(literal("forget").executes(context -> inHalls(context, "Every strongbox has forgotten you", (player, halls) ->
+                {
+                    WreckMending.forget(halls, player);
+                    return true;
+                })));
+    }
+
+    private static int inHalls(CommandContext<CommandSourceStack> context, String said, java.util.function.BiPredicate<net.minecraft.server.level.ServerPlayer, ServerLevel> what)
+            throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        if (!(player.level() instanceof ServerLevel level) || level.dimension() != VoidPalatine.WORLD_KEY)
+        {
+            context.getSource().sendFailure(Component.literal("Not in the palatine halls"));
+            return 0;
+        }
+        if (!what.test(player, level))
+        {
+            context.getSource().sendFailure(Component.literal("Nothing near here to do that to"));
+            return 0;
+        }
+        context.getSource().sendSuccess(() -> Component.literal(said), false);
+        return 1;
     }
 
     private static int enter(CommandContext<CommandSourceStack> context) throws CommandSyntaxException

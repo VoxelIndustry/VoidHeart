@@ -71,7 +71,8 @@ class ProcessionalTest
         for (var node : cellsOf(nearest(seed)))
         {
             cells++;
-            var company = PalatinePosts.of(seed, node).stream().filter(post -> post.kind() == PalatinePosts.Kind.FOOTMAN).toList();
+            // Those watching a disruption field from its edge stand in no company
+            var company = PalatinePosts.of(seed, node).stream().filter(post -> post.kind() == PalatinePosts.Kind.FOOTMAN && post.run() >= 0).toList();
             if (company.size() < 16)
                 continue;
             kept++;

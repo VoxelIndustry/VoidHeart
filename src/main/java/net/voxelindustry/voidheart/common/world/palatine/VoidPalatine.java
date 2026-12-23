@@ -433,6 +433,27 @@ public final class VoidPalatine
         return spot;
     }
 
+    /** What of a machines' site a spot in it looks at, or null for any other. */
+    private static int @Nullable [] wreckBefore(long key, CellPlan.Spot spot)
+    {
+        var site = PalatinePlans.get(key, NodePos.containing(spot.x(), spot.z())).sites.stream().filter(one -> one.holds(spot.x(), spot.y(), spot.z())).findFirst().orElse(null);
+        if (site == null)
+            return null;
+        java.util.function.ToDoubleFunction<int[]> away = at -> Math.hypot(at[0] - spot.x(), at[1] - spot.z());
+        return switch (spot.kindOf())
+        {
+            case "stand", "titan" ->
+            {
+                int[] heart = spot.kindOf().equals("stand") ? site.titan().heart() : site.titan().stash();
+                yield new int[] { heart[0], heart[2] };
+            }
+            case "skirmish", "pylon" -> site.pylons().stream().map(pylon -> new int[] { pylon.x(), pylon.z() }).min(Comparator.comparingDouble(away)).orElse(null);
+            case "mess", "dragoon" -> site.wrecks().stream().filter(wreck -> spot.kindOf().equals("mess") ? wreck.kind().mess() : wreck.kind().dragoon())
+                    .map(wreck -> new int[] { wreck.x(), wreck.z() }).min(Comparator.comparingDouble(away)).orElse(null);
+            default -> null;
+        };
+    }
+
     /** Which way to face from a spot: the Seat's from a balcony, else the way the nearest block at eye height lies. */
     private static float facing(long key, CellPlan.Spot spot)
     {
@@ -442,6 +463,9 @@ public final class VoidPalatine
             int sense = PalatineSeat.sense(key);
             return yawToward(spot, spot.x() + (alongX ? sense : 0), spot.z() + (alongX ? 0 : sense));
         }
+        int[] wreck = wreckBefore(key, spot);
+        if (wreck != null)
+            return yawToward(spot, wreck[0], wreck[1]);
         int[][] ways = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
         if (spot.kindOf().equals("confluence"))
         {

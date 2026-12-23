@@ -174,7 +174,7 @@ public final class SocketWakeClient
             }
             double distance = Math.sqrt(eyes.distanceToSqr(Vec3.atCenterOf(socket.pos)));
             boolean set = held.contains(socket.pos) && distance <= SET_REACH;
-            double toward = set ? 1 : bearer && SocketWake.reached(seconds, distance) ? SocketWake.brightness(distance) : 0;
+            double toward = set ? 1 : bearer && SocketWake.reached(seconds, distance) && !net.voxelindustry.voidheart.common.content.palatine.wreck.DisruptionFields.holds(level, Vec3.atCenterOf(socket.pos)) ? SocketWake.brightness(distance) : 0;
             socket.before = socket.light;
             socket.light = SocketWake.step(socket.light, toward, 1 / 20.0);
             if (SocketWake.kindled(socket.before, socket.light))

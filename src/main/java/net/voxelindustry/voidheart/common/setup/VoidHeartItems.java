@@ -228,6 +228,7 @@ public class VoidHeartItems
         net.voxelindustry.voidheart.common.content.backportal.BackPortalContent.registerItems();
         net.voxelindustry.voidheart.common.content.travelanchor.TravelAnchorContent.registerItems();
         net.voxelindustry.voidheart.common.content.underway.UnderwayTools.registerItems();
+        net.voxelindustry.voidheart.common.content.palatine.wreck.WreckContent.registerItems();
         WRIGGLING_BRAIN = registerItem("wriggling_brain", Item::new);
         HEARTWOOD_KNOT = registerItem("heartwood_knot", Item::new);
         BANKED_EMBER = registerItem("banked_ember", Item::new);

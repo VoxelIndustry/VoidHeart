@@ -113,7 +113,7 @@ public final class LampWakeClient
         {
             var lamp = iterator.next();
             double distance = Math.sqrt(eyes.distanceToSqr(Vec3.atCenterOf(lamp.middle)));
-            double toward = bearer && LampWake.reached(seconds, distance) ? LampWake.brightness(distance) : 0;
+            double toward = bearer && LampWake.reached(seconds, distance) && !net.voxelindustry.voidheart.common.content.palatine.wreck.DisruptionFields.holds(level, Vec3.atCenterOf(lamp.middle)) ? LampWake.brightness(distance) : 0;
             lamp.before = lamp.light;
             lamp.light = SocketWake.step(lamp.light, toward, 1 / 20.0);
             if (SocketWake.kindled(lamp.before, lamp.light) && distance < nearest)

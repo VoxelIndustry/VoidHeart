@@ -22,10 +22,12 @@ import net.voxelindustry.voidheart.common.content.palatine.JoiningBlock;
 import net.voxelindustry.voidheart.common.content.palatine.GlyphBlock;
 import net.voxelindustry.voidheart.common.content.palatine.ModuleBlock;
 import net.voxelindustry.voidheart.common.content.palatine.PalatineContent;
+import net.voxelindustry.voidheart.common.content.palatine.wreck.WreckContent;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.Map;
+import java.util.function.Function;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
@@ -51,18 +53,23 @@ final class PalatineModels
 
     static void generate(BlockModelGenerators generator)
     {
-        module(generator, PalatineContent.STONE, ModuleBlock.ASHLAR, "ashlar");
-        module(generator, PalatineContent.GREEN, ModuleBlock.VEINS, "malachite");
-        module(generator, PalatineContent.METAL, ModuleBlock.PANELS, "metal");
+        module(generator, PalatineContent.STONE, ModuleBlock.ASHLAR, PalatineModels::texture, "ashlar");
+        module(generator, PalatineContent.GREEN, ModuleBlock.VEINS, PalatineModels::texture, "malachite");
+        module(generator, PalatineContent.METAL, ModuleBlock.PANELS, PalatineModels::texture, "metal");
         leaf(generator);
-        stairs(generator);
+        stairs(generator, PalatineContent.STAIRS, texture("dressed_1"));
         mosaic(generator, PalatineContent.MOSAIC, "black");
         mosaic(generator, PalatineContent.MOSAIC_SLATE, "slate");
         mosaic(generator, PalatineContent.MOSAIC_GREEN, "green");
         joined(generator, PalatineContent.CARVED, "carved_", "dressed_1");
         joined(generator, PalatineContent.CARVED_DARK, "carved_dark_", "dressed_1");
         joined(generator, PalatineContent.LIGHT, "light_", "light_3");
-        glyph(generator);
+        joined(generator, PalatineContent.LIGHT_DARK, "light_dark_", "light_dark_3");
+        glyph(generator, PalatineContent.GLYPH, "glyph_");
+        glyph(generator, PalatineContent.GLYPH_DARK, "glyph_dark_");
+        weighted(generator, PalatineContent.CRACKED, "palatine/cracked_", 3, 2, 1, 1);
+        weighted(generator, PalatineContent.SCORCHED, "palatine/scorched_", 1, 1, 1, 1);
+        hull(generator);
         reeded(generator);
         socket(generator);
         shard(generator);
@@ -74,6 +81,89 @@ final class PalatineModels
     private static String name(Block block)
     {
         return block.builtInRegistryHolder().key().identifier().getPath().substring("palatine_".length());
+    }
+
+    private static Material kernacian(String name)
+    {
+        return new Material(Identifier.parse(MODID + ":block/kernacian/" + name));
+    }
+
+    /** What the Kernacian machines are plated and framed with: hull plate in its module, its stairs, torn plate, girders, grilles and dead lenses. */
+    private static void hull(BlockModelGenerators generator)
+    {
+        module(generator, WreckContent.PLATE, ModuleBlock.HULL, PalatineModels::kernacian, "plate");
+        stairs(generator, WreckContent.PLATE_STAIRS, kernacian("plate_2_1"));
+        weighted(generator, WreckContent.PLATE_TORN, "kernacian/torn_", 4, 2, 0, 1);
+        var girder = ModelTemplates.CUBE_COLUMN.create(WreckContent.GIRDER, TextureMapping.column(kernacian("girder"), kernacian("girder_end")), generator.modelOutput);
+        generator.blockStateOutput.accept(BlockModelGenerators.createAxisAlignedPillarBlock(WreckContent.GIRDER, BlockModelGenerators.plainVariant(girder)));
+        generator.registerSimpleItemModel(WreckContent.GIRDER, girder);
+        weighted(generator, WreckContent.GRILLE, "kernacian/grille", 1);
+        weighted(generator, WreckContent.LENS, "kernacian/lens", 1);
+
+        // The machines and the pylons draw themselves from one block entity each, so their blocks only need dust and an icon
+        for (var block : java.util.List.of(WreckContent.WRECK, WreckContent.WRECK_BODY, WreckContent.PYLON))
+        {
+            var dust = kernacian(block == WreckContent.PYLON ? "girder" : "plate_2_1");
+            var particles = ModelTemplates.PARTICLE_ONLY.create(block, TextureMapping.particle(dust), generator.modelOutput);
+            generator.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(block, BlockModelGenerators.plainVariant(particles)));
+            generator.registerSimpleItemModel(block, generator.createFlatItemModel(block.asItem(), dust));
+        }
+        var casket = net.minecraft.client.data.models.model.ModelLocationUtils.getModelLocation(WreckContent.CASKET);
+        generator.modelOutput.accept(casket, PalatineModels::casket);
+        generator.blockStateOutput.accept(net.minecraft.client.data.models.blockstates.MultiVariantGenerator.dispatch(WreckContent.CASKET, BlockModelGenerators.plainVariant(casket))
+                .with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+        generator.registerSimpleItemModel(WreckContent.CASKET, casket);
+    }
+
+    /** The strongbox: its body, its lid a pixel wider all round, and a lock standing off its front. */
+    private static JsonObject casket()
+    {
+        var model = new JsonObject();
+        model.addProperty("parent", "minecraft:block/block");
+        var textures = new JsonObject();
+        textures.addProperty("particle", MODID + ":block/kernacian/casket");
+        for (var name : new String[] { "side", "front", "top" })
+            textures.addProperty(name, MODID + ":block/kernacian/casket" + (name.equals("side") ? "" : "_" + name));
+        model.add("textures", textures);
+        var elements = new JsonArray();
+        elements.add(casketPart(2, 0, 4, 14, 7, 12));
+        elements.add(casketPart(1, 7, 3, 15, 11, 13));
+        elements.add(casketPart(6, 5, 2, 10, 9, 4));
+        model.add("elements", elements);
+        return model;
+    }
+
+    private static JsonObject casketPart(int x0, int y0, int z0, int x1, int y1, int z1)
+    {
+        var part = new JsonObject();
+        part.add("from", vector(x0, y0, z0));
+        part.add("to", vector(x1, y1, z1));
+        var faces = new JsonObject();
+        for (var side : Direction.values())
+        {
+            var face = new JsonObject();
+            boolean flat = side.getAxis() == Direction.Axis.Y;
+            face.addProperty("texture", flat ? "#top" : side == Direction.NORTH ? "#front" : "#side");
+            face.add("uv", flat ? vector(x0, z0, x1, z1) : side.getAxis() == Direction.Axis.Z ? vector(x0, 16 - y1, x1, 16 - y0) : vector(z0, 16 - y1, z1, 16 - y0));
+            faces.add(side.getSerializedName(), face);
+        }
+        part.add("faces", faces);
+        return part;
+    }
+
+    /** A cube of one tile a side, drawn at random from as many as it is given weights for, or from the one; a tile weighing nothing is left out. */
+    private static void weighted(BlockModelGenerators generator, Block block, String tiles, int... weights)
+    {
+        var variants = new ArrayList<Weighted<Variant>>();
+        for (int v = 1; v <= weights.length; v++)
+        {
+            if (weights[v - 1] == 0)
+                continue;
+            var tile = new Material(Identifier.parse(MODID + ":block/" + tiles + (weights.length == 1 ? "" : v)));
+            variants.add(new Weighted<>(new Variant(ModelTemplates.CUBE_ALL.createWithSuffix(block, "_" + v, TextureMapping.cube(tile), generator.modelOutput)), weights[v - 1]));
+        }
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(block, new MultiVariant(WeightedList.of(variants))));
+        generator.registerSimpleItemModel(block, ModelLocationUtils.getModelLocation(block, "_1"));
     }
 
     private static Material texture(String name)
@@ -91,7 +181,7 @@ final class PalatineModels
      * against the world's axis as the face's right hand does, and the row counts down from the top of the module. A floor of ashlar repeats its
      * courses across its depth as a wall does up its height.
      */
-    private static void module(BlockModelGenerators generator, Block block, ModuleBlock.Module module, String tiles)
+    private static void module(BlockModelGenerators generator, Block block, ModuleBlock.Module module, Function<String, Material> texture, String tiles)
     {
         int sx = module.sizeX(), sy = module.sizeY(), sz = module.sizeZ();
         var dispatch = PropertyDispatch.initial(module.x(), module.y(), module.z()).generate((x, y, z) ->
@@ -99,13 +189,13 @@ final class PalatineModels
             int row = sy - 1 - y;
             int depth = z % sy;
             var faces = new TextureMapping()
-                    .put(TextureSlot.PARTICLE, texture(tiles + "_1_1"))
-                    .put(TextureSlot.NORTH, texture(tiles + "_" + (sx - 1 - x) + "_" + row))
-                    .put(TextureSlot.SOUTH, texture(tiles + "_" + x + "_" + row))
-                    .put(TextureSlot.EAST, texture(tiles + "_" + ((sz - 1 - z) % sx) + "_" + row))
-                    .put(TextureSlot.WEST, texture(tiles + "_" + (z % sx) + "_" + row))
-                    .put(TextureSlot.UP, texture(tiles + "_" + x + "_" + depth))
-                    .put(TextureSlot.DOWN, texture(tiles + "_" + x + "_" + (sy - 1 - depth)));
+                    .put(TextureSlot.PARTICLE, texture.apply(tiles + "_1_1"))
+                    .put(TextureSlot.NORTH, texture.apply(tiles + "_" + (sx - 1 - x) + "_" + row))
+                    .put(TextureSlot.SOUTH, texture.apply(tiles + "_" + x + "_" + row))
+                    .put(TextureSlot.EAST, texture.apply(tiles + "_" + ((sz - 1 - z) % sx) + "_" + row))
+                    .put(TextureSlot.WEST, texture.apply(tiles + "_" + (z % sx) + "_" + row))
+                    .put(TextureSlot.UP, texture.apply(tiles + "_" + x + "_" + depth))
+                    .put(TextureSlot.DOWN, texture.apply(tiles + "_" + x + "_" + (sy - 1 - depth)));
             return BlockModelGenerators.plainVariant(ModelTemplates.CUBE.createWithSuffix(block, "_" + x + "_" + y + "_" + z, faces, generator.modelOutput));
         });
         generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(block).with(dispatch));
@@ -122,10 +212,8 @@ final class PalatineModels
         generator.registerSimpleItemModel(PalatineContent.LEAF, ModelLocationUtils.getModelLocation(PalatineContent.METAL, "_1_1_1"));
     }
 
-    private static void stairs(BlockModelGenerators generator)
+    private static void stairs(BlockModelGenerators generator, Block stairs, Material stone)
     {
-        var stairs = PalatineContent.STAIRS;
-        var stone = texture("dressed_1");
         var faces = new TextureMapping().put(TextureSlot.SIDE, stone).put(TextureSlot.TOP, stone).put(TextureSlot.BOTTOM, stone);
         var straight = ModelTemplates.STAIRS_STRAIGHT.create(stairs, faces, generator.modelOutput);
         var inner = ModelTemplates.STAIRS_INNER.create(stairs, faces, generator.modelOutput);
@@ -209,32 +297,33 @@ final class PalatineModels
     }
 
     /** A frieze of glyphs picked at random, or, upright, a column of them; their tops and feet are dressed stone. */
-    private static void glyph(BlockModelGenerators generator)
+    private static void glyph(BlockModelGenerators generator, Block block, String glyphs)
     {
-        var block = PalatineContent.GLYPH;
+        // Only the lit stone's script climbs: gone out, it stands still
         var scripts = new MultiVariant[GlyphBlock.STRIP + 1];
         for (int scroll = 1; scroll <= GlyphBlock.STRIP; scroll++)
-            scripts[scroll] = script(generator, scroll);
-        var dispatch = PropertyDispatch.initial(GlyphBlock.UPRIGHT, GlyphBlock.SCROLL).generate((upright, scroll) ->
-        {
-            if (scroll > 0)
-                return scripts[scroll];
-            String prefix = upright ? "glyph_col_" : "glyph_";
-            var variants = new ArrayList<Weighted<Variant>>();
-            for (int k = 0; k <= GLYPHS; k++)
-            {
-                String tile = prefix + (k == 0 ? "blank" : k);
-                var faces = new EnumMap<Direction, String>(Direction.class);
-                for (var face : Direction.values())
-                    faces.put(face, face.getAxis().isHorizontal() ? tile : "dressed_" + (1 + k % 4));
-                var model = ModelLocationUtils.getModelLocation(block, (upright ? "_col_" : "_") + (k == 0 ? "blank" : k));
-                generator.modelOutput.accept(model, () -> overlaid(faces, "dressed_1"));
-                variants.add(new Weighted<>(new Variant(model), k == 0 ? BLANK_WEIGHT : GLYPH_WEIGHT));
-            }
-            return new MultiVariant(WeightedList.of(variants));
-        });
+            scripts[scroll] = block == PalatineContent.GLYPH ? script(generator, scroll) : null;
+        var still = Map.of(false, still(generator, block, glyphs, false), true, still(generator, block, glyphs, true));
+        var dispatch = PropertyDispatch.initial(GlyphBlock.UPRIGHT, GlyphBlock.SCROLL).generate((upright, scroll) -> scripts[scroll] != null ? scripts[scroll] : still.get(upright));
         generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(block).with(dispatch));
         generator.registerSimpleItemModel(block, ModelLocationUtils.getModelLocation(block, "_1"));
+    }
+
+    private static MultiVariant still(BlockModelGenerators generator, Block block, String glyphs, boolean upright)
+    {
+        String prefix = upright ? glyphs + "col_" : glyphs;
+        var variants = new ArrayList<Weighted<Variant>>();
+        for (int k = 0; k <= GLYPHS; k++)
+        {
+            String tile = k == 0 ? (upright ? "glyph_col_blank" : "glyph_blank") : prefix + k;
+            var faces = new EnumMap<Direction, String>(Direction.class);
+            for (var face : Direction.values())
+                faces.put(face, face.getAxis().isHorizontal() ? tile : "dressed_" + (1 + k % 4));
+            var model = ModelLocationUtils.getModelLocation(block, (upright ? "_col_" : "_") + (k == 0 ? "blank" : k));
+            generator.modelOutput.accept(model, () -> overlaid(faces, "dressed_1"));
+            variants.add(new Weighted<>(new Variant(model), k == 0 ? BLANK_WEIGHT : GLYPH_WEIGHT));
+        }
+        return new MultiVariant(WeightedList.of(variants));
     }
 
     /** A stretch of a stele's script: dressed stone between two incised lines, still, and over it the glyphs climbing, an animated sprite of its own. */
@@ -297,11 +386,11 @@ final class PalatineModels
 
     /**
      * Which tiles have lit grooves to lay over again: the glyphs, the lit bands, the strips' filaments and the socket, never a blank, a dark band, a face
-     * with no band or a strip's face inside a field of strips.
+     * with no band, a strip's face inside a field of strips, or a strip or a glyph gone out.
      */
     private static boolean glows(String tile)
     {
-        if (tile.startsWith("carved_dark_") || tile.equals("carved_0") || tile.equals("light_15"))
+        if (tile.startsWith("carved_dark_") || tile.startsWith("light_dark_") || tile.startsWith("glyph_dark_") || tile.equals("carved_0") || tile.equals("light_15"))
             return false;
         return tile.equals("socket") || tile.startsWith("shard_") || tile.startsWith("glyph_") && !tile.endsWith("blank") || tile.startsWith("carved_") || tile.startsWith("light_");
     }

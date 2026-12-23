@@ -144,6 +144,9 @@ public final class VoidMobRenderers
         ModelLayerRegistry.registerModelLayer(PendulumModel.LAYER, PendulumModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(PendulumModel.WINCH, PendulumModel::createWinchLayer);
         ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.render.atelier.KernacianMessModel.LAYER, net.voxelindustry.voidheart.client.render.atelier.KernacianMessModel::createBodyLayer);
+        ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.render.atelier.MessWreckModel.BULWARK, net.voxelindustry.voidheart.client.render.atelier.MessWreckModel::createBulwark);
+        ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.render.atelier.MessWreckModel.SAPPER, net.voxelindustry.voidheart.client.render.atelier.MessWreckModel::createSapper);
+        ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.render.atelier.MessWreckModel.BOMBARD, net.voxelindustry.voidheart.client.render.atelier.MessWreckModel::createBombard);
         ModelLayerRegistry.registerModelLayer(TreantModel.LAYER, TreantModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(MarionetteSoldierModel.LAYER, MarionetteSoldierModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(MarionetteDancerModel.LAYER, MarionetteDancerModel::createBodyLayer);
@@ -184,6 +187,8 @@ public final class VoidMobRenderers
         EntityRenderers.register(KeeperContent.PALLBEARER, PallbearerRender::new);
         EntityRenderers.register(KeeperContent.VERGER, VergerRender::new);
         EntityRenderers.register(net.voxelindustry.voidheart.common.content.palatine.footman.FootmanContent.FOOTMAN, FootmanRender::new);
+        EntityRenderers.register(net.voxelindustry.voidheart.common.content.palatine.wreck.WreckContent.SPIKE_ENTITY,
+                net.voxelindustry.voidheart.client.render.palatine.wreck.DisruptionSpikeRender::new);
         EntityRenderers.register(KeeperContent.NIGHTJAR, NightjarRender::new);
         EntityRenderers.register(KeeperContent.GISANT, GisantRender::new);
         EntityRenderers.register(KeeperContent.HANDMAIDEN, HandmaidenRender::new);

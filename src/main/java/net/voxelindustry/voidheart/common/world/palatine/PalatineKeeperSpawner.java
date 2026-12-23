@@ -7,6 +7,7 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.voxelindustry.voidheart.common.content.palatine.footman.FootmanContent;
 import net.voxelindustry.voidheart.common.content.palatine.keeper.HandmaidenSeat;
 import net.voxelindustry.voidheart.common.content.palatine.keeper.KeeperContent;
+import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 import net.voxelindustry.voidheart.common.content.palatine.keeper.PalatinePosts;
 
 /** Stands a chunk's share of the palatine halls' keepers and their foot soldiers at their posts, once, as the chunk first generates ({@link PalatinePosts}). */
@@ -22,6 +23,23 @@ final class PalatineKeeperSpawner
         int middleX = chunk.getMiddleBlockX(), middleZ = chunk.getMiddleBlockZ();
         long key = Palatine.key(region.getSeed());
         var node = NodePos.containing(middleX, middleZ);
+        for (var site : PalatinePlans.get(key, node).sites)
+        {
+            var walker = site.walker();
+            if (walker == null || walker.x() >> 4 != chunk.x() || walker.z() >> 4 != chunk.z() || MendedSites.MENDED.test(site.id()))
+                continue;
+            var dragoon = VoidHeartEntities.KERNACIAN_DRAGOON.create(region.getLevel(), EntitySpawnReason.STRUCTURE);
+            if (dragoon == null)
+                continue;
+            var at = new BlockPos(walker.x(), walker.y(), walker.z());
+            var pylon = site.pylons().getFirst();
+            float yaw = (float) Math.toDegrees(Math.atan2(pylon.x() - walker.x(), walker.z() - pylon.z()));
+            dragoon.snapTo(walker.x() + 0.5, walker.y(), walker.z() + 0.5, yaw, 0);
+            dragoon.finalizeSpawn(region, region.getCurrentDifficultyAt(at), EntitySpawnReason.STRUCTURE, null);
+            dragoon.guard(at, yaw);
+            dragoon.setPersistenceRequired();
+            region.addFreshEntity(dragoon);
+        }
         long pair = 0;
         for (var post : PalatinePosts.of(key, node))
         {

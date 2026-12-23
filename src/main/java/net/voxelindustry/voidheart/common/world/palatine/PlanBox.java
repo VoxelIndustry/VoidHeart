@@ -1,7 +1,7 @@
 package net.voxelindustry.voidheart.common.world.palatine;
 
 /**
- * A box of one material, bounds inclusive. A plan is an ordered list of them, each later one written over the earlier, so air carves. An inlay only writes over blocks that are already there and never over a stair, so a light line or socket never hangs in the air where something carved its stone away nor breaks a flight. Dressing writes only over plain stone, or only over a deck, so a wall's carvings stop where another gallery passes through it.
+ * A box of one material, bounds inclusive. A plan is an ordered list of them, each later one written over the earlier, so air carves. An inlay only writes over blocks that are already there and never over a stair, so a light line or socket never hangs in the air where something carved its stone away nor breaks a flight. Dressing writes only over plain stone, or only over a deck, so a wall's carvings stop where another gallery passes through it. Damage breaks only what stands, and never a stair or a leaf; litter lies only in the air.
  */
 public record PlanBox(int minX, int minY, int minZ, int maxX, int maxY, int maxZ, PalatineMaterial material, int mode)
 {
@@ -9,6 +9,11 @@ public record PlanBox(int minX, int minY, int minZ, int maxX, int maxY, int maxZ
     public static final int INLAY = 1;
     public static final int DRESS_STONE = 2;
     public static final int DRESS_DECK = 3;
+    /** What broke something: writes only over blocks that are there, never over a stair nor a leaf that opens, so no flight is lost to it. */
+    public static final int BREAK = 4;
+    public static final int LITTER = 5;
+    /** Writes only over a machine's whole plate. */
+    public static final int DRESS_PLATE = 6;
 
     public static PlanBox of(int x0, int y0, int z0, int x1, int y1, int z1, PalatineMaterial material)
     {
@@ -43,6 +48,9 @@ public record PlanBox(int minX, int minY, int minZ, int maxX, int maxY, int maxZ
             case INLAY -> before.isAir() || before.isStair() ? before : material;
             case DRESS_STONE -> before == PalatineMaterial.STONE ? material : before;
             case DRESS_DECK -> before == PalatineMaterial.DECK ? material : before;
+            case BREAK -> before.isAir() || before.isStair() || before.isLeaf() ? before : material;
+            case LITTER -> before.isAir() ? material : before;
+            case DRESS_PLATE -> before == PalatineMaterial.PLATE ? material : before;
             default -> material;
         };
     }

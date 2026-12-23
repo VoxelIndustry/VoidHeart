@@ -600,6 +600,13 @@ public class RecipesProvider extends FabricRecipeProvider
             offerTierRecipe("warp_blight_crossbow", VoidHeartItems.WARP_BLIGHT_CROSSBOW, VoidHeartItems.VOID_BLIGHT_CROSSBOW,
                     VoidHeartItems.ASCENDED_ORICHALCUM_INGOT, VoidHeartItems.WARP_SHARD, VoidHeartItems.PILGRIM_CLOTH, VoidHeartItems.PILGRIM_CLOTH);
 
+            // One pylon's core broken up over as many spikes as it will feed for a minute each
+            offerAltarRecipe("disruption_spike", new ItemStack(net.voxelindustry.voidheart.common.content.palatine.wreck.WreckContent.DISRUPTION_SPIKE, 8),
+                    net.voxelindustry.voidheart.common.content.palatine.wreck.WreckContent.DISRUPTION_CORE,
+                    VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.SEETHING_STEEL_INGOT,
+                    VoidHeartItems.OBSIDIAN_SHARD, VoidHeartItems.OBSIDIAN_SHARD,
+                    VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD);
+
             // A membrane is what lets some things through and not others
             offerAltarRecipe("permeable_barrier_item", VoidHeartItems.PERMEABLE_BARRIER, Blocks.GLASS,
                     VoidHeartItems.OBSIDIAN_SHARD, VoidHeartItems.OBSIDIAN_SHARD, VoidHeartItems.OBSIDIAN_SHARD, VoidHeartItems.OBSIDIAN_SHARD,

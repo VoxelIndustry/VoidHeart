@@ -141,7 +141,7 @@ final class FootmanCompanies
         return true;
     }
 
-    private static boolean stands(HallGround ground, NodePos node, int x, int y, int z)
+    static boolean stands(HallGround ground, NodePos node, int x, int y, int z)
     {
         if (!PalatinePosts.inside(node, x, z, 0) || !ground.solid(x, y - 1, z))
             return false;

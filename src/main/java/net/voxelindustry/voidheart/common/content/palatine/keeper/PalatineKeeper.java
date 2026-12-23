@@ -23,6 +23,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.palatine.wreck.DisruptionFields;
 import net.voxelindustry.voidheart.common.content.mob.VoidMonster;
 import net.voxelindustry.voidheart.common.content.palatine.mask.KeeperMask;
 import net.voxelindustry.voidheart.common.content.palatine.mask.KeeperMasks;
@@ -149,7 +150,7 @@ public abstract class PalatineKeeper extends VoidMonster
     protected boolean isFoe(Entity entity)
     {
         return entity instanceof LivingEntity living && living.isAlive() && !(living instanceof Enemy) && canAttack(living)
-                && !(living instanceof Player player && (player.isCreative() || player.isSpectator()));
+                && !(living instanceof Player player && (player.isCreative() || player.isSpectator())) && !DisruptionFields.shelters(living);
     }
 
     /** Lands a blow, taking a shard from whoever bears one; with their last taken it is done with them. */
@@ -192,6 +193,9 @@ public abstract class PalatineKeeper extends VoidMonster
     @Override
     public boolean hurtServer(ServerLevel level, DamageSource source, float damage)
     {
+        // Nothing that shelters where it can't come reaches it either
+        if (DisruptionFields.shelters(source.getEntity()) && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY))
+            return false;
         // Counted first, since the blow may be its last
         var by = source.getEntity() instanceof OwnableEntity owned && owned.getOwner() instanceof Player owner ? owner : source.getEntity();
         boolean counted = damage > 0 && by instanceof Player player && !player.isSpectator() && fighters.add(player.getUUID());
@@ -266,9 +270,11 @@ public abstract class PalatineKeeper extends VoidMonster
     {
     }
 
-    /** Whether salt lies within so many blocks of a place, on its level or a step from it. */
+    /** Whether salt lies within so many blocks of a place, on its level or a step from it, or a disruption field holds it, which bars it as salt does. */
     protected static boolean saltNear(Level level, Vec3 at, int radius)
     {
+        if (DisruptionFields.holds(level, at))
+            return true;
         var middle = BlockPos.containing(at);
         for (var pos : BlockPos.betweenClosed(middle.offset(-radius, -1, -radius), middle.offset(radius, 1, radius)))
         {

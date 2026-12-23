@@ -11675,5 +11675,55 @@
         "pitch": 0.4
       }
     ]
+  },
+  "block.disruption_pylon.hum": {
+    "subtitle": "subtitles.voidheart.block.disruption_pylon.hum",
+    "sounds": [
+      {
+        "name": "minecraft:block.beacon.ambient",
+        "type": "event",
+        "volume": 0.9,
+        "pitch": 0.55
+      },
+      {
+        "name": "minecraft:block.conduit.ambient",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "block.disruption_pylon.wind": {
+    "subtitle": "subtitles.voidheart.block.disruption_pylon.wind",
+    "sounds": [
+      {
+        "name": "minecraft:block.beacon.deactivate",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "block.disruption_pylon.out": {
+    "subtitle": "subtitles.voidheart.block.disruption_pylon.out",
+    "sounds": [
+      {
+        "name": "minecraft:block.respawn_anchor.deplete",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.disruption_spike.plant": {
+    "subtitle": "subtitles.voidheart.entity.disruption_spike.plant",
+    "sounds": [
+      {
+        "name": "minecraft:item.trident.hit_ground",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 1.3
+      }
+    ]
   }
 }

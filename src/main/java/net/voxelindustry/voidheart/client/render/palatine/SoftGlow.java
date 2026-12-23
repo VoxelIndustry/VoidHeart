@@ -6,7 +6,7 @@ import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 
 /** Round glows facing the camera, for {@code VoidHeartRenderTypes.GLOW}: lit in rings, each fading smoothly into the next. */
-final class SoftGlow
+public final class SoftGlow
 {
     private static final int SIDES = 24;
 
@@ -20,7 +20,7 @@ final class SoftGlow
      * @param radii    each ring's radius, the innermost first, 0 for a glow filled to its middle
      * @param strength each ring's strength, 0 to 1
      */
-    static void draw(PoseStack.Pose pose, VertexConsumer buffer, double x, double y, double z, float[] radii, float[] strength, int color)
+    public static void draw(PoseStack.Pose pose, VertexConsumer buffer, double x, double y, double z, float[] radii, float[] strength, int color)
     {
         double length = Math.sqrt(x * x + y * y + z * z);
         if (length < 1.0E-3)

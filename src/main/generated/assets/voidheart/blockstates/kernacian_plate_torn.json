@@ -1,0 +1,17 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "voidheart:block/kernacian_plate_torn_1",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/kernacian_plate_torn_2",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/kernacian_plate_torn_4"
+      }
+    ]
+  }
+}

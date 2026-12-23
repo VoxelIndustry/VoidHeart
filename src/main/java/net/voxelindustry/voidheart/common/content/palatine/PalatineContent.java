@@ -36,6 +36,11 @@ public final class PalatineContent
     public static Block METAL;
     public static Block SHARD;
     public static Block LEAF;
+    /** The stone the machines broke, and what is left of a light strip and a glyph in a disruption pylon's field. */
+    public static Block CRACKED;
+    public static Block SCORCHED;
+    public static Block LIGHT_DARK;
+    public static Block GLYPH_DARK;
 
     private PalatineContent()
     {
@@ -70,6 +75,15 @@ public final class PalatineContent
                 .sound(SoundType.GLASS)
                 .strength(0.9F)
                 .lightLevel(state -> STRIP_LIGHT), true);
+        CRACKED = VoidHeartBlocks.registerBlock("palatine_cracked", Block::new, stone(MapColor.COLOR_BLACK), true);
+        SCORCHED = VoidHeartBlocks.registerBlock("palatine_scorched", Block::new, stone(MapColor.COLOR_BLACK), true);
+        GLYPH_DARK = VoidHeartBlocks.registerBlock("palatine_glyph_dark", GlyphBlock::new, stone(MapColor.COLOR_BLACK), true);
+        LIGHT_DARK = VoidHeartBlocks.registerBlock("palatine_light_dark", LightStripBlock::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.COLOR_BLACK)
+                .instrument(NoteBlockInstrument.HAT)
+                .sound(SoundType.GLASS)
+                .strength(0.9F), true);
+        net.voxelindustry.voidheart.common.content.palatine.wreck.WreckContent.register();
         net.voxelindustry.voidheart.common.world.palatine.HorizonKey.install();
         net.voxelindustry.voidheart.common.world.palatine.AbyssFall.register();
         PalatineLiquids.register();

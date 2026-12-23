@@ -44,7 +44,8 @@ class PalatinePostsTest
                     else
                         court++;
                 }
-                var company = PalatinePosts.of(KEY, node).stream().filter(post -> post.kind() == PalatinePosts.Kind.FOOTMAN).toList();
+                // Those watching a disruption field from its edge stand in no company
+                var company = PalatinePosts.of(KEY, node).stream().filter(post -> post.kind() == PalatinePosts.Kind.FOOTMAN && post.run() >= 0).toList();
                 if (!company.isEmpty())
                 {
                     companies++;
