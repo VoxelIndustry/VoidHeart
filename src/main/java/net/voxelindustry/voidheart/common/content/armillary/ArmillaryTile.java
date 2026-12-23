@@ -5,6 +5,7 @@ import net.voxelindustry.voidheart.common.advancement.Milestone;
 import lombok.Getter;
 import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.core.UUIDUtil;
@@ -31,6 +32,7 @@ import net.voxelindustry.steamlayer.tile.TileBase;
 import net.minecraft.resources.Identifier;
 import net.voxelindustry.voidheart.common.config.VoidHeartConfig;
 import net.voxelindustry.voidheart.common.content.covenant.Covenants;
+import net.voxelindustry.voidheart.common.content.works.Drawing;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.content.research.KnowledgeState;
 import net.voxelindustry.voidheart.common.content.carving.CarvingKind;
@@ -43,6 +45,7 @@ import net.voxelindustry.voidheart.common.energy.machine.PowerMeter;
 import net.minecraft.server.MinecraftServer;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusTheme;
 import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
+import net.voxelindustry.voidheart.common.world.daedalus.VoidDaedalus;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
@@ -678,7 +681,7 @@ public class ArmillaryTile extends TileBase
             left = deepOpen.isSevered() ? (int) Math.max(0, deepOpen.decayAt() - ArmillaryConnections.now(server)) : 0;
             total = deepOpen.isSevered() ? ways.severTicks() : ArmillaryPayloads.View.STABLE;
         }
-        int pearls = player.isCreative() ? ArmillaryPayloads.View.FREE : pearlsHeld(player, Integer.MAX_VALUE);
+        int pearls = player.isCreative() ? ArmillaryPayloads.View.FREE : pearlsPayable(player);
         // A mate who joined after the chart went deep notices the strata the first time they look
         boolean feelsStrata = reach(server) >= ArmillaryDepths.STRATA_REACH;
         if (feelsStrata && mayCommand(player))
@@ -693,9 +696,21 @@ public class ArmillaryTile extends TileBase
         ServerPlayNetworking.send(player, ArmillaryPayloads.View.of(chart, rules(), stage, pearls, left, total, strata, shores, charged, power, mayCommand(player)));
     }
 
-    private static int pearlsHeld(ServerPlayer player, int upTo)
+    /** The pearls the player carries, and those of their hoard and of the covenant's they may draw on. */
+    private static int pearlsPayable(ServerPlayer player)
     {
-        return player.getInventory().clearOrCountMatchingItems(stack -> stack.is(VoidHeartItems.VOID_PEARL), true, upTo, player.inventoryMenu.getCraftSlots());
+        long payable = (long) pearlsHeld(player) + Drawing.payable(player, ArmillaryTile::isPearl);
+        return (int) Math.min(Integer.MAX_VALUE, payable);
+    }
+
+    private static boolean isPearl(ItemVariant item)
+    {
+        return item.isOf(VoidHeartItems.VOID_PEARL);
+    }
+
+    private static int pearlsHeld(ServerPlayer player)
+    {
+        return player.getInventory().clearOrCountMatchingItems(stack -> stack.is(VoidHeartItems.VOID_PEARL), true, Integer.MAX_VALUE, player.inventoryMenu.getCraftSlots());
     }
 
     private void play(SoundEvent sound)
@@ -830,7 +845,26 @@ public class ArmillaryTile extends TileBase
 
         setChanged();
         sync();
+        if (action.kind() == ArmillaryPayloads.ActionKind.OPEN)
+        {
+            // Whoever opens a way means to go through it, so the chart gets out of theirs
+            player.closeContainer();
+            ServerPlayNetworking.send(player, opened(player.level().getServer()));
+        }
         sendViews((ServerLevel) level);
+    }
+
+    /** What the way just opened leads to. */
+    private ArmillaryPayloads.Opened opened(MinecraftServer server)
+    {
+        if (chart.targetsShores())
+            return ArmillaryPayloads.Opened.shores();
+        if (chart.targetsStrata())
+        {
+            var district = new DistrictPos(chart.getStrata().districtX(), chart.getStrata().districtZ());
+            return ArmillaryPayloads.Opened.daedalus(DaedalusTheme.at(district), VoidDaedalus.nameOf(server.overworld().getSeed(), district));
+        }
+        return ArmillaryPayloads.Opened.bubble(connection.theme(), connection.difficulty());
     }
 
     /** The strata is only for those who made it out, and the Shores only for those who read its mosaic, with the Portolan in the core. */
@@ -920,9 +954,14 @@ public class ArmillaryTile extends TileBase
     {
         if (player.isCreative())
             return true;
-        if (pearlsHeld(player, cost) < cost)
+        if (pearlsPayable(player) < cost)
             return false;
-        player.getInventory().clearOrCountMatchingItems(stack -> stack.is(VoidHeartItems.VOID_PEARL), false, cost, player.inventoryMenu.getCraftSlots());
+        int carried = Math.min(cost, pearlsHeld(player));
+        // Clearing none would only count them
+        if (carried > 0)
+            player.getInventory().clearOrCountMatchingItems(stack -> stack.is(VoidHeartItems.VOID_PEARL), false, carried, player.inventoryMenu.getCraftSlots());
+        if (carried < cost)
+            Drawing.pay(player, ArmillaryTile::isPearl, cost - carried);
         return true;
     }
 

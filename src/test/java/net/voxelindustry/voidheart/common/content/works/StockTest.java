@@ -2,7 +2,9 @@ package net.voxelindustry.voidheart.common.content.works;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -101,5 +103,38 @@ class StockTest
         drawing.extract("shard", 1);
 
         assertThat(borrowed).containsExactlyInAnyOrderEntriesOf(Map.of("planks", 2L, "shard", 1L));
+    }
+
+    @Test
+    void takeInTurn_givenAnotherKindFirstInOrderInTheSecond_thenStillEmptiesTheFirst()
+    {
+        var own = of(Map.of("large", 1L));
+        var covenant = of(Map.of("a small", 5L, "large", 5L, "stairs", 5L));
+
+        var taken = Stock.takeInTurn(List.of(own, covenant), kind -> !kind.equals("stairs"), Comparator.naturalOrder(), 3);
+
+        assertThat(taken).containsExactlyInAnyOrderEntriesOf(Map.of("large", 1L, "a small", 2L));
+        assertThat(own.count("large")).isZero();
+        assertThat(covenant.count("large")).isEqualTo(5);
+        assertThat(covenant.count("a small")).isEqualTo(3);
+    }
+
+    @Test
+    void takeInTurn_givenEnoughInTheFirst_thenLeavesTheSecondAlone()
+    {
+        var own = of(Map.of("large", 1L));
+        var covenant = of(Map.of("a small", 5L));
+
+        assertThat(Stock.takeInTurn(List.of(own, covenant), kind -> true, Comparator.naturalOrder(), 1)).containsExactlyEntriesOf(Map.of("large", 1L));
+        assertThat(covenant.count("a small")).isEqualTo(5);
+    }
+
+    @Test
+    void takeInTurn_givenNothingAsked_thenTakesNothing()
+    {
+        var own = of(Map.of("large", 1L));
+
+        assertThat(Stock.takeInTurn(List.of(own), kind -> true, null, 0)).isEmpty();
+        assertThat(own.count("large")).isEqualTo(1);
     }
 }
