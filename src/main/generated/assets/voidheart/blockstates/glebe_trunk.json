@@ -17,6 +17,15 @@
       }
     },
     {
+      "apply": {
+        "model": "voidheart:block/glebe_trunk_swollen"
+      },
+      "when": {
+        "swollen": "true",
+        "top": "true"
+      }
+    },
+    {
       "apply": [
         {
           "model": "voidheart:block/glebe_undergrowth_0"

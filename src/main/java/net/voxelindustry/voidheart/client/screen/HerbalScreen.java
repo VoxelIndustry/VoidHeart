@@ -16,6 +16,7 @@ import net.voxelindustry.voidheart.client.glebe.StrainAtlas;
 import net.voxelindustry.voidheart.client.screen.ResearchScreen.Bounds;
 import net.voxelindustry.voidheart.common.content.glebe.Allele;
 import net.voxelindustry.voidheart.common.content.glebe.Genome;
+import net.voxelindustry.voidheart.common.content.glebe.Harmony;
 import net.voxelindustry.voidheart.common.content.glebe.Locus;
 import net.voxelindustry.voidheart.common.content.glebe.herbal.StrainNames;
 import org.jspecify.annotations.Nullable;
@@ -38,7 +39,8 @@ import static net.voxelindustry.voidheart.client.screen.ResearchScreen.TEXT_COLO
 /**
  * The Herbal, in the research slab's hole: on one page every strain its gardener has grown, on the other every gene there is, met ones drawn and the rest
  * dark. A tablet beside them tells of the one picked: a strain's name, which its gardener may write, where it came from and what is known of its genes, or
- * what a gene does and where it was met, or where it might be. Opened from the bench, it goes back to it.
+ * what a gene does and where it was met, or where it might be. To one who has studied how strains hide genes, a third page keeps the harmonies their strains
+ * ripened with, those not found yet in the dark. Opened from the bench, it goes back to it.
  * <p>
  * Per frame: a blit for the slab, one for each sketch in view, at most a hundred or so, and their text. The rows out of view are skipped.
  */
@@ -46,7 +48,7 @@ public class HerbalScreen extends Screen
 {
     private enum Page
     {
-        STRAINS, GENES
+        STRAINS, GENES, HARMONIES
     }
 
     private static final Identifier SLAB = Identifier.fromNamespaceAndPath(MODID, "dynamic/herbal_slab");
@@ -63,7 +65,9 @@ public class HerbalScreen extends Screen
     private static final int TOP        = 28;
     private static final int BOTTOM     = 20;
     private static final int TAB_Y      = 8;
-    private static final int TAB_W      = 56;
+    /** Round a tab's word, and between two tabs. */
+    private static final int TAB_PAD    = 8;
+    private static final int TAB_GAP    = 4;
     private static final int TAB_H      = 15;
     private static final int BACK_W     = 44;
     private static final int TABLET_MIN = 138, TABLET_MAX = 210;
@@ -87,14 +91,23 @@ public class HerbalScreen extends Screen
     private static Page              page = Page.STRAINS;
     private static @Nullable Genome  strain;
     private static @Nullable Allele  gene;
+    private static @Nullable Harmony harmony;
+    /** Which pairing of the harmony picked is told of. */
+    private static Harmony.@Nullable Chord chord;
 
     /** A sketch on the tablet that can be clicked for its strain. */
     private record Link(Bounds at, Genome strain)
     {
     }
 
+    /** A gene on the tablet that can be clicked for what a harmony does by it. */
+    private record Way(Bounds at, Harmony.Chord chord)
+    {
+    }
+
     private final @Nullable Screen back;
     private final List<Link>       links = new ArrayList<>();
+    private final List<Way>        ways  = new ArrayList<>();
     private List<Genome>           strains = List.of();
     private int                    laidAt = -1;
     private int                    left, right;
@@ -103,6 +116,8 @@ public class HerbalScreen extends Screen
     private int                    labels;
     private int                    scroll;
     private ResearchButton         strainsTab, genesTab;
+    private @Nullable ResearchButton harmoniesTab;
+    private int                    tabsEnd;
     private EditBox                name;
     private boolean                edited;
 
@@ -129,8 +144,12 @@ public class HerbalScreen extends Screen
         for (var locus : Locus.values())
             labels = Math.max(labels, font.width(HerbalWords.locus(locus)) + 5);
 
-        strainsTab = tab(list.x(), "strains", Page.STRAINS);
-        genesTab = tab(list.x() + TAB_W + 4, "genes", Page.GENES);
+        tabsEnd = list.x() - TAB_GAP;
+        strainsTab = tab("strains", Page.STRAINS);
+        genesTab = tab("genes", Page.GENES);
+        harmoniesTab = ClientHerbal.seesHidden() ? tab("harmonies", Page.HARMONIES) : null;
+        if (harmoniesTab == null && page == Page.HARMONIES)
+            page = Page.STRAINS;
         if (back != null)
         {
             var leave = addRenderableWidget(new ResearchButton(right - PAD - BACK_W, TAB_Y, BACK_W, TAB_H, true, pressed -> onClose()));
@@ -150,14 +169,19 @@ public class HerbalScreen extends Screen
         show(page);
     }
 
-    private ResearchButton tab(int x, String key, Page of)
+    /** A page's tab, after the last one laid. */
+    private ResearchButton tab(String key, Page of)
     {
-        var tab = addRenderableWidget(new ResearchButton(x, TAB_Y, TAB_W, TAB_H, true, pressed ->
+        var word = Component.translatable(MODID + ".herbal." + key);
+        int x = tabsEnd + TAB_GAP;
+        int wide = font.width(word) + 2 * TAB_PAD;
+        tabsEnd = x + wide;
+        var tab = addRenderableWidget(new ResearchButton(x, TAB_Y, wide, TAB_H, true, pressed ->
         {
             writeName();
             show(of);
         }));
-        tab.setMessage(Component.translatable(MODID + ".herbal." + key));
+        tab.setMessage(word);
         return tab;
     }
 
@@ -168,6 +192,8 @@ public class HerbalScreen extends Screen
         page = shown;
         strainsTab.selected = page == Page.STRAINS;
         genesTab.selected = page == Page.GENES;
+        if (harmoniesTab != null)
+            harmoniesTab.selected = page == Page.HARMONIES;
         name.setVisible(page == Page.STRAINS && strain != null && ClientHerbal.get().grown().containsKey(strain));
         if (!name.isVisible())
             setFocused(null);
@@ -203,6 +229,31 @@ public class HerbalScreen extends Screen
         name.setResponder(value -> edited = true);
         edited = false;
         show(page);
+    }
+
+    /** Forgets where the book was left open, as another world's player has a book of their own. */
+    public static void close()
+    {
+        page = Page.STRAINS;
+        strain = null;
+        gene = null;
+        harmony = null;
+        chord = null;
+    }
+
+    /** Picks a harmony, and of its pairings the first one found. */
+    private static void pick(Harmony picked)
+    {
+        if (picked != harmony)
+            chord = null;
+        harmony = picked;
+    }
+
+    /** Which pairing of the harmony picked is told of: the one clicked, or the first found, or null while none is. */
+    private static Harmony.@Nullable Chord told()
+    {
+        var found = ClientHerbal.get().found();
+        return chord != null ? chord : harmony.chords().stream().filter(found::contains).findFirst().orElse(null);
     }
 
     /** Sends the name written, if one was. */
@@ -258,6 +309,18 @@ public class HerbalScreen extends Screen
                 writeName();
                 pick(strains.get(to));
             }
+            bringIntoView(to / columns() * ROW, ROW);
+            return true;
+        }
+
+        if (page == Page.HARMONIES)
+        {
+            var all = Harmony.values();
+            int at = harmony == null ? -1 : harmony.ordinal();
+            int to = at < 0 ? 0 : along != 0 ? at + along : rowBeside(at, down, columns(), all.length);
+            if (to < 0 || to >= all.length)
+                return true;
+            pick(all[to]);
             bringIntoView(to / columns() * ROW, ROW);
             return true;
         }
@@ -326,7 +389,9 @@ public class HerbalScreen extends Screen
     private int contentHeight()
     {
         if (page == Page.STRAINS)
-            return (strains.size() + columns() - 1) / columns() * ROW;
+            return Math.ceilDiv(strains.size(), columns()) * ROW;
+        if (page == Page.HARMONIES)
+            return Math.ceilDiv(Harmony.values().length, columns()) * ROW;
         return genesTop(Locus.values().length) - LOCUS_GAP;
     }
 
@@ -348,6 +413,22 @@ public class HerbalScreen extends Screen
                 pick(link.strain);
                 return true;
             }
+        for (var way : ways)
+            if (way.at.contains(event.x(), event.y()))
+            {
+                click();
+                chord = way.chord;
+                return true;
+            }
+        if (page == Page.HARMONIES)
+        {
+            int at = placeAt(event.x(), event.y());
+            if (at < 0 || at >= Harmony.values().length)
+                return false;
+            click();
+            pick(Harmony.values()[at]);
+            return true;
+        }
         if (page == Page.STRAINS)
         {
             var over = strainAt(event.x(), event.y());
@@ -373,11 +454,17 @@ public class HerbalScreen extends Screen
 
     private @Nullable Genome strainAt(double x, double y)
     {
+        int at = placeAt(x, y);
+        return at >= 0 && at < strains.size() ? strains.get(at) : null;
+    }
+
+    /** Which row of a page of them lies under a point, counted along and then down, or -1 off the list. */
+    private int placeAt(double x, double y)
+    {
         if (!list.contains(x, y))
-            return null;
+            return -1;
         int column = (int) (x - list.x()) / (list.width() / columns());
-        int at = (int) (y - list.y() + scroll) / ROW * columns() + Math.min(column, columns() - 1);
-        return at < strains.size() ? strains.get(at) : null;
+        return (int) (y - list.y() + scroll) / ROW * columns() + Math.min(column, columns() - 1);
     }
 
     private @Nullable Allele geneAt(double x, double y)
@@ -432,16 +519,22 @@ public class HerbalScreen extends Screen
         layOut();
         scroll = Math.clamp(scroll, 0, mostScroll());
         links.clear();
+        ways.clear();
         graphics.fill(left, 0, right, height, DEEP_COLOR);
         graphics.blit(RenderPipelines.GUI_TEXTURED, SLAB, 0, 0, 0, 0, width, height, width, height);
-        graphics.centeredText(font, title, tablet.x() + tablet.width() / 2 - (back == null ? 0 : BACK_W / 2), TAB_Y + 4, KNOWN_COLOR);
+        // On a narrow screen the tabs take its place
+        int titleAt = tablet.x() + tablet.width() / 2 - (back == null ? 0 : BACK_W / 2);
+        if (titleAt - font.width(title) / 2 > tabsEnd + TAB_GAP)
+            graphics.centeredText(font, title, titleAt, TAB_Y + 4, KNOWN_COLOR);
         ResearchScreen.tablet(graphics, tablet);
 
         graphics.enableScissor(list.x(), list.y(), list.x() + list.width(), list.y() + list.height());
         if (page == Page.STRAINS)
             extractStrains(graphics, mouseX, mouseY);
-        else
+        else if (page == Page.GENES)
             extractGenes(graphics, mouseX, mouseY);
+        else
+            extractHarmonies(graphics, mouseX, mouseY);
         graphics.disableScissor();
         extractScrollBar(graphics);
 
@@ -449,11 +542,17 @@ public class HerbalScreen extends Screen
             extractStrain(graphics, strain, mouseX, mouseY);
         else if (page == Page.GENES && gene != null)
             extractGene(graphics, gene, mouseX, mouseY);
+        else if (page == Page.HARMONIES && harmony != null)
+            extractHarmony(graphics, harmony, mouseX, mouseY);
         else
-            graphics.textWithWordWrap(font, Component.translatable(MODID + ".herbal.pick_" + (page == Page.STRAINS ? "strain" : "gene")), tablet.x() + PAD,
-                    tablet.y() + PAD, tablet.width() - 2 * PAD, MUTED_COLOR, false);
+            graphics.textWithWordWrap(font, Component.translatable(MODID + ".herbal.pick_" + switch (page)
+            {
+                case STRAINS -> "strain";
+                case GENES -> "gene";
+                case HARMONIES -> "harmony";
+            }), tablet.x() + PAD, tablet.y() + PAD, tablet.width() - 2 * PAD, MUTED_COLOR, false);
 
-        String whisper = page == Page.GENES ? "genes_order" : strains.isEmpty() ? "none_grown" : null;
+        String whisper = page == Page.GENES ? "genes_order" : page == Page.HARMONIES ? "harmonies_order" : strains.isEmpty() ? "none_grown" : null;
         if (whisper != null)
             ResearchScreen.whisper(graphics, font, Component.translatable(MODID + ".herbal." + whisper), MUTED_COLOR, width / 2, height);
     }
@@ -494,6 +593,96 @@ public class HerbalScreen extends Screen
             if (shown == over && (font.width(HerbalWords.strain(shown)) > room || font.width(under) > room))
                 ResearchScreen.wrappedTooltip(graphics, font, List.of(HerbalWords.strain(shown), under.copy().withColor(MUTED_COLOR)), mouseX, mouseY);
         }
+    }
+
+    /** The harmonies, each found one drawn as a strain of the first pairing of it found, the rest as the dark shape of a gene they ask for. */
+    private void extractHarmonies(GuiGraphicsExtractor graphics, int mouseX, int mouseY)
+    {
+        int columnWidth = list.width() / columns();
+        int over = placeAt(mouseX, mouseY);
+        var all = Harmony.values();
+        var found = ClientHerbal.get().found();
+        for (int i = scroll / ROW * columns(); i < all.length; i++)
+        {
+            int x = list.x() + i % columns() * columnWidth;
+            int y = list.y() + i / columns() * ROW - scroll;
+            if (y >= list.y() + list.height())
+                break;
+            var shown = all[i];
+            graphics.fill(x, y, x + columnWidth - 4, y + ROW - 2, i == over ? HOVER_COLOR : PLATE_COLOR);
+            graphics.outline(x, y, columnWidth - 4, ROW - 2, shown == harmony ? FRONTIER_COLOR : RULE_COLOR);
+            var first = shown.chords().stream().filter(found::contains).findFirst().orElse(null);
+            sketch(shown, first).blit(graphics, x + 3, y + 3, 1, LIT);
+            int textX = x + SKETCH + 7;
+            int room = columnWidth - 4 - SKETCH - 10;
+            if (first == null)
+            {
+                text(graphics, Component.translatable(MODID + ".herbal.harmony.unfound"), textX, y + 7, room, READOUT_COLOR);
+                continue;
+            }
+            text(graphics, Component.translatable(shown.nameKey()), textX, y + 3, room, TEXT_COLOR);
+            var asks = HerbalWords.asks(shown);
+            text(graphics, asks, textX, y + 12, room, READOUT_COLOR);
+            if (i == over && font.width(asks) > room)
+                ResearchScreen.wrappedTooltip(graphics, font, List.of(Component.translatable(shown.nameKey()), asks.copy().withColor(MUTED_COLOR)), mouseX, mouseY);
+        }
+    }
+
+    private static StrainAtlas.Cell sketch(Harmony harmony, Harmony.@Nullable Chord found)
+    {
+        return found == null ? StrainAtlas.veiled(harmony.places().getFirst().getFirst()) : StrainAtlas.strain(found.strain());
+    }
+
+    /** A harmony's page: what it is made of, what each gene it goes by makes of it, those found lit, and the strains of the gardener's that show it. */
+    private void extractHarmony(GuiGraphicsExtractor graphics, Harmony shown, int mouseX, int mouseY)
+    {
+        int x = tablet.x() + PAD;
+        int y = tablet.y() + PAD;
+        int room = tablet.width() - 2 * PAD;
+        var found = ClientHerbal.get().found();
+        var told = told();
+        boolean any = shown.chords().stream().anyMatch(found::contains);
+        boolean known = told != null && found.contains(told);
+        frame(graphics, x, y);
+        sketch(shown, known ? told : null).blit(graphics, x, y, LARGE, LIT);
+        int besideX = x + NAME_X;
+        int beside = room - NAME_X;
+        int under = paragraph(graphics, Component.translatable(any ? shown.nameKey() : MODID + ".herbal.harmony.unfound"), besideX, y + 1, beside, any ? TEXT_COLOR : MUTED_COLOR);
+        if (any)
+            paragraph(graphics, known ? HerbalWords.genes(told) : HerbalWords.asks(shown), besideX, under + 3, beside, READOUT_COLOR);
+
+        y += SKETCH * LARGE + 8;
+        if (!any)
+        {
+            paragraph(graphics, Component.translatable(shown.hintKey()), x, y, room, MUTED_COLOR);
+            return;
+        }
+        if (shown.chords().size() > 1)
+        {
+            int places = room / GENE_PITCH;
+            for (int i = 0; i < shown.chords().size(); i++)
+            {
+                var way = shown.chords().get(i);
+                boolean lit = found.contains(way);
+                var at = new Bounds(x + i % places * GENE_PITCH, y + i / places * GENE_PITCH, SKETCH + 2, SKETCH + 2);
+                boolean over = at.contains(mouseX, mouseY);
+                graphics.fill(at.x(), at.y(), at.x() + at.width(), at.y() + at.height(), over ? HOVER_COLOR : PLATE_COLOR);
+                graphics.outline(at.x(), at.y(), at.width(), at.height(), way == told ? FRONTIER_COLOR : RULE_COLOR);
+                (lit ? StrainAtlas.gene(way.by()) : StrainAtlas.veiled(way.by())).blit(graphics, at.x() + 1, at.y() + 1, 1, LIT);
+                ways.add(new Way(at, way));
+                if (over)
+                    ResearchScreen.wrappedTooltip(graphics, font, lit ? HerbalWords.gene(way.by()) : Component.translatable(MODID + ".herbal.harmony.other"), mouseX, mouseY);
+            }
+            y += Math.ceilDiv(shown.chords().size(), places) * GENE_PITCH + 4;
+        }
+        if (!known)
+        {
+            paragraph(graphics, Component.translatable(MODID + ".herbal.harmony.other"), x, y, room, MUTED_COLOR);
+            return;
+        }
+        y = paragraph(graphics, Component.translatable(told.lineKey()), x, y, room, TEXT_COLOR) + 4;
+        graphics.fill(x, y, x + room, y + 1, RULE_COLOR);
+        stock(graphics, "shown_by", strains.stream().filter(one -> told.equals(shown.in(one))).toList(), x, y + 5, room, mouseX, mouseY);
     }
 
     private void extractGenes(GuiGraphicsExtractor graphics, int mouseX, int mouseY)
@@ -742,8 +931,29 @@ public class HerbalScreen extends Screen
 
     public int[] tabMiddle(boolean genes)
     {
-        var tab = genes ? genesTab : strainsTab;
+        return middle(genes ? genesTab : strainsTab);
+    }
+
+    /** The harmonies' tab, or null while the page is kept from its reader. */
+    public int @Nullable [] harmoniesTabMiddle()
+    {
+        return harmoniesTab == null ? null : middle(harmoniesTab);
+    }
+
+    private static int[] middle(ResearchButton tab)
+    {
         return new int[] { tab.getX() + tab.getWidth() / 2, tab.getY() + tab.getHeight() / 2 };
+    }
+
+    public int[] harmonyMiddle(Harmony of)
+    {
+        int columnWidth = list.width() / columns();
+        return new int[] { list.x() + of.ordinal() % columns() * columnWidth + columnWidth / 2, list.y() + of.ordinal() / columns() * ROW - scroll + ROW / 2 };
+    }
+
+    public @Nullable Harmony pickedHarmony()
+    {
+        return harmony;
     }
 
     public int[] nameMiddle()

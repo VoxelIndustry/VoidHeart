@@ -2,6 +2,7 @@ package net.voxelindustry.voidheart.common.content.glebe.herbal;
 
 import net.voxelindustry.voidheart.common.content.glebe.Allele;
 import net.voxelindustry.voidheart.common.content.glebe.Genome;
+import net.voxelindustry.voidheart.common.content.glebe.Harmony;
 import net.voxelindustry.voidheart.common.content.glebe.Locus;
 import net.voxelindustry.voidheart.common.content.glebe.herbal.StrainNames.Given;
 import org.jspecify.annotations.Nullable;
@@ -17,7 +18,7 @@ import java.util.Set;
 
 /**
  * What one gardener's Herbal holds, written by what they do: every strain they have grown and where it came from, every gene they have met and where,
- * what their grafts prove of the genes strains hide, and the names they gave. A client holds a copy of its own player's, kept up by {@link Page}s. Pure,
+ * what their grafts prove of the genes strains hide, the harmonies their strains ripened with, and the names they gave. A client holds a copy of its own player's, kept up by {@link Page}s. Pure,
  * and unit tested.
  */
 public final class Herbal
@@ -34,13 +35,14 @@ public final class Herbal
      *
      * @param whole whether it is all there is, a copy starting over from it
      */
-    public record Page(boolean whole, Map<Genome, Origin> grown, Map<Allele, Origin> met, Map<Genome, Map<Locus, List<Allele>>> proven)
+    public record Page(boolean whole, Map<Genome, Origin> grown, Map<Allele, Origin> met, Map<Genome, Map<Locus, List<Allele>>> proven,
+                       List<Harmony.Chord> found)
     {
     }
 
     /** What a Herbal is saved as. */
     record Saved(Map<Genome, Origin> grown, Map<Genome, Origin> loose, Map<Allele, Origin> met, Map<Genome, Map<Locus, List<Allele>>> proven,
-                 List<GeneClues.Graft> grafts, Map<Genome, Given> named)
+                 List<GeneClues.Graft> grafts, Map<Genome, Given> named, List<Harmony.Chord> found)
     {
     }
 
@@ -61,9 +63,12 @@ public final class Herbal
     private final LinkedHashMap<Genome, Given>  named = new LinkedHashMap<>();
     private final GeneClues                     clues = new GeneClues();
 
+    private final LinkedHashSet<Harmony.Chord>  found = new LinkedHashSet<>();
+
     private final Set<Genome> newlyGrown  = new LinkedHashSet<>();
     private final Set<Allele> newlyMet    = new LinkedHashSet<>();
     private final Set<Genome> newlyProven = new LinkedHashSet<>();
+    private final Set<Harmony.Chord> newlyFound = new LinkedHashSet<>();
 
     public Herbal()
     {
@@ -78,12 +83,13 @@ public final class Herbal
         saved.proven().forEach(herbal.clues::take);
         herbal.clues.takeGrafts(saved.grafts());
         herbal.named.putAll(saved.named());
+        herbal.found.addAll(saved.found());
         return herbal;
     }
 
     Saved save()
     {
-        return new Saved(grown, loose, met, proven(clues.strains()), clues.grafts(), named);
+        return new Saved(grown, loose, met, proven(clues.strains()), clues.grafts(), named, List.copyOf(found));
     }
 
     private Map<Genome, Map<Locus, List<Allele>>> proven(Collection<Genome> strains)
@@ -155,6 +161,14 @@ public final class Herbal
         return true;
     }
 
+    /** Writes that a strain ripened, and gives back the harmonies it shows that were never found before. */
+    public List<Harmony.Chord> ripen(Genome strain)
+    {
+        var fresh = Harmony.of(strain).stream().filter(found::add).toList();
+        newlyFound.addAll(fresh);
+        return fresh;
+    }
+
     /** Meets every gene the strains grown hide, for whoever has come to see them. */
     public void seeHidden()
     {
@@ -217,6 +231,12 @@ public final class Herbal
         return Collections.unmodifiableMap(met);
     }
 
+    /** Every harmony a strain of theirs ripened with, the first found first. */
+    public Set<Harmony.Chord> found()
+    {
+        return Collections.unmodifiableSet(found);
+    }
+
     /** The names this gardener gave, and those they kept from a covenant they left. */
     public Map<Genome, Given> named()
     {
@@ -238,13 +258,13 @@ public final class Herbal
     /** Everything in it, for a copy starting over. */
     public Page whole()
     {
-        return new Page(true, new LinkedHashMap<>(grown), new LinkedHashMap<>(met), proven(clues.strains()));
+        return new Page(true, new LinkedHashMap<>(grown), new LinkedHashMap<>(met), proven(clues.strains()), List.copyOf(found));
     }
 
     /** What was written since this was last asked, or null for nothing. */
     @Nullable Page news()
     {
-        if (newlyGrown.isEmpty() && newlyMet.isEmpty() && newlyProven.isEmpty())
+        if (newlyGrown.isEmpty() && newlyMet.isEmpty() && newlyProven.isEmpty() && newlyFound.isEmpty())
             return null;
         var strains = new LinkedHashMap<Genome, Origin>();
         for (var strain : newlyGrown)
@@ -253,10 +273,11 @@ public final class Herbal
         var genes = new LinkedHashMap<Allele, Origin>();
         for (var gene : newlyMet)
             genes.put(gene, met.get(gene));
-        var page = new Page(false, strains, genes, proven(newlyProven));
+        var page = new Page(false, strains, genes, proven(newlyProven), List.copyOf(newlyFound));
         newlyGrown.clear();
         newlyMet.clear();
         newlyProven.clear();
+        newlyFound.clear();
         return page;
     }
 
@@ -267,11 +288,13 @@ public final class Herbal
         {
             grown.clear();
             met.clear();
+            found.clear();
             for (var strain : new ArrayList<>(clues.strains()))
                 clues.take(strain, Map.of());
         }
         grown.putAll(page.grown());
         met.putAll(page.met());
+        found.addAll(page.found());
         page.proven().forEach(clues::take);
     }
 }

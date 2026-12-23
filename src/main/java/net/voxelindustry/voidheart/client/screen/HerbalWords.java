@@ -3,10 +3,12 @@ package net.voxelindustry.voidheart.client.screen;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.network.chat.MutableComponent;
 import net.voxelindustry.voidheart.client.glebe.ClientHerbal;
 import net.voxelindustry.voidheart.common.content.glebe.Allele;
 import net.voxelindustry.voidheart.common.content.glebe.Genome;
+import net.voxelindustry.voidheart.common.content.glebe.Harmony;
 import net.voxelindustry.voidheart.common.content.glebe.Locus;
 import net.voxelindustry.voidheart.common.content.glebe.herbal.Herbal;
 import net.voxelindustry.voidheart.common.content.glebe.herbal.Origin;
@@ -155,6 +157,34 @@ final class HerbalWords
         if (unmet)
             names.add(Component.translatable(MODID + ".herbal.unmet_one"));
         return listed(names);
+    }
+
+    /** The genes a harmony asks for, and where any of several does, the place they stand at. */
+    static Component asks(Harmony harmony)
+    {
+        return joined(harmony.places().stream().map(HerbalWords::either).toList());
+    }
+
+    private static Component either(List<Allele> any)
+    {
+        if (any.size() == 1)
+            return gene(any.getFirst());
+        if (any.size() == 2)
+            return Component.translatable(MODID + ".herbal.harmony.either", gene(any.getFirst()), gene(any.getLast()));
+        var locus = any.getFirst().locus;
+        boolean whole = Allele.of(locus).stream().filter(gene -> gene.kind() != null).allMatch(any::contains);
+        return Component.translatable(MODID + ".herbal.harmony.goes_by" + (whole ? "" : "_some"), locus(locus));
+    }
+
+    /** The genes one pairing of a harmony is made of. */
+    static Component genes(Harmony.Chord chord)
+    {
+        return joined(chord.genes().stream().map(HerbalWords::gene).toList());
+    }
+
+    private static Component joined(List<Component> genes)
+    {
+        return ComponentUtils.formatList(genes, Component.literal(" + "));
     }
 
     /** Runs lines into one component, as a tooltip takes them. */

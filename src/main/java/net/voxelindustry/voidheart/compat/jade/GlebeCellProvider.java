@@ -7,6 +7,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.state.BlockState;
 import net.voxelindustry.voidheart.common.content.glebe.Allele;
+import net.voxelindustry.voidheart.common.content.glebe.Glebe;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeRootBlock;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeState;
@@ -29,7 +30,7 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
  * viewer and their covenant call its strain, its temper unless it leaves creatures be, whether it is a sport and what of the place shaped it, which genes the place asks
  * its sports for, and whether it holds all the ground it can. Its other genes only show in what it does, or on a scion cut from it. The server also says
  * whether the cell is fed, so a cell waiting on its feed, such as a Void-fed one whose pylons give too little, says so, which strain of its side lends it
- * its feed or binds it, and whether an Armed one is raising a head.
+ * its feed or binds it, whether an Armed one is raising a head or a clump's its bloom, and where a strain whose roots bring its sap up in one place does so.
  */
 public class GlebeCellProvider implements IBlockComponentProvider
 {
@@ -37,6 +38,7 @@ public class GlebeCellProvider implements IBlockComponentProvider
     private static final String LENT = "lent";
     private static final String BOUND = "bound";
     private static final String LEAVES_HEAD = "leaves_head";
+    private static final String TAP = "tap";
     private static final String BROUGHT = "brought";
     private static final String NAME = "name";
     private static final String TEMPER = "temper";
@@ -78,6 +80,11 @@ public class GlebeCellProvider implements IBlockComponentProvider
             tooltip.add(armed(state, accessor.getServerData()));
         else if (stage > 0 && yield != Allele.NOTHING)
             tooltip.add(Component.translatable("voidheart.jade.glebe.yield", allele(yield)).withStyle(ChatFormatting.GRAY));
+        if (yield == Allele.ESSENCE && data.contains(LEAVES_HEAD))
+            tooltip.add(bloom(stage, data.getBooleanOr(LEAVES_HEAD, false)));
+        if (data.contains(TAP))
+            tooltip.add(Component.translatable("voidheart.jade.glebe.tap" + (data.getBooleanOr(TAP, false) ? "" : ".dry"))
+                    .withStyle(data.getBooleanOr(TAP, false) ? ChatFormatting.GOLD : ChatFormatting.GRAY));
         var temper = Allele.byName(data.getStringOr(TEMPER, ""));
         if (temper != null)
             tooltip.add(allele(temper).copy().withStyle(ChatFormatting.GRAY));
@@ -110,7 +117,14 @@ public class GlebeCellProvider implements IBlockComponentProvider
         return Component.translatable("voidheart.jade.glebe.head." + (data.getBooleanOr(LEAVES_HEAD, false) ? "beside" : "rising")).withStyle(ChatFormatting.GRAY);
     }
 
-    /** The server's half: whether the cell is fed and, of an Armed strain, whether it leaves the head to another. */
+    /** Whether a cell of a clump that raises one bloom bears it, will or leaves it to another. */
+    private static Component bloom(int stage, boolean left)
+    {
+        return Component.translatable("voidheart.jade.glebe.bloom." + (left ? "beside" : stage == 2 ? "open" : "rising"))
+                .withStyle(stage == 2 && !left ? ChatFormatting.GOLD : ChatFormatting.GRAY);
+    }
+
+    /** The server's half: whether the cell is fed and, of a strain that raises heads or blooms, whether it leaves its own to another. */
     public static class Data implements IServerDataProvider<BlockAccessor>
     {
         @Override
@@ -152,6 +166,8 @@ public class GlebeCellProvider implements IBlockComponentProvider
                 var leavesHead = GlebeState.get(level).leavesHeadAt(level, accessor.getPosition());
                 if (leavesHead != null)
                     tag.putBoolean(LEAVES_HEAD, leavesHead);
+                if (planting != null && glebe.tapOf(planting.id()) == accessor.getPosition().asLong())
+                    tag.putBoolean(TAP, glebe.tapped(planting.id()) != Glebe.NOWHERE);
             }
         }
 

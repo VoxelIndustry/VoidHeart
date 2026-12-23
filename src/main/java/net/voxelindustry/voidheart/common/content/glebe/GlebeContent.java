@@ -3,6 +3,7 @@ package net.voxelindustry.voidheart.common.content.glebe;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
@@ -277,6 +278,10 @@ public final class GlebeContent
             dropHeadSeed(level, entity);
         });
 
+        // What a canopy bearing fruit or sap gathers is drawn out of its trunk, from any side of any of its segments
+        ItemStorage.SIDED.registerForBlocks((level, pos, state, tile, side) -> level instanceof net.minecraft.server.level.ServerLevel server && GlebeState.growsIn(server)
+                ? GlebeState.get(server).larder(server, pos) : null, GLEBE_TRUNK);
+
         ServerTickEvents.END_LEVEL_TICK.register(level ->
         {
             if (GlebeState.growsIn(level))
@@ -375,7 +380,7 @@ public final class GlebeContent
         var state = blockFor(genome.expressed(Locus.HABIT)).defaultBlockState().setValue(GlebeCellBlock.STAGE, stage.ordinal())
                 .setValue(GlebeCellBlock.ODD, odd)
                 .setValue(GlebeCellBlock.FEED, Allele.of(Locus.FEED).indexOf(genome.expressed(Locus.FEED)))
-                .setValue(GlebeCellBlock.YIELD, great ? GlebeCellBlock.GREAT : GlebeCellBlock.yieldValue(genome.expressed(Locus.YIELD)));
+                .setValue(GlebeCellBlock.YIELD, GlebeCellBlock.yieldValue(genome.expressed(Locus.YIELD), great));
         state = GlebeCellBlock.withUndergrowth(state, level, pos);
         if (state.getBlock() instanceof GlebeStalkBlock)
             return GlebeStalkBlock.topped(state, level, pos);

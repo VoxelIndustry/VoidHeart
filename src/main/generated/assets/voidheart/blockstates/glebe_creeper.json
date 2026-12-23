@@ -253,6 +253,27 @@
     {
       "apply": [
         {
+          "model": "voidheart:block/glebe_creeper_wall_2_bloom_0"
+        },
+        {
+          "model": "voidheart:block/glebe_creeper_wall_2_bloom_1"
+        },
+        {
+          "model": "voidheart:block/glebe_creeper_wall_2_bloom_2"
+        },
+        {
+          "model": "voidheart:block/glebe_creeper_wall_2_bloom_3"
+        }
+      ],
+      "when": {
+        "north": "true",
+        "stage": "2",
+        "yield": "10"
+      }
+    },
+    {
+      "apply": [
+        {
           "model": "voidheart:block/glebe_creeper_wall_odd_0"
         },
         {
@@ -620,6 +641,58 @@
         "east": "true",
         "stage": "2",
         "yield": "9"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/glebe_creeper_wall_2_nothing_0",
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/glebe_creeper_wall_2_nothing_1",
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/glebe_creeper_wall_2_nothing_2",
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/glebe_creeper_wall_2_nothing_3",
+          "y": 90
+        }
+      ],
+      "when": {
+        "east": "true",
+        "north": "true",
+        "stage": "2",
+        "yield": "10"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/glebe_creeper_wall_2_bloom_0",
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/glebe_creeper_wall_2_bloom_1",
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/glebe_creeper_wall_2_bloom_2",
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/glebe_creeper_wall_2_bloom_3",
+          "y": 90
+        }
+      ],
+      "when": {
+        "east": "true",
+        "north": "false",
+        "stage": "2",
+        "yield": "10"
       }
     },
     {
@@ -1053,6 +1126,86 @@
         "south": "true",
         "stage": "2",
         "yield": "9"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/glebe_creeper_wall_2_nothing_0",
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/glebe_creeper_wall_2_nothing_1",
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/glebe_creeper_wall_2_nothing_2",
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/glebe_creeper_wall_2_nothing_3",
+          "y": 180
+        }
+      ],
+      "when": {
+        "north": "true",
+        "south": "true",
+        "stage": "2",
+        "yield": "10"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/glebe_creeper_wall_2_nothing_0",
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/glebe_creeper_wall_2_nothing_1",
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/glebe_creeper_wall_2_nothing_2",
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/glebe_creeper_wall_2_nothing_3",
+          "y": 180
+        }
+      ],
+      "when": {
+        "east": "true",
+        "north": "false",
+        "south": "true",
+        "stage": "2",
+        "yield": "10"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/glebe_creeper_wall_2_bloom_0",
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/glebe_creeper_wall_2_bloom_1",
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/glebe_creeper_wall_2_bloom_2",
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/glebe_creeper_wall_2_bloom_3",
+          "y": 180
+        }
+      ],
+      "when": {
+        "east": "false",
+        "north": "false",
+        "south": "true",
+        "stage": "2",
+        "yield": "10"
       }
     },
     {
@@ -1550,6 +1703,115 @@
     {
       "apply": [
         {
+          "model": "voidheart:block/glebe_creeper_wall_2_nothing_0",
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/glebe_creeper_wall_2_nothing_1",
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/glebe_creeper_wall_2_nothing_2",
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/glebe_creeper_wall_2_nothing_3",
+          "y": 270
+        }
+      ],
+      "when": {
+        "north": "true",
+        "stage": "2",
+        "west": "true",
+        "yield": "10"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/glebe_creeper_wall_2_nothing_0",
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/glebe_creeper_wall_2_nothing_1",
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/glebe_creeper_wall_2_nothing_2",
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/glebe_creeper_wall_2_nothing_3",
+          "y": 270
+        }
+      ],
+      "when": {
+        "east": "true",
+        "north": "false",
+        "stage": "2",
+        "west": "true",
+        "yield": "10"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/glebe_creeper_wall_2_nothing_0",
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/glebe_creeper_wall_2_nothing_1",
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/glebe_creeper_wall_2_nothing_2",
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/glebe_creeper_wall_2_nothing_3",
+          "y": 270
+        }
+      ],
+      "when": {
+        "east": "false",
+        "north": "false",
+        "south": "true",
+        "stage": "2",
+        "west": "true",
+        "yield": "10"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/glebe_creeper_wall_2_bloom_0",
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/glebe_creeper_wall_2_bloom_1",
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/glebe_creeper_wall_2_bloom_2",
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/glebe_creeper_wall_2_bloom_3",
+          "y": 270
+        }
+      ],
+      "when": {
+        "east": "false",
+        "north": "false",
+        "south": "false",
+        "stage": "2",
+        "west": "true",
+        "yield": "10"
+      }
+    },
+    {
+      "apply": [
+        {
           "model": "voidheart:block/glebe_creeper_wall_odd_0",
           "y": 270
         },
@@ -2018,6 +2280,125 @@
         "stage": "2",
         "up": "true",
         "yield": "9"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/glebe_creeper_ceiling_2_nothing_0"
+        },
+        {
+          "model": "voidheart:block/glebe_creeper_ceiling_2_nothing_1"
+        },
+        {
+          "model": "voidheart:block/glebe_creeper_ceiling_2_nothing_2"
+        },
+        {
+          "model": "voidheart:block/glebe_creeper_ceiling_2_nothing_3"
+        }
+      ],
+      "when": {
+        "north": "true",
+        "stage": "2",
+        "up": "true",
+        "yield": "10"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/glebe_creeper_ceiling_2_nothing_0"
+        },
+        {
+          "model": "voidheart:block/glebe_creeper_ceiling_2_nothing_1"
+        },
+        {
+          "model": "voidheart:block/glebe_creeper_ceiling_2_nothing_2"
+        },
+        {
+          "model": "voidheart:block/glebe_creeper_ceiling_2_nothing_3"
+        }
+      ],
+      "when": {
+        "east": "true",
+        "north": "false",
+        "stage": "2",
+        "up": "true",
+        "yield": "10"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/glebe_creeper_ceiling_2_nothing_0"
+        },
+        {
+          "model": "voidheart:block/glebe_creeper_ceiling_2_nothing_1"
+        },
+        {
+          "model": "voidheart:block/glebe_creeper_ceiling_2_nothing_2"
+        },
+        {
+          "model": "voidheart:block/glebe_creeper_ceiling_2_nothing_3"
+        }
+      ],
+      "when": {
+        "east": "false",
+        "north": "false",
+        "south": "true",
+        "stage": "2",
+        "up": "true",
+        "yield": "10"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/glebe_creeper_ceiling_2_nothing_0"
+        },
+        {
+          "model": "voidheart:block/glebe_creeper_ceiling_2_nothing_1"
+        },
+        {
+          "model": "voidheart:block/glebe_creeper_ceiling_2_nothing_2"
+        },
+        {
+          "model": "voidheart:block/glebe_creeper_ceiling_2_nothing_3"
+        }
+      ],
+      "when": {
+        "east": "false",
+        "north": "false",
+        "south": "false",
+        "stage": "2",
+        "up": "true",
+        "west": "true",
+        "yield": "10"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/glebe_creeper_ceiling_2_bloom_0"
+        },
+        {
+          "model": "voidheart:block/glebe_creeper_ceiling_2_bloom_1"
+        },
+        {
+          "model": "voidheart:block/glebe_creeper_ceiling_2_bloom_2"
+        },
+        {
+          "model": "voidheart:block/glebe_creeper_ceiling_2_bloom_3"
+        }
+      ],
+      "when": {
+        "east": "false",
+        "north": "false",
+        "south": "false",
+        "stage": "2",
+        "up": "true",
+        "west": "false",
+        "yield": "10"
       }
     },
     {

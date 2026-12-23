@@ -69,8 +69,15 @@ public final class GlebeCodecs
             Codec.INT.fieldOf("id").forGetter(Glebe.SavedPlanting::id),
             Codec.INT.fieldOf("lineage").forGetter(Glebe.SavedPlanting::lineage),
             GENOME.fieldOf("genome").forGetter(Glebe.SavedPlanting::genome),
-            SHAPED.optionalFieldOf("shaped", List.of()).forGetter(Glebe.SavedPlanting::shaped)
+            SHAPED.optionalFieldOf("shaped", List.of()).forGetter(Glebe.SavedPlanting::shaped),
+            Codec.LONG.optionalFieldOf("origin", Glebe.NOWHERE).forGetter(Glebe.SavedPlanting::origin)
     ).apply(instance, Glebe.SavedPlanting::new));
+
+    static final Codec<TrunkLarder> LARDER = RecordCodecBuilder.create(instance -> instance.group(
+            GENOME.fieldOf("from").forGetter(TrunkLarder::from),
+            Codec.INT.optionalFieldOf("held", 0).forGetter(TrunkLarder::held),
+            Codec.INT.optionalFieldOf("bottles", 0).forGetter(TrunkLarder::bottles)
+    ).apply(instance, TrunkLarder::new));
 
     static final Codec<Glebe.Hedge> HEDGE = RecordCodecBuilder.create(instance -> instance.group(
             Codec.LONG.fieldOf("position").forGetter(Glebe.Hedge::position),

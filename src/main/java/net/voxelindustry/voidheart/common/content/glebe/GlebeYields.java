@@ -63,7 +63,8 @@ public final class GlebeYields
     static boolean tap(ServerLevel level, BlockPos pos, Player player, InteractionHand hand)
     {
         var genome = genomeAt(level, pos);
-        if (genome == null || genome.expressed(Locus.YIELD) != Allele.SAP || !GlebeState.get(level).harvest(level, pos))
+        var state = GlebeState.get(level);
+        if (genome == null || genome.expressed(Locus.YIELD) != Allele.SAP || !state.harvest(level, state.tappedAt(pos)))
             return false;
         var held = player.getItemInHand(hand);
         player.setItemInHand(hand, ItemUtils.createFilledResult(held, player, GlebeSapItem.of(genome)));
@@ -200,12 +201,14 @@ public final class GlebeYields
 
     /**
      * Pours each ripe Essence cell of the planting into the receivers beside it. A Void-fed cell only pours while its draw is met, and draws while it wants
-     * to pour.
+     * to pour. A clump that raises one bloom pours through it, whatever stands beside any of its cells.
      */
     static Poured pour(ServerLevel level, GlebeState state, Glebe.@Nullable Planting planting, GlebeGround ground)
     {
         if (planting == null || planting.genome().expressed(Locus.YIELD) != Allele.ESSENCE)
             return Poured.NONE;
+        if (Harmony.GREAT_BLOOM.in(planting.genome()) != null)
+            return bloom(level, state, planting, ground);
         var feed = planting.genome().expressed(Locus.FEED);
         var essence = essenceOf(feed);
         var poured = new LongOpenHashSet();
@@ -243,6 +246,80 @@ public final class GlebeYields
             }
         }
         return new Poured(poured, wanting);
+    }
+
+    /** Somewhere a bloom pours: a receiver, or the band of a pit its clump lines. */
+    private interface Mouth
+    {
+        /** Pours one essence into it, or only asks whether it would take it; false when it is full. */
+        boolean pour(boolean ask);
+    }
+
+    /**
+     * Pours a bloom's essence: as much as every cell of its clump past sprouting would pour, whichever of them has a receiver or a pit's band beside it,
+     * shared out among those with room.
+     */
+    private static Poured bloom(ServerLevel level, GlebeState state, Glebe.Planting planting, GlebeGround ground)
+    {
+        long[] clump = state.glebe().bloomOf(planting.id());
+        if (clump.length == 0)
+            return Poured.NONE;
+        for (long head : state.glebe().heads(planting.id()))
+        {
+            if (level.isLoaded(BlockPos.of(head)))
+                GlebeState.showGreat(level, BlockPos.of(head), state.glebe().great(head));
+        }
+        var feed = planting.genome().expressed(Locus.FEED);
+        var essence = essenceOf(feed);
+        var mouths = mouths(level, clump, essence);
+        if (mouths.stream().noneMatch(mouth -> mouth.pour(true)))
+            return Poured.NONE;
+        var wanting = new LongOpenHashSet(clump);
+        int left = feed != Allele.VOID ? clump.length
+                : (int) java.util.Arrays.stream(clump).filter(position -> state.glebe().fed(position, planting, ground)).count();
+        left = Math.min(left, GlebeBalance.SESSILE_CELLS) * GlebeBalance.ESSENCE_PER_STEP;
+        boolean poured = false;
+        while (left > 0)
+        {
+            int before = left;
+            for (var mouth : mouths)
+            {
+                if (left > 0 && mouth.pour(false))
+                    left--;
+            }
+            if (left == before)
+                break;
+            poured = true;
+        }
+        return new Poured(poured ? wanting : LongSets.EMPTY_SET, wanting);
+    }
+
+    private static List<Mouth> mouths(ServerLevel level, long[] clump, EssenceType essence)
+    {
+        var mouths = new java.util.ArrayList<Mouth>();
+        var seen = new LongOpenHashSet(clump);
+        for (long position : clump)
+        {
+            var at = BlockPos.of(position);
+            if (!level.isLoaded(at))
+                continue;
+            for (var side : Direction.values())
+            {
+                var beside = at.relative(side);
+                var receiver = seen.add(beside.asLong()) && level.isLoaded(beside) ? EssenceReceivers.at(level, beside) : null;
+                if (receiver != null)
+                    mouths.add(ask ->
+                    {
+                        if (receiver.spaceFor(essence) <= 0)
+                            return false;
+                        if (!ask)
+                            receiver.receive(essence, 1);
+                        return true;
+                    });
+            }
+            mouths.add(ask -> net.voxelindustry.voidheart.common.energy.distil.PitHeadTile.lineWith(level, at, essence, 1, ask) > 0);
+        }
+        return mouths;
     }
 
     private static @Nullable Genome genomeAt(ServerLevel level, BlockPos pos)

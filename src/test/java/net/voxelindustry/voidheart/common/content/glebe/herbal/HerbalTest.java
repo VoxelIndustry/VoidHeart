@@ -1,6 +1,7 @@
 package net.voxelindustry.voidheart.common.content.glebe.herbal;
 
 import net.voxelindustry.voidheart.common.content.glebe.Genome;
+import net.voxelindustry.voidheart.common.content.glebe.Harmony;
 import net.voxelindustry.voidheart.common.content.glebe.Locus;
 import net.voxelindustry.voidheart.common.content.glebe.WildStock;
 import net.voxelindustry.voidheart.common.content.glebe.herbal.Origin.Where;
@@ -35,6 +36,22 @@ class HerbalTest
         assertThat(herbal.grown().get(mother)).isEqualTo(Origin.wild(WildStock.Source.WEED));
         assertThat(herbal.grown().get(child)).isEqualTo(Origin.graft(mother, father));
         assertThat(herbal.grown().get(father)).isEqualTo(Origin.UNKNOWN);
+    }
+
+    @Test
+    void aHarmonyIsFoundOnceAsAStrainRipensWithIt()
+    {
+        var herbal = new Herbal();
+        var strain = Genome.pure(SESSILE, STALK, ARMED);
+        assertThat(herbal.ripen(strain)).extracting(Harmony.Chord::id).containsExactly("great_head", "thistle.stalk", "barb.inert");
+        assertThat(herbal.ripen(strain)).isEmpty();
+        assertThat(herbal.ripen(Genome.pure(ARMED, CREEPER))).extracting(Harmony.Chord::id).as("another way of the same harmony").containsExactly("thistle.creeper");
+        var page = herbal.news();
+        assertThat(page.found()).hasSize(4);
+        assertThat(herbal.news()).as("Told once").isNull();
+        var copy = new Herbal();
+        copy.read(page);
+        assertThat(copy.found()).containsExactlyElementsOf(herbal.found());
     }
 
     @Test

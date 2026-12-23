@@ -320,7 +320,7 @@ public final class GlebeStrikes
     }
 
     /** Whether nothing solid stands between a head and its target's middle or eyes. */
-    private static boolean clear(ServerLevel level, Vec3 from, LivingEntity living)
+    static boolean clear(ServerLevel level, Vec3 from, LivingEntity living)
     {
         return open(level, from, living.getBoundingBox().getCenter()) || open(level, from, living.getEyePosition());
     }

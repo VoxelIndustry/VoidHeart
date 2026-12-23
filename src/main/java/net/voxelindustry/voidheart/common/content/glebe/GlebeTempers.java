@@ -220,8 +220,14 @@ public final class GlebeTempers
         return living instanceof Player player && (player.isCreative() || player.isSpectator());
     }
 
+    /** Dulls a mob's sight a while, as a ripe Soporific cell does. */
+    static void drowse(Mob mob)
+    {
+        renew(mob, new MobEffectInstance(VoidHeartEffects.DROWSY, GlebeBalance.TEMPER_TICKS, 0));
+    }
+
     /** Pricks a foe moving through thorns and gnaws one standing on hunger, each at its own pace however many cells touch it. */
-    private static void hurt(ServerLevel level, @Nullable UUID owner, TemperTouch touch, LivingEntity living, BlockPos pos)
+    static void hurt(ServerLevel level, @Nullable UUID owner, TemperTouch touch, LivingEntity living, BlockPos pos)
     {
         float prick = touch.prick();
         float gnaw = touch.gnaw();

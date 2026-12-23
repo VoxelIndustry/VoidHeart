@@ -43,9 +43,11 @@ public class GlebeCellBlock extends Block implements BonemealableBlock
     public static final int GREAT = (int) java.util.Arrays.stream(BuiltInAllele.values()).filter(allele -> allele.locus == Locus.YIELD).count();
     /** What {@link #YIELD} holds for any addon's yield: the states are fixed before addons register, so they share one and look alike. */
     public static final int BROUGHT = GREAT + 1;
+    /** What {@link #YIELD} holds on the bloom a great clump of a Sessile Essence strain raises. */
+    public static final int BLOOM = BROUGHT + 1;
     /** The strain's feed and yield, as their places in {@link Allele#of}, which tint its body and its glints and seeds. */
     public static final IntegerProperty FEED    = IntegerProperty.create("feed", 0, Allele.of(Locus.FEED).size() - 1);
-    public static final IntegerProperty YIELD   = IntegerProperty.create("yield", 0, BROUGHT);
+    public static final IntegerProperty YIELD   = IntegerProperty.create("yield", 0, BLOOM);
     /**
      * Set on a stalk's foot, a trunk's foot or a creeper on the ground when a carpet borders it, as water logs a block: the carpet's growth is drawn round
      * it, so the habits overlap where they can. It is looks alone; nothing grows, yields or holds ground there.
@@ -79,12 +81,20 @@ public class GlebeCellBlock extends Block implements BonemealableBlock
         return yield.kind() == null ? BROUGHT : Allele.of(Locus.YIELD).indexOf(yield);
     }
 
-    /** What the cell yields, a great plant's head being Armed. An addon's yield, which the state can't tell from another's, reads as none. */
+    /** What {@link #YIELD} holds for a strain of that yield, on a great plant's head or bloom or any other cell. */
+    public static int yieldValue(Allele yield, boolean great)
+    {
+        return !great ? yieldValue(yield) : yield == Allele.ESSENCE ? BLOOM : GREAT;
+    }
+
+    /** What the cell yields, a great plant's head being Armed and a great bloom Essence. An addon's yield, which the state can't tell from another's, reads as none. */
     public static Allele yieldOf(BlockState state)
     {
         int yield = state.getValue(YIELD);
         if (yield == BROUGHT)
             return Allele.NOTHING;
+        if (yield == BLOOM)
+            return Allele.ESSENCE;
         return yield == GREAT ? Allele.ARMED : Allele.of(Locus.YIELD).get(yield);
     }
 
@@ -173,11 +183,15 @@ public class GlebeCellBlock extends Block implements BonemealableBlock
         }
         if (state.getValue(YIELD) == BROUGHT && level instanceof ServerLevel server && !stack.isEmpty() && GlebeYields.gather(server, pos, player, hand))
             return InteractionResult.SUCCESS;
-        if (!stack.is(Items.GLASS_BOTTLE) || state.getValue(STAGE) != Glebe.Stage.RIPE.ordinal())
+        // Where the sap of a whole planting comes up, a cell gives it without being ripe itself, which only the server knows
+        boolean ripe = state.getValue(STAGE) == Glebe.Stage.RIPE.ordinal();
+        if (!stack.is(Items.GLASS_BOTTLE) || !ripe && yieldOf(state) != Allele.SAP)
             return InteractionResult.TRY_WITH_EMPTY_HAND;
         if (!(level instanceof ServerLevel server))
-            return InteractionResult.SUCCESS;
-        return GlebeYields.tap(server, pos, player, hand) ? InteractionResult.SUCCESS : InteractionResult.TRY_WITH_EMPTY_HAND;
+            return ripe ? InteractionResult.SUCCESS : InteractionResult.TRY_WITH_EMPTY_HAND;
+        if (!GlebeYields.tap(server, pos, player, hand))
+            return InteractionResult.TRY_WITH_EMPTY_HAND;
+        return ripe ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER;
     }
 
     @Override

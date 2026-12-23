@@ -4,6 +4,8 @@ import com.mojang.serialization.Codec;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.UUIDUtil;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -15,6 +17,7 @@ import net.voxelindustry.voidheart.common.content.glebe.Allele;
 import net.voxelindustry.voidheart.common.content.glebe.Genome;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeContent;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeState;
+import net.voxelindustry.voidheart.common.content.glebe.Harmony;
 import net.voxelindustry.voidheart.common.content.glebe.WildStock;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import org.jspecify.annotations.Nullable;
@@ -148,6 +151,25 @@ public final class Herbals extends SavedData
         write(player.level().getServer(), player.getUUID(), (herbal, seesHidden) -> herbal.grow(strain, seesHidden));
         if (scionName != null && nameOf(player.level().getServer(), player.getUUID(), strain) == null)
             rename(player, strain, scionName);
+    }
+
+    /**
+     * Writes that a strain a player planted ripened, a sport of it as much as itself, and says of any harmony it is the first to show that it does, to
+     * one who studied how to see it.
+     */
+    public static void ripened(MinecraftServer server, UUID gardener, Genome strain)
+    {
+        var fresh = new ArrayList<Harmony.Chord>();
+        write(server, gardener, (herbal, seesHidden) ->
+        {
+            var found = herbal.ripen(strain);
+            if (seesHidden)
+                fresh.addAll(found);
+        });
+        var online = server.getPlayerList().getPlayer(gardener);
+        if (online != null && !fresh.isEmpty())
+            online.sendOverlayMessage(Component.translatable(MODID + ".herbal.harmony.found", ComponentUtils.formatList(
+                    fresh.stream().map(chord -> Component.translatable(chord.harmony().nameKey())).toList(), Component.literal(", "))));
     }
 
     /** Names a strain the player has grown for them and their covenant, or takes its name back given a blank one. */

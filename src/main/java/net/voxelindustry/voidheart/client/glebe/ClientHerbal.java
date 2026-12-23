@@ -1,11 +1,14 @@
 package net.voxelindustry.voidheart.client.glebe;
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 import net.voxelindustry.voidheart.client.ResearchUnlocks;
 import net.voxelindustry.voidheart.client.screen.HerbalScreen;
 import net.voxelindustry.voidheart.common.content.glebe.Genome;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeContent;
+import net.voxelindustry.voidheart.common.content.glebe.Harmony;
 import net.voxelindustry.voidheart.common.content.glebe.ScionItem;
 import net.voxelindustry.voidheart.common.content.glebe.herbal.Herbal;
 import net.voxelindustry.voidheart.common.content.glebe.herbal.HerbalItem;
@@ -13,7 +16,11 @@ import net.voxelindustry.voidheart.common.content.glebe.herbal.HerbalPayloads;
 import net.voxelindustry.voidheart.common.content.glebe.herbal.Lookalikes;
 import org.jspecify.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
+
+import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /** The client's copy of its player's {@link Herbal}, kept up as the server writes in it, and what they and their covenant call each strain. */
 public final class ClientHerbal
@@ -42,6 +49,7 @@ public final class ClientHerbal
             revision++;
         });
         ScionItem.strainNames = strain -> names.get(strain);
+        ScionItem.harmonyLines = ClientHerbal::harmonyLines;
         HerbalItem.open = () -> Minecraft.getInstance().gui.setScreen(new HerbalScreen(null));
     }
 
@@ -50,6 +58,7 @@ public final class ClientHerbal
         herbal = new Herbal();
         names = Map.of();
         revision++;
+        HerbalScreen.close();
     }
 
     public static Herbal get()
@@ -77,6 +86,26 @@ public final class ClientHerbal
     public static @Nullable String nameOf(Genome strain)
     {
         return names.get(strain);
+    }
+
+    /** What a scion tells of the harmonies its strain's genes make: each one found, and that there is another where there is. */
+    private static List<Component> harmonyLines(Genome strain)
+    {
+        var lines = new ArrayList<Component>();
+        if (!seesHidden())
+            return lines;
+        boolean unfound = false;
+        for (var chord : Harmony.of(strain))
+        {
+            if (herbal.found().contains(chord))
+                lines.add(Component.translatable(MODID + ".scion.harmony", Component.translatable(chord.harmony().nameKey()), Component.translatable(chord.lineKey()))
+                        .withStyle(ChatFormatting.GOLD));
+            else
+                unfound = true;
+        }
+        if (unfound)
+            lines.add(Component.translatable(MODID + ".scion.harmony.unfound").withStyle(ChatFormatting.DARK_GRAY));
+        return lines;
     }
 
     public static boolean seesHidden()

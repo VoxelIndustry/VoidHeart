@@ -27,14 +27,23 @@ class GlebeFoliageTest
     private static final List<java.util.function.IntFunction<List<Part>>> GREAT = List.of(GlebeFoliage::greatCarpet, GlebeFoliage::greatRoot,
             GlebeFoliage::greatStalk, GlebeFoliage::greatCreeperWall, GlebeFoliage::greatCreeperCeiling, GlebeFoliage::greatCanopy);
 
+    /** Every habit's great bloom, in the same order. */
+    private static final List<java.util.function.IntFunction<List<Part>>> BLOOMS = List.of(GlebeFoliage::bloomCarpet, GlebeFoliage::bloomRoot,
+            GlebeFoliage::bloomStalk, GlebeFoliage::bloomCreeperWall, GlebeFoliage::bloomCreeperCeiling, GlebeFoliage::bloomCanopy);
+
     /** The shoot a sport gives away its odd plant by, for every habit, and the one topping a stalk. */
     private static final List<java.util.function.IntFunction<List<Part>>> ODD = List.of(GlebeFoliage::oddCarpet, GlebeFoliage::oddRoot,
             GlebeFoliage::oddStalk, GlebeFoliage::oddStalkTop, GlebeFoliage::oddCreeperWall, GlebeFoliage::oddCreeperCeiling, GlebeFoliage::oddCanopy);
 
     private static List<List<Part>> everyGreat()
     {
+        return everyShape(GREAT);
+    }
+
+    private static List<List<Part>> everyShape(List<java.util.function.IntFunction<List<Part>>> heads)
+    {
         var all = new ArrayList<List<Part>>();
-        for (var great : GREAT)
+        for (var great : heads)
             for (int shape = 0; shape < GlebeFoliage.SHAPES; shape++)
                 all.add(great.apply(shape));
         return all;
@@ -128,6 +137,46 @@ class GlebeFoliageTest
         }
     }
 
+    /** A great bloom opens about a block and a half across, lit at its heart, and no further than a model may reach. */
+    @Test
+    void aGreatBloomOpensOverItsClump()
+    {
+        for (var parts : everyShape(BLOOMS))
+        {
+            for (var part : parts)
+            {
+                for (int axis = 0; axis < 3; axis++)
+                {
+                    assertThat(part.from()[axis]).isBetween(-16F, 32F);
+                    assertThat(part.to()[axis]).isBetween(-16F, 32F);
+                }
+                for (var corner : part.corners())
+                {
+                    assertThat(corner[0]).isBetween(-GlebeFoliage.GREAT_REACH, 16 + GlebeFoliage.GREAT_REACH);
+                    assertThat(corner[2]).isBetween(-GlebeFoliage.GREAT_REACH, 16 + GlebeFoliage.GREAT_REACH);
+                }
+            }
+            var petals = parts.stream().filter(part -> part.light() == GlebeFoliage.PETAL_LIGHT).toList();
+            assertThat(petals).hasSize(16).allMatch(part -> part.tint() == GlebeFoliage.Tint.YIELD);
+            float across = 0;
+            for (int axis = 0; axis < 3; axis++)
+            {
+                float least = Float.MAX_VALUE, most = -Float.MAX_VALUE;
+                for (var petal : petals)
+                    for (var corner : petal.corners())
+                    {
+                        least = Math.min(least, corner[axis]);
+                        most = Math.max(most, corner[axis]);
+                    }
+                across = Math.max(across, most - least);
+            }
+            assertThat(across).isBetween(24F, 36F);
+            assertThat(parts.stream().filter(part -> part.light() == GlebeFoliage.CRYSTAL_LIGHT)).hasSize(6);
+        }
+        for (int shape = 0; shape < GlebeFoliage.SHAPES; shape++)
+            assertThat(GlebeFoliage.bloomCarpet(shape)).allSatisfy(part -> assertThat(part.corners()).allMatch(corner -> corner[1] > -0.5F));
+    }
+
     /** A part laid in a frame turns the way the frame does, whichever way that points: a burr's cup, thorns and tuft stay in line. */
     @Test
     void aHeadsTuftStandsOverItsCupWhicheverWayItPoints()
@@ -192,7 +241,9 @@ class GlebeFoliageTest
         var all = new ArrayList<List<Part>>();
         HABITS.forEach(habit -> all.addAll(every(habit)));
         all.addAll(everyGreat());
+        all.addAll(everyShape(BLOOMS));
         all.add(GlebeFoliage.trunk());
+        all.add(GlebeFoliage.swollenTrunk());
         for (int shape = 0; shape < GlebeFoliage.SHAPES; shape++)
         {
             all.add(GlebeFoliage.undergrowth(shape));
@@ -270,6 +321,7 @@ class GlebeFoliageTest
         for (int shape = 0; shape < GlebeFoliage.SHAPES; shape++)
         {
             grown.add(GlebeFoliage.greatRoot(shape));
+            grown.add(GlebeFoliage.bloomRoot(shape));
             grown.add(GlebeFoliage.oddRoot(shape));
         }
         for (var parts : grown)

@@ -42,6 +42,8 @@ class HerbalSaveTest
         herbal.grow(PARENT, false);
         herbal.grow(feeding(DARK, DARK), false);
         herbal.grow(feeding(LEY, DARK), false);
+        herbal.ripen(Genome.pure(SESSILE, STALK, ARMED, THORNED));
+        herbal.ripen(Genome.pure(CANOPY, SAP));
         herbal.name(PARENT, "Pale Runner", 40);
         herbal.name(feeding(DARK, DARK), "", 41);
         return herbal;
@@ -84,6 +86,17 @@ class HerbalSaveTest
         var back = HerbalCodecs.HERBAL.parse(JsonOps.INSTANCE, json).getOrThrow();
         assertThat(back.met()).hasSize(met - 1);
         assertThat(back.grown()).isEqualTo(written().grown());
+    }
+
+    @Test
+    void aHarmonyTakenOutIsPassedOverAndTheRestStays()
+    {
+        var json = HerbalCodecs.HERBAL.encodeStart(JsonOps.INSTANCE, written()).getOrThrow().getAsJsonObject();
+        assertThat(json.getAsJsonArray("found")).hasSize(4);
+        json.getAsJsonArray("found").set(0, new com.google.gson.JsonPrimitive("gone"));
+        assertThat(HerbalCodecs.HERBAL.parse(JsonOps.INSTANCE, json).getOrThrow().found()).hasSize(3);
+        json.remove("found");
+        assertThat(HerbalCodecs.HERBAL.parse(JsonOps.INSTANCE, json).getOrThrow().found()).isEmpty();
     }
 
     @Test

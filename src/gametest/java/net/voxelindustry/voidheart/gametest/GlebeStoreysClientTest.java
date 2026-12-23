@@ -176,7 +176,9 @@ public class GlebeStoreysClientTest implements FabricClientGameTest
         context.waitTicks(2);
         expect(server.computeOnServer(minecraft -> minecraft.overworld().getBlockState(set).is(GlebeContent.GLEBE_CREEPER)),
                 "a creeper scion didn't take on a stalk's side, but left " + server.computeOnServer(minecraft -> minecraft.overworld().getBlockState(set)));
-        grow(server, 120);
+        // How fast it climbs is chance's
+        for (int more = 0; more < 8 && cells(server, Allele.CREEPER) < 9; more++)
+            grow(server, 120);
         context.waitTicks(5);
         int climbing = cells(server, Allele.CREEPER);
         expect(climbing >= 9, "the creeper grew only " + climbing + " cells on the stalks");

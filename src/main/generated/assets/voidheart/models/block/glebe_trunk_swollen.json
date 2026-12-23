@@ -1,0 +1,231 @@
+{
+  "ambientocclusion": false,
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#g0",
+          "tintindex": 0,
+          "uv": [
+            4.25,
+            0.0,
+            11.75,
+            7.5
+          ]
+        },
+        "east": {
+          "texture": "#g0",
+          "tintindex": 0,
+          "uv": [
+            4.25,
+            12.0,
+            11.75,
+            14.0
+          ]
+        },
+        "north": {
+          "texture": "#g0",
+          "tintindex": 0,
+          "uv": [
+            4.25,
+            12.0,
+            11.75,
+            14.0
+          ]
+        },
+        "south": {
+          "texture": "#g0",
+          "tintindex": 0,
+          "uv": [
+            4.25,
+            12.0,
+            11.75,
+            14.0
+          ]
+        },
+        "up": {
+          "texture": "#g0",
+          "tintindex": 0,
+          "uv": [
+            4.25,
+            0.0,
+            11.75,
+            7.5
+          ]
+        },
+        "west": {
+          "texture": "#g0",
+          "tintindex": 0,
+          "uv": [
+            4.25,
+            12.0,
+            11.75,
+            14.0
+          ]
+        }
+      },
+      "from": [
+        4.25,
+        2.0,
+        4.25
+      ],
+      "to": [
+        11.75,
+        4.0,
+        11.75
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#g0",
+          "tintindex": 0,
+          "uv": [
+            3.25,
+            0.0,
+            12.75,
+            9.5
+          ]
+        },
+        "east": {
+          "texture": "#g0",
+          "tintindex": 0,
+          "uv": [
+            3.25,
+            4.0,
+            12.75,
+            12.0
+          ]
+        },
+        "north": {
+          "texture": "#g0",
+          "tintindex": 0,
+          "uv": [
+            3.25,
+            4.0,
+            12.75,
+            12.0
+          ]
+        },
+        "south": {
+          "texture": "#g0",
+          "tintindex": 0,
+          "uv": [
+            3.25,
+            4.0,
+            12.75,
+            12.0
+          ]
+        },
+        "up": {
+          "texture": "#g0",
+          "tintindex": 0,
+          "uv": [
+            3.25,
+            0.0,
+            12.75,
+            9.5
+          ]
+        },
+        "west": {
+          "texture": "#g0",
+          "tintindex": 0,
+          "uv": [
+            3.25,
+            4.0,
+            12.75,
+            12.0
+          ]
+        }
+      },
+      "from": [
+        3.25,
+        4.0,
+        3.25
+      ],
+      "to": [
+        12.75,
+        12.0,
+        12.75
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#g0",
+          "tintindex": 0,
+          "uv": [
+            4.0,
+            0.0,
+            12.0,
+            8.0
+          ]
+        },
+        "east": {
+          "texture": "#g0",
+          "tintindex": 0,
+          "uv": [
+            4.0,
+            1.5,
+            12.0,
+            4.0
+          ]
+        },
+        "north": {
+          "texture": "#g0",
+          "tintindex": 0,
+          "uv": [
+            4.0,
+            1.5,
+            12.0,
+            4.0
+          ]
+        },
+        "south": {
+          "texture": "#g0",
+          "tintindex": 0,
+          "uv": [
+            4.0,
+            1.5,
+            12.0,
+            4.0
+          ]
+        },
+        "up": {
+          "texture": "#g0",
+          "tintindex": 0,
+          "uv": [
+            4.0,
+            0.0,
+            12.0,
+            8.0
+          ]
+        },
+        "west": {
+          "texture": "#g0",
+          "tintindex": 0,
+          "uv": [
+            4.0,
+            1.5,
+            12.0,
+            4.0
+          ]
+        }
+      },
+      "from": [
+        4.0,
+        12.0,
+        4.0
+      ],
+      "to": [
+        12.0,
+        14.5,
+        12.0
+      ]
+    }
+  ],
+  "textures": {
+    "g0": "voidheart:block/glebe_trunk_side",
+    "particle": "voidheart:block/glebe_trunk_side"
+  }
+}

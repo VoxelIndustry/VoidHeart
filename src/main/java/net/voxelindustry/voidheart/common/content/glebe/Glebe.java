@@ -32,7 +32,7 @@ import java.util.random.RandomGenerator;
  * place it grows in.
  * <p>
  * An Armed strain's ripe cells are heads, which strike and ripen again. Its cells keep heads apart: beside one that is ripe, or fed and on its way, the
- * rest stay grown. A Sessile one raises a single head for its whole clump.
+ * rest stay grown. A Sessile one raises a single head for its whole clump, as a Sessile Essence strain raises a single bloom.
  * <p>
  * Strains of one side give each other something for growing in storeys ({@link GlebeStoreys}): a root carries its feed to what grows over it, a canopy
  * shades what grows under it and a creeper binds what it grows beside. A Symbiont tends whatever stands round it.
@@ -97,7 +97,7 @@ public final class Glebe
         }
     }
 
-    static final long NOWHERE = Long.MAX_VALUE;
+    public static final long NOWHERE = Long.MAX_VALUE;
 
     private static final int[][] FLAT  = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
     private static final int[][] NO_SIDES = {};
@@ -147,6 +147,8 @@ public final class Glebe
         private final Genome          genome;
         /** What shaped the strain, first to last, one that asked for two genes counted for each. Empty for one planted, and for a sport of chance. */
         private final List<Pressure>  shaped;
+        /** Where it was planted or sprang, whatever stands there now. */
+        private       long            origin;
         private final LongOpenHashSet cells  = new LongOpenHashSet();
         private final LongOpenHashSet active = new LongOpenHashSet();
         /** A Rhizome's lost cells, which it may send up again. Not saved: a reloaded glebe forgets them. */
@@ -155,8 +157,9 @@ public final class Glebe
         private       LongOpenHashSet carried = new LongOpenHashSet();
         private       int             seenLoss;
 
-        private Planting(int id, int lineage, Genome genome, List<Pressure> shaped)
+        private Planting(int id, int lineage, Genome genome, List<Pressure> shaped, long origin)
         {
+            this.origin = origin;
             this.id = id;
             this.lineage = lineage;
             this.genome = genome;
@@ -263,7 +266,7 @@ public final class Glebe
             throw new IllegalStateException("A cell already stands at " + BlockPos.of(position));
         var lineage = new Lineage(nextLineage++, reach);
         lineages.put(lineage.id, lineage);
-        var planting = new Planting(nextPlanting++, lineage.id, genome, List.of());
+        var planting = new Planting(nextPlanting++, lineage.id, genome, List.of(), position);
         plantings.put(planting.id, planting);
         claim(position, planting, lineage);
         return planting;
@@ -322,7 +325,7 @@ public final class Glebe
         for (var saved : plantings)
         {
             if (glebe.lineages.containsKey(saved.lineage()))
-                glebe.plantings.putIfAbsent(saved.id(), new Planting(saved.id(), saved.lineage(), saved.genome(), saved.shaped()));
+                glebe.plantings.putIfAbsent(saved.id(), new Planting(saved.id(), saved.lineage(), saved.genome(), saved.shaped(), saved.origin()));
         }
         for (var saved : cells)
         {
@@ -338,6 +341,12 @@ public final class Glebe
         }
         for (var planting : List.copyOf(glebe.plantings.values()))
             glebe.dropIfEmpty(planting);
+        // One saved before it was kept is taken to have been planted in its middle
+        for (var planting : glebe.plantings.values())
+        {
+            if (planting.origin == NOWHERE)
+                planting.origin = middle(planting);
+        }
         glebe.lineages.values().removeIf(lineage -> lineage.count <= 0);
         int highestPlanting = glebe.plantings.keySet().intStream().max().orElse(-1);
         int highestLineage = glebe.lineages.keySet().intStream().max().orElse(-1);
@@ -360,11 +369,12 @@ public final class Glebe
     {
     }
 
-    public record SavedPlanting(int id, int lineage, Genome genome, List<Pressure> shaped)
+    /** @param origin where it was planted or sprang, or {@link #NOWHERE} when that wasn't kept */
+    public record SavedPlanting(int id, int lineage, Genome genome, List<Pressure> shaped, long origin)
     {
         SavedPlanting(int id, int lineage, Genome genome)
         {
-            this(id, lineage, genome, List.of());
+            this(id, lineage, genome, List.of(), NOWHERE);
         }
     }
 
@@ -379,7 +389,7 @@ public final class Glebe
 
     public List<SavedPlanting> savedPlantings()
     {
-        return plantings.values().stream().map(planting -> new SavedPlanting(planting.id, planting.lineage, planting.genome, planting.shaped)).toList();
+        return plantings.values().stream().map(planting -> new SavedPlanting(planting.id, planting.lineage, planting.genome, planting.shaped, planting.origin)).toList();
     }
 
     public List<SavedCell> savedCells()
@@ -469,6 +479,57 @@ public final class Glebe
         return founder;
     }
 
+    /** The cell nearest the middle of a planting's ground. */
+    private static long middle(Planting planting)
+    {
+        long[] parts = planting.cells();
+        double x = Arrays.stream(parts).mapToInt(BlockPos::getX).average().orElse(0);
+        double y = Arrays.stream(parts).mapToInt(BlockPos::getY).average().orElse(0);
+        double z = Arrays.stream(parts).mapToInt(BlockPos::getZ).average().orElse(0);
+        return nearest(parts, x, y, z);
+    }
+
+    private static long nearest(long[] parts, double x, double y, double z)
+    {
+        long nearest = NOWHERE;
+        double least = Double.MAX_VALUE;
+        for (long part : parts)
+        {
+            double dx = BlockPos.getX(part) - x;
+            double dy = BlockPos.getY(part) - y;
+            double dz = BlockPos.getZ(part) - z;
+            double distance = dx * dx + dy * dy + dz * dz;
+            if (distance < least - 1.0E-6)
+            {
+                least = distance;
+                nearest = part;
+            }
+        }
+        return nearest;
+    }
+
+    private static long nearest(long[] parts, long to)
+    {
+        return nearest(parts, BlockPos.getX(to), BlockPos.getY(to), BlockPos.getZ(to));
+    }
+
+    /**
+     * Where the sap of a whole planting comes up, for a strain whose roots bring it there: where it was planted, or while nothing past sprouting of it
+     * stands there, its nearest cell that is. {@link #NOWHERE} for any other strain.
+     */
+    public long tapOf(int plantingId)
+    {
+        var planting = plantings.get(plantingId);
+        return planting == null || Harmony.TAPROOT.in(planting.genome) == null ? NOWHERE : nearest(grown(planting), planting.origin);
+    }
+
+    /** The ripe cell of a planting whose sap comes up next at its tap, the tap itself before those nearest it, or {@link #NOWHERE} for none. */
+    public long tapped(int plantingId)
+    {
+        long tap = tapOf(plantingId);
+        return tap == NOWHERE ? NOWHERE : nearest(ripe(plantingId), tap);
+    }
+
     /** Whether a planting is a sport: another of its lineage was there before it, or the place shaped it, whatever is left of what it came of. */
     public boolean isSport(Planting planting)
     {
@@ -541,41 +602,77 @@ public final class Glebe
         return new Change(position, cell.planting, cell.stage());
     }
 
-    /** The heads of an Armed planting, its ripe cells, in order; none for any other strain. */
+    /** The heads of an Armed planting, its ripe cells, or the one a clump that blooms bears, in order; none for any other strain. */
     public long[] heads(int plantingId)
     {
         var planting = plantings.get(plantingId);
-        if (planting == null || !armed(planting))
+        if (planting == null || !headed(planting))
             return new long[0];
-        return Arrays.stream(planting.cells()).filter(position -> cells.get(position).stage() == Stage.RIPE).toArray();
+        return ripe(plantingId);
     }
 
-    /** Whether the cell is the head of a great plant: ripe, in a Sessile Armed clump with enough of it past sprouting. */
+    /** Whether the cell is a great plant's, its head or its bloom: ripe, in a Sessile clump that raises one with enough of it past sprouting. */
     public boolean great(long position)
     {
         var cell = cells.get(position);
         if (cell == null || cell.stage() != Stage.RIPE)
             return false;
         var planting = plantings.get(cell.planting);
-        if (!armed(planting) || planting.genome.expressed(Locus.SPREAD) != Allele.SESSILE)
-            return false;
-        int grown = 0;
-        for (long part : planting.cells)
-        {
-            if (cells.get(part).stage() != Stage.SPROUT)
-                grown++;
-        }
-        return grown >= GlebeBalance.GREAT_CELLS;
+        return headed(planting) && planting.genome.expressed(Locus.SPREAD) == Allele.SESSILE && grown(planting).length >= GlebeBalance.GREAT_CELLS;
     }
 
-    /** Whether an Armed cell past sprouting leaves the head to another as things stand, or null when no such cell stands there. */
+    /** The ripe cells of a planting, in order; none for one that is gone. */
+    public long[] ripe(int plantingId)
+    {
+        var planting = plantings.get(plantingId);
+        return planting == null ? new long[0]
+                : Arrays.stream(planting.cells()).filter(position -> cells.get(position).stage() == Stage.RIPE).toArray();
+    }
+
+    /** The cells of a planting past sprouting, in order. */
+    private long[] grown(Planting planting)
+    {
+        return Arrays.stream(planting.cells()).filter(position -> cells.get(position).stage() != Stage.SPROUT).toArray();
+    }
+
+    /** The cells one bloom pours for, all of its clump past sprouting, in order; none while it bears no bloom, and none for a strain that never does. */
+    public long[] bloomOf(int plantingId)
+    {
+        var planting = plantings.get(plantingId);
+        return planting == null || !blooms(planting) || heads(plantingId).length == 0 ? new long[0] : grown(planting);
+    }
+
+    /**
+     * Shuts every bloom but one of each clump that bears several, as clumps did before they raised one between them, and gives back the cells it shut.
+     */
+    LongArrayList shutBlooms()
+    {
+        var shut = new LongArrayList();
+        for (var planting : plantings.values())
+        {
+            long[] heads = blooms(planting) ? heads(planting.id) : new long[0];
+            if (heads.length < 2)
+                continue;
+            long kept = headOf(planting, part -> cells.get(part).stage() == Stage.RIPE);
+            for (long head : heads)
+            {
+                if (head == kept || kept == NOWHERE)
+                    continue;
+                cells.get(head).age = GlebeBalance.GROWN_STEPS;
+                shut.add(head);
+            }
+        }
+        return shut;
+    }
+
+    /** Whether an Armed cell past sprouting leaves the head to another as things stand, or one of a clump that blooms its bloom; null when no such cell stands there. */
     public @Nullable Boolean leavesHead(long position, GlebeGround ground)
     {
         var cell = cells.get(position);
         if (cell == null || cell.stage() == Stage.SPROUT)
             return null;
         var planting = plantings.get(cell.planting);
-        return armed(planting) ? cell.stage() == Stage.GROWN && crowded(position, cell, planting, ground) : null;
+        return headed(planting) ? cell.stage() == Stage.GROWN && crowded(position, cell, planting, ground) : null;
     }
 
     private static boolean armed(Planting planting)
@@ -583,7 +680,19 @@ public final class Glebe
         return planting.genome.expressed(Locus.YIELD) == Allele.ARMED;
     }
 
-    /** Whether an Armed cell past sprouting must stay grown, leaving the head to another. */
+    /** Whether its clump raises one bloom rather than ripen cell by cell. */
+    private static boolean blooms(Planting planting)
+    {
+        return Harmony.GREAT_BLOOM.in(planting.genome) != null;
+    }
+
+    /** Whether only some of its cells ripen, the heads the rest leave it to. */
+    private static boolean headed(Planting planting)
+    {
+        return armed(planting) || blooms(planting);
+    }
+
+    /** Whether a cell past sprouting must stay grown, leaving the head to another. */
     private boolean crowded(long position, Cell cell, Planting planting, GlebeGround ground)
     {
         if (topped(position, planting))
@@ -591,6 +700,9 @@ public final class Glebe
         boolean sessile = planting.genome.expressed(Locus.SPREAD) == Allele.SESSILE;
         if (sessile && headOf(planting, ground) != position)
             return true;
+        // A bloom strikes nobody, so those of two clumps stand as near as they like
+        if (!armed(planting))
+            return false;
         int spacing = GlebeBalance.ARMED_SPACING;
         for (int dx = -spacing; dx <= spacing; dx++)
         {
@@ -630,7 +742,7 @@ public final class Glebe
     private boolean besideHead(long position, Planting planting, GlebeGround ground)
     {
         return topped(position, planting) || planting.genome.expressed(Locus.SPREAD) == Allele.SESSILE && heads(planting.id).length > 0
-                || headNear(position, NOWHERE, planting, ground);
+                || armed(planting) && headNear(position, NOWHERE, planting, ground);
     }
 
     /** Whether a head of the same side's, but for the one left out, stands too near a cell for it to be one as well. */
@@ -705,14 +817,15 @@ public final class Glebe
         return furthest;
     }
 
-    /** Has the Armed cells a head kept from ripening look again, now that it struck, fell or was taken. */
+    /** Has the cells a head kept from ripening look again, now that it struck, fell or was taken. */
     private void wakeCrowded(long position, Planting planting)
     {
-        if (!armed(planting))
+        if (!headed(planting))
             return;
         if (planting.genome.expressed(Locus.SPREAD) == Allele.SESSILE)
             planting.active.addAll(planting.cells);
-        wake(position, GlebeBalance.ARMED_SPACING);
+        if (armed(planting))
+            wake(position, GlebeBalance.ARMED_SPACING);
     }
 
     /**
@@ -757,15 +870,18 @@ public final class Glebe
         return new Change(position, cell.planting, cell.stage());
     }
 
-    /** Whether an offering would bring the cell on: any unripe one, but a grown Armed one only short of half of the way to ripe and with no head near. */
+    /**
+     * Whether an offering would bring the cell on: any unripe one, but a grown Armed one only short of half of the way to ripe and with no head near, and
+     * of a clump that blooms only the one to bear its bloom.
+     */
     public boolean quickens(long position, GlebeGround ground)
     {
         var cell = cells.get(position);
         if (cell == null || cell.stage() == Stage.RIPE)
             return false;
         var planting = plantings.get(cell.planting);
-        return cell.stage() == Stage.SPROUT || !armed(planting)
-                || cell.age < GlebeBalance.ARMED_QUICKENED && !crowded(position, cell, planting, ground);
+        return cell.stage() == Stage.SPROUT || !headed(planting)
+                || (!armed(planting) || cell.age < GlebeBalance.ARMED_QUICKENED) && !crowded(position, cell, planting, ground);
     }
 
     /** Looks again at the cells round a position whose ground, light or feed changed. */
@@ -833,7 +949,7 @@ public final class Glebe
         if (spread == Allele.RHIZOME)
             regrow(planting, lineage, ground, random, changes);
         boolean parasitic = genome.expressed(Locus.RIVALRY) == Allele.PARASITIC;
-        boolean armed = armed(planting);
+        boolean heads = headed(planting);
 
         var snapshot = planting.active.toLongArray();
         Arrays.sort(snapshot);
@@ -849,7 +965,7 @@ public final class Glebe
             // A parasite feeds on the rivals beside it; a symbiont beside a cell ripens it unfed, but never sends it spreading
             boolean onHost = parasitic && feedsOnHost(planting, lineage, position, cell, ground, random, changes);
             boolean fed = onHost || fed(position, planting, ground);
-            boolean crowded = armed && cell.stage() == Stage.GROWN && crowded(position, cell, planting, ground);
+            boolean crowded = heads && cell.stage() == Stage.GROWN && crowded(position, cell, planting, ground);
             // Another heads the ground here, so what it had grown toward a head of its own goes
             if (crowded)
                 cell.age = GlebeBalance.GROWN_STEPS;
@@ -966,11 +1082,11 @@ public final class Glebe
                && hedgeOf(other.id) == null;
     }
 
-    /** Whether a cell is as far along as it comes: ripe, or an Armed one grown while another heads its planting. */
+    /** Whether a cell is as far along as it comes: ripe, or one grown while another heads its planting. */
     private boolean matured(long position)
     {
         var cell = cells.get(position);
-        return cell.stage() == Stage.RIPE || cell.stage() == Stage.GROWN && armed(plantings.get(cell.planting)) && heads(cell.planting).length > 0;
+        return cell.stage() == Stage.RIPE || cell.stage() == Stage.GROWN && headed(plantings.get(cell.planting)) && heads(cell.planting).length > 0;
     }
 
     /** Whether a cell may give its place to a hedge cross: on the ground, not its planting's last and not a head. */
@@ -978,7 +1094,7 @@ public final class Glebe
     {
         var cell = cells.get(position);
         var planting = plantings.get(cell.planting);
-        return planting.cells.size() > 1 && !(armed(planting) && cell.stage() == Stage.RIPE) && ground.sprouts(position);
+        return planting.cells.size() > 1 && !(headed(planting) && cell.stage() == Stage.RIPE) && ground.sprouts(position);
     }
 
     /** Sends up one of a rhizome's lost cells now and then, where nothing stands, its ground holds and it is fed. */
@@ -1221,7 +1337,7 @@ public final class Glebe
         var sport = pressure == null ? null : planted(planting.lineage, genome, shaped);
         if (sport == null)
         {
-            sport = new Planting(nextPlanting++, planting.lineage, genome, shaped);
+            sport = new Planting(nextPlanting++, planting.lineage, genome, shaped, position);
             plantings.put(sport.id, sport);
         }
         tilled.add(new Tilled(planting.lineage, position, Tilling.SPORTED));
@@ -1398,16 +1514,16 @@ public final class Glebe
     }
 
     /**
-     * An Armed stalk rises under its head: the cell just claimed takes over what the one it stands on had grown toward a head, loaded or not. Come too near
+     * A stalk rises under its head: the cell just claimed takes over what the one it stands on had grown toward a head, loaded or not. Come too near
      * another head up there, it loses it instead.
      */
     private void lift(long target, Planting planting, GlebeGround ground, List<Change> changes)
     {
         long under = BlockPos.offset(target, 0, -1, 0);
         var below = cells.get(under);
-        if (below == null || below.planting != planting.id || below.age <= GlebeBalance.GROWN_STEPS || !armed(planting) || !topped(under, planting))
+        if (below == null || below.planting != planting.id || below.age <= GlebeBalance.GROWN_STEPS || !headed(planting) || !topped(under, planting))
             return;
-        if (!headNear(target, under, planting, ground))
+        if (!armed(planting) || !headNear(target, under, planting, ground))
             cells.get(target).age = below.age;
         if (below.stage() == Stage.RIPE)
             changes.add(new Change(under, planting.id, Stage.GROWN));

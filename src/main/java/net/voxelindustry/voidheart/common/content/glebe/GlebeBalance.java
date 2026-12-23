@@ -260,6 +260,22 @@ public final class GlebeBalance
     public static final double SPORE_PUFF_ODDS = 0.15;
     public static final double SPORE_CLOUD     = 2.5;
 
+    /** How often a strain whose genes work together on what is round it looks, in ticks, and how many creatures one look draws or touches at most. */
+    public static final int HARMONY_LOOK_TICKS = 20;
+    public static final int HARMONY_MOST       = 16;
+    /** How far off an idle monster sees a Glow and Hungry strain's light, how fast it walks to it, and how near it has come once it stands there. */
+    public static final double LURE_REACH   = 20;
+    public static final double LURE_SPEED   = 1;
+    public static final double LURE_ARRIVES = 2;
+    /** How many of the ripe cells nearest it a monster looks for. */
+    public static final int    LURE_SIGHTS  = 3;
+    /** How far past a ripe cell of a Windborne strain its temper drifts. */
+    public static final double WIND_REACH = 4;
+    /** What a canopy's trunk holds of its fruit or sap, the empty bottles it keeps for sap, and the odds a ripe cell adds to it on a step. */
+    public static final int    LARDER_HOLDS   = 64;
+    public static final int    LARDER_BOTTLES = 16;
+    public static final double LARDER_ODDS    = 1D / 64;
+
     /** The odds a head mob slain by a planter leaves a seed. */
     public static final double HEAD_SEED_ODDS = 1D / 3;
     /** How often a far place's growth carries its rare gene hidden when cut. */

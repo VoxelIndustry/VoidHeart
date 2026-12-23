@@ -19,6 +19,7 @@ import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.content.research.Research;
 import org.jspecify.annotations.Nullable;
 
+import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
@@ -33,6 +34,9 @@ public class ScionItem extends Item
 {
     /** What the client's player calls a strain, or null for one without a name, set by the client. A server without one names no strain. */
     public static Function<Genome, @Nullable String> strainNames = strain -> null;
+
+    /** What the client's player knows a strain's genes to do together, a line each, set by the client. A server tells nothing of it. */
+    public static Function<Genome, List<Component>> harmonyLines = strain -> List.of();
 
     public ScionItem(Properties properties)
     {
@@ -122,6 +126,7 @@ public class ScionItem extends Item
         var genome = genome(stack);
         for (var locus : Locus.values())
             tooltip.accept(Component.translatable(traitKey(genome.expressed(locus))).withStyle(ChatFormatting.GRAY));
+        harmonyLines.apply(genome).forEach(tooltip);
         // Laid at the organ, which frames take it as a graft: flesh only a strain that suits meat
         boolean meat = net.voxelindustry.voidheart.common.content.abomination.GraftRules.fits(
                 net.voxelindustry.voidheart.common.content.abomination.BuiltInForm.FLESH, genome);

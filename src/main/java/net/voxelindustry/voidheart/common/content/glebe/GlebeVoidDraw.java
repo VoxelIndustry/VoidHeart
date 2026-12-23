@@ -79,6 +79,7 @@ final class GlebeVoidDraw
         forget(planting.id());
         if (planting.genome().expressed(Locus.FEED) != Allele.VOID)
             return;
+        int clump = glebe.bloomOf(planting.id()).length;
         boolean inPocket = level.dimension() == VoidHeart.VOID_WORLD_KEY;
         var pockets = inPocket ? VoidPocketState.getVoidPocketState(level) : null;
         var groups = new HashMap<Object, Group>();
@@ -87,8 +88,9 @@ final class GlebeVoidDraw
             var cell = glebe.cell(position);
             if (cell == null)
                 continue;
-            boolean growing = cell.age() < GlebeBalance.RIPE_STEPS;
-            boolean pouring = !growing && wanting.contains(position);
+            // A clump's cells that leave its bloom to one of them pour through it, and have no further to grow
+            boolean pouring = wanting.contains(position);
+            boolean growing = !pouring && cell.age() < GlebeBalance.RIPE_STEPS && (cell.stage() == Glebe.Stage.SPROUT || clump == 0);
             if (!growing && !pouring)
                 continue;
             var pos = BlockPos.of(position);
