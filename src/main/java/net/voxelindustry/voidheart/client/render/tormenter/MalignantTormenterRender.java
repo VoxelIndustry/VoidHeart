@@ -11,6 +11,7 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.BlockDestructionProgress;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.tormenter.MalignantTormenterTile;
 import net.voxelindustry.voidheart.common.content.tormenter.TormenterDropletShape;
 import org.jspecify.annotations.Nullable;
@@ -39,7 +40,7 @@ public class MalignantTormenterRender implements BlockEntityRenderer<MalignantTo
     {
         BlockEntityRenderer.super.extractRenderState(tormenter, state, partialTicks, cameraPosition, breakProgress != null ? breakProgress : crumbling(tormenter, cameraPosition));
 
-        var time = tormenter.getLevel().getGameTime() % TormenterFigure.TIME_WRAP + partialTicks;
+        var time = GameClock.looping(tormenter.getLevel().getGameTime(), partialTicks, TormenterFigure.TIME_WRAP);
         state.figure.set(tormenter.souls(), tormenter.getLevel(), tormenter.getBlockPos().asLong(), time);
     }
 

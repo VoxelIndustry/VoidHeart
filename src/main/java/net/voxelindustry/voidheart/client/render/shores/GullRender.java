@@ -19,6 +19,7 @@ import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.voxelindustry.voidheart.client.model.mob.ModelBoxes;
 import net.voxelindustry.voidheart.client.shores.ShoreGulls;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.world.shores.GullFlight;
 import net.voxelindustry.voidheart.common.world.shores.VoidShores;
 
@@ -97,7 +98,7 @@ public final class GullRender
         if (level == null || level.dimension() != VoidShores.WORLD_KEY || ShoreGulls.flights().isEmpty())
             return;
         var levelState = context.levelState();
-        double now = level.getGameTime() + levelState.worldPartialTicks;
+        double now = GameClock.exact(level.getGameTime(), levelState.worldPartialTicks);
         var camera = levelState.cameraRenderState.pos;
         var ground = ShoreGulls.ground(level);
         var poses = new ArrayList<GullFlight.Pose>();

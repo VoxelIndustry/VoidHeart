@@ -16,6 +16,7 @@ import net.voxelindustry.steamlayer.math.Bezier;
 import net.voxelindustry.voidheart.client.render.VoidBeamRender;
 import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
 import net.voxelindustry.voidheart.client.render.state.VoidAltarRenderState;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.altar.AltarRibbon;
 import net.voxelindustry.voidheart.common.content.altar.AltarStreams;
 import net.voxelindustry.voidheart.common.content.altar.VoidAltarTile;
@@ -139,7 +140,7 @@ public final class AltarRiftRender
         var eye = new Vector3f((float) (camera.x - origin.getX()), (float) (camera.y - origin.getY()), (float) (camera.z - origin.getZ()));
 
         for (var ribbon : altar.getRibbons())
-            ribbon(state, ribbon, origin.getX(), origin.getY(), origin.getZ(), eye, now + partialTicks, time);
+            ribbon(state, ribbon, origin.getX(), origin.getY(), origin.getZ(), eye, GameClock.exact(now, partialTicks), time);
         if (pose.visible() && pose.pour() > 0)
             pour(state, pose, eye, facing, time, color);
         if (pose.ring() >= 0)
@@ -303,10 +304,10 @@ public final class AltarRiftRender
      * A stream from its pillar or skull to the rift: it runs out to the rift as it starts and draws back up into it when it ends, pulses climbing it
      * and fading toward where it comes from.
      */
-    private static void ribbon(VoidAltarRenderState state, AltarRibbon ribbon, int originX, int originY, int originZ, Vector3f eye, float now, float time)
+    private static void ribbon(VoidAltarRenderState state, AltarRibbon ribbon, int originX, int originY, int originZ, Vector3f eye, double now, float time)
     {
-        float head = RIBBON_END * Math.clamp((now - ribbon.startedAt()) / RIBBON_FORM_TICKS, 0, 1);
-        float tail = RIBBON_END * (ribbon.endedAt() < 0 ? 0 : Math.clamp((now - ribbon.endedAt()) / RIBBON_DRAW_TICKS, 0, 1));
+        float head = RIBBON_END * Math.clamp((float) (now - ribbon.startedAt()) / RIBBON_FORM_TICKS, 0, 1);
+        float tail = RIBBON_END * (ribbon.endedAt() < 0 ? 0 : Math.clamp((float) (now - ribbon.endedAt()) / RIBBON_DRAW_TICKS, 0, 1));
         if (head <= tail)
             return;
         int color = RIFT_COLOR;

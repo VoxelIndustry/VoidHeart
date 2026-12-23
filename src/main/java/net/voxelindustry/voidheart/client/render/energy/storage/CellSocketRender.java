@@ -16,6 +16,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.client.util.MathUtil;
 import net.voxelindustry.voidheart.common.energy.storage.CellSocketGeometry;
 import net.voxelindustry.voidheart.common.energy.storage.CellSocketTile;
@@ -74,7 +75,7 @@ public class CellSocketRender implements BlockEntityRenderer<CellSocketTile, Cel
         state.fill = tile.fill();
         state.active = tile.activity() != CellSocketTile.Activity.IDLE;
         state.bursting = tile.activity() == CellSocketTile.Activity.BURSTING;
-        state.time = tile.getLevel().getGameTime() + partialTicks;
+        state.time = GameClock.looping(tile.getLevel().getGameTime(), partialTicks);
     }
 
     @Override

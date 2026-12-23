@@ -105,7 +105,7 @@ final class LeyBursts
                     time + RANDOM.nextInt(4), GLINT_MIN_TICKS + RANDOM.nextInt(GLINT_SPREAD), RANDOM.nextFloat() * Mth.TWO_PI));
     }
 
-    static void draw(PoseStack.Pose pose, VertexConsumer buffer, Vec3 camera, float time, float partialTicks)
+    static void draw(PoseStack.Pose pose, VertexConsumer buffer, Vec3 camera, double time, float partialTicks)
     {
         var minecraft = Minecraft.getInstance();
         if (minecraft.level == null)
@@ -116,7 +116,7 @@ final class LeyBursts
             var entity = minecraft.level.getEntity(settle.entity());
             if (entity == null)
                 continue;
-            float t = Mth.clamp((time - settle.start()) / SETTLE_TICKS, 0, 1);
+            float t = Mth.clamp((float) (time - settle.start()) / SETTLE_TICKS, 0, 1);
             float eased = t * t * (3 - 2 * t);
             float alpha = SETTLE_ALPHA * Mth.clamp(Math.min(t / 0.2F, (1 - t) / 0.3F), 0, 1);
             boolean firstPerson = entity == minecraft.getCameraEntity() && minecraft.options.getCameraType().isFirstPerson();
@@ -134,7 +134,7 @@ final class LeyBursts
 
         for (var glint : GLINTS)
         {
-            float t = (time - glint.start()) / glint.life();
+            float t = (float) (time - glint.start()) / glint.life();
             if (t < 0 || t > 1)
                 continue;
             float alpha = GLINT_ALPHA * Mth.sin(Mth.PI * t) * (0.7F + 0.3F * Mth.sin(glint.phase() + time * 0.9F));

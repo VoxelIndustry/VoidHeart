@@ -20,6 +20,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.Thurifer;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.ThuriferIncense;
 import net.voxelindustry.voidheart.common.world.shores.VoidShores;
@@ -136,7 +137,7 @@ public final class IncenseRender
         hall.x1 = high.getX();
         hall.z1 = high.getZ();
         hall.seed = low.asLong();
-        double now = level.getGameTime() + partialTicks;
+        double now = GameClock.exact(level.getGameTime(), partialTicks);
         double ticks = hall.seenAt < 0 ? 0 : Math.clamp(now - hall.seenAt, 0, REREAD);
         hall.seenAt = now;
         float goal = thurifer.isAwake() && thurifer.isAlive() ? 1 : 0;

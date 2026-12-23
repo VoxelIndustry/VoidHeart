@@ -33,6 +33,7 @@ import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
 import net.voxelindustry.voidheart.client.screen.FaceRuneImage;
 import net.voxelindustry.voidheart.client.screen.GravingScreen;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.essence.EssenceReceivers;
 import net.voxelindustry.voidheart.common.content.rune.GlyphRole;
 import net.voxelindustry.voidheart.common.content.rune.Rune;
@@ -373,7 +374,7 @@ public final class ComplexRender
         if (laid.isEmpty() && ghost == null)
             return;
         var levelState = context.levelState();
-        float time = (levelState.gameTime % 100_000L) + levelState.worldPartialTicks;
+        float time = GameClock.looping(levelState.gameTime, levelState.worldPartialTicks);
         var camera = levelState.cameraRenderState.pos;
         var collector = context.submitNodeCollector();
         var poseStack = context.poseStack();

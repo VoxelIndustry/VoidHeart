@@ -10,6 +10,7 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.render.oculus.FoldMiniature;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.energy.fold.ReverseFieldFoldTile;
 import org.jspecify.annotations.Nullable;
 
@@ -44,7 +45,7 @@ public class ReverseFieldFoldRender implements BlockEntityRenderer<ReverseFieldF
     {
         BlockEntityRenderer.super.extractRenderState(fold, state, partialTicks, cameraPosition, breakProgress);
         long tick = fold.getLevel() == null ? 0 : fold.getLevel().getGameTime();
-        state.time = tick + partialTicks;
+        state.time = GameClock.looping(tick, partialTicks);
         state.relief = fold.memory().isEmpty() ? null : FoldMiniature.of(fold.relief());
         state.reached = fold.reached();
         state.fed = fold.rate() > 0;

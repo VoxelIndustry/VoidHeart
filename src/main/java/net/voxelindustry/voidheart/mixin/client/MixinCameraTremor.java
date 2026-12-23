@@ -5,6 +5,7 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.voxelindustry.voidheart.client.ArmillaryTremor;
 import net.voxelindustry.voidheart.client.render.ArmillaryPortalRender;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -32,7 +33,7 @@ public abstract class MixinCameraTremor
         if (!ArmillaryTremor.isShaking() || Minecraft.getInstance().level == null)
             return;
 
-        float time = ArmillaryPortalRender.animationTime(Minecraft.getInstance().level.getGameTime(), deltaTracker.getGameTimeDeltaPartialTick(true));
+        float time = GameClock.looping(Minecraft.getInstance().level.getGameTime(), deltaTracker.getGameTimeDeltaPartialTick(true));
         setRotation(yRot() + ArmillaryTremor.yawOffset(time), xRot() + ArmillaryTremor.pitchOffset(time));
     }
 }

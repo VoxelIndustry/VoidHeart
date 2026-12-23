@@ -16,6 +16,7 @@ import net.minecraft.util.ARGB;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.shores.ShoresContent;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.Lamplighter;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.LamplighterPattern;
@@ -113,7 +114,7 @@ public final class LampDarkRender
             return;
         double radius = LamplighterPattern.radius(lamplighter.broken());
         var hall = HALLS.computeIfAbsent(low.immutable(), key -> new Hall());
-        double now = level.getGameTime() + partialTicks;
+        double now = GameClock.exact(level.getGameTime(), partialTicks);
         double ticks = hall.seenAt < 0 ? 0 : Math.clamp(now - hall.seenAt, 0, REREAD);
         hall.seenAt = now;
         float goal = lamplighter.isAwake() ? 1 : 0;

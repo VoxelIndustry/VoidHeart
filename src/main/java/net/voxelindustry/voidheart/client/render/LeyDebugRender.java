@@ -7,6 +7,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.util.ARGB;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.render.energy.GlowDraw;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.ley.LeyDebugPayload;
 import org.joml.Vector3f;
 
@@ -43,7 +44,7 @@ public class LeyDebugRender
 
         var levelState = context.levelState();
         var camera = levelState.cameraRenderState.pos;
-        float time = (levelState.gameTime % 24000L) + levelState.worldPartialTicks;
+        float time = GameClock.looping(levelState.gameTime, levelState.worldPartialTicks);
 
         context.submitNodeCollector().submitCustomGeometry(context.poseStack(), VoidHeartRenderTypes.GLOW, (pose, buffer) ->
         {

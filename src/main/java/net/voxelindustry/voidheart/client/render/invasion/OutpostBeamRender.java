@@ -12,6 +12,7 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.util.ARGB;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.invasion.keep.OutpostBeaconTile;
 import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
@@ -79,7 +80,7 @@ public class OutpostBeamRender implements BlockEntityRenderer<OutpostBeaconTile,
         var target = tile.target();
         state.to.set(target.getX() - pos.getX() + 0.5F, target.getY() - pos.getY() + 0.5F, target.getZ() - pos.getZ() + 0.5F);
         state.eye.set((float) (cameraPosition.x - pos.getX()), (float) (cameraPosition.y - pos.getY()), (float) (cameraPosition.z - pos.getZ()));
-        state.time = (tile.getLevel() == null ? 0 : tile.getLevel().getGameTime() % 100_000) + partialTicks;
+        state.time = tile.getLevel() == null ? 0 : GameClock.looping(tile.getLevel().getGameTime(), partialTicks);
     }
 
     @Override

@@ -24,6 +24,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryLayout;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryTile;
 import org.joml.Quaternionf;
@@ -130,7 +131,7 @@ public class ArmillaryRender implements BlockEntityRenderer<ArmillaryTile, Armil
 
         var level = armillary.getLevel();
         var hub = ArmillaryLayout.hub(armillary.getBlockPos());
-        state.time = ArmillaryPortalRender.animationTime(level.getGameTime(), partialTicks);
+        state.time = GameClock.looping(level.getGameTime(), partialTicks);
         state.formation = armillary.formation(partialTicks);
         state.falter = armillary.falter();
         state.warmth = armillary.warmth(partialTicks);

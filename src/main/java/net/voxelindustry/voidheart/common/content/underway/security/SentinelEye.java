@@ -109,7 +109,7 @@ public class SentinelEye extends MountedUnit
     public float sweep(float partialTicks)
     {
         boolean held = notice() > 0;
-        float clock = level().getGameTime() - entityData.get(DATA_HELD) + getId() * 37L % sweepTicks() + (held ? 0 : partialTicks);
+        float clock = Math.floorMod(level().getGameTime() - entityData.get(DATA_HELD) + getId() * 37L, sweepTicks()) + (held ? 0 : partialTicks);
         return sweepHalf() * Mth.sin(clock / sweepTicks() * Mth.TWO_PI);
     }
 

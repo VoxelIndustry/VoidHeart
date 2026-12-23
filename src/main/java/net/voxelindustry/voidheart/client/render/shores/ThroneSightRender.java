@@ -13,6 +13,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
 import net.voxelindustry.voidheart.client.shores.ShoresClient;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.shores.ThroneWatch;
 import net.voxelindustry.voidheart.common.world.shores.ShoresTerrain;
 import net.voxelindustry.voidheart.common.world.shores.ThroneSight;
@@ -139,7 +140,7 @@ public final class ThroneSightRender
             flaresOf = level;
         }
         var levelState = context.levelState();
-        double time = level.getGameTime() + levelState.worldPartialTicks;
+        double time = GameClock.exact(level.getGameTime(), levelState.worldPartialTicks);
         Vec3 camera = levelState.cameraRenderState.pos;
         var times = ShoresClient.times();
         var poseStack = context.poseStack();

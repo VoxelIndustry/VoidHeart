@@ -6,6 +6,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.blight.BlightBalance;
 import net.voxelindustry.voidheart.common.content.blight.Punctured;
 import net.voxelindustry.voidheart.common.content.blight.RapierStrikes;
@@ -64,7 +65,7 @@ public final class FoldLook
     /** The client's time, kept in double so ticks stay whole however old the world is. */
     public static double now(Level level, float partial)
     {
-        return level.getGameTime() + (double) partial;
+        return GameClock.exact(level.getGameTime(), partial);
     }
 
     /** How far the collapse is, from 0 untouched to 1 at a point. */

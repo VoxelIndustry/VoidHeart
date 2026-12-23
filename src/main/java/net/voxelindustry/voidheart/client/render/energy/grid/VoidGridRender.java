@@ -18,6 +18,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
 import net.voxelindustry.voidheart.client.render.energy.superfluid.SuperfluidRingRender;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.energy.superfluid.SuperfluidBalance;
 import net.voxelindustry.voidheart.common.content.portalframe.PortalFrameCoreTile;
 import net.voxelindustry.voidheart.common.energy.grid.AzuriumPylonBlock;
@@ -330,7 +331,7 @@ public final class VoidGridRender
         var levelState = context.levelState();
         var camera = levelState.cameraRenderState.pos;
         float partialTicks = levelState.worldPartialTicks;
-        float time = levelState.gameTime + partialTicks;
+        float time = GameClock.looping(levelState.gameTime, partialTicks);
 
         var visible = new ArrayList<AzuriumPylonTile>();
         var byPos = new HashMap<BlockPos, AzuriumPylonTile>();
@@ -365,7 +366,7 @@ public final class VoidGridRender
 
         for (var pylon : visible)
             if (pylon.rings() > 0)
-                submitRings(context, pylon, camera, time);
+                submitRings(context, pylon, camera, GameClock.exact(levelState.gameTime, partialTicks));
 
         context.submitNodeCollector().submitCustomGeometry(context.poseStack(), VoidHeartRenderTypes.MARKER, (pose, buffer) ->
         {
@@ -386,7 +387,7 @@ public final class VoidGridRender
     /**
      * The superfluid rings a pylon or lantern wears, wound about its bundle as about a pearl, closed, and narrower about a smaller bundle.
      */
-    private static void submitRings(LevelRenderContext context, AzuriumPylonTile pylon, Vec3 camera, float time)
+    private static void submitRings(LevelRenderContext context, AzuriumPylonTile pylon, Vec3 camera, double time)
     {
         var pos = pylon.getBlockPos();
         var origin = Vec3.atLowerCornerOf(pos);

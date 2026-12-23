@@ -25,6 +25,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.wraithveil.WallPassagePayloads;
 import net.voxelindustry.voidheart.common.content.wraithveil.WallPassagePlan;
 import net.voxelindustry.voidheart.common.content.wraithveil.WallPassagePlan.Mark;
@@ -138,7 +139,7 @@ public final class WallPassageRender
         var levelState = context.levelState();
         var camera = levelState.cameraRenderState.pos;
         float partialTicks = levelState.worldPartialTicks;
-        float time = levelState.gameTime + partialTicks;
+        float time = GameClock.looping(levelState.gameTime, partialTicks);
 
         // Every tunnel open in the level, anyone's, since anyone may walk it
         for (var tunnel : WallPassages.openOnClient(minecraft.level))

@@ -14,6 +14,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
 import net.voxelindustry.voidheart.client.render.energy.GlowDraw;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.energy.fissure.FissureAnimation;
 import net.voxelindustry.voidheart.common.energy.fissure.VoidFissureBalance;
 import net.voxelindustry.voidheart.common.energy.fissure.VoidFissureBlock;
@@ -106,10 +107,10 @@ public class VoidFissureRender implements BlockEntityRenderer<VoidFissureTile, V
 
         var animation = tile.animation();
         long now = tile.getLevel() == null ? 0 : tile.getLevel().getGameTime();
-        float time = now + partialTicks;
-        state.time = time;
+        double time = GameClock.exact(now, partialTicks);
+        state.time = GameClock.looping(now, partialTicks);
 
-        float tear = Mth.clamp((time - tile.tornAt()) / 20F, 0, 1);
+        float tear = Mth.clamp((float) (time - tile.tornAt()) / 20F, 0, 1);
         if (tile.tornAt() == Long.MIN_VALUE)
             tear = 1;
         tear = tear * tear * (3 - 2 * tear);
@@ -126,7 +127,7 @@ public class VoidFissureRender implements BlockEntityRenderer<VoidFissureTile, V
             state.half = Mth.lerp(tear, CrackShape.fissureHalf(from), CrackShape.fissureHalf(width));
         }
         state.flare = 1 - tear;
-        state.closed = tile.isClosing() ? Mth.clamp((time - tile.closingSince()) / (float) VoidFissureBalance.CLOSE_TICKS, 0, 1) : 0;
+        state.closed = tile.isClosing() ? Mth.clamp((float) (time - tile.closingSince()) / (float) VoidFissureBalance.CLOSE_TICKS, 0, 1) : 0;
         state.twitch = animation.twitch();
 
         if (animation.isSeeded())
@@ -146,7 +147,7 @@ public class VoidFissureRender implements BlockEntityRenderer<VoidFissureTile, V
         if (state.arcEnd != null)
         {
             for (var leap : animation.leaps())
-                state.leapHeads.add(Mth.clamp((time - leap.start()) / leap.duration(), 0, 1));
+                state.leapHeads.add(Mth.clamp((float) (time - leap.start()) / leap.duration(), 0, 1));
         }
     }
 

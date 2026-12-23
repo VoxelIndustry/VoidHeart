@@ -17,6 +17,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.client.util.MathUtil;
 import net.voxelindustry.voidheart.common.energy.storage.CellSocketTile;
 import net.voxelindustry.voidheart.common.energy.storage.SocketWallGeometry;
@@ -80,7 +81,7 @@ public class SocketWallRender implements BlockEntityRenderer<SocketWallTile, Soc
             state.active[slot] = tile.activity(slot) != CellSocketTile.Activity.IDLE;
         }
         state.facing = tile.facing();
-        state.time = tile.getLevel().getGameTime() + partialTicks;
+        state.time = GameClock.looping(tile.getLevel().getGameTime(), partialTicks);
     }
 
     @Override

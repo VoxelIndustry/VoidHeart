@@ -22,6 +22,7 @@ import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.render.VoidBeamRender;
 import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
 import net.voxelindustry.voidheart.client.render.energy.BlockQuads;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.crystal.BundleSize;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalBundleBlock;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalBundles;
@@ -135,7 +136,7 @@ public class CrystalCradleRender implements BlockEntityRenderer<CrystalCradleTil
         state.pool = cradle.pool(partialTicks);
         state.source = cradle.source();
         state.feed = cradle.feed();
-        state.time = (cradle.getLevel().getGameTime() % 24000L) + partialTicks;
+        state.time = GameClock.looping(cradle.getLevel().getGameTime(), partialTicks);
         var essence = CrystalCradleTile.essenceOf(cradle.feed());
         state.fedRgb = essence == null ? POOL_RGB : VoidBeamRender.aspectColor(essence) & 0xFFFFFF;
         var pos = cradle.getBlockPos();

@@ -17,6 +17,7 @@ import net.minecraft.client.resources.model.ModelBakery;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.research.KnowledgeColumnBlock;
 import net.voxelindustry.voidheart.common.content.research.KnowledgeColumnTile;
 import net.voxelindustry.voidheart.common.content.research.KnowledgeMath;
@@ -111,7 +112,7 @@ public class KnowledgeColumnRender implements BlockEntityRenderer<KnowledgeColum
         // Horizontal only, so that a stack rises as one and its columns never run into each other
         var center = tile.getClusterCenter();
         long gameTime = tile.getLevel().getGameTime();
-        float time = gameTime % WAVE_PERIOD_TICKS + partialTicks;
+        float time = GameClock.looping(gameTime, partialTicks, WAVE_PERIOD_TICKS);
 
         float change = Math.clamp((gameTime - tile.getLinkChangedAt() + partialTicks) / RISE_TICKS, 0, 1);
         float eased = change * change * (3 - 2 * change);

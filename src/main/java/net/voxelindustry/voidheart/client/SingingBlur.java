@@ -9,6 +9,7 @@ import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LevelTargetBundle;
 import net.minecraft.client.renderer.PostChain;
 import net.minecraft.resources.Identifier;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.VoidHeart;
 import net.voxelindustry.voidheart.compat.iris.IrisCompat;
 import net.voxelindustry.voidheart.mixin.client.KleinDimPostChainAccessor;
@@ -58,7 +59,7 @@ public final class SingingBlur
             var chain = minecraft.getShaderManager().getPostChain(CHAIN, LevelTargetBundle.MAIN_TARGETS);
             if (chain == null)
                 return;
-            float time = (minecraft.level.getGameTime() % 24000L + partialTick) / 20F;
+            float time = GameClock.looping(minecraft.level.getGameTime(), partialTick) / 20F;
             setUniforms(chain, blur, time);
             chain.process(renderer.mainRenderTarget(), pool);
             lastBlur = blur;

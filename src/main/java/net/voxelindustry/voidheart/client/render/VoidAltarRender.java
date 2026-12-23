@@ -18,6 +18,7 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.render.altar.AltarRiftRender;
 import net.voxelindustry.voidheart.client.render.state.VoidAltarRenderState;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.client.util.MathUtil;
 import net.voxelindustry.voidheart.common.content.altar.VoidAltarTile;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
@@ -55,7 +56,7 @@ public class VoidAltarRender implements BlockEntityRenderer<VoidAltarTile, VoidA
 
         var level = altar.getLevel();
         int seed = (int) altar.getBlockPos().asLong();
-        state.worldTime = level.getGameTime() + partialTicks;
+        state.worldTime = GameClock.looping(level.getGameTime(), partialTicks);
         state.rise = OfficiantFoldRender.rise(altar.getBlockPos());
         itemModelResolver.updateForTopItem(state.item, altar.getStack(), ItemDisplayContext.GROUND, level, null, seed);
 

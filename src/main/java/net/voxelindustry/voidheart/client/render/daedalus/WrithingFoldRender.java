@@ -18,6 +18,7 @@ import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.daedalus.WrithingWalls;
 import net.voxelindustry.voidheart.common.world.daedalus.WrithingGrip;
 
@@ -87,7 +88,7 @@ public final class WrithingFoldRender
         var levelState = context.levelState();
         var camera = levelState.cameraRenderState.pos;
         float partialTicks = levelState.worldPartialTicks;
-        double now = level.getGameTime() + partialTicks;
+        double now = GameClock.exact(level.getGameTime(), partialTicks);
 
         var folds = new ArrayList<Fold>();
         for (var entity : level.entitiesForRendering())

@@ -26,6 +26,7 @@ import net.voxelindustry.voidheart.client.render.heart.HeartMotes;
 import net.voxelindustry.voidheart.client.render.heart.HeartShape;
 import net.voxelindustry.voidheart.client.render.heart.HeartTwin;
 import net.voxelindustry.voidheart.client.render.heart.HeartVeins;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.client.util.GuiSprites;
 import net.voxelindustry.voidheart.client.util.MathUtil;
 import net.voxelindustry.voidheart.common.content.heart.HeartBeat;
@@ -262,8 +263,8 @@ public class VoidHeartRender implements BlockEntityRenderer<VoidHeartTile, VoidH
     {
         BlockEntityRenderer.super.extractRenderState(voidHeart, state, partialTicks, cameraPosition, breakProgress);
 
-        float time = voidHeart.getLevel().getGameTime() + partialTicks;
-        state.worldTime = time;
+        double time = GameClock.exact(voidHeart.getLevel().getGameTime(), partialTicks);
+        state.worldTime = GameClock.looping(voidHeart.getLevel().getGameTime(), partialTicks);
         int seed = voidHeart.beatSeed();
         boolean rooted = voidHeart.heartForm() >= 2;
         state.sinceBeat = HeartBeat.since(time, seed, rooted ? HeartBeat.ROOTED_PERIOD : HeartBeat.DORMANT_PERIOD);
@@ -285,7 +286,7 @@ public class VoidHeartRender implements BlockEntityRenderer<VoidHeartTile, VoidH
         if (rooted)
         {
             long rootedAt = voidHeart.grownAt(2);
-            float since = time - rootedAt;
+            float since = (float) (time - rootedAt);
             int quarterTurns = settle(state, rootedAt, since);
 
             state.veins = veinsBySeed.computeIfAbsent(seed, owner -> HeartVeins.grow(HeartShape.voxels(false), owner));
@@ -307,7 +308,7 @@ public class VoidHeartRender implements BlockEntityRenderer<VoidHeartTile, VoidH
             if (voidHeart.heartForm() >= 3)
             {
                 // Gained with Vein at once, the ribs wait for the veins to finish growing
-                float sinceMarrow = time - Math.max(voidHeart.grownAt(3), rootedAt + (long) HEART_VEIN_TICKS);
+                float sinceMarrow = (float) (time - Math.max(voidHeart.grownAt(3), rootedAt + (long) HEART_VEIN_TICKS));
                 var veins = state.veins;
                 state.cage = cages.computeIfAbsent(seed, owner -> HeartCage.grow(HeartShape.voxels(true), veins, owner));
                 float closed = Math.clamp(sinceMarrow / CAGE_TICKS, 0, 1);
@@ -320,18 +321,18 @@ public class VoidHeartRender implements BlockEntityRenderer<VoidHeartTile, VoidH
                 {
                     long caged = Math.max(voidHeart.grownAt(3), rootedAt + (long) HEART_VEIN_TICKS) + (long) CAGE_TICKS;
                     int side = HeartTwin.side(floor, quarterTurns);
-                    twin(state, voidHeart, time, time - Math.max(voidHeart.grownAt(4), caged), seed, side);
+                    twin(state, voidHeart, time, (float) (time - Math.max(voidHeart.grownAt(4), caged)), seed, side);
                     if (voidHeart.heartForm() >= 5)
                     {
                         long twinGrown = Math.max(voidHeart.grownAt(4), caged) + (long) (TWIN_BRIDGE_TICKS + TWIN_GROW_TICKS);
-                        caul(state, time, time - Math.max(voidHeart.grownAt(5), twinGrown), seed, side);
+                        caul(state, time, (float) (time - Math.max(voidHeart.grownAt(5), twinGrown)), seed, side);
                     }
                 }
             }
         }
         else
         {
-            state.turnDegrees = TURN_DEGREES_PER_TICK * time;
+            state.turnDegrees = TURN_DEGREES_PER_TICK * state.worldTime;
             state.veins = null;
             state.veinsGrowing = false;
             state.veinReach = 0;
@@ -518,7 +519,7 @@ public class VoidHeartRender implements BlockEntityRenderer<VoidHeartTile, VoidH
     }
 
     /** The twin and its bridge as far as they have grown, how it beats, and how hollow it is. */
-    private void twin(VoidHeartRenderState state, VoidHeartTile voidHeart, float time, float since, int seed, int side)
+    private void twin(VoidHeartRenderState state, VoidHeartTile voidHeart, double time, float since, int seed, int side)
     {
         var cage = state.cage;
         var veins = state.veins;
@@ -526,7 +527,7 @@ public class VoidHeartRender implements BlockEntityRenderer<VoidHeartTile, VoidH
         int reach = Math.round(path.size() * Math.clamp(since / TWIN_BRIDGE_TICKS, 0, 1));
 
         boolean beats = voidHeart.isTwinBeats();
-        float sinceChange = time - voidHeart.getTwinChangedAt();
+        float sinceChange = (float) (time - voidHeart.getTwinChangedAt());
         float eased = Math.clamp(sinceChange / TWIN_HOLLOW_TICKS, 0, 1);
         state.twinHollow = beats ? 1 - eased : eased;
 
@@ -626,7 +627,7 @@ public class VoidHeartRender implements BlockEntityRenderer<VoidHeartTile, VoidH
     }
 
     /** The caul as far as it has grown from the bridge, swelled with the beat, and the stars it has reached. */
-    private void caul(VoidHeartRenderState state, float time, float since, int seed, int side)
+    private void caul(VoidHeartRenderState state, double time, float since, int seed, int side)
     {
         var cage = state.cage;
         var path = bridges.get(new BridgeKey(cage, side));
@@ -661,7 +662,7 @@ public class VoidHeartRender implements BlockEntityRenderer<VoidHeartTile, VoidH
                 continue;
             // Each star glints in its own time, rising and falling in a few flat steps
             float offset = Math.floorMod(seed ^ i * 0x2F1B, (int) CAUL_STAR_PERIOD);
-            float phase = (time + offset) % CAUL_STAR_PERIOD;
+            float phase = (float) ((time + offset) % CAUL_STAR_PERIOD);
             float glint = phase < CAUL_STAR_GLINT ? (float) Math.sin(Math.PI * phase / CAUL_STAR_GLINT) : 0;
             stars.add(new CaulStar(star.face(), CAUL_STAR_REST + CAUL_STAR_FLARE * Math.round(glint * CAUL_STAR_STEPS) / CAUL_STAR_STEPS));
         }

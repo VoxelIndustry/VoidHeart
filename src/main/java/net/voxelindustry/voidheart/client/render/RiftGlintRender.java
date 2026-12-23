@@ -15,6 +15,7 @@ import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.client.util.MathUtil;
 import net.voxelindustry.voidheart.common.content.armillary.RiftGlints;
 import org.jspecify.annotations.Nullable;
@@ -109,9 +110,9 @@ public final class RiftGlintRender
         if (distance > pin)
             offset = offset.scale(pin / distance);
 
-        double time = minecraft.level.getGameTime() + levelState.worldPartialTicks;
+        double time = GameClock.exact(minecraft.level.getGameTime(), levelState.worldPartialTicks);
         float half = Math.max(MIN_HALF_SIZE, (float) shown * ANGULAR_HALF_SIZE);
-        float shimmer = 1 - SHIMMER + SHIMMER * Mth.sin((float) (time * SHIMMER_SPEED));
+        float shimmer = 1 - SHIMMER + SHIMMER * Mth.sin(time * SHIMMER_SPEED);
         int rgb = ARGB.srgbLerp(WHITEN, ArmillaryRiftRender.colorAt(minecraft.level, new BlockPos(current.x(), current.y(), current.z())), 0xFFFFFF);
 
         var poseStack = context.poseStack();

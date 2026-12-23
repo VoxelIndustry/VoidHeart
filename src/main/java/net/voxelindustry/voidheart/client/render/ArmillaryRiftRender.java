@@ -10,6 +10,7 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryRiftTile;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusTheme;
 import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
@@ -48,7 +49,7 @@ public class ArmillaryRiftRender implements BlockEntityRenderer<ArmillaryRiftTil
         var pos = rift.getBlockPos();
         state.rgb = colorAt(rift.getLevel(), pos);
         state.toCamera = cameraPosition.subtract(Vec3.atCenterOf(pos));
-        state.time = ArmillaryPortalRender.animationTime(rift.getLevel().getGameTime(), partialTicks);
+        state.time = GameClock.looping(rift.getLevel().getGameTime(), partialTicks);
     }
 
     @Override

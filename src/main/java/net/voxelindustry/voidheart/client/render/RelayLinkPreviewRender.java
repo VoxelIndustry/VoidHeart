@@ -15,6 +15,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.render.energy.FacingStrips;
 import net.voxelindustry.voidheart.client.render.energy.GlowDraw;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
 import net.voxelindustry.voidheart.common.content.essence.EssenceType;
 import net.voxelindustry.voidheart.common.content.essence.RavenousCollectorTile;
@@ -98,7 +99,7 @@ public class RelayLinkPreviewRender
         var links = links(level, origin);
         var levelState = context.levelState();
         var camera = levelState.cameraRenderState.pos;
-        var time = (levelState.gameTime % 24000L) + levelState.worldPartialTicks;
+        var time = GameClock.looping(levelState.gameTime, levelState.worldPartialTicks);
         var showOutline = placing;
 
         context.submitNodeCollector().submitCustomGeometry(context.poseStack(), VoidHeartRenderTypes.GLOW, (pose, buffer) ->
@@ -138,7 +139,7 @@ public class RelayLinkPreviewRender
 
         var levelState = context.levelState();
         var camera = levelState.cameraRenderState.pos;
-        var time = (levelState.gameTime % 24000L) + levelState.worldPartialTicks;
+        var time = GameClock.looping(levelState.gameTime, levelState.worldPartialTicks);
         var color = aspectColor(level, storage);
         context.submitNodeCollector().submitCustomGeometry(context.poseStack(), VoidHeartRenderTypes.GLOW, (pose, buffer) ->
         {

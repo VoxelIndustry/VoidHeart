@@ -3,6 +3,7 @@ package net.voxelindustry.voidheart.client.render.energy.ley;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.Minecraft;
 import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
+import net.voxelindustry.voidheart.client.util.GameClock;
 
 /**
  * Everything ley draws across the land rather than on its blocks: spur seams and their motes, ward motes, settling motes and grower glints, all additive
@@ -47,13 +48,14 @@ final class LeyFieldRender
         var levelState = context.levelState();
         var camera = levelState.cameraRenderState.pos;
         float partialTicks = levelState.worldPartialTicks;
-        float time = levelState.gameTime + partialTicks;
+        float time = GameClock.looping(levelState.gameTime, partialTicks);
+        double now = GameClock.exact(levelState.gameTime, partialTicks);
 
         context.submitNodeCollector().submitCustomGeometry(context.poseStack(), VoidHeartRenderTypes.GLOW, (pose, buffer) ->
         {
             LeySeams.draw(pose, buffer, camera, time, partialTicks);
-            LeyWardMotes.draw(pose, buffer, camera, time);
-            LeyBursts.draw(pose, buffer, camera, time, partialTicks);
+            LeyWardMotes.draw(pose, buffer, camera, now);
+            LeyBursts.draw(pose, buffer, camera, now, partialTicks);
         });
         context.submitNodeCollector().submitCustomGeometry(context.poseStack(), VoidHeartRenderTypes.MARKER, (pose, buffer) ->
         {

@@ -21,6 +21,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
 import net.voxelindustry.voidheart.client.render.energy.BlockQuads;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.energy.storage.ConstructBundles;
 import net.voxelindustry.voidheart.common.energy.storage.ConstructFrameBlock;
 import net.voxelindustry.voidheart.common.energy.storage.ConstructLayout;
@@ -137,7 +138,7 @@ public class RubrumConstructRender implements BlockEntityRenderer<RubrumConstruc
         state.layout = tile.layout();
         state.fill = tile.displayFill(partialTicks);
         state.flow = tile.flow();
-        state.time = time + partialTicks;
+        state.time = GameClock.looping(time, partialTicks);
 
         state.bundles.clear();
         if (state.formed && state.layout != null)

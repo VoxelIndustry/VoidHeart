@@ -15,6 +15,7 @@ import net.voxelindustry.voidheart.client.armor.ArmorSight;
 import net.voxelindustry.voidheart.client.model.mob.TreantModel;
 import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
 import net.voxelindustry.voidheart.client.render.state.TreantRenderState;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.mob.DormantTreantTile;
 import org.jspecify.annotations.Nullable;
 
@@ -56,7 +57,7 @@ public class DormantTreantRender implements BlockEntityRenderer<DormantTreantTil
         var pos = tile.getBlockPos();
         state.color = ArmorSight.dormant(pos, partialTicks);
         state.yaw = Math.floorMod(pos.asLong() * 31, 4) * 90;
-        state.treant.ageInTicks = tile.getLevel() == null ? 0 : tile.getLevel().getGameTime() + partialTicks;
+        state.treant.ageInTicks = tile.getLevel() == null ? 0 : GameClock.looping(tile.getLevel().getGameTime(), partialTicks);
     }
 
     @Override

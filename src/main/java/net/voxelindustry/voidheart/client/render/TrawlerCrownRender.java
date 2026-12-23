@@ -18,6 +18,7 @@ import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonTheme;
 import net.voxelindustry.voidheart.common.content.trawler.TrawlBalance;
 import net.voxelindustry.voidheart.common.content.trawler.TrawlPartBlock;
@@ -111,7 +112,7 @@ public class TrawlerCrownRender implements BlockEntityRenderer<TrawlerCrownTile,
         BlockEntityRenderer.super.extractRenderState(crown, state, partialTicks, cameraPosition, breakProgress);
 
         var level = crown.getLevel();
-        state.time = level.getGameTime() + partialTicks;
+        state.time = GameClock.looping(level.getGameTime(), partialTicks);
         var theme = crown.globeTheme() < 0 ? null : DungeonTheme.byId(crown.globeTheme());
         state.globeColor = theme == null || !crown.isFormed() ? 0 : ARGB.opaque(ArmillaryPortalRender.themeColor(theme));
         state.globeWaiting = crown.isGlobeWaiting();

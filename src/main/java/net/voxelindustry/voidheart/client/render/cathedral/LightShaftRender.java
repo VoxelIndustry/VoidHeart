@@ -12,6 +12,7 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.util.ARGB;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.cathedral.LightShaft;
 import net.voxelindustry.voidheart.common.content.cathedral.LightShaftTile;
 import org.jspecify.annotations.Nullable;
@@ -60,7 +61,7 @@ public class LightShaftRender implements BlockEntityRenderer<LightShaftTile, Lig
         state.shown = false;
         if (!(tile.getLevel() instanceof ClientLevel level))
             return;
-        double distance = tile.distance(level, level.getGameTime() + partialTicks);
+        double distance = tile.distance(level, GameClock.exact(level.getGameTime(), partialTicks));
         if (Double.isNaN(distance))
             return;
         var facing = tile.facing();

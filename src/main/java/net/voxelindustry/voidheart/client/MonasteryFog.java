@@ -5,6 +5,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.fog.FogData;
 import net.minecraft.util.Mth;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.monastery.CloudDrift;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonBiomeSource;
 import net.voxelindustry.voidheart.common.world.dungeon.VoidDungeons;
@@ -46,7 +47,7 @@ public final class MonasteryFog
         if (hold <= 0 || level.dimension() != VoidDungeons.WORLD_KEY)
             return;
         var at = camera.position();
-        double density = CloudDrift.density(level.getGameTime() + partialTicks, at.x, at.z);
+        double density = CloudDrift.density(GameClock.exact(level.getGameTime(), partialTicks), at.x, at.z);
         fog.environmentalEnd *= Mth.lerp(hold, 1, CloudDrift.endScale(density));
         fog.environmentalStart *= Mth.lerp(hold, 1, CloudDrift.startScale(density));
     }
