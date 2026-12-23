@@ -9,6 +9,7 @@
     "ForgeJadeSeenMixin",
     "GameOptionsMixin",
     "GlebeJadeSeenMixin",
+    "GraveStandInMixin",
     "HeldItemsJadeSeenMixin",
     "JadeClockMixin",
     "JadeStaticClockMixin",
