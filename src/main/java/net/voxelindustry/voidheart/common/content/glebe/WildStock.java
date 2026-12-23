@@ -9,8 +9,8 @@ import java.util.random.RandomGenerator;
  * The strains cut from wild growth. A void-touched weed gives plain ones: carpets with few alleles, light enough to spread wide and quick. Its first allele
  * at each locus is always a plain one it shows; its second may be a rarer one it only carries, such as another habit or a rhizome, which crossing two
  * carriers brings out. The dungeons' flora give their own signature genes pure, shown and carried, over a weed's at every other locus, and the Daedalus's
- * Writhing Growth hides any allele breeding can give in its carried slot. A far place's growth gives its own signature the same way and now and then
- * carries one more gene hidden. A head mob's seed carries one rare gene pure.
+ * Writhing Growth hides any allele breeding can give in its carried slot. A far place's growth gives its own signature the same way, and like the
+ * Snare Root now and then carries one more gene hidden. A head mob's seed carries one rare gene pure.
  */
 public final class WildStock
 {
@@ -44,7 +44,7 @@ public final class WildStock
     public enum Source
     {
         WEED(false),
-        SNARE_ROOT(false, Allele.ROOT, Allele.SNARING),
+        SNARE_ROOT(Allele.ARMED, Allele.ROOT, Allele.SNARING),
         EMBER_MYCELIUM(false, Allele.SPORE, Allele.CARRION),
         SPORE_PUFFBALL(false, Allele.SPORE, Allele.SPORES),
         STILL_KELP(false, Allele.STALK, Allele.WATER),
@@ -75,7 +75,7 @@ public final class WildStock
 
         /** Whether its carried slot may hold any allele breeding gives, not only what weeds carry. */
         public final boolean rare;
-        /** What a far place's growth now and then carries hidden, at a locus its signature leaves open; null for the rest. */
+        /** What a far place's growth or a Snare Root now and then carries hidden, at a locus its signature leaves open; null for the rest. */
         public final @org.jspecify.annotations.Nullable Allele carriedRarely;
         private final Map<Locus, Allele> signature = new EnumMap<>(Locus.class);
 
@@ -87,7 +87,7 @@ public final class WildStock
                 this.signature.put(allele.locus, allele);
         }
 
-        /** A far place's growth: its signature pure, and now and then one more gene carried hidden. */
+        /** A far place's growth or a Snare Root: its signature pure, and now and then one more gene carried hidden. */
         Source(Allele carriedRarely, Allele... signature)
         {
             this.rare = false;

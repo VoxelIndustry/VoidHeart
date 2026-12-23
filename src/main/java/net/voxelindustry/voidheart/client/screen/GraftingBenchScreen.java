@@ -10,6 +10,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.voxelindustry.voidheart.client.ResearchUnlocks;
 import net.voxelindustry.voidheart.common.content.glebe.Allele;
+import net.voxelindustry.voidheart.common.content.glebe.Alleles;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeBalance;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeContent;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeMutagens;
@@ -254,7 +255,7 @@ public class GraftingBenchScreen extends AbstractContainerScreen<GraftingBenchMe
             var locus = traitAt(event.x(), event.y());
             if (locus != null)
             {
-                press(GraftingBenchTile.BUTTON_CHOOSE + Mutagen.nextChoice(locus, menu.strandChoice()).ordinal());
+                press(GraftingBenchTile.BUTTON_CHOOSE + Alleles.rawId(Mutagen.nextChoice(locus, menu.strandChoice())));
                 return true;
             }
         }
@@ -302,7 +303,7 @@ public class GraftingBenchScreen extends AbstractContainerScreen<GraftingBenchMe
 
     static String alleleKey(Allele allele)
     {
-        return MODID + ".glebe.allele." + allele.name().toLowerCase(Locale.ROOT);
+        return allele.nameKey();
     }
 
     private void extractWhisper(GuiGraphicsExtractor graphics)

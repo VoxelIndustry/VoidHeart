@@ -45,6 +45,10 @@ public final class LeyStoneBalance
     public static final int GROWER_RADIUS = 4;
     // PLACEHOLDER: how far above and below the basin plants count, enough for cane and a sloped field
     public static final int GROWER_HEIGHT = 2;
+    /**
+     * How far above and below the basin a Ley-fed glebe's cells count, enough for a full stalk's head.
+     */
+    public static final int GROWER_GLEBE_HEIGHT = 3;
 
     private LeyStoneBalance()
     {

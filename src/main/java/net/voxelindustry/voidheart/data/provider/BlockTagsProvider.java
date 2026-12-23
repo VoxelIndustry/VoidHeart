@@ -201,6 +201,7 @@ public class BlockTagsProvider extends FabricTagsProvider.BlockTagsProvider
         var axe = builder(BlockTags.MINEABLE_WITH_AXE).setReplace(false);
         for (var block : java.util.List.of(SaltPitsContent.ROTTEN_TIMBER, SaltPitsContent.ORE_CART, SaltPitsContent.CART_WRECK))
             axe.add(block.builtInRegistryHolder().key());
+        axe.add(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_THICKET.builtInRegistryHolder().key());
         builder(BlockTags.MINEABLE_WITH_SHOVEL).setReplace(false).add(SaltPitsContent.SPILLED_ORE.builtInRegistryHolder().key());
         builder(BlockTags.MINEABLE_WITH_SHOVEL).setReplace(false).add(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_ROOT.builtInRegistryHolder().key());
         // The Shores: sand and ash to a shovel, glass fastest to a pickaxe though any tool breaks it, and all of it ground heightmaps stand on

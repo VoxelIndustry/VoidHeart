@@ -37,7 +37,7 @@ public final class StrainSketch
         for (int x = 0; x < SIZE; x++)
             pixels[SIZE - 1][x] = GROUND;
 
-        switch (genome.expressed(Locus.HABIT))
+        switch (genome.expressed(Locus.HABIT).kind())
         {
             case CARPET -> carpet(pixels, body, random);
             case CREEPER -> creeper(pixels, body, random);
@@ -55,7 +55,7 @@ public final class StrainSketch
 
     private static int[] bodyColours(Allele feed)
     {
-        return switch (feed)
+        return switch (feed.kind())
         {
             case LIGHT -> new int[] { 0xFF4A3A5E, 0xFF7A5E92, 0xFFA98CC0 };
             case WATER -> new int[] { 0xFF24365A, 0xFF3E5E8E, 0xFF6E92C2 };
@@ -64,6 +64,7 @@ public final class StrainSketch
             case VOID -> new int[] { 0xFF2A1240, 0xFF5B22A8, 0xFF8A3DF0 };
             case SEEP -> new int[] { 0xFF1A0A0C, 0xFF3A1418, 0xFF6A2028 };
             case CARRION -> new int[] { 0xFF4A2A22, 0xFF7A4A3A, 0xFFC2A08A };
+            case BLOOD -> new int[] { 0xFF0E0608, 0xFF2A0E16, 0xFF5C2436 };
             default -> new int[] { 0xFF3E2446, 0xFF5A3663, 0xFF7A4E82 };
         };
     }
@@ -148,7 +149,7 @@ public final class StrainSketch
 
     private static void shoots(int[][] pixels, int[] body, Allele spread, SplittableRandom random)
     {
-        switch (spread)
+        switch (spread.kind())
         {
             case RUNNER ->
             {
@@ -187,14 +188,14 @@ public final class StrainSketch
     /** The colour a temper marks a strain with, in its sketch and in its spore cloud; an Inert strain's spores are pale. */
     public static int temperColour(Allele temper)
     {
-        return switch (temper)
+        return switch (temper.kind())
         {
             case THORNED -> 0xFFE0D6C8;
             case SNARING -> 0xFF8A6A3A;
             case SOPORIFIC -> 0xFF9AA8E8;
             case NOURISHING -> 0xFFE8A0B0;
             case HUNGRY -> 0xFFD8586A;
-            default -> 0xFFD0C8A8;
+            case null, default -> temper.brought() != null ? temper.brought().opaque() : 0xFFD0C8A8;
         };
     }
 
@@ -214,7 +215,7 @@ public final class StrainSketch
 
     private static void ripen(int[][] pixels, Allele yield, SplittableRandom random)
     {
-        int mark = switch (yield)
+        int mark = switch (yield.kind())
         {
             case GLOW -> 0xFFF4F0C0;
             case FRUIT -> 0xFFE6A050;
@@ -222,7 +223,8 @@ public final class StrainSketch
             case ESSENCE -> 0xFF73D1DF;
             case SHADE -> 0xFF060408;
             case SPORES -> 0xFFD0C8A8;
-            default -> 0;
+            case ARMED -> 0xFFC8485A;
+            case null, default -> yield.brought() != null ? yield.brought().opaque() : 0;
         };
         if (mark == 0)
             return;

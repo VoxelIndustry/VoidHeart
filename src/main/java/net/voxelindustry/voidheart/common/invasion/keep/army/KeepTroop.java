@@ -23,6 +23,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.glebe.GlebeHewer;
 import net.voxelindustry.voidheart.common.content.mob.VoidMonster;
 import net.voxelindustry.voidheart.common.invasion.keep.KeepBalance;
 import net.voxelindustry.voidheart.common.content.salt.SaltWard;
@@ -39,7 +40,7 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
  * What every rank of a keep's army shares. Each stands at a post of its fortress, turning only its head, fights whoever comes near and walks back to its post
  * once it has nobody left to fight or has been drawn too far from it. Its keep counts it fallen when it dies ({@link KeepGarrisons}).
  */
-public abstract class KeepTroop extends VoidMonster
+public abstract class KeepTroop extends VoidMonster implements GlebeHewer
 {
     /** Bits of its synced pose, read by its renderer. */
     public static final int AT_POST  = 1;
@@ -76,6 +77,8 @@ public abstract class KeepTroop extends VoidMonster
     private @Nullable BlockPos     postAfter;
     private int                    calmFor;
     private @Nullable SortieOrders orders;
+    // Made as the goals are, before any field here is given its value, so it is given none
+    private HewHeadsGoal           hewing;
     /** The way up the keep while it climbs to its top in a wave, and the stop it walks to next. */
     private @Nullable List<BlockPos> climb;
     private int                      climbNext;
@@ -100,6 +103,8 @@ public abstract class KeepTroop extends VoidMonster
     /** Melee, its way back to its post and the foes it takes up, at the usual priorities; a rank adds its own move before them. */
     protected void addTroopGoals()
     {
+        hewing = new HewHeadsGoal(this);
+        goalSelector.addGoal(2, hewing);
         goalSelector.addGoal(3, new MeleeAttackGoal(this, CHASE_SPEED, true));
         goalSelector.addGoal(4, new SortieGoal());
         goalSelector.addGoal(4, new ClimbGoal());
@@ -180,6 +185,20 @@ public abstract class KeepTroop extends VoidMonster
         climb = List.copyOf(stops);
         climbNext = 0;
         post = null;
+    }
+
+    /** On a sortie, it turns on the glebe that struck it a while. A garrison keeps to its post, and one of the false court to its seer. */
+    @Override
+    public void struckByHead(BlockPos head)
+    {
+        if (orders != null && hewsHeads())
+            hewing.provoke(head, level().getGameTime());
+    }
+
+    /** Whether it hews at a glebe's heads that strike it. */
+    protected boolean hewsHeads()
+    {
+        return true;
     }
 
     /** Whether it is still on its way up the keep. */

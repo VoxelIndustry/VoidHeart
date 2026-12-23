@@ -4,15 +4,99 @@
     "cases": [
       {
         "model": {
-          "type": "minecraft:model",
-          "model": "voidheart:item/glebe_sap"
+          "type": "minecraft:select",
+          "cases": [
+            {
+              "model": {
+                "type": "minecraft:model",
+                "model": "voidheart:item/glebe_sap_snaring"
+              },
+              "when": "snaring"
+            },
+            {
+              "model": {
+                "type": "minecraft:model",
+                "model": "voidheart:item/glebe_sap_thorned"
+              },
+              "when": "thorned"
+            },
+            {
+              "model": {
+                "type": "minecraft:model",
+                "model": "voidheart:item/glebe_sap_soporific"
+              },
+              "when": "soporific"
+            },
+            {
+              "model": {
+                "type": "minecraft:model",
+                "model": "voidheart:item/glebe_sap_nourishing"
+              },
+              "when": "nourishing"
+            },
+            {
+              "model": {
+                "type": "minecraft:model",
+                "model": "voidheart:item/glebe_sap_hungry"
+              },
+              "when": "hungry"
+            }
+          ],
+          "component": "voidheart:sap_temper",
+          "fallback": {
+            "type": "minecraft:model",
+            "model": "voidheart:item/glebe_sap"
+          },
+          "property": "minecraft:component"
         },
         "when": "gui"
       }
     ],
     "fallback": {
-      "type": "minecraft:model",
-      "model": "voidheart:item/glebe_sap_3d"
+      "type": "minecraft:select",
+      "cases": [
+        {
+          "model": {
+            "type": "minecraft:model",
+            "model": "voidheart:item/glebe_sap_snaring_3d"
+          },
+          "when": "snaring"
+        },
+        {
+          "model": {
+            "type": "minecraft:model",
+            "model": "voidheart:item/glebe_sap_thorned_3d"
+          },
+          "when": "thorned"
+        },
+        {
+          "model": {
+            "type": "minecraft:model",
+            "model": "voidheart:item/glebe_sap_soporific_3d"
+          },
+          "when": "soporific"
+        },
+        {
+          "model": {
+            "type": "minecraft:model",
+            "model": "voidheart:item/glebe_sap_nourishing_3d"
+          },
+          "when": "nourishing"
+        },
+        {
+          "model": {
+            "type": "minecraft:model",
+            "model": "voidheart:item/glebe_sap_hungry_3d"
+          },
+          "when": "hungry"
+        }
+      ],
+      "component": "voidheart:sap_temper",
+      "fallback": {
+        "type": "minecraft:model",
+        "model": "voidheart:item/glebe_sap_3d"
+      },
+      "property": "minecraft:component"
     },
     "property": "minecraft:display_context"
   }

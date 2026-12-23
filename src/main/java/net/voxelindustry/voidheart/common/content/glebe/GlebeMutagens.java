@@ -16,7 +16,8 @@ import java.util.Map;
 
 /**
  * Which items the Grafting Bench takes as mutagens and the allele each forces, from vanilla, dungeon loot and the Glebe's own making. No two push the
- * same change, save the forms of one mutagen: any sin metal nugget, any coalesced essence. A Strand of Creation forces the allele chosen at the bench.
+ * same change, save the forms of one mutagen: any sin metal nugget, any coalesced essence. A Strand of Creation forces the allele chosen at the bench. An addon's gene names
+ * its mutagens by a tag, behind the mod's own.
  */
 public final class GlebeMutagens
 {
@@ -39,8 +40,10 @@ public final class GlebeMutagens
             map.put(Items.PRISMARINE_CRYSTALS, Allele.WATER);
             map.put(Items.ROTTEN_FLESH, Allele.CARRION);
             map.put(VoidHeartItems.BLACK_BLOOD, Allele.SEEP);
+            map.put(VoidHeartItems.PILGRIM_CLOTH, Allele.BLOOD);
             map.put(Items.GLOW_INK_SAC, Allele.GLOW);
             map.put(VoidHeartItems.WRAITH_INK, Allele.SHADE);
+            map.put(Items.CACTUS, Allele.ARMED);
             for (var fill : VesselFill.values())
             {
                 if (fill != VesselFill.EMPTY)
@@ -67,7 +70,7 @@ public final class GlebeMutagens
 
     public static boolean isMutagen(ItemStack stack)
     {
-        return isStrand(stack) || pushes().containsKey(stack.getItem());
+        return isStrand(stack) || push(stack, null) != null;
     }
 
     /** The allele a mutagen forces, the strand's from the bench's choice, or null for no mutagen or a strand with nothing chosen. */
@@ -75,6 +78,14 @@ public final class GlebeMutagens
     {
         if (isStrand(stack))
             return strandChoice;
-        return pushes().get(stack.getItem());
+        var push = pushes().get(stack.getItem());
+        if (push != null || stack.isEmpty())
+            return push;
+        for (var allele : Allele.all())
+        {
+            if (allele.brought() != null && stack.is(allele.brought().mutagens()))
+                return allele;
+        }
+        return null;
     }
 }

@@ -41,7 +41,7 @@ class WildStockTest
                 carried.add(genome.second()[locus.ordinal()]);
             }
         }
-        assertThat(carried).contains(Allele.PARASITIC, Allele.SYMBIONT, Allele.ESSENCE, Allele.VOID, Allele.NOURISHING, Allele.WILD)
+        assertThat(carried).contains(Allele.PARASITIC, Allele.SYMBIONT, Allele.ESSENCE, Allele.ARMED, Allele.VOID, Allele.NOURISHING, Allele.WILD)
                 .doesNotContain(Allele.DEVOURS);
     }
 

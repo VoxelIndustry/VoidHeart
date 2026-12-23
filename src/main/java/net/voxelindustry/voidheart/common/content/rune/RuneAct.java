@@ -154,10 +154,7 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
     {
         if (caster instanceof Player by)
             return by == struck || by.canHarmPlayer(struck);
-        if (owner == null || owner.equals(struck.getUUID()))
-            return true;
-        var ownerPlayer = level.getServer().getPlayerList().getPlayer(owner);
-        return ownerPlayer != null ? ownerPlayer.canHarmPlayer(struck) : level.isPvpAllowed();
+        return owner == null || RuneAllies.mayHarm(level, owner, struck);
     }
 
     /**

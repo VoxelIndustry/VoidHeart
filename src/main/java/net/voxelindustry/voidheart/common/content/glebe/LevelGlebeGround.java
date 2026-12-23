@@ -7,6 +7,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
 import net.voxelindustry.voidheart.common.content.salt.SaltWard;
 import net.voxelindustry.voidheart.common.energy.fissure.VoidFissures;
+import net.voxelindustry.voidheart.common.energy.ley.LeyGrowers;
 import net.voxelindustry.voidheart.common.ley.flow.LeyTopology;
 import org.jspecify.annotations.Nullable;
 
@@ -17,7 +18,8 @@ import java.util.UUID;
  * any block near its planter's Trellis. A carpet lies on it, a stalk stands on it or on the stalk below, up to {@link #STALK_HEIGHT} high, a creeper
  * clings to it on a wall or ceiling, and a canopy hangs over it with two blocks open between. A root grows through natural soil with open air no more than {@link #ROOT_DEPTH} blocks of soil over it. Salt
  * stands in the way of all but the root. What feeds a cell is looked up once per tick, from the cell or the block over it, so roots see the sky: Void
- * where its draw on the fields round it, or on its pocket's reserve, was met ({@link GlebeVoidDraw}), Seep where a fissure or a breach leaks, Carrion where a creature died lately.
+ * where its draw on the fields round it, or on its pocket's reserve, was met ({@link GlebeVoidDraw}), Seep where a fissure leaks or a standing breach's flesh lies near, Carrion where a creature died lately, Blood where black blood
+ * lies pooled or was poured lately.
  */
 final class LevelGlebeGround implements GlebeGround
 {
@@ -60,13 +62,13 @@ final class LevelGlebeGround implements GlebeGround
         var here = level.getBlockState(pos);
         if (!GlebeContent.roomFor(habit, here) || !GlebeContent.isCell(here) && habit != Allele.ROOT && SaltWard.isSalt(level, pos))
             return false;
-        return switch (habit)
+        return switch (habit.kind())
         {
             case CARPET -> anchors(level, state, pos, Direction.DOWN, owner);
             case STALK -> anchors(level, state, pos, Direction.DOWN, owner) || stalkBelow(level, pos) < STALK_HEIGHT && stalkBelow(level, pos) > 0;
             case CREEPER -> GlebeCreeperBlock.CLINGS.stream().anyMatch(face -> anchors(level, state, pos, face, owner));
             case CANOPY -> open(level, pos.below()) && open(level, pos.below(2)) && anchors(level, state, pos.below(CANOPY_HEIGHT - 1), Direction.DOWN, owner);
-            case ROOT -> nearSurface(level, pos);
+            case ROOT -> surfaceOver(level, pos) != null;
             default -> false;
         };
     }
@@ -89,23 +91,26 @@ final class LevelGlebeGround implements GlebeGround
         return count;
     }
 
+    /** Whether nothing solid stands there, a thicket gone in seconds aside. */
     private static boolean open(ServerLevel level, BlockPos pos)
     {
-        return level.getBlockState(pos).getCollisionShape(level, pos).isEmpty();
+        var state = level.getBlockState(pos);
+        return state.is(GlebeContent.GLEBE_THICKET) || state.getCollisionShape(level, pos).isEmpty();
     }
 
-    private static boolean nearSurface(ServerLevel level, BlockPos pos)
+    /** The open air over a root, through no more than so much soil, or null when it lies too deep or under a floor. */
+    static @Nullable BlockPos surfaceOver(ServerLevel level, BlockPos pos)
     {
         // Only through soil: a root never creeps under a floor laid over it
         for (int up = 1; up <= ROOT_DEPTH; up++)
         {
             var above = pos.above(up);
             if (open(level, above))
-                return true;
+                return above;
             if (!GlebeContent.roomFor(Allele.ROOT, level.getBlockState(above)))
-                return false;
+                return null;
         }
-        return false;
+        return null;
     }
 
     @Override
@@ -132,7 +137,7 @@ final class LevelGlebeGround implements GlebeGround
     @Override
     public boolean fed(long position, Allele feed)
     {
-        long key = position * 31 + feed.ordinal();
+        long key = position * 31 + feed.index();
         byte cached = fedCache.getOrDefault(key, (byte) -1);
         if (cached >= 0)
             return cached == 1;
@@ -146,24 +151,52 @@ final class LevelGlebeGround implements GlebeGround
         var pos = BlockPos.of(position);
         if (!level.isLoaded(pos))
             return false;
-        return switch (feed)
+        return switch (feed.kind())
         {
             case LIGHT -> light(pos) >= LIGHT_FEED;
             case DARK -> light(pos) <= DARK_FEED;
             case WATER -> nearWater(pos);
             case LEY -> LeyTopology.get(level).map(topology -> !topology.attachment(pos.getX(), pos.getZ()).isNone()).orElse(false)
-                        || net.voxelindustry.voidheart.common.energy.grid.VoidGrid.inVerdantField(level, pos);
+                        || net.voxelindustry.voidheart.common.energy.grid.VoidGrid.inVerdantField(level, pos)
+                        || LeyGrowers.supplyAt(level, pos) > 0;
             case VOID -> state.voidDraw().met(level, position);
-            case SEEP -> VoidFissures.strengthAt(level, pos) > 0;
+            case SEEP -> VoidFissures.strengthAt(level, pos) > 0 || GlebeFeeds.fleshNear(level, pos);
             case CARRION -> state.carrionNear(pos, level.getGameTime());
+            case BLOOD -> state.pouredNear(pos, level.getGameTime()) || GlebeFeeds.poolNear(level, pos);
             default -> false;
         };
     }
 
     @Override
-    public boolean quickened(long position, Allele feed)
+    public boolean samePlanter(int lineage, int other)
     {
-        return feed == Allele.VOID && fed(position, feed);
+        if (lineage == other)
+            return true;
+        var owner = state.ownerOf(lineage);
+        return owner != null && owner.equals(state.ownerOf(other));
+    }
+
+    @Override
+    public boolean sprouts(long position)
+    {
+        var pos = BlockPos.of(position);
+        if (!level.isLoaded(pos))
+            return false;
+        var here = level.getBlockState(pos);
+        return GlebeContent.isCell(here) && !here.is(GlebeContent.GLEBE_ROOT) && !(level.getBlockState(pos.above()).getBlock() instanceof GlebeStalkBlock)
+               && GlebeContent.HEDGE_CROSS.defaultBlockState().canSurvive(level, pos);
+    }
+
+    @Override
+    public double quickening(long position, Allele feed)
+    {
+        return switch (feed.kind())
+        {
+            case VOID -> fed(position, feed) ? GlebeBalance.VOID_QUICKENING : 0;
+            case BLOOD -> fed(position, feed) ? GlebeBalance.BLOOD_QUICKENING : 0;
+            case LEY -> GlebeBalance.GROWER_QUICKENING * LeyGrowers.supplyAt(level, BlockPos.of(position));
+            default -> 0;
+        };
     }
 
     private int light(BlockPos pos)

@@ -99,6 +99,28 @@ class GlebePreview
         draw("spreads", scene, new int[] { 50, 150, 300, 600 }, 4);
     }
 
+    /** Heads show bright among the grown cells they keep from ripening. Every head strikes once at step 700, and others rise after. */
+    @Test
+    void drawArmed() throws IOException
+    {
+        var scene = scene(64, 32, glebe ->
+        {
+            glebe.plant(Genome.pure(ARMED, THORNED, FIXED), at(16, 16));
+            for (int x : new int[] { 40, 47, 54 })
+                glebe.plant(Genome.pure(SESSILE, ARMED, THORNED, FIXED), at(x, 16));
+        });
+        draw("armed", scene, new int[] { 100, 300, 699, 705, 730 }, 5, step ->
+        {
+            if (step != 700)
+                return;
+            for (var planting : scene.glebe.plantings())
+            {
+                for (long head : scene.glebe.heads(planting.id()))
+                    scene.glebe.strike(head);
+            }
+        });
+    }
+
     @Test
     void writeFillTimes() throws IOException
     {

@@ -1,0 +1,14 @@
+{
+  "tier": 3,
+  "constellation": "glebe",
+  "icon": "minecraft:cactus",
+  "insight_cost": 27,
+  "knowledge_cost": 3000,
+  "knowledge_per_second": 2,
+  "requires": [
+    "voidheart:rogation"
+  ],
+  "hidden_until": [
+    "voidheart:lammas"
+  ]
+}

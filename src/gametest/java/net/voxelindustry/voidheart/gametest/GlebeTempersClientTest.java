@@ -24,7 +24,7 @@ import java.util.List;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 
 /**
- * How a glebe treats what touches it: a pig in Snaring, Thorned and Soporific cells is slowed, pricked and dulled, the planter standing in Thorned is
+ * How a glebe treats what touches it: a pig in Snaring, Thorned and Soporific cells is slowed, pricked as it moves and dulled, the planter standing in Thorned is
  * spared and in Nourishing mended, a Hungry cell eats an item left lying a while but not one just dropped, a Spores cell puffs its Snaring over a pig
  * beside it, a Thorned strain is refused before Rogation, and a ripe fed Holds cell keeps its column from a breach's flesh while a Yields cell loses it.
  */
@@ -91,7 +91,17 @@ public class GlebeTempersClientTest implements FabricClientGameTest
                 pig(server, SOPORIFIC);
                 context.waitTicks(30);
                 expect(server.computeOnServer(minecraft -> pigAt(minecraft, SNARING).hasEffect(MobEffects.SLOWNESS)), "the Snaring cell didn't slow the pig in it");
-                expect(server.computeOnServer(minecraft -> pigAt(minecraft, THORNED).getHealth() < pigAt(minecraft, THORNED).getMaxHealth()), "the Thorned cell didn't prick the pig in it");
+                // Thorns prick what moves, beasts included, and nothing that stands still
+                server.runOnServer(minecraft ->
+                {
+                    var pig = pigAt(minecraft, THORNED);
+                    pig.setHealth(pig.getMaxHealth());
+                });
+                context.waitTicks(30);
+                expect(server.computeOnServer(minecraft -> pigAt(minecraft, THORNED).getHealth() == pigAt(minecraft, THORNED).getMaxHealth()), "the Thorned cell pricked a pig standing still in it");
+                server.runOnServer(minecraft -> pigAt(minecraft, THORNED).setDeltaMovement(0.1, 0, 0));
+                context.waitTicks(5);
+                expect(server.computeOnServer(minecraft -> pigAt(minecraft, THORNED).getHealth() < pigAt(minecraft, THORNED).getMaxHealth()), "the Thorned cell didn't prick the pig moving in it");
                 expect(server.computeOnServer(minecraft -> pigAt(minecraft, SOPORIFIC).hasEffect(MobEffects.WEAKNESS)), "the Soporific cell didn't dull the pig in it");
 
                 // The planter's own side is spared, and mended

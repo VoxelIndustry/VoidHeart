@@ -1,0 +1,15 @@
+{
+  "model": {
+    "type": "minecraft:condition",
+    "component": "voidheart:potted_cutting",
+    "on_false": {
+      "type": "minecraft:model",
+      "model": "voidheart:item/glebe_pot"
+    },
+    "on_true": {
+      "type": "minecraft:model",
+      "model": "voidheart:item/glebe_pot_planted"
+    },
+    "property": "minecraft:has_component"
+  }
+}

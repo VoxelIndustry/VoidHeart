@@ -5,7 +5,6 @@ import net.voxelindustry.voidheart.common.content.glebe.Genome;
 import net.voxelindustry.voidheart.common.content.glebe.Locus;
 import org.jspecify.annotations.Nullable;
 
-import java.util.EnumSet;
 import java.util.Set;
 
 /**
@@ -19,9 +18,9 @@ public final class GraftRules
     public static final int HEAVY_STRAIN = 8;
 
     /** What Flesh takes at each locus it is particular about; the others it takes as they come. */
-    static final Set<Allele> FLESH_HABITS  = EnumSet.of(Allele.ROOT, Allele.CREEPER);
-    static final Set<Allele> FLESH_FEEDS   = EnumSet.of(Allele.CARRION, Allele.SEEP);
-    static final Set<Allele> FLESH_TEMPERS = EnumSet.of(Allele.HUNGRY, Allele.NOURISHING, Allele.THORNED);
+    static final Set<Allele> FLESH_HABITS  = Set.of(Allele.ROOT, Allele.CREEPER);
+    static final Set<Allele> FLESH_FEEDS   = Set.of(Allele.CARRION, Allele.SEEP);
+    static final Set<Allele> FLESH_TEMPERS = Set.of(Allele.HUNGRY, Allele.NOURISHING, Allele.THORNED);
 
     private GraftRules()
     {

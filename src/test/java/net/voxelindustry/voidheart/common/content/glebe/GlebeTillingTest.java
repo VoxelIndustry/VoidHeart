@@ -32,8 +32,8 @@ class GlebeTillingTest
     {
         var glebe = new Glebe();
         var planting = glebe.plant(SESSILE_STRAIN, at(0, 0));
-        glebe.quicken(at(0, 0));
-        glebe.quicken(at(0, 0));
+        glebe.quicken(at(0, 0), new GlebeField(16, 16));
+        glebe.quicken(at(0, 0), new GlebeField(16, 16));
         glebe.harvest(at(0, 0));
         glebe.remove(at(0, 0));
         assertThat(glebe.tilled()).extracting(Glebe.Tilled::tilling)
@@ -68,7 +68,7 @@ class GlebeTillingTest
         glebe.plant(SESSILE_STRAIN, at(1, 0));
         assertThat(glebe.hasHost(at(0, 0))).as("a sprouting host").isFalse();
         for (int i = 0; i < GlebeBalance.GROWN_STEPS; i++)
-            glebe.quicken(at(1, 0));
+            glebe.quicken(at(1, 0), new GlebeField(16, 16));
         assertThat(glebe.hasHost(at(0, 0))).as("a grown host").isTrue();
         assertThat(glebe.hasHost(at(1, 0))).as("the host isn't parasitic").isFalse();
     }

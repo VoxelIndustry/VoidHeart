@@ -20,6 +20,9 @@ import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.render.divining.LeyDiviningRender;
 import net.voxelindustry.voidheart.client.render.divining.LeySightPlan;
 import net.voxelindustry.voidheart.common.curse.Corruption;
+import net.voxelindustry.voidheart.common.content.glebe.Allele;
+import net.voxelindustry.voidheart.common.content.glebe.Genome;
+import net.voxelindustry.voidheart.common.content.glebe.GlebeState;
 import net.voxelindustry.voidheart.common.energy.ley.LeyGrowerTile;
 import net.voxelindustry.voidheart.common.energy.ley.LeySpurs;
 import net.voxelindustry.voidheart.common.energy.ley.LeyStoneBalance;
@@ -100,6 +103,7 @@ public class LeyStoneClientTest implements FabricClientGameTest
             screenshots(context, server, scene);
             checkRodShowsSpurs(context, server, scene);
             checkGrower(context, server, scene);
+            checkGrowerFeedsGlebe(context, server, scene);
             checkBreaking(context, server, scene);
         }
 
@@ -474,6 +478,59 @@ public class LeyStoneClientTest implements FabricClientGameTest
         float supply = server.computeOnServer(minecraft -> minecraft.overworld().getBlockEntity(scene.grower()) instanceof LeyGrowerTile grower ? grower.supply() : -1F);
         expect(supply > 0.5F, "The grower should draw from the spur, supply " + supply);
         expect(ages[0] > ages[1] * 1.3F && ages[0] > 0, "Wheat around a powered grower should grow faster: " + ages[0] + " stages against " + ages[1] + " over " + rounds + " rounds");
+    }
+
+    /**
+     * Beside the grower a Ley-fed strain, far from any line, grows as though on one and faster than a Light-fed one beside it, while the same strain on
+     * the control plot starves. Taken down, the grower feeds nothing.
+     */
+    private static void checkGrowerFeedsGlebe(ClientGameTestContext context, TestServerContext server, Scene scene)
+    {
+        for (var centre : new BlockPos[] { scene.grower(), scene.control() })
+        {
+            int x = centre.getX(), z = centre.getZ();
+            server.runCommand(String.format("fill %d %d %d %d %d %d air replace wheat", x - 3, FLAT_FEET, z - 3, x + 3, FLAT_FEET, z + 3));
+            server.runCommand(String.format("fill %d %d %d %d %d %d grass_block", x - 3, FLAT_GROUND, z - 3, x + 3, FLAT_GROUND, z + 3));
+        }
+        context.waitTicks(30);
+        var onLey = scene.grower().offset(2, 0, 2);
+        var onLight = scene.grower().offset(-2, 0, -2);
+        var starved = scene.control().offset(2, 0, 2);
+        int steps = 16;
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            var glebe = GlebeState.get(level);
+            expect(glebe.groundFed(level, onLey, Allele.LEY), "the grower should feed a Ley strain beside it");
+            expect(!glebe.groundFed(level, onLey, Allele.VOID) && !glebe.groundFed(level, onLey, Allele.SEEP), "the grower should feed no other strain");
+            expect(!glebe.groundFed(level, starved, Allele.LEY), "the control plot should lie off every line, or it proves nothing");
+            glebe.plant(level, sessile(Allele.LEY), onLey, null);
+            glebe.plant(level, sessile(Allele.LIGHT), onLight, null);
+            glebe.plant(level, sessile(Allele.LEY), starved, null);
+            glebe.grow(level, steps);
+            int ley = age(glebe, onLey), light = age(glebe, onLight), off = age(glebe, starved);
+            expect(light == steps, "the Light-fed cell should be " + steps + " steps grown, was " + light);
+            expect(ley > light, "the Ley-fed cell beside the grower should outgrow a merely fed one, " + ley + " against " + light);
+            expect(off == 0, "the Ley-fed cell far from the grower should not have grown, was " + off);
+        });
+        aimFrom(context, server, scene.grower().getX() + 5.5, FLAT_FEET + 3, scene.grower().getZ() + 5.5, scene.grower().getX() + 0.5, FLAT_FEET, scene.grower().getZ() + 0.5, 10);
+        context.takeScreenshot("ley-grower-glebe");
+
+        setblock(server, scene.grower(), "air");
+        context.waitTicks(5);
+        expect(!server.computeOnServer(minecraft -> GlebeState.get(minecraft.overworld()).groundFed(minecraft.overworld(), onLey, Allele.LEY)),
+                "a grower taken down should feed nothing");
+    }
+
+    private static Genome sessile(Allele feed)
+    {
+        return Genome.pure(Allele.CARPET, Allele.SESSILE, feed, Allele.NOTHING, Allele.INERT, Allele.YIELDS, Allele.FIXED);
+    }
+
+    private static int age(GlebeState glebe, BlockPos pos)
+    {
+        var cell = glebe.glebe().cell(pos.asLong());
+        return cell == null ? -1 : cell.age();
     }
 
     private static void plot(TestServerContext server, BlockPos centre)

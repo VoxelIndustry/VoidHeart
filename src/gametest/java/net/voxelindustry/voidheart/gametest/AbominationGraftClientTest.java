@@ -18,6 +18,8 @@ import net.voxelindustry.voidheart.common.content.abomination.MakingRules;
 import net.voxelindustry.voidheart.common.content.abomination.jar.GlassJarItem;
 import net.voxelindustry.voidheart.common.content.abomination.organ.AmalgamationOrganTile;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
+import net.voxelindustry.voidheart.api.glebe.TemperContact;
+import net.voxelindustry.voidheart.testmod.TestAddon;
 import net.voxelindustry.voidheart.common.content.glebe.Allele;
 import net.voxelindustry.voidheart.common.content.glebe.Genome;
 import net.voxelindustry.voidheart.common.content.glebe.ScionItem;
@@ -278,6 +280,34 @@ public class AbominationGraftClientTest implements FabricClientGameTest
             expect(zombie.hasEffect(net.minecraft.world.effect.MobEffects.SLOWNESS), "Expected the struck graft's spores to snare the zombie");
             zombie.discard();
         });
+        release(context, server);
+
+        // An addon's temper, brought by the body's own blow and by its spores
+        var brackish = Allele.byName(TestAddon.MOD_ID + ":brackish");
+        var brought = grafted(context, server, Genome.pure(Allele.CARPET, Allele.RUNNER, Allele.LIGHT, Allele.SPORES, brackish, Allele.YIELDS, Allele.FIXED));
+        waitFor(context, server, 60, "Expected the brackish graft fed", minecraft -> body(minecraft, brought).graftFed());
+        server.runOnServer(minecraft ->
+        {
+            var creature = body(minecraft, brought);
+            expect(creature.design().graft().expressed(net.voxelindustry.voidheart.common.content.glebe.Locus.TEMPER) == brackish, "Expected the body to keep the addon's gene");
+            TestAddon.BRACKISH_FROM.clear();
+            var struck = spawn(minecraft, net.minecraft.world.entity.EntityTypes.ZOMBIE, creature.getX() + 1, creature.getY(), creature.getZ());
+            struck.setNoAi(true);
+            creature.doHurtTarget(minecraft.overworld(), struck);
+            expect(struck.entityTags().contains(TestAddon.SOAKED) && TestAddon.BRACKISH_FROM.equals(java.util.Set.of(TemperContact.Source.GRAFT)),
+                    "Expected the graft's blow to soak the zombie, came from " + TestAddon.BRACKISH_FROM);
+            struck.discard();
+            var near = spawn(minecraft, net.minecraft.world.entity.EntityTypes.ZOMBIE, creature.getX() + 1.5, creature.getY(), creature.getZ());
+            near.setNoAi(true);
+            creature.hurtServer(minecraft.overworld(), minecraft.overworld().damageSources().mobAttack(near), 1);
+            expect(near.entityTags().contains(TestAddon.SOAKED) && TestAddon.BRACKISH_FROM.contains(TemperContact.Source.SPORES),
+                    "Expected the struck graft's spores to soak the zombie, came from " + TestAddon.BRACKISH_FROM);
+            near.discard();
+        });
+        waitForClient(context, 40, "Expected the client to be told the addon's gene", minecraft -> java.util.stream.StreamSupport
+                .stream(minecraft.level.entitiesForRendering().spliterator(), false)
+                .anyMatch(entity -> entity instanceof net.voxelindustry.voidheart.common.content.abomination.Abomination body && body.design().graft() != null
+                                    && body.design().graft().expressed(net.voxelindustry.voidheart.common.content.glebe.Locus.TEMPER) == brackish));
         release(context, server);
 
         // Shade: a zombie sees it only from a few blocks

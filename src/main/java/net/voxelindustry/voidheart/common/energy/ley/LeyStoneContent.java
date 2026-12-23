@@ -62,6 +62,7 @@ public final class LeyStoneContent
         LeyStonePayloads.register();
         LeySpurs.register();
         LeyWards.register();
+        LeyGrowers.register();
     }
 
     /**

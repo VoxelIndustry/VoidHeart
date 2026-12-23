@@ -49,6 +49,8 @@ final class AltarDraughts
         stillness(1_500, "emergency_back_portal");
         // A way home held still against the depths' pull
         stillness(2_500, "travel_anchor");
+        // A strain held to one pot, never to spread
+        stillness(3_000, "glebe_pot");
         // What settles void energy into essence is primed with the first thing it settles into
         stillness(4_000, "pit_head");
         // A Greater slate remembers a heavier rune; a Supreme one is cut for what the reactor's research teaches

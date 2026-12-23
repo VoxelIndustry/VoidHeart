@@ -9,5 +9,8 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 public interface LivingEntityLastHurtAccessor
 {
     @Accessor("lastHurt")
+    float voidheart$getLastHurt();
+
+    @Accessor("lastHurt")
     void voidheart$setLastHurt(float lastHurt);
 }

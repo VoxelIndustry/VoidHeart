@@ -27,6 +27,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 
 /**
  * One cell of a carpet glebe, lying on the ground, and the base of every other habit's cell. The glebe's saved data says whose it is; the block only
@@ -38,9 +39,13 @@ public class GlebeCellBlock extends Block implements BonemealableBlock
     public static final IntegerProperty STAGE   = IntegerProperty.create("stage", 0, 2);
     /** Set on a ripe cell of a Glow strain, which lights the ground round it. */
     public static final BooleanProperty GLOWING = BooleanProperty.create("glowing");
+    /** What {@link #YIELD} holds on a great plant's head, one past the yields: a value of its own rather than a state, which would double every cell's. */
+    public static final int GREAT = (int) java.util.Arrays.stream(BuiltInAllele.values()).filter(allele -> allele.locus == Locus.YIELD).count();
+    /** What {@link #YIELD} holds for any addon's yield: the states are fixed before addons register, so they share one and look alike. */
+    public static final int BROUGHT = GREAT + 1;
     /** The strain's feed and yield, as their places in {@link Allele#of}, which tint its body and its glints and seeds. */
     public static final IntegerProperty FEED    = IntegerProperty.create("feed", 0, Allele.of(Locus.FEED).size() - 1);
-    public static final IntegerProperty YIELD   = IntegerProperty.create("yield", 0, Allele.of(Locus.YIELD).size() - 1);
+    public static final IntegerProperty YIELD   = IntegerProperty.create("yield", 0, BROUGHT);
     /**
      * Set on a stalk's foot, a trunk's foot or a creeper on the ground when a carpet borders it, as water logs a block: the carpet's growth is drawn round
      * it, so the habits overlap where they can. It is looks alone; nothing grows, yields or holds ground there.
@@ -66,6 +71,21 @@ public class GlebeCellBlock extends Block implements BonemealableBlock
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder)
     {
         builder.add(STAGE, GLOWING, FEED, YIELD);
+    }
+
+    /** What {@link #YIELD} holds for a strain of that yield. */
+    public static int yieldValue(Allele yield)
+    {
+        return yield.kind() == null ? BROUGHT : Allele.of(Locus.YIELD).indexOf(yield);
+    }
+
+    /** What the cell yields, a great plant's head being Armed. An addon's yield, which the state can't tell from another's, reads as none. */
+    public static Allele yieldOf(BlockState state)
+    {
+        int yield = state.getValue(YIELD);
+        if (yield == BROUGHT)
+            return Allele.NOTHING;
+        return yield == GREAT ? Allele.ARMED : Allele.of(Locus.YIELD).get(yield);
     }
 
     /** Whether growth standing here is undergrown: on sturdy ground, with a carpet cell beside it. */
@@ -125,19 +145,28 @@ public class GlebeCellBlock extends Block implements BonemealableBlock
             GlebeTempers.touch(server, pos, entity);
     }
 
-    /** A ripe Fruit cell gives its fruit to an empty hand. */
+    /** A ripe Fruit cell gives its fruit to an empty hand, and an addon's yield what it likes. */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit)
     {
         if (state.getValue(STAGE) != Glebe.Stage.RIPE.ordinal() || !player.getMainHandItem().isEmpty() || !(level instanceof ServerLevel server))
             return InteractionResult.PASS;
-        return GlebeYields.pick(server, pos, player) ? InteractionResult.SUCCESS : InteractionResult.PASS;
+        return GlebeYields.pick(server, pos, player) || GlebeYields.gather(server, pos, player, InteractionHand.MAIN_HAND) ? InteractionResult.SUCCESS
+                : InteractionResult.PASS;
     }
 
-    /** A glass bottle takes a ripe Sap cell's sap. */
+    /** A glass bottle takes a ripe Sap cell's sap, and black blood is poured out over a Blood-fed strain. */
     @Override
     protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit)
     {
+        if (stack.is(VoidHeartItems.BLACK_BLOOD) && Allele.of(Locus.FEED).get(state.getValue(FEED)) == Allele.BLOOD)
+        {
+            if (!(level instanceof ServerLevel server))
+                return InteractionResult.SUCCESS;
+            return GlebeYields.pourBlood(server, pos, player, hand) ? InteractionResult.SUCCESS : InteractionResult.FAIL;
+        }
+        if (state.getValue(YIELD) == BROUGHT && level instanceof ServerLevel server && !stack.isEmpty() && GlebeYields.gather(server, pos, player, hand))
+            return InteractionResult.SUCCESS;
         if (!stack.is(Items.GLASS_BOTTLE) || state.getValue(STAGE) != Glebe.Stage.RIPE.ordinal())
             return InteractionResult.TRY_WITH_EMPTY_HAND;
         if (!(level instanceof ServerLevel server))
@@ -161,7 +190,7 @@ public class GlebeCellBlock extends Block implements BonemealableBlock
     {
         if (state.getValue(STAGE) >= 2)
             return false;
-        return !(level instanceof ServerLevel server) || GlebeState.get(server).glebe().cell(pos.asLong()) != null;
+        return !(level instanceof ServerLevel server) || GlebeState.get(server).quickens(server, pos);
     }
 
     @Override

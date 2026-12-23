@@ -61,6 +61,11 @@ public final class RibPlan
     public static final int TIP_REACH = (int) Math.ceil(InvasionBalance.TEAR_HEIGHT_LAST + InvasionBalance.TEAR_LIFT + RISE_OVER + RISE_JITTER
                                                         + ROOT_RADIUS + RADIUS_JITTER + BULGE + 2);
 
+    /**
+     * No rib's mound lies in the ground farther than this from its core.
+     */
+    public static final double GROUND_REACH = ROOT_RADIUS + RADIUS_JITTER + MOUND_RADIUS + 1;
+
     private RibPlan()
     {
     }

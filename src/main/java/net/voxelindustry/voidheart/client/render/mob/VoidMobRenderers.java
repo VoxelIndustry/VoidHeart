@@ -89,6 +89,7 @@ public final class VoidMobRenderers
         ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.model.mob.UndertowModel.LAYER, net.voxelindustry.voidheart.client.model.mob.UndertowModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.model.mob.CapMotherModel.LAYER, net.voxelindustry.voidheart.client.model.mob.CapMotherModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.model.mob.CapSproutModel.LAYER, net.voxelindustry.voidheart.client.model.mob.CapSproutModel::createBodyLayer);
+        ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.model.mob.GapingBaitModel.LAYER, net.voxelindustry.voidheart.client.model.mob.GapingBaitModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.model.mob.ColonyBellModel.LAYER, net.voxelindustry.voidheart.client.model.mob.ColonyBellModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.model.mob.ColonyBellSacModel.LAYER, net.voxelindustry.voidheart.client.model.mob.ColonyBellSacModel::createSacLayer);
         ModelLayerRegistry.registerModelLayer(WraithScarabModel.LAYER, WraithScarabModel::createBodyLayer);
@@ -273,6 +274,8 @@ public final class VoidMobRenderers
         EntityRenderers.register(VoidHeartEntities.UNDERTOW, UndertowRender::new);
         EntityRenderers.register(VoidHeartEntities.CAP_MOTHER, CapMotherRender::new);
         EntityRenderers.register(VoidHeartEntities.CAP_SPROUT, CapSproutRender::new);
+        EntityRenderers.register(VoidHeartEntities.GAPING_BAIT, GapingBaitRender::new);
+        EntityRenderers.register(VoidHeartEntities.THROWN_GLEBE_FRUIT, net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
         EntityRenderers.register(VoidHeartEntities.CAP_SPORE, context -> new GlowQuadRender<>(context, texture("cap_spore"), 0.18F));
         EntityRenderers.register(VoidHeartEntities.COLONY_BELL, ColonyBellRender::new);
         EntityRenderers.register(VoidHeartEntities.BUDDED_BELL, ColonyBellRender::new);
