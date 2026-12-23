@@ -25,8 +25,8 @@ import java.util.List;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 
 /**
- * On the star's face insights are fed to each constellation's astra by clicking it, one at a time or ten with shift, and it works them into breakthroughs
- * of that constellation alone, which reveal its researches.
+ * On the star's face insights are fed to each constellation's astra by clicking it, ten at a time or all the next breakthrough lacks with shift, and it
+ * works them into breakthroughs of that constellation alone, which reveal its researches.
  */
 public class ResearchAstraClientTest implements FabricClientGameTest
 {
@@ -70,7 +70,7 @@ public class ResearchAstraClientTest implements FabricClientGameTest
 
             server.runCommand("execute as @a run voidheart research grant voidheart:the_shores");
             server.runCommand("execute as @a run voidheart research grant voidheart:rubicon");
-            server.runCommand("execute as @a run voidheart research insights 40");
+            server.runCommand("execute as @a run voidheart research insights 400");
             int insights = server.computeOnServer(minecraft -> knowledge(minecraft).getInsights());
 
             openRepository(context, server);
@@ -92,11 +92,12 @@ public class ResearchAstraClientTest implements FabricClientGameTest
             hover(context, wayfaring);
             context.waitTicks(5);
             context.takeScreenshot("astra-cold-tooltip");
+            int handful = AstraBalance.PRESS_FEED;
 
-            // One click feeds one insight
+            // One click feeds a handful
             click(context, wayfaring);
-            waitFor(context, server, 40, "A click on an astra should feed it one insight", minecraft -> knowledge(minecraft).getInsights() == insights - 1);
-            expect(server.computeOnServer(minecraft -> taken(knowledge(minecraft).astraOf(WAYFARING))) == 1, "The insight should go to the astra clicked");
+            waitFor(context, server, 40, "A click on an astra should feed it ten insights", minecraft -> knowledge(minecraft).getInsights() == insights - handful);
+            expect(server.computeOnServer(minecraft -> taken(knowledge(minecraft).astraOf(WAYFARING))) == handful, "The insights should go to the astra clicked");
             expect(server.computeOnServer(minecraft -> knowledge(minecraft).astraOf(HOST)).equals(Astra.COLD), "The other astra should stay cold");
 
             // Until the server answers, an insight sent is no longer there to send again
@@ -105,40 +106,38 @@ public class ResearchAstraClientTest implements FabricClientGameTest
                 int before = screen(client).insightsLeft();
                 var press = new MouseButtonEvent(wayfaring[0], wayfaring[1], new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0));
                 screen(client).mouseClicked(press, false);
-                expect(screen(client).insightsLeft() == before - 1, "An insight just sent should no longer count as held, " + screen(client).insightsLeft() + " are");
+                expect(screen(client).insightsLeft() == before - handful, "Insights just sent should no longer count as held, " + screen(client).insightsLeft() + " are");
                 expect(ResearchScreen.snapshot.insights() == before, "The server should not have answered within the same frame");
             });
-            waitFor(context, server, 40, "The insight sent should be fed", minecraft -> knowledge(minecraft).getInsights() == insights - 2);
+            waitFor(context, server, 40, "The insights sent should be fed", minecraft -> knowledge(minecraft).getInsights() == insights - 2 * handful);
             waitForClient(context, 40, "Once answered, what the screen counts should be what the server holds",
-                    client -> ResearchScreen.snapshot.insights() == insights - 2 && screen(client).insightsLeft() == insights - 2);
+                    client -> ResearchScreen.snapshot.insights() == insights - 2 * handful && screen(client).insightsLeft() == insights - 2 * handful);
             server.runOnServer(minecraft ->
             {
-                knowledge(minecraft).withdrawAstra(WAYFARING, 1);
+                knowledge(minecraft).withdrawAstra(WAYFARING, handful);
                 Knowledge.sendSnapshot(player(minecraft));
             });
             context.waitTicks(3);
 
-            // Control feeds what the next breakthrough still lacks
+            // Shift feeds what the next breakthrough still lacks
             int lacking = context.computeOnClient(client -> screen(client).shownAstra(WAYFARING).lacking());
-            expect(lacking == Astra.costOf(0) - 1, "With one insight fed the first breakthrough should lack " + (Astra.costOf(0) - 1) + ", not " + lacking);
-            context.getInput().holdControl();
-            click(context, wayfaring);
-            context.getInput().releaseControl();
-            waitFor(context, server, 40, "A ctrl-click on an astra should feed what the next breakthrough lacks", minecraft -> knowledge(minecraft).getInsights() == insights - 1 - lacking);
-
-            // Shift feeds ten
+            expect(lacking == Astra.costOf(0) - handful, "With ten insights fed the first breakthrough should lack " + (Astra.costOf(0) - handful) + ", not " + lacking);
             context.getInput().holdShift();
             click(context, wayfaring);
             context.getInput().releaseShift();
-            int fedSoFar = 1 + lacking + AstraBalance.SHIFT_FEED;
-            waitFor(context, server, 40, "A shift-click on an astra should feed it ten insights", minecraft -> knowledge(minecraft).getInsights() == insights - fedSoFar);
+            waitFor(context, server, 40, "A shift-click on an astra should feed what the next breakthrough lacks", minecraft -> knowledge(minecraft).getInsights() == insights - handful - lacking);
+
+            // With the next breakthrough paid, a click still feeds a handful toward the one after
+            click(context, wayfaring);
+            int fedSoFar = 2 * handful + lacking;
+            waitFor(context, server, 40, "A click on an astra already fed enough should feed it ten insights", minecraft -> knowledge(minecraft).getInsights() == insights - fedSoFar);
             context.waitTicks(4);
             context.takeScreenshot("astra-fed");
 
-            // A right-click takes one waiting on the orbit back
+            // A right-click takes a handful waiting on the orbit back
             context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
-            waitFor(context, server, 40, "A right-click on an astra should take an insight back", minecraft -> knowledge(minecraft).getInsights() == insights - fedSoFar + 1);
-            expect(server.computeOnServer(minecraft -> taken(knowledge(minecraft).astraOf(WAYFARING))) == fedSoFar - 1, "The insight taken back should leave the astra");
+            waitFor(context, server, 40, "A right-click on an astra should take ten insights back", minecraft -> knowledge(minecraft).getInsights() == insights - fedSoFar + handful);
+            expect(server.computeOnServer(minecraft -> taken(knowledge(minecraft).astraOf(WAYFARING))) == fedSoFar - handful, "The insights taken back should leave the astra");
 
             // Played forward, it works the pile into breakthroughs, faster the more it has worked lately
             server.runCommand("execute as @a run voidheart research astra " + WAYFARING + " work 150");
@@ -173,22 +172,16 @@ public class ResearchAstraClientTest implements FabricClientGameTest
             context.runOnClient(client -> screen(client).deselect());
 
             // Fed hard, it burns ablaze
-            for (int i = 0; i < 2; i++)
-            {
-                context.getInput().holdShift();
-                click(context, wayfaring);
-                context.getInput().releaseShift();
-                context.waitTicks(4);
-            }
-            server.runCommand("execute as @a run voidheart research astra " + WAYFARING + " work 200");
+            server.runOnServer(minecraft -> knowledge(minecraft).feedAstra(WAYFARING, 280));
+            server.runCommand("execute as @a run voidheart research astra " + WAYFARING + " work 250");
             waitFor(context, server, 40, "Fed hard, the astra should burn ablaze", minecraft -> knowledge(minecraft).astraOf(WAYFARING).burn() == Astra.Burn.ABLAZE);
             server.runCommand("execute as @a run voidheart research astra " + HOST + " hold 5");
             // The other two worked as hard, to see how each constellation's burns
-            server.runCommand("execute as @a run voidheart research insights 60");
+            server.runCommand("execute as @a run voidheart research insights 600");
             server.runOnServer(minecraft ->
             {
                 for (var other : List.of(HOST, ASCENSION))
-                    knowledge(minecraft).feedAstra(other, 26);
+                    knowledge(minecraft).feedAstra(other, 260);
             });
             for (var other : List.of(HOST, ASCENSION))
                 server.runCommand("execute as @a run voidheart research astra " + other + " work 260");
@@ -211,11 +204,13 @@ public class ResearchAstraClientTest implements FabricClientGameTest
             context.takeScreenshot("astra-no-insights-tooltip");
 
             // Worked dry, it needs insights again while it is still hot
-            server.runCommand("execute as @a run voidheart research astra " + WAYFARING + " work 130");
+            server.runCommand("execute as @a run voidheart research astra " + WAYFARING + " work 160");
+            var dry = server.computeOnServer(minecraft -> knowledge(minecraft).astraOf(WAYFARING));
+            expect(!dry.working() && dry.burn() != Astra.Burn.COLD, "The astra should have worked all it was fed and still be hot, it is " + dry);
             hover(context, wayfaring);
             context.waitTicks(10);
             context.takeScreenshot("astra-hot-no-insights-tooltip");
-            server.runCommand("execute as @a run voidheart research insights 30");
+            server.runCommand("execute as @a run voidheart research insights 300");
             context.waitTicks(30);
             context.takeScreenshot("astra-hot-tooltip");
 
