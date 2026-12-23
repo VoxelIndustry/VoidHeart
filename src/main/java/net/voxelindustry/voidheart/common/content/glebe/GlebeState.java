@@ -9,11 +9,14 @@ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
+import net.voxelindustry.voidheart.common.content.covenant.CovenantBook;
+import net.voxelindustry.voidheart.common.content.hoard.Widening;
 import net.voxelindustry.voidheart.common.world.daedalus.VoidDaedalus;
 import net.voxelindustry.voidheart.common.world.dungeon.VoidDungeons;
 import org.jspecify.annotations.Nullable;
@@ -35,7 +38,7 @@ public final class GlebeState extends SavedData
 {
     private record Saved(int nextPlanting, int nextLineage, List<Glebe.SavedLineage> lineages, List<Glebe.SavedPlanting> plantings,
                          List<Glebe.SavedCell> cells, Map<String, UUID> owners, List<Long> trellisAt, List<UUID> trellisOwners, List<Long> unlaid,
-                         List<Glebe.Hedge> hedges, List<Poured> poured)
+                         List<Glebe.Hedge> hedges, List<Poured> poured, List<Long> widenedAt, List<UUID> widenedTo)
     {
         static final Codec<Saved> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.INT.optionalFieldOf("next_planting", 0).forGetter(Saved::nextPlanting),
@@ -48,7 +51,9 @@ public final class GlebeState extends SavedData
                 UUIDUtil.CODEC.listOf().optionalFieldOf("trellis_owners", List.of()).forGetter(Saved::trellisOwners),
                 Codec.LONG.listOf().optionalFieldOf("unlaid", List.of()).forGetter(Saved::unlaid),
                 GlebeCodecs.HEDGE.listOf().optionalFieldOf("hedges", List.of()).forGetter(Saved::hedges),
-                Poured.CODEC.listOf().optionalFieldOf("poured", List.of()).forGetter(Saved::poured)
+                Poured.CODEC.listOf().optionalFieldOf("poured", List.of()).forGetter(Saved::poured),
+                Codec.LONG.listOf().optionalFieldOf("trellis_widened_at", List.of()).forGetter(Saved::widenedAt),
+                UUIDUtil.CODEC.listOf().optionalFieldOf("trellis_widened_to", List.of()).forGetter(Saved::widenedTo)
         ).apply(instance, Saved::new));
     }
 
@@ -59,6 +64,8 @@ public final class GlebeState extends SavedData
     private Glebe                              glebe;
     private final Int2ObjectOpenHashMap<UUID>  owners    = new Int2ObjectOpenHashMap<>();
     private final Long2ObjectOpenHashMap<UUID> trellises = new Long2ObjectOpenHashMap<>();
+    /** The covenant each widened Trellis serves beside its setter, by where it stands. */
+    private final Long2ObjectOpenHashMap<UUID> widened   = new Long2ObjectOpenHashMap<>();
     private final GlebeSchedule                schedule  = new GlebeSchedule();
     private final GlebeVoidDraw                voidDraw  = new GlebeVoidDraw();
     /** What befell each lineage lately, for Tilth runes watching it. Not saved. */
@@ -108,6 +115,11 @@ public final class GlebeState extends SavedData
         });
         for (int i = 0; i < Math.min(saved.trellisAt().size(), saved.trellisOwners().size()); i++)
             trellises.put((long) saved.trellisAt().get(i), saved.trellisOwners().get(i));
+        for (int i = 0; i < Math.min(saved.widenedAt().size(), saved.widenedTo().size()); i++)
+        {
+            if (trellises.containsKey((long) saved.widenedAt().get(i)))
+                widened.put((long) saved.widenedAt().get(i), saved.widenedTo().get(i));
+        }
         poured.addAll(saved.poured());
         // What was still to be laid when it was saved is laid from the model as it stands, so blocks and cells agree again
         for (long position : saved.unlaid())
@@ -125,13 +137,20 @@ public final class GlebeState extends SavedData
             at.add(entry.getLongKey());
             by.add(entry.getValue());
         }
+        var widenedAt = new java.util.ArrayList<Long>(widened.size());
+        var widenedTo = new java.util.ArrayList<UUID>(widened.size());
+        for (var entry : widened.long2ObjectEntrySet())
+        {
+            widenedAt.add(entry.getLongKey());
+            widenedTo.add(entry.getValue());
+        }
         var unlaid = new java.util.ArrayList<Long>(pending.size());
         for (var change : pending)
             unlaid.add(change.position());
         for (var chunk : parked.values())
             unlaid.addAll(chunk);
         return new Saved(glebe.nextPlanting(), glebe.nextLineage(), glebe.savedLineages(), glebe.savedPlantings(), glebe.savedCells(), savedOwners, at, by,
-                unlaid, glebe.hedges(), List.copyOf(poured));
+                unlaid, glebe.hedges(), List.copyOf(poured), widenedAt, widenedTo);
     }
 
     public static GlebeState get(ServerLevel level)
@@ -159,7 +178,8 @@ public final class GlebeState extends SavedData
         if (planting == null)
             return null;
         // A parasite beside a host feeds on it, as its step would
-        return glebe.hasHost(pos.asLong()) || new LevelGlebeGround(level, this).fed(pos.asLong(), planting.genome().expressed(Locus.FEED));
+        var ground = new LevelGlebeGround(level, this);
+        return glebe.hasHost(pos.asLong(), ground) || ground.fed(pos.asLong(), planting.genome().expressed(Locus.FEED));
     }
 
     /** Whether an Armed cell at the position leaves the head to another near it, or null when none past sprouting stands there. */
@@ -238,7 +258,7 @@ public final class GlebeState extends SavedData
                 if (dx * dx + dy * dy + dz * dz > reachSq)
                     continue;
                 var cell = state.glebe.cell(position);
-                if (cell != null && cell.stage() == Glebe.Stage.RIPE && (state.glebe.hasHost(position) || ground.fed(position, feed)))
+                if (cell != null && cell.stage() == Glebe.Stage.RIPE && (state.glebe.hasHost(position, ground) || ground.fed(position, feed)))
                     return true;
             }
         }
@@ -539,14 +559,53 @@ public final class GlebeState extends SavedData
     public void setTrellis(BlockPos pos, UUID owner)
     {
         trellises.put(pos.asLong(), owner);
+        widened.remove(pos.asLong());
         wakeAround(pos);
         setDirty();
     }
 
     public void removeTrellis(BlockPos pos)
     {
+        widened.remove(pos.asLong());
         if (trellises.remove(pos.asLong()) != null)
             setDirty();
+    }
+
+    /** The covenant the Trellis at the position was widened to, or null while it serves its setter alone. */
+    public @Nullable UUID trellisWidenedTo(BlockPos pos)
+    {
+        return widened.get(pos.asLong());
+    }
+
+    /** Widens the Trellis at the position to a covenant, or keeps it for its setter alone when given none. */
+    public void widenTrellis(BlockPos pos, @Nullable UUID covenant)
+    {
+        if (!trellises.containsKey(pos.asLong()))
+            return;
+        if (covenant == null)
+            widened.remove(pos.asLong());
+        else
+        {
+            widened.put(pos.asLong(), covenant);
+            wakeAround(pos);
+        }
+        setDirty();
+    }
+
+    /** Looks again at the borders of whoever left a covenant, which rested against their mates' while they were in it. */
+    static void parted(MinecraftServer server, CovenantBook.Parting parting)
+    {
+        for (var level : server.getAllLevels())
+        {
+            if (!growsIn(level))
+                continue;
+            var state = get(level);
+            for (var entry : state.owners.int2ObjectEntrySet())
+            {
+                if (parting.left().contains(entry.getValue()))
+                    state.glebe.wakeLineage(entry.getIntKey());
+            }
+        }
     }
 
     /** Who set the Trellis at the position, or null when none stands there. */
@@ -555,7 +614,7 @@ public final class GlebeState extends SavedData
         return trellises.get(pos.asLong());
     }
 
-    /** Whether the owner set a Trellis within its reach of the position. */
+    /** Whether a Trellis the owner set, or one a covenant mate widened to them, stands within its reach of the position. */
     public boolean trellisNear(ServerLevel level, long position, @Nullable UUID owner)
     {
         if (owner == null || trellises.isEmpty())
@@ -569,7 +628,7 @@ public final class GlebeState extends SavedData
             long at = entry.getLongKey();
             if (Math.abs(BlockPos.getX(at) - x) > reach || Math.abs(BlockPos.getY(at) - y) > reach || Math.abs(BlockPos.getZ(at) - z) > reach)
                 continue;
-            if (owner.equals(entry.getValue()) && standsAt(level, at))
+            if (Widening.reaches(level.getServer(), owner, entry.getValue(), widened.get(at)) && standsAt(level, at))
                 return true;
         }
         return false;

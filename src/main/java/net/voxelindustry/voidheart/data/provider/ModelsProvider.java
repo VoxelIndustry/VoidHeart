@@ -16,6 +16,7 @@ import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
 import net.minecraft.client.data.models.blockstates.PropertyDispatch;
 import net.minecraft.client.data.models.model.ModelTemplate;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.client.data.models.model.ModelTemplates;
 import net.minecraft.client.renderer.block.dispatch.Variant;
@@ -40,6 +41,7 @@ import net.voxelindustry.voidheart.common.content.abomination.organ.OrganPipeBlo
 import net.voxelindustry.voidheart.client.render.abomination.JarredAbominationItemRender;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalDatagen;
 import net.voxelindustry.voidheart.common.content.daedalus.DaedalusStrongboxBlock;
+import net.voxelindustry.voidheart.common.content.hoard.CovenantLook;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayLockerBlock;
 import net.voxelindustry.voidheart.common.content.rime.FrozenEffigyBlock;
 import net.voxelindustry.voidheart.common.content.rime.RimeContent;
@@ -588,7 +590,8 @@ public class ModelsProvider extends FabricModelProvider
         var thicket = net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_THICKET;
         generator.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(thicket,
                 plainVariant(ModelTemplates.PARTICLE_ONLY.create(thicket, TextureMapping.particle(thicket), generator.modelOutput))));
-        generator.createCrossBlock(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.VOID_WEED, BlockModelGenerators.PlantType.NOT_TINTED);
+        crossOr(generator, net.voxelindustry.voidheart.common.content.glebe.GlebeContent.VOID_WEED,
+                net.voxelindustry.voidheart.common.content.glebe.VoidWeedBlock.CHARGED, "_charged");
         var hedge = net.voxelindustry.voidheart.common.content.glebe.GlebeContent.HEDGE_CROSS;
         var hedges = new ArrayList<Variant>();
         for (int shape = 0; shape < net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.SHAPES; shape++)
@@ -608,7 +611,7 @@ public class ModelsProvider extends FabricModelProvider
             generator.createMultifaceBlockStates(growth);
         }
         var trellis = net.voxelindustry.voidheart.common.content.glebe.GlebeContent.TRELLIS;
-        generator.createCrossBlock(trellis, BlockModelGenerators.PlantType.NOT_TINTED);
+        crossOr(generator, trellis, CovenantLook.COVENANT, "_covenant");
         generator.registerSimpleFlatItemModel(trellis);
 
         var bench = net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GRAFTING_BENCH;
@@ -682,6 +685,14 @@ public class ModelsProvider extends FabricModelProvider
      * Adds a habit's growth to a cell's model: each part an element turned about its origin, its faces tinted by its strain's feed or yield, lit by
      * itself where it glows. The model is lit flat, as plants are, so leaves reaching past the block take its own light.
      */
+    /** A block of crossed planes with another texture, named by the suffix, while the property holds. */
+    private static void crossOr(BlockModelGenerators generator, Block block, BooleanProperty property, String suffix)
+    {
+        var plain = plainVariant(ModelTemplates.CROSS.create(block, TextureMapping.cross(block), generator.modelOutput));
+        var other = plainVariant(ModelTemplates.CROSS.createWithSuffix(block, suffix, TextureMapping.cross(TextureMapping.getBlockTexture(block, suffix)), generator.modelOutput));
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(block).with(BlockModelGenerators.createBooleanModelDispatch(property, other, plain)));
+    }
+
     private static void appendFoliage(com.google.gson.JsonObject model, List<net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.Part> parts)
     {
         var textures = model.getAsJsonObject("textures");

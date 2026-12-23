@@ -18,10 +18,19 @@ public interface GlebeGround
     /** Whether what this feed allele needs is present at the position. */
     boolean fed(long position, Allele feed);
 
-    /** Whether two lineages are one planter's, whose Armed cells keep their heads apart from each other's. */
-    default boolean samePlanter(int lineage, int other)
+    /** Whether two lineages are one side's, a planter's or their covenant's, whose Armed cells keep their heads apart and whose strains cross in hedges. */
+    default boolean sameSide(int lineage, int other)
     {
         return lineage == other;
+    }
+
+    /**
+     * Whether two lineages were planted by different members of one covenant, so neither takes the other's ground nor feeds on it. A planter's own strains
+     * still contest each other.
+     */
+    default boolean mates(int lineage, int other)
+    {
+        return false;
     }
 
     /** Whether a weed could stand where this cell does: on the ground, in the open and with nothing of its stalk over it. */

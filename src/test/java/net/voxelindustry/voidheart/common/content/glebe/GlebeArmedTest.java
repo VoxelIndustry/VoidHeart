@@ -94,7 +94,7 @@ class GlebeArmedTest
             }
 
             @Override
-            public boolean samePlanter(int lineage, int other)
+            public boolean sameSide(int lineage, int other)
             {
                 return true;
             }
@@ -369,7 +369,7 @@ class GlebeArmedTest
                 }
 
                 @Override
-                public boolean samePlanter(int lineage, int with)
+                public boolean sameSide(int lineage, int with)
                 {
                     return true;
                 }

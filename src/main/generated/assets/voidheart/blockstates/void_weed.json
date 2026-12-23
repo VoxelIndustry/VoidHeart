@@ -1,7 +1,10 @@
 {
   "variants": {
-    "": {
+    "charged=false": {
       "model": "voidheart:block/void_weed"
+    },
+    "charged=true": {
+      "model": "voidheart:block/void_weed_charged"
     }
   }
 }

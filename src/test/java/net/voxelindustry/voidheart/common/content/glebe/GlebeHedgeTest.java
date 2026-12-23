@@ -44,7 +44,7 @@ class GlebeHedgeTest
         }
 
         @Override
-        public boolean samePlanter(int lineage, int other)
+        public boolean sameSide(int lineage, int other)
         {
             return planters.get(lineage).equals(planters.get(other));
         }

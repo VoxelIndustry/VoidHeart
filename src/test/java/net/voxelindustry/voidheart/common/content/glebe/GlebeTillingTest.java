@@ -63,13 +63,14 @@ class GlebeTillingTest
     void aParasiteBesideAGrownHostOfAnotherLineageHasAHost()
     {
         var glebe = new Glebe();
+        var field = new GlebeField(16, 16);
         var parasite = Genome.pure(CARPET, SESSILE, LIGHT, NOTHING, INERT, PARASITIC, FIXED);
         glebe.plant(parasite, at(0, 0));
         glebe.plant(SESSILE_STRAIN, at(1, 0));
-        assertThat(glebe.hasHost(at(0, 0))).as("a sprouting host").isFalse();
+        assertThat(glebe.hasHost(at(0, 0), field)).as("a sprouting host").isFalse();
         for (int i = 0; i < GlebeBalance.GROWN_STEPS; i++)
-            glebe.quicken(at(1, 0), new GlebeField(16, 16));
-        assertThat(glebe.hasHost(at(0, 0))).as("a grown host").isTrue();
-        assertThat(glebe.hasHost(at(1, 0))).as("the host isn't parasitic").isFalse();
+            glebe.quicken(at(1, 0), field);
+        assertThat(glebe.hasHost(at(0, 0), field)).as("a grown host").isTrue();
+        assertThat(glebe.hasHost(at(1, 0), field)).as("the host isn't parasitic").isFalse();
     }
 }

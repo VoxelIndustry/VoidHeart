@@ -18,7 +18,7 @@ import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
 /**
- * {@code /voidheart glebe info|grow <steps>|scion [wild]|weed|hedge|armed <habit> <temper> [great]|pot <habit> <temper> [great]|fruit [taste]|sap [temper]}: reviews the glebes near the
+ * {@code /voidheart glebe info|grow <steps>|scion [wild]|weed [charged]|hedge|armed <habit> <temper> [great]|pot <habit> <temper> [great]|fruit [taste]|sap [temper]}: reviews the glebes near the
  * caller without waiting on their clock, and hands out filled pots.
  */
 public final class GlebeCommands
@@ -47,7 +47,7 @@ public final class GlebeCommands
                                 grow(context, IntegerArgumentType.getInteger(context, "steps")))))
                 .then(literal("scion").executes(context -> scion(context, false))
                         .then(literal("wild").executes(context -> scion(context, true))))
-                .then(literal("weed").executes(GlebeCommands::weed))
+                .then(literal("weed").executes(GlebeCommands::weed).then(literal("charged").executes(GlebeCommands::chargedWeed)))
                 .then(literal("hedge").executes(GlebeCommands::hedge)));
     }
 
@@ -124,7 +124,7 @@ public final class GlebeCommands
             source.sendSuccess(() -> Component.literal("A hedge cross came up at " + at.toShortString() + " carrying " + state.crossAt(at)), true);
             return 1;
         }
-        source.sendFailure(Component.literal("No two strains of one planter border each other ripe here without a hedge cross standing"));
+        source.sendFailure(Component.literal("No two strains of one side border each other ripe here without a hedge cross standing"));
         return 0;
     }
 
@@ -227,6 +227,15 @@ public final class GlebeCommands
         var source = context.getSource();
         boolean sprouted = WeedSprouting.sprout(source.getLevel(), BlockPos.containing(source.getPosition()));
         source.sendSuccess(() -> Component.literal(sprouted ? "A weed sprouted nearby" : "No weed sprouted: three stand already or the spot didn't take one"), false);
+        return sprouted ? 1 : 0;
+    }
+
+    private static int chargedWeed(CommandContext<CommandSourceStack> context)
+    {
+        var source = context.getSource();
+        boolean sprouted = WeedSprouting.sproutCharged(source.getLevel(), BlockPos.containing(source.getPosition()));
+        source.sendSuccess(() -> Component.literal(sprouted ? "A charged weed sprouted nearby"
+                : "No charged weed sprouted: no pylon near gives void energy, one stands already or its field has no open soil"), false);
         return sprouted ? 1 : 0;
     }
 }

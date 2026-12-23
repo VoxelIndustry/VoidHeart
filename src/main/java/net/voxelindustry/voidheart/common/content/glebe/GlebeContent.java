@@ -202,7 +202,7 @@ public final class GlebeContent
                 .ignitedByLava()
                 // Who set it is kept by where it stands, so pistons can't move it
                 .pushReaction(PushReaction.IMMOVEABLE)
-                .sound(SoundType.BAMBOO_WOOD), (block, properties) -> new LoreBlockItem(block, properties, MODID + ".trellis.lore"));
+                .sound(SoundType.BAMBOO_WOOD), (block, properties) -> new LoreBlockItem(block, properties, MODID + ".trellis.lore", "block." + MODID + ".trellis.usage"));
 
         GRAFTING_BENCH = VoidHeartBlocks.registerBlock("grafting_bench", GraftingBenchBlock::new, BlockBehaviour.Properties.of()
                 .mapColor(MapColor.COLOR_BLACK)
@@ -230,6 +230,7 @@ public final class GlebeContent
         GLEBE_FRUIT = VoidHeartItems.registerItem("glebe_fruit", properties -> new GlebeFruitItem(properties
                 .food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(3).saturationModifier(0.4F).build())));
         GlebeFruitItem.register();
+        net.voxelindustry.voidheart.common.content.covenant.Covenants.onParting(GlebeState::parted);
         GlebeStrikePayload.register();
         FruitBurstPayload.register();
         FruitBursts.register();
@@ -283,7 +284,7 @@ public final class GlebeContent
     public static WildStock.@org.jspecify.annotations.Nullable Source wildSource(BlockState state)
     {
         if (state.is(VOID_WEED))
-            return WildStock.Source.WEED;
+            return state.getValue(VoidWeedBlock.CHARGED) ? WildStock.Source.CHARGED_WEED : WildStock.Source.WEED;
         if (state.getBlock() instanceof PlaceGrowthBlock growth)
             return growth.growth.source;
         if (state.is(net.voxelindustry.voidheart.common.content.forest.ForestContent.SNARE_ROOT))

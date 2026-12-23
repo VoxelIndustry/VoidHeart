@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
+import net.voxelindustry.voidheart.common.content.covenant.Covenants;
 import net.voxelindustry.voidheart.common.content.salt.SaltWard;
 import net.voxelindustry.voidheart.common.energy.fissure.VoidFissures;
 import net.voxelindustry.voidheart.common.energy.ley.LeyGrowers;
@@ -15,7 +16,7 @@ import java.util.UUID;
 
 /**
  * A level answering what its glebes ask of it, for one tick. A cell holds on to ground: a sturdy face of a block in the {@code glebe_ground} tag, or of
- * any block near its planter's Trellis. A carpet lies on it, a stalk stands on it or on the stalk below, up to {@link #STALK_HEIGHT} high, a creeper
+ * any block near a Trellis its planter set or a covenant mate widened to them. A carpet lies on it, a stalk stands on it or on the stalk below, up to {@link #STALK_HEIGHT} high, a creeper
  * clings to it on a wall or ceiling, and a canopy hangs over it with two blocks open between. A root grows through natural soil with open air no more than {@link #ROOT_DEPTH} blocks of soil over it. Salt
  * stands in the way of all but the root. What feeds a cell is looked up once per tick, from the cell or the block over it, so roots see the sky: Void
  * where its draw on the fields round it, or on its pocket's reserve, was met ({@link GlebeVoidDraw}), Seep where a fissure leaks or a standing breach's flesh lies near, Carrion where a creature died lately, Blood where black blood
@@ -168,12 +169,23 @@ final class LevelGlebeGround implements GlebeGround
     }
 
     @Override
-    public boolean samePlanter(int lineage, int other)
+    public boolean sameSide(int lineage, int other)
     {
         if (lineage == other)
             return true;
         var owner = state.ownerOf(lineage);
-        return owner != null && owner.equals(state.ownerOf(other));
+        var with = state.ownerOf(other);
+        return owner != null && with != null && Covenants.allied(level.getServer(), owner, with);
+    }
+
+    @Override
+    public boolean mates(int lineage, int other)
+    {
+        if (lineage == other)
+            return false;
+        var owner = state.ownerOf(lineage);
+        var with = state.ownerOf(other);
+        return owner != null && with != null && !owner.equals(with) && Covenants.allied(level.getServer(), owner, with);
     }
 
     @Override

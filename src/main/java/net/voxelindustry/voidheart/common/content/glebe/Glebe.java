@@ -529,7 +529,7 @@ public final class Glebe
                     if (other == null || at == position || other.age <= GlebeBalance.GROWN_STEPS)
                         continue;
                     var held = plantings.get(other.planting);
-                    if (!armed(held) || sessile && held.id == planting.id || !ground.samePlanter(planting.lineage, held.lineage))
+                    if (!armed(held) || sessile && held.id == planting.id || !ground.sameSide(planting.lineage, held.lineage))
                         continue;
                     if (other.stage() == Stage.RIPE)
                         return true;
@@ -559,7 +559,7 @@ public final class Glebe
                 || headNear(position, NOWHERE, planting, ground);
     }
 
-    /** Whether a head of the same planter's, but for the one left out, stands too near a cell for it to be one as well. */
+    /** Whether a head of the same side's, but for the one left out, stands too near a cell for it to be one as well. */
     private boolean headNear(long position, long except, Planting planting, GlebeGround ground)
     {
         int spacing = GlebeBalance.ARMED_SPACING;
@@ -574,7 +574,7 @@ public final class Glebe
                     if (other == null || at == except || other.stage() != Stage.RIPE)
                         continue;
                     var held = plantings.get(other.planting);
-                    if (armed(held) && ground.samePlanter(planting.lineage, held.lineage))
+                    if (armed(held) && ground.sameSide(planting.lineage, held.lineage))
                         return true;
                 }
             }
@@ -697,6 +697,18 @@ public final class Glebe
         wake(position, 1);
     }
 
+    /** Looks again at every cell of a lineage and those beside them, whose borders rested by a rule that has since changed. */
+    public void wakeLineage(int lineage)
+    {
+        for (var planting : plantings.values())
+        {
+            if (planting.lineage != lineage)
+                continue;
+            for (long position : planting.cells)
+                wake(position);
+        }
+    }
+
     private void wake(long position, int reach)
     {
         for (int dx = -reach; dx <= reach; dx++)
@@ -755,7 +767,7 @@ public final class Glebe
                 continue;
             }
             // A parasite feeds on the rivals beside it; a symbiont beside a cell ripens it unfed, but never sends it spreading
-            boolean onHost = parasitic && feedsOnHost(planting, lineage, position, cell, random, changes);
+            boolean onHost = parasitic && feedsOnHost(planting, lineage, position, cell, ground, random, changes);
             boolean fed = onHost || ground.fed(position, feed);
             boolean crowded = armed && cell.stage() == Stage.GROWN && crowded(position, cell, planting, ground);
             // Another heads the ground here, so what it had grown toward a head of its own goes
@@ -816,7 +828,7 @@ public final class Glebe
     }
 
     /**
-     * Rolls once a step for each strain of the same planter this planting borders, and raises a hedge cross between it and the one that comes up, taking
+     * Rolls once a step for each strain of the same side this planting borders, and raises a hedge cross between it and the one that comes up, taking
      * the place of a cell on that border. Returns null when none comes up. Of the two, only the planting founded first rolls.
      */
     public @Nullable Hedge hedge(int id, GlebeGround ground, RandomGenerator random)
@@ -864,10 +876,10 @@ public final class Glebe
         return hedge;
     }
 
-    /** Whether two plantings are different strains of one planter with no hedge cross of the second's standing. A strain never crosses with its own sports. */
+    /** Whether two plantings are different strains of one side with no hedge cross of the second's standing. A strain never crosses with its own sports. */
     private boolean crosses(Planting planting, Planting other, GlebeGround ground)
     {
-        return planting.lineage != other.lineage && !planting.genome.equals(other.genome) && ground.samePlanter(planting.lineage, other.lineage)
+        return planting.lineage != other.lineage && !planting.genome.equals(other.genome) && ground.sameSide(planting.lineage, other.lineage)
                && hedgeOf(other.id) == null;
     }
 
@@ -912,15 +924,16 @@ public final class Glebe
     /** Whether a step brings the cell nearer to ripe: fed, beside a symbiont, or a parasite on a host. */
     private boolean ripens(long position, Planting planting, GlebeGround ground)
     {
-        return ground.fed(position, planting.genome.expressed(Locus.FEED)) || symbiontBeside(position, planting)
-                || planting.genome.expressed(Locus.RIVALRY) == Allele.PARASITIC && Arrays.stream(SIDES)
-                .anyMatch(side -> isHost(cells.get(BlockPos.offset(position, side[0], side[1], side[2])), planting.lineage));
+        return ground.fed(position, planting.genome.expressed(Locus.FEED)) || symbiontBeside(position, planting) || hasHost(position, ground);
     }
 
-    /** Whether a parasite of the lineage feeds on what stands beside it: a rival past sprouting. */
-    private boolean isHost(@Nullable Cell cell, int lineage)
+    /** Whether a parasite of the lineage feeds on what stands beside it: another lineage's cell past sprouting, but never a covenant mate's. */
+    private boolean isHost(@Nullable Cell cell, int lineage, GlebeGround ground)
     {
-        return cell != null && cell.stage() != Stage.SPROUT && plantings.get(cell.planting).lineage != lineage;
+        if (cell == null || cell.stage() == Stage.SPROUT)
+            return false;
+        int host = plantings.get(cell.planting).lineage;
+        return host != lineage && !ground.mates(lineage, host);
     }
 
     /** Whether a ripe Symbiont of another planting, of the same habit, stands beside the cell. */
@@ -939,12 +952,8 @@ public final class Glebe
         return false;
     }
 
-    /**
-     * Whether a Parasitic cell feeds on a rival beside it, grown or ripe, which feeds it whatever its own feed. Ripe itself, it now and then drains a ripe
-     * rival back to grown, taking its yield.
-     */
-    /** Whether a Parasitic cell at the position stands beside a grown or ripe host of another lineage, as its step would feed on; it changes nothing. */
-    public boolean hasHost(long position)
+    /** Whether a Parasitic cell at the position stands beside a grown or ripe host, as its step would feed on; it changes nothing. */
+    public boolean hasHost(long position, GlebeGround ground)
     {
         var cell = cells.get(position);
         var planting = cell == null ? null : plantings.get(cell.planting);
@@ -952,21 +961,24 @@ public final class Glebe
             return false;
         for (var side : SIDES)
         {
-            var host = cells.get(BlockPos.offset(position, side[0], side[1], side[2]));
-            if (host != null && host.stage() != Stage.SPROUT && plantings.get(host.planting).lineage != planting.lineage)
+            if (isHost(cells.get(BlockPos.offset(position, side[0], side[1], side[2])), planting.lineage, ground))
                 return true;
         }
         return false;
     }
 
-    private boolean feedsOnHost(Planting planting, Lineage lineage, long position, Cell cell, RandomGenerator random, List<Change> changes)
+    /**
+     * Whether a Parasitic cell feeds on a host beside it, grown or ripe, which feeds it whatever its own feed. Ripe itself, it now and then drains a ripe
+     * host back to grown, taking its yield.
+     */
+    private boolean feedsOnHost(Planting planting, Lineage lineage, long position, Cell cell, GlebeGround ground, RandomGenerator random, List<Change> changes)
     {
         boolean fed = false;
         for (var side : SIDES)
         {
             long at = BlockPos.offset(position, side[0], side[1], side[2]);
             var host = cells.get(at);
-            if (!isHost(host, lineage.id))
+            if (!isHost(host, lineage.id, ground))
                 continue;
             fed = true;
             if (cell.stage() == Stage.RIPE && host.stage() == Stage.RIPE && random.nextDouble() < GlebeBalance.PARASITE_ODDS)
@@ -1104,6 +1116,8 @@ public final class Glebe
     private double takeOdds(Planting attacker, Lineage lineage, long target, Cell defender, GlebeGround ground)
     {
         var held = plantings.get(defender.planting);
+        if (held.lineage != attacker.lineage && ground.mates(attacker.lineage, held.lineage))
+            return 0;
         var attack = attacker.genome.expressed(Locus.RIVALRY).attack;
         var defence = held.genome.expressed(Locus.RIVALRY).defence + holdBonus(target, held);
         boolean starved = !ground.fed(target, held.genome.expressed(Locus.FEED));

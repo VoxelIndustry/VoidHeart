@@ -1,6 +1,7 @@
 package net.voxelindustry.voidheart.common.content.glebe;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -9,6 +10,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Container;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.Containers;
+import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
@@ -32,7 +34,7 @@ import java.util.SplittableRandom;
  * is spent on each graft and forces its allele on the child, unless it misses ({@link Mutagen}). It asks relays for
  * Offering only while grafting is on.
  */
-public class GraftingBenchTile extends TileBase implements Container, IEssenceReceiver
+public class GraftingBenchTile extends TileBase implements WorldlyContainer, IEssenceReceiver
 {
     public static final int MOTHER  = 0;
     public static final int FATHER  = 1;
@@ -41,6 +43,8 @@ public class GraftingBenchTile extends TileBase implements Container, IEssenceRe
     /** Kept last, so the slots of a bench from before mutagens keep their places. */
     public static final int MUTAGEN = OUTPUT + OUTPUTS;
     public static final int SIZE    = MUTAGEN + 1;
+
+    private static final int[] SLOTS = java.util.stream.IntStream.range(0, SIZE).toArray();
 
     public static final int BUTTON_GRAFT  = 0;
     /** Plus an allele's ordinal: a strand's choice, from the bred alleles. */
@@ -287,6 +291,25 @@ public class GraftingBenchTile extends TileBase implements Container, IEssenceRe
         if (slot == MUTAGEN)
             return GlebeMutagens.isMutagen(stack);
         return slot < OUTPUT && stack.is(GlebeContent.SCION);
+    }
+
+    @Override
+    public int[] getSlotsForFace(Direction side)
+    {
+        return SLOTS;
+    }
+
+    @Override
+    public boolean canPlaceItemThroughFace(int slot, ItemStack stack, @Nullable Direction side)
+    {
+        return canPlaceItem(slot, stack);
+    }
+
+    /** Hoppers take the grafted scions and nothing else, leaving the parents and the mutagen for the next graft. */
+    @Override
+    public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side)
+    {
+        return slot >= OUTPUT && slot < OUTPUT + OUTPUTS;
     }
 
     /** A graft under way starts over once a parent changes, keeping the Offering it paid. */

@@ -131,6 +131,7 @@ public class VoidHeartJadePlugin implements IWailaPlugin
                 net.voxelindustry.voidheart.common.content.glebe.GraftingBenchBlock.class);
         registration.registerBlockComponent(new GlebeCellProvider(), net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock.class);
         registration.registerBlockComponent(new GlebeThicketProvider(), net.voxelindustry.voidheart.common.content.glebe.GlebeThicketBlock.class);
+        registration.registerBlockComponent(new TrellisProvider(), net.voxelindustry.voidheart.common.content.glebe.TrellisBlock.class);
         registration.registerEntityComponent(new AbominationProvider.Client(abominationProvider), Abomination.class);
         registration.registerEntityComponent(new GlebePotProvider.Client(glebePotProvider), net.voxelindustry.voidheart.common.content.glebe.GlebePot.class);
 
