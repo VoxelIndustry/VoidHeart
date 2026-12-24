@@ -15,6 +15,8 @@ public final class GlebeStudies
     public static final Identifier HUNGRY_GROUND = Identifier.fromNamespaceAndPath(MODID, "hungry_ground");
     public static final Identifier THORNS_AND_THISTLES = Identifier.fromNamespaceAndPath(MODID, "thorns_and_thistles");
     public static final Identifier SPORT = Identifier.fromNamespaceAndPath(MODID, "sport");
+    /** What has a Trellis see a bower in what stands round it. */
+    public static final Identifier THE_BOWER = Identifier.fromNamespaceAndPath(MODID, "the_bower");
 
     public static final Identifier THE_SHORES = Identifier.fromNamespaceAndPath(MODID, "the_shores");
 

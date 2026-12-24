@@ -1,12 +1,16 @@
 package net.voxelindustry.voidheart.common.content.glebe;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.Block;
+import net.voxelindustry.voidheart.common.content.glebe.herbal.Herbals;
+import net.voxelindustry.voidheart.common.content.glebe.herbal.Origin;
 import net.voxelindustry.voidheart.common.content.mycosis.EmberMyceliumBlock;
 import net.voxelindustry.voidheart.common.item.LoreItem;
 
@@ -48,14 +52,19 @@ public class SickleItem extends LoreItem
             return InteractionResult.SUCCESS;
 
         Genome genome;
+        Origin origin;
         if (hedge)
         {
             // One no glebe raised, set by hand, is only a weed
             var cross = GlebeState.growsIn(server) ? GlebeState.get(server).crossAt(pos) : null;
             genome = cross != null ? cross : WildStock.cut(new SplittableRandom(server.getRandom().nextLong()));
+            origin = cross != null ? crossed(GlebeState.get(server).glebe(), pos) : Origin.wild(WildStock.Source.WEED);
         }
         else if (weed)
+        {
             genome = WildStock.cut(wild, new SplittableRandom(server.getRandom().nextLong()));
+            origin = Origin.wild(wild);
+        }
         else
         {
             var glebe = GlebeState.get(server).glebe();
@@ -64,6 +73,9 @@ public class SickleItem extends LoreItem
             if (planting == null)
                 return InteractionResult.FAIL;
             genome = planting.genome();
+            var founder = glebe.founder(planting.lineage());
+            var shaped = planting.shaped();
+            origin = glebe.isSport(planting) ? Origin.sport(founder == planting ? null : founder.genome(), shaped.isEmpty() ? null : shaped.getLast()) : Origin.GLEBE;
         }
         // Wild growth goes with its cutting, leaving the water a sea plant stood in
         if (wild == WildStock.Source.EMBER_MYCELIUM)
@@ -74,8 +86,19 @@ public class SickleItem extends LoreItem
             server.setBlock(pos, GlebeContent.emptyState(state), Block.UPDATE_ALL);
         Block.popResource(server, pos, ScionItem.of(genome));
         server.playSound(null, pos, SoundEvents.SHEEP_SHEAR, SoundSource.BLOCKS, 0.8F, 1.2F);
+        if (context.getPlayer() instanceof ServerPlayer player)
+            Herbals.cut(player, genome, origin);
         if (context.getPlayer() != null)
             context.getItemInHand().hurtAndBreak(1, context.getPlayer(), EquipmentSlot.MAINHAND);
         return InteractionResult.SUCCESS;
+    }
+
+    /** Where a hedge cross came from: the two strains it stood between, as far as they still grow. */
+    private static Origin crossed(Glebe glebe, BlockPos pos)
+    {
+        var hedge = glebe.hedgeAt(pos.asLong());
+        var mother = hedge == null ? null : glebe.planting(hedge.mother());
+        var father = hedge == null ? null : glebe.planting(hedge.father());
+        return Origin.hedge(mother == null ? null : mother.genome(), father == null ? null : father.genome());
     }
 }

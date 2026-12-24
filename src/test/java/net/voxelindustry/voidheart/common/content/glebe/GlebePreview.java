@@ -2,6 +2,7 @@ package net.voxelindustry.voidheart.common.content.glebe;
 
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import net.minecraft.core.BlockPos;
+import net.voxelindustry.voidheart.common.content.glebe.herbal.GeneSketch;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 
@@ -78,6 +79,34 @@ class GlebePreview
         var wild = GenomeTest.PLAIN.with(Locus.STEADINESS, WILD, true).with(Locus.STEADINESS, WILD, false);
         var scene = scene(64, 64, glebe -> glebe.plant(wild, at(32, 32)));
         draw("sports", scene, new int[] { 150, 400, 800, 1500, 3000 }, 3);
+    }
+
+    /** Every gene as the Herbal's pages show it, a row a locus, each over its veiled shape. */
+    @Test
+    void drawGenes() throws IOException
+    {
+        int unit = 5;
+        int cell = (StrainSketch.SIZE + 2) * unit;
+        var image = new BufferedImage(9 * cell, Locus.values().length * 2 * cell, BufferedImage.TYPE_INT_RGB);
+        for (var locus : Locus.values())
+        {
+            var genes = Allele.bred(locus);
+            for (int gene = 0; gene < genes.size(); gene++)
+            {
+                var sketch = GeneSketch.draw(genes.get(gene));
+                sketch(image, sketch, gene * cell, locus.ordinal() * 2 * cell, unit);
+                sketch(image, GeneSketch.veil(sketch), gene * cell, (locus.ordinal() * 2 + 1) * cell, unit);
+            }
+        }
+        Files.createDirectories(FOLDER.toPath());
+        ImageIO.write(image, "png", new File(FOLDER, "genes.png"));
+    }
+
+    private static void sketch(BufferedImage image, int[][] pixels, int left, int top, int unit)
+    {
+        for (int y = 0; y < pixels.length * unit; y++)
+            for (int x = 0; x < pixels.length * unit; x++)
+                image.setRGB(left + x, top + y, pixels[y / unit][x / unit] == 0 ? 0x0B0810 : pixels[y / unit][x / unit]);
     }
 
     @Test

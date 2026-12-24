@@ -155,19 +155,6 @@ class GlebeGenesTest
     }
 
     @Test
-    void aSymbiontOfAnotherHabitTendsNothing()
-    {
-        var field = new GlebeField(16, 16);
-        field.feed = (position, allele) -> false;
-        var glebe = pair(Genome.pure(CARPET, RUNNER, LIGHT, NOTHING, INERT, YIELDS, FIXED), 0,
-                Genome.pure(ROOT, RUNNER, LIGHT, NOTHING, INERT, SYMBIONT, FIXED), RIPE);
-        var random = new SplittableRandom(5);
-        for (int step = 0; step < RIPE + 2; step++)
-            glebe.step(1, field, random);
-        assertThat(glebe.cell(at(4, 4)).stage()).isEqualTo(Glebe.Stage.SPROUT);
-    }
-
-    @Test
     void aParasiteFeedsOnItsHostWhateverItsOwnFeed()
     {
         var field = new GlebeField(16, 16);

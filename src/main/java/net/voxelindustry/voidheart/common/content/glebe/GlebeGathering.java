@@ -106,8 +106,7 @@ public final class GlebeGathering
                 if (cell == null || cell.stage() != Glebe.Stage.RIPE)
                     continue;
                 var pos = BlockPos.of(position);
-                if (Math.abs(pos.getX() - trellis.getX()) > reach || Math.abs(pos.getY() - trellis.getY()) > reach
-                    || Math.abs(pos.getZ() - trellis.getZ()) > reach || !level.isLoaded(pos))
+                if (!within(pos, trellis, reach) || !level.isLoaded(pos))
                     continue;
                 double distance = pos.distSqr(officiant);
                 if (distance < best)
@@ -116,8 +115,21 @@ public final class GlebeGathering
                     nearest = pos;
                 }
             }
+            // Where the sap of the whole planting comes up, it is tapped however far off it is ripe
+            long tap = gathered.bottled() ? glebe.tapOf(planting.id()) : Glebe.NOWHERE;
+            var up = tap == Glebe.NOWHERE ? null : BlockPos.of(tap);
+            if (up != null && within(up, trellis, reach) && level.isLoaded(up) && up.distSqr(officiant) < best && glebe.tapped(planting.id()) != Glebe.NOWHERE)
+            {
+                best = up.distSqr(officiant);
+                nearest = up;
+            }
         }
         return nearest;
+    }
+
+    private static boolean within(BlockPos pos, BlockPos trellis, int reach)
+    {
+        return Math.abs(pos.getX() - trellis.getX()) <= reach && Math.abs(pos.getY() - trellis.getY()) <= reach && Math.abs(pos.getZ() - trellis.getZ()) <= reach;
     }
 
     /** Whether ripe cells of this genome give what the gathering wants. */
@@ -130,14 +142,15 @@ public final class GlebeGathering
     }
 
     /**
-     * Gathers from the ripe cell, setting it back to grown as picking by hand does, and returns what it gave, or nothing when the cell no longer gives it.
+     * Gathers from the ripe cell, or from the nearest whose sap comes up at this one, setting it back to grown as picking by hand does, and returns what it
+     * gave, or nothing when the cell no longer gives it.
      */
     public static ItemStack take(ServerLevel level, BlockPos pos, Gathered gathered)
     {
         var state = GlebeState.get(level);
         var cell = state.glebe().cell(pos.asLong());
         var planting = cell == null ? null : state.glebe().planting(cell.planting());
-        if (planting == null || cell.stage() != Glebe.Stage.RIPE || !gives(planting.genome(), gathered) || !state.harvest(level, pos))
+        if (planting == null || !gives(planting.genome(), gathered) || !state.harvest(level, gathered.bottled() ? state.tappedAt(pos) : pos))
             return ItemStack.EMPTY;
         level.playSound(null, pos, gathered.bottled() ? SoundEvents.BOTTLE_FILL : SoundEvents.SWEET_BERRY_BUSH_PICK_BERRIES, SoundSource.BLOCKS, 0.8F, 0.9F);
         return gathered.result().copy();

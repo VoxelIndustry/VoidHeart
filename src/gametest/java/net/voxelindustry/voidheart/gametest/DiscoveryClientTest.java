@@ -12,6 +12,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.voxelindustry.voidheart.client.screen.ResearchScreen;
 import net.voxelindustry.voidheart.common.content.blight.Blueprints;
+import net.voxelindustry.voidheart.common.content.glebe.Allele;
+import net.voxelindustry.voidheart.common.content.glebe.Genome;
+import net.voxelindustry.voidheart.common.content.glebe.GlebeState;
+import net.voxelindustry.voidheart.common.content.glebe.Locus;
+import net.voxelindustry.voidheart.common.content.glebe.herbal.Herbals;
 import net.voxelindustry.voidheart.common.content.sin.appetite.LoyalTools;
 import net.voxelindustry.voidheart.common.content.research.Discoveries;
 import net.voxelindustry.voidheart.common.content.research.Discovery;
@@ -28,7 +33,8 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 
 /**
  * The first Void Ghoul a player slays pays its discovery once, in insights and knowledge past the cap, with a line saying so. A ghoul only hurt by the player and
- * finished by something else still counts for them.
+ * finished by something else still counts for them. The genes a strain of theirs first ripens with pay once each, told in one line, and stand on the
+ * repository's plate once any has.
  */
 public class DiscoveryClientTest implements FabricClientGameTest
 {
@@ -37,6 +43,7 @@ public class DiscoveryClientTest implements FabricClientGameTest
     private static final int        WORTH     = 3;
     private static final double     PER_WORTH = 200;
     private static final BlockPos   REPOSITORY = new BlockPos(3, GROUND, 0);
+    private static final Genome     STRAIN     = Genome.pure(Allele.CARPET, Allele.RUNNER, Allele.LIGHT, Allele.FRUIT, Allele.THORNED, Allele.YIELDS, Allele.FIXED);
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -85,6 +92,7 @@ public class DiscoveryClientTest implements FabricClientGameTest
 
             overworld(server);
             places(context, server);
+            genes(context, server);
             plate(context, server);
         }
     }
@@ -176,6 +184,45 @@ public class DiscoveryClientTest implements FabricClientGameTest
             waitFor(context, server, 400, "Reaching it should remember " + discovery, minecraft -> knowledge(minecraft).getDiscovered().contains(id(discovery)));
     }
 
+    /** A strain ripening on the ground pays for its seven genes at once, and another sharing six of them only for the one that is new. */
+    private static void genes(ClientGameTestContext context, TestServerContext server)
+    {
+        double before = insights(server);
+        server.runCommand("gamemode creative @a");
+        server.runCommand("fill -2 " + (GROUND - 1) + " 6 2 " + (GROUND - 1) + " 10 grass_block");
+        context.waitTicks(3);
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            GlebeState.get(level).plant(level, STRAIN, new BlockPos(0, GROUND, 8), player(minecraft).getUUID());
+            GlebeState.get(level).grow(level, 40);
+        });
+        waitForClient(context, 60, "nothing told of the genes first ripened", minecraft -> overlay(minecraft).startsWith("First ripened: ") && overlay(minecraft).contains("Thorned"));
+        context.runOnClient(minecraft ->
+        {
+            minecraft.gui.toastManager().clear();
+            minecraft.gui.hud.getChat().clearMessages(false);
+        });
+        context.takeScreenshot("discovery-genes");
+        expect(insights(server) - before == Locus.values().length, "seven genes ripened paid " + (insights(server) - before) + " insights");
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            GlebeState.get(level).grow(level, 20);
+            Herbals.ripened(minecraft, player(minecraft).getUUID(), STRAIN);
+        });
+        expect(insights(server) - before == Locus.values().length, "genes ripened again paid again");
+        server.runOnServer(minecraft -> Herbals.ripened(minecraft, player(minecraft).getUUID(), STRAIN.with(Locus.FEED, Allele.WATER, true).with(Locus.FEED, Allele.WATER, false)));
+        expect(insights(server) - before == Locus.values().length + 1, "one more gene paid " + (insights(server) - before - Locus.values().length) + " insights");
+        waitForClient(context, 60, "the one new gene wasn't told alone", minecraft -> overlay(minecraft).equals("First ripened: Water"));
+        server.runCommand("fill -2 " + GROUND + " 6 2 " + GROUND + " 10 air");
+    }
+
+    private static double insights(TestServerContext server)
+    {
+        return server.computeOnServer(minecraft -> (double) knowledge(minecraft).getInsights());
+    }
+
     /** The repository's tablet of what is remembered: the ghoul by name, and the regions still holding something unmet. */
     private static void plate(ClientGameTestContext context, TestServerContext server)
     {
@@ -197,6 +244,14 @@ public class DiscoveryClientTest implements FabricClientGameTest
         context.waitTicks(5);
         expectClient(context, "A click on the memoriam glyph should open what is remembered", client -> ((ResearchScreen) client.gui.screen()).discoveriesOpen());
         context.takeScreenshot("discovery-plate");
+        var glyph = context.computeOnClient(client -> ((ResearchScreen) client.gui.screen()).discoveryGlyphPosition());
+        hover(context, new int[] { glyph[0] - 30, glyph[1] - 60 });
+        // A row at each notch of the wheel, past the last of them
+        for (int notch = 0; notch < 60; notch++)
+            context.getInput().scroll(-1);
+        context.runOnClient(minecraft -> minecraft.gui.toastManager().clear());
+        context.waitTicks(3);
+        context.takeScreenshot("discovery-plate-genes");
         context.getInput().pressKey(InputConstants.KEY_ESCAPE);
         context.waitTicks(3);
         context.getInput().pressKey(InputConstants.KEY_ESCAPE);

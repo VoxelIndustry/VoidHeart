@@ -7,7 +7,7 @@ import java.util.List;
 /**
  * What a making may hold and what it costs: parts within the frame's slots and the blood's budget, the maker's own blood for Small frames alone, an organ
  * with enough ranks, a calling the organ offers, an empty place for a body of that size, a saddle back on a Medium or Large mount and nowhere else,
- * one mouth, and a graft only of a strain its form takes.
+ * one mouth, a graft only of a strain its form takes, and no seat on an upright body.
  */
 public final class MakingRules
 {
@@ -30,7 +30,9 @@ public final class MakingRules
         /** A body has one mouth: a Maw or a Feeding Mouth, not both. */
         ONE_MOUTH,
         /** The graft's strain doesn't take in this frame's form, see {@link GraftRules#fits}. */
-        UNFIT_GRAFT
+        UNFIT_GRAFT,
+        /** An upright body has no back to ride, so it is never a mount and takes no saddle back. */
+        UPRIGHT_UNRIDDEN
     }
 
     private MakingRules()
@@ -86,6 +88,8 @@ public final class MakingRules
             refusals.add(Refusal.ONE_MOUTH);
         if (design.graft() != null && !GraftRules.fits(design.form().kind(), design.graft()))
             refusals.add(Refusal.UNFIT_GRAFT);
+        if (design.biped() && (mount || saddle))
+            refusals.add(Refusal.UPRIGHT_UNRIDDEN);
         return refusals;
     }
 

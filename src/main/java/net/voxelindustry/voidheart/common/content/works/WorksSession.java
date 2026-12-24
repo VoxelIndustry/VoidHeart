@@ -8,6 +8,9 @@ import net.voxelindustry.voidheart.common.content.covenant.Covenants;
 import net.voxelindustry.voidheart.common.content.hoard.HoardKey;
 import net.voxelindustry.voidheart.common.content.hoard.PocketHoard;
 import net.voxelindustry.voidheart.common.content.rune.mark.GravenMarks;
+import net.voxelindustry.voidheart.common.content.shatterforge.ForgeFaultText;
+import net.voxelindustry.voidheart.common.content.shatterforge.ForgeLack;
+import net.voxelindustry.voidheart.common.content.shatterforge.ShatterForgeTile;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -105,8 +108,7 @@ public final class WorksSession
             ServerPlayNetworking.send(player, scope);
         }
 
-        var makeable = new ArrayList<>(catalogue().outputs());
-        makeable.sort(java.util.Comparator.comparing(item -> item.toStack().getHoverName().getString()));
+        var makeable = offers(catalogue());
         if (first || makeable.hashCode() != sentMakeable)
         {
             sentMakeable = makeable.hashCode();
@@ -135,6 +137,38 @@ public final class WorksSession
     }
 
     /**
+     * What the stations can make by name, then by name what the owner knows how to make but no station can now.
+     */
+    private static List<WorksPayloads.Offer> offers(WorksCatalogue catalogue)
+    {
+        var offers = new ArrayList<WorksPayloads.Offer>();
+        catalogue.outputs().forEach(item -> offers.add(new WorksPayloads.Offer(item, -1, "")));
+        catalogue.blocked().forEach((item, blocked) -> offers.add(new WorksPayloads.Offer(item, blocked.station().ordinal(), blocked.recipe())));
+        var names = new java.util.HashMap<ItemVariant, String>();
+        offers.forEach(offer -> names.put(offer.item(), offer.item().toStack().getHoverName().getString()));
+        offers.sort(java.util.Comparator.comparing(WorksPayloads.Offer::isBlocked).thenComparing(offer -> names.get(offer.item())));
+        return offers;
+    }
+
+    /**
+     * What the forges lack for each recipe none of them can run, told of the forge nearest to running it.
+     */
+    private static java.util.Map<String, List<Component>> forgeLacks(java.util.Collection<ShatterForgeTile> forges)
+    {
+        var nearest = new java.util.HashMap<String, List<ForgeLack>>();
+        for (var forge : forges)
+            forge.lacks().forEach((recipe, lacks) -> nearest.merge(recipe.getId().toString(), lacks,
+                    (held, other) -> ForgeLack.NEAREST_FIRST.compare(other, held) < 0 ? other : held));
+        var told = new java.util.HashMap<String, List<Component>>();
+        nearest.forEach((recipe, lacks) ->
+        {
+            if (!lacks.isEmpty())
+                told.put(recipe, lacks.stream().map(ForgeFaultText::message).toList());
+        });
+        return told;
+    }
+
+    /**
      * Each loaded Officiant serving the works shown, nearest first: its station, what it is doing, and for a forge what that build makes.
      */
     private WorksPayloads.Roster roster()
@@ -145,9 +179,14 @@ public final class WorksSession
         var officiants = new ArrayList<>(scope.isCovenant() ? OfficiantTile.loadedFor(scope.id()) : OfficiantTile.loadedOf(owner));
         officiants.sort(java.util.Comparator.comparing((OfficiantTile officiant) -> officiant.getLevel() != player.level())
                 .thenComparingDouble(officiant -> officiant.getBlockPos().distSqr(player.blockPosition())));
+        // Several Officiants may serve one forge, each under a source pillar of its own
+        var forges = new java.util.LinkedHashSet<ShatterForgeTile>();
         for (var officiant : officiants)
         {
             var kind = officiant.stationKind();
+            var forge = kind == StationKind.FORGE ? officiant.forge() : null;
+            if (forge != null)
+                forges.add(forge);
             var claim = officiant.getClaim();
             var making = "";
             if (claim != null)
@@ -167,7 +206,7 @@ public final class WorksSession
                     : List.<ItemVariant>of();
             stations.add(new WorksPayloads.Station(officiant.getBlockPos(), kind == null ? -1 : kind.ordinal(), status, making, makes));
         }
-        return new WorksPayloads.Roster(containerId, stations);
+        return new WorksPayloads.Roster(containerId, stations, forgeLacks(forges));
     }
 
     private WorksPayloads.Jobs jobs()
@@ -190,7 +229,7 @@ public final class WorksSession
         var stock = Drawing.stock(player.level().getServer(), scope(), owner);
         if (stock == null)
             return;
-        var plan = WorksPlan.plan(catalogue.lookup(), stock.view(), item, Math.clamp(count, 1, WorksBalance.MAX_ORDER));
+        var plan = WorksPlan.plan(catalogue.lookupFor(item), stock.view(), item, Math.clamp(count, 1, WorksBalance.MAX_ORDER));
         var graph = WorksGraph.of(plan);
         var reserve = new java.util.LinkedHashMap<String, Long>();
         for (var aspect : graph.essence().keySet())

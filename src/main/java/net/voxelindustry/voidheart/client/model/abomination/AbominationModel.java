@@ -1,5 +1,7 @@
 package net.voxelindustry.voidheart.client.model.abomination;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.model.ArmedModel;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -8,6 +10,7 @@ import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.HumanoidArm;
 import net.voxelindustry.voidheart.client.render.state.AbominationRenderState;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationDesign;
 
@@ -18,9 +21,10 @@ import java.util.List;
 /**
  * A creature's body, built from the plan its design and seed lay out rather than from a fixed layer, so every making stands differently. Legs swing in
  * the stride their phase gives them, the head follows the gaze, the jaw opens on a bite and the tail sways link after link. Arms reach out on a swing, as
- * a labourer works, and sway a little at rest. Wings fold along the flanks at rest and swing out and beat once it leaves the ground; fins ripple.
+ * a labourer works, and sway a little at rest. Wings fold along the flanks at rest and swing out and beat once it leaves the ground; fins ripple. An
+ * upright body strides on jointed legs, swinging its arms against them, strikes and shoots with the arm its weapon is in and raises its shield with the other.
  */
-public class AbominationModel extends EntityModel<AbominationRenderState>
+public class AbominationModel extends EntityModel<AbominationRenderState> implements ArmedModel<AbominationRenderState>
 {
     private static final float STRIDE     = 0.6662F;
     private static final float LEG_SWING  = 1.3F;
@@ -44,6 +48,21 @@ public class AbominationModel extends EntityModel<AbominationRenderState>
     private static final float SAC_BREATH   = 0.04F;
     private static final float SAC_SWELL    = 0.9F;
 
+    /** An upright body's stride, knees and arms' swing, how far it lifts a weapon ready, strikes with it and holds a shield before it. */
+    private static final float UPRIGHT_SWING = 0.8F;
+    private static final float KNEE_BEND     = 0.9F;
+    private static final float HAND_SWING    = 0.55F;
+    private static final float READY_RAISE   = 0.5F;
+    private static final float STRIKE_RAISE  = 1.7F;
+    private static final float GUARD_RAISE   = 0.95F;
+    private static final float GUARD_TURN    = 0.52F;
+    private static final float GUARD_FOLD    = 0.55F;
+    private static final float DRAW_TURN     = 0.5F;
+    /** How far a face sunk in a chest turns, of what a head on a neck would. */
+    private static final float SUNK_TURN     = 0.4F;
+    /** How far down an arm vanilla's held items lie, in pixels, which the hand's own place replaces. */
+    private static final float VANILLA_HAND  = 10;
+
     private record Posed(ModelPart part, AbominationBodyPlan.Bone bone)
     {
     }
@@ -61,10 +80,17 @@ public class AbominationModel extends EntityModel<AbominationRenderState>
     private final List<Posed> glands = new ArrayList<>();
     private final List<Posed> ears   = new ArrayList<>();
     private final List<Posed> throatSacs = new ArrayList<>();
+    private final List<Posed> shins        = new ArrayList<>();
+    private final List<Posed> heldArms     = new ArrayList<>();
+    private final List<Posed> heldForearms = new ArrayList<>();
+    private final ModelPart   root;
+    /** The bones a held item hangs from, from the torso down to the shoulders, empty for a beast. */
+    private final List<ModelPart> toShoulders;
 
     private AbominationModel(ModelPart root, AbominationBodyPlan.Plan plan)
     {
         super(root);
+        this.root = root;
         var parts = new HashMap<String, ModelPart>();
         for (var bone : plan.bones())
         {
@@ -87,11 +113,15 @@ public class AbominationModel extends EntityModel<AbominationRenderState>
                 case GLAND -> glands.add(posed);
                 case EAR -> ears.add(posed);
                 case THROAT_SAC -> throatSacs.add(posed);
+                case SHIN -> shins.add(posed);
+                case HELD_ARM -> heldArms.add(posed);
+                case HELD_FOREARM -> heldForearms.add(posed);
                 default ->
                 {
                 }
             }
         }
+        toShoulders = parts.containsKey("shoulders") ? List.of(parts.get("torso"), parts.get("shoulders")) : List.of();
     }
 
     /** Bakes the body a design lays out, in its skin. */
@@ -149,11 +179,14 @@ public class AbominationModel extends EntityModel<AbominationRenderState>
         float speed = Math.min(1, state.walkAnimationSpeed);
 
         for (var leg : legs)
-            leg.part().xRot = leg.bone().pitch() + Mth.cos(walk * STRIDE + leg.bone().phase()) * LEG_SWING * speed;
+            leg.part().xRot = leg.bone().pitch() + Mth.cos(walk * STRIDE + leg.bone().phase()) * (toShoulders.isEmpty() ? LEG_SWING : UPRIGHT_SWING) * speed;
+        // A knee bends while its leg comes forward
+        for (var shin : shins)
+            shin.part().xRot = shin.bone().pitch() + Math.max(0, Mth.sin(walk * STRIDE + shin.bone().phase())) * KNEE_BEND * speed;
 
         for (var head : heads)
         {
-            head.part().yRot = Mth.clamp(state.yRot, -50, 50) * Mth.DEG_TO_RAD;
+            head.part().yRot = Mth.clamp(state.yRot, -50, 50) * Mth.DEG_TO_RAD * (head.bone().phase() > 0 ? SUNK_TURN : 1);
             head.part().xRot = head.bone().pitch() + Mth.clamp(state.xRot, -30, 30) * Mth.DEG_TO_RAD + (state.ramming ? RAM_LOWER : 0);
         }
         for (var spine : spines)
@@ -185,6 +218,8 @@ public class AbominationModel extends EntityModel<AbominationRenderState>
         for (var jaw : jaws)
             jaw.part().xRot = jaw.bone().pitch() + chew + bite * JAW_OPEN;
 
+        holdArms(state, walk, speed, bite);
+
         // Both arms reach forward together on a swing, the forearms opening out of their fold
         for (var arm : arms)
             arm.part().xRot = arm.bone().pitch() - bite * ARM_REACH + Mth.sin(state.ageInTicks * 0.1F + arm.bone().side()) * ARM_SWAY;
@@ -204,5 +239,76 @@ public class AbominationModel extends EntityModel<AbominationRenderState>
         for (var tail : tails)
             tail.part().yRot = Mth.sin(state.ageInTicks * 0.12F - tail.bone().phase() * 0.9F) * TAIL_SWAY * (1 + tail.bone().phase() * 0.3F)
                     + Mth.sin(walk * STRIDE) * speed * 0.2F;
+    }
+
+    /** Poses an upright body's arms by what they hold and what it does with it. */
+    private void holdArms(AbominationRenderState state, float walk, float speed, float strike)
+    {
+        float lookX = Mth.clamp(state.xRot, -60, 60) * Mth.DEG_TO_RAD;
+        float lookY = Mth.clamp(state.yRot, -50, 50) * Mth.DEG_TO_RAD;
+        for (int i = 0; i < heldArms.size(); i++)
+        {
+            var arm = heldArms.get(i);
+            var forearm = heldForearms.get(i);
+            int side = arm.bone().side();
+            boolean main = armOf(side) == state.mainArm;
+            float hang = arm.bone().pitch() + Mth.cos(walk * STRIDE + (side < 0 ? Mth.PI : 0)) * HAND_SWING * speed;
+            float sway = Mth.sin(state.ageInTicks * 0.07F + side) * ARM_SWAY * 0.7F;
+            arm.part().xRot = hang + sway;
+            arm.part().yRot = 0;
+            arm.part().zRot = arm.bone().roll() - side * Math.abs(sway) * 0.5F;
+            forearm.part().xRot = forearm.bone().pitch() - speed * 0.2F;
+            if (state.aiming)
+            {
+                // Both arms level along its gaze, the free hand across to the string
+                arm.part().xRot = -Mth.HALF_PI + lookX;
+                arm.part().yRot = lookY + side * (main ? 0.1F : DRAW_TURN);
+                arm.part().zRot = 0;
+                forearm.part().xRot = main ? 0 : -0.25F;
+            }
+            else if (main)
+            {
+                float ready = state.ready ? READY_RAISE : 0;
+                arm.part().xRot -= ready + strike * STRIKE_RAISE;
+                arm.part().yRot = -side * strike * 0.3F;
+                forearm.part().xRot -= ready * 0.8F - strike * 0.3F;
+            }
+            else if (state.guarding)
+            {
+                arm.part().xRot = -GUARD_RAISE;
+                arm.part().yRot = side * -GUARD_TURN * 0.4F;
+                forearm.part().xRot = -GUARD_FOLD;
+            }
+        }
+    }
+
+    /** The model faces -z, so its right hand lies at -x. */
+    private static HumanoidArm armOf(int side)
+    {
+        return side < 0 ? HumanoidArm.RIGHT : HumanoidArm.LEFT;
+    }
+
+    @Override
+    public void translateToHand(AbominationRenderState state, HumanoidArm arm, PoseStack poseStack)
+    {
+        root.translateAndRotate(poseStack);
+        for (var part : toShoulders)
+            part.translateAndRotate(poseStack);
+        for (int i = 0; i < heldArms.size(); i++)
+        {
+            if (armOf(heldArms.get(i).bone().side()) != arm)
+                continue;
+            var forearm = heldForearms.get(i);
+            heldArms.get(i).part().translateAndRotate(poseStack);
+            forearm.part().translateAndRotate(poseStack);
+            float size = state.design == null ? 1 : switch (state.design.size())
+            {
+                case SMALL -> 0.75F;
+                case MEDIUM -> 1;
+                case LARGE -> 1.35F;
+            };
+            poseStack.translate(0, (forearm.bone().phase() - VANILLA_HAND * size) / 16, 0);
+            poseStack.scale(size, size, size);
+        }
     }
 }

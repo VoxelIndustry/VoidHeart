@@ -5,6 +5,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
+import net.voxelindustry.voidheart.common.content.covenant.Covenants;
+import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.content.salt.SaltWard;
 import net.voxelindustry.voidheart.common.energy.fissure.VoidFissures;
 import net.voxelindustry.voidheart.common.energy.ley.LeyGrowers;
@@ -15,8 +17,8 @@ import java.util.UUID;
 
 /**
  * A level answering what its glebes ask of it, for one tick. A cell holds on to ground: a sturdy face of a block in the {@code glebe_ground} tag, or of
- * any block near its planter's Trellis. A carpet lies on it, a stalk stands on it or on the stalk below, up to {@link #STALK_HEIGHT} high, a creeper
- * clings to it on a wall or ceiling, and a canopy hangs over it with two blocks open between. A root grows through natural soil with open air no more than {@link #ROOT_DEPTH} blocks of soil over it. Salt
+ * any block near a Trellis its planter set or a covenant mate widened to them. A carpet lies on it, a stalk stands on it or on the stalk below, up to {@link #STALK_HEIGHT} high, a creeper
+ * clings to it on a wall or ceiling or climbs a stalk of its side, and a canopy hangs over it with two blocks open between. A root grows through natural soil with open air no more than {@link #ROOT_DEPTH} blocks of soil over it. Salt
  * stands in the way of all but the root. What feeds a cell is looked up once per tick, from the cell or the block over it, so roots see the sky: Void
  * where its draw on the fields round it, or on its pocket's reserve, was met ({@link GlebeVoidDraw}), Seep where a fissure leaks or a standing breach's flesh lies near, Carrion where a creature died lately, Blood where black blood
  * lies pooled or was poured lately.
@@ -66,11 +68,42 @@ final class LevelGlebeGround implements GlebeGround
         {
             case CARPET -> anchors(level, state, pos, Direction.DOWN, owner);
             case STALK -> anchors(level, state, pos, Direction.DOWN, owner) || stalkBelow(level, pos) < STALK_HEIGHT && stalkBelow(level, pos) > 0;
-            case CREEPER -> GlebeCreeperBlock.CLINGS.stream().anyMatch(face -> anchors(level, state, pos, face, owner));
+            case CREEPER -> walled(level, state, pos, owner) || staked(level, state, pos, owner);
             case CANOPY -> open(level, pos.below()) && open(level, pos.below(2)) && anchors(level, state, pos.below(CANOPY_HEIGHT - 1), Direction.DOWN, owner);
             case ROOT -> surfaceOver(level, pos) != null;
             default -> false;
         };
+    }
+
+    private static boolean walled(ServerLevel level, GlebeState state, BlockPos pos, @Nullable UUID owner)
+    {
+        for (var face : GlebeCreeperBlock.CLINGS)
+        {
+            if (anchors(level, state, pos, face, owner))
+                return true;
+        }
+        return false;
+    }
+
+    /** Whether a stalk past sprouting, planted by the owner or a covenant mate, stands beside the spot for a creeper to climb. */
+    private static boolean staked(ServerLevel level, GlebeState state, BlockPos pos, @Nullable UUID owner)
+    {
+        for (var side : Direction.Plane.HORIZONTAL)
+        {
+            var at = pos.relative(side);
+            var stalk = level.getBlockState(at);
+            if (stalk.getBlock() instanceof GlebeStalkBlock && stalk.getValue(GlebeCellBlock.STAGE) > 0
+                && state.sides(level, owner, state.ownerOf(state.glebe().lineageAt(at.asLong()))))
+                return true;
+        }
+        return false;
+    }
+
+    @Override
+    public boolean walled(long position, int lineage)
+    {
+        var pos = BlockPos.of(position);
+        return level.isLoaded(pos) && walled(level, state, pos, state.ownerOf(lineage));
     }
 
     /** Whether the block on that side of the spot is ground with a sturdy face toward it. */
@@ -168,12 +201,53 @@ final class LevelGlebeGround implements GlebeGround
     }
 
     @Override
-    public boolean samePlanter(int lineage, int other)
+    public boolean opens(long root, long position)
+    {
+        int x = BlockPos.getX(root);
+        int z = BlockPos.getZ(root);
+        for (int y = BlockPos.getY(root) + 1; y < BlockPos.getY(position); y++)
+        {
+            var between = new BlockPos(x, y, z);
+            var state = level.getBlockState(between);
+            // A canopy's own trunk stands in the way of nothing
+            if (!open(level, between) && !state.is(GlebeContent.GLEBE_TRUNK) && !GlebeContent.roomFor(Allele.ROOT, state))
+                return false;
+        }
+        return true;
+    }
+
+    @Override
+    public boolean carries(long source, long position, Allele feed)
+    {
+        return feed != Allele.VOID || state.voidDraw().metFrom(level, position, source);
+    }
+
+    @Override
+    public boolean sameSide(int lineage, int other)
+    {
+        return lineage == other || state.sides(level, state.ownerOf(lineage), state.ownerOf(other));
+    }
+
+    @Override
+    public boolean mates(int lineage, int other)
     {
         if (lineage == other)
-            return true;
+            return false;
         var owner = state.ownerOf(lineage);
-        return owner != null && owner.equals(state.ownerOf(other));
+        var with = state.ownerOf(other);
+        return owner != null && with != null && !owner.equals(with) && Covenants.allied(level.getServer(), owner, with);
+    }
+
+    @Override
+    public long[] trellises()
+    {
+        return state.trellises();
+    }
+
+    @Override
+    public boolean trains(long trellis, int lineage)
+    {
+        return state.trellisServes(level, trellis, state.ownerOf(lineage));
     }
 
     @Override
@@ -197,6 +271,20 @@ final class LevelGlebeGround implements GlebeGround
             case LEY -> GlebeBalance.GROWER_QUICKENING * LeyGrowers.supplyAt(level, BlockPos.of(position));
             default -> 0;
         };
+    }
+
+    @Override
+    public boolean marked(long position, Pressure pressure)
+    {
+        return state.marked(position, pressure, level.getGameTime());
+    }
+
+    /** Only once whoever planted it has studied Sport; what nobody planted is shaped by its place as it always was. */
+    @Override
+    public boolean shapes(int lineage)
+    {
+        var owner = state.ownerOf(lineage);
+        return owner == null || Knowledge.of(level.getServer(), owner).getCompleted().contains(GlebeStudies.SPORT);
     }
 
     private int light(BlockPos pos)

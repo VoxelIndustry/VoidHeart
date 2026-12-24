@@ -31,10 +31,12 @@ public class GraftingBenchBlock extends Block implements EntityBlock
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit)
     {
-        if (!(level.getBlockEntity(pos) instanceof GraftingBenchTile))
+        if (!(level.getBlockEntity(pos) instanceof GraftingBenchTile bench))
             return InteractionResult.PASS;
-        if (player instanceof ServerPlayer serverPlayer)
-            serverPlayer.openMenu(new ExtendedMenuProvider<BlockPos>()
+        if (!(player instanceof ServerPlayer serverPlayer))
+            return InteractionResult.SUCCESS;
+        bench.opened(player);
+        serverPlayer.openMenu(new ExtendedMenuProvider<BlockPos>()
             {
                 @Override
                 public BlockPos getScreenOpeningData(ServerPlayer player)

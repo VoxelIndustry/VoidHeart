@@ -66,6 +66,14 @@ public final class AtelierBalance
     public static final double LEAP_SHATTER_RADIUS = 1;
     public static final int WEDGED_TICKS = 30;
 
+    /** What is built on the star chart falls to it: how far ahead it looks for what bars its way, and how high its blades fell what they cut, at least and at most. */
+    public static final double BARRED_AHEAD = 1.5;
+    public static final int FELL_LEAST = 5, FELL_MOST = 16;
+    /** Ticks it walks without getting anywhere before it takes what stands near for what bars it, and before it leaps out of what it can't break. */
+    public static final int HELD_TICKS = 20, SHUT_IN_TICKS = 60;
+    /** How many built blocks an arbalest's bolt shatters before one stops it. */
+    public static final int BOLT_SHATTERS = 2;
+
     public static final int VENT_PERIOD = 100;
     public static final int VENT_HISS = 15;
     public static final int VENT_JET = 20;

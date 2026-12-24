@@ -33,6 +33,20 @@ final class GraftingBenchMenuLayout
     static final int TRAIT_LINE      = 9;
     static final int TRAITS_W        = MOUTH_X - 4 - GraftingBenchMenu.MOTHER_X;
 
+    /** The plate that opens the Herbal, left of the hotbar. */
+    static final int HERBAL_X = 8;
+    static final int HERBAL_W = 56;
+    static final int HERBAL_H = 16;
+    static final int HERBAL_Y = GraftingBenchMenu.INVENTORY_Y + 3 * GraftingBenchMenu.SLOT + GraftingBenchMenu.HOTBAR_GAP;
+
+    /** The sketches of what may come of the graft, right of the inventory. */
+    static final int COMING_X       = 238;
+    static final int COMING_LABEL_Y = 126;
+    static final int COMING_Y       = 137;
+    static final int COMING_PITCH   = 18;
+    static final int COMING_COLUMNS = 3;
+    static final int COMING_ROWS    = 4;
+
     private GraftingBenchMenuLayout()
     {
     }

@@ -84,7 +84,7 @@ public final class Bellows
     }
 
     /** Whether a bellow may turn this monster at all. */
-    static boolean drawable(ServerLevel level, Mob mob)
+    public static boolean drawable(ServerLevel level, Mob mob)
     {
         if (!(mob instanceof Enemy) || !mob.isAlive() || mob.isNoAi() || !Abomination.stirring(mob))
             return false;

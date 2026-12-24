@@ -57,8 +57,7 @@ public class JarredAbominationItemRender implements SpecialModelRenderer<Abomina
     public static void submitInJar(AbominationDesign design, PoseStack poseStack, SubmitNodeCollector collector, int lightCoords, int overlayCoords,
                                    int outlineColor, float turn, float grown)
     {
-        var type = Abomination.typeOf(design.size());
-        var dimensions = type.getDimensions();
+        var dimensions = Abomination.dimensionsOf(design);
         float scale = Math.min(ROOM_WIDTH / dimensions.width(), ROOM_HEIGHT / dimensions.height()) * grown;
 
         // Geometry is built later in the frame, so each jar poses a state of its own

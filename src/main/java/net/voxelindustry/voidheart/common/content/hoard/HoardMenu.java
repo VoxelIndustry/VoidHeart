@@ -83,9 +83,14 @@ public class HoardMenu extends AbstractContainerMenu
     private int listing;
 
     // Client only, the works of a Reckoning
-    private final List<ItemVariant> pendingMakeable = new ArrayList<>();
+    private final List<WorksPayloads.Offer> pendingOffers = new ArrayList<>();
+    /** What the stations can make. */
     @Getter
     private List<ItemVariant> makeable = List.of();
+    /** What the viewer knows how to make but no station can now, with the station and recipe it waits on. */
+    @Getter
+    private java.util.Map<ItemVariant, WorksPayloads.Offer> blocked = java.util.Map.of();
+    /** Counts up each time what can be made or what can't changes. */
     @Getter
     private int makeableListing;
     @Getter
@@ -97,6 +102,9 @@ public class HoardMenu extends AbstractContainerMenu
     private List<WorksPayloads.Kept> keeps = List.of();
     @Getter
     private List<WorksPayloads.Station> roster = List.of();
+    /** What the forge nearest to running a recipe lacks for it, by recipe id, for those no forge served can run. */
+    @Getter
+    private java.util.Map<String, List<net.minecraft.network.chat.Component>> forgeLacks = java.util.Map.of();
     /** Whether the viewer may turn the works to their covenant's, being in one of two or more. */
     @Getter
     private boolean worksScopeAvailable;
@@ -343,13 +351,16 @@ public class HoardMenu extends AbstractContainerMenu
     public void receive(WorksPayloads.Makeable page)
     {
         if (page.page() == 0)
-            pendingMakeable.clear();
-        pendingMakeable.addAll(page.items());
+            pendingOffers.clear();
+        pendingOffers.addAll(page.offers());
         if (page.page() == page.pages() - 1)
         {
-            makeable = List.copyOf(pendingMakeable);
+            makeable = pendingOffers.stream().filter(offer -> !offer.isBlocked()).map(WorksPayloads.Offer::item).toList();
+            var waiting = new java.util.LinkedHashMap<ItemVariant, WorksPayloads.Offer>();
+            pendingOffers.stream().filter(WorksPayloads.Offer::isBlocked).forEach(offer -> waiting.put(offer.item(), offer));
+            blocked = java.util.Collections.unmodifiableMap(waiting);
             makeableListing++;
-            pendingMakeable.clear();
+            pendingOffers.clear();
         }
     }
 
@@ -361,6 +372,7 @@ public class HoardMenu extends AbstractContainerMenu
     public void receive(WorksPayloads.Roster roster)
     {
         this.roster = List.copyOf(roster.stations());
+        forgeLacks = java.util.Map.copyOf(roster.forgeLacks());
     }
 
     /**

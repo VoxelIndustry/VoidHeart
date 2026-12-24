@@ -27,7 +27,7 @@ import net.voxelindustry.voidheart.common.content.abomination.AbominationContent
 import net.voxelindustry.voidheart.common.content.abomination.AbominationDesign;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationRoster;
 import net.voxelindustry.voidheart.common.content.abomination.BloodTier;
-import net.voxelindustry.voidheart.common.content.abomination.Calling;
+import net.voxelindustry.voidheart.common.content.abomination.BodyShape;
 import net.voxelindustry.voidheart.common.content.abomination.FrameForm;
 import net.voxelindustry.voidheart.common.content.abomination.FrameItem;
 import net.voxelindustry.voidheart.common.content.abomination.graven.GravenHide;
@@ -121,6 +121,8 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
     private static final int RECAST_H     = 12;
     private static final int CALLING_W    = 70;
     private static final int CALLING_H    = 12;
+    private static final int SHAPE_W      = 40;
+    private static final int SHAPE_H      = 12;
     private static final int WHISPER_Y    = 140;
     private static final int KEPT_W       = 34;
     private static final int KEPT_H       = 12;
@@ -174,7 +176,9 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
     private static final int PARTS_REFUSALS   = AmalgamationOrganTile.REFUSE_STRAY_REAGENT | bit(Refusal.TOO_MANY_PARTS) | bit(Refusal.OVER_BUDGET)
                                                 | bit(Refusal.UNKNOWN_PART) | bit(Refusal.ONE_MOUTH) | bit(Refusal.UNFIT_GRAFT);
     private static final int BLOOD_REFUSALS   = bit(Refusal.MAKER_BLOOD_SMALL_ONLY) | bit(Refusal.SHORT_OF_BLOOD);
-    private static final int CALLING_REFUSALS = bit(Refusal.NO_SADDLE) | bit(Refusal.TOO_SMALL_TO_RIDE) | bit(Refusal.SADDLE_UNRIDDEN);
+    private static final int CALLING_REFUSALS = bit(Refusal.NO_SADDLE) | bit(Refusal.TOO_SMALL_TO_RIDE) | bit(Refusal.SADDLE_UNRIDDEN)
+                                                | bit(Refusal.UPRIGHT_UNRIDDEN);
+    private static final int SHAPE_REFUSALS   = AmalgamationOrganTile.REFUSE_UNKNOWN_SHAPE | bit(Refusal.UPRIGHT_UNRIDDEN);
 
     private static final Identifier PANEL = Identifier.fromNamespaceAndPath(MODID, "dynamic/amalgamation_organ_panel");
 
@@ -182,6 +186,7 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
     private ResearchButton play;
     private ResearchButton recast;
     private ResearchButton calling;
+    private ResearchButton shape;
     private ResearchButton kept;
     private ResearchButton help;
     private long           breakArmedUntil;
@@ -238,6 +243,8 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
         calling = addRenderableWidget(new ResearchButton(leftPos + SIGHT_X + 4, topPos + SIGHT_Y + 4, CALLING_W, CALLING_H, true,
                 pressed -> press(AmalgamationOrganTile.BUTTON_CALLING)));
         calling.cycles = true;
+        shape = addRenderableWidget(new ResearchButton(leftPos + SIGHT_X + 4, topPos + SIGHT_Y + SIGHT_H - SHAPE_H - 4, SHAPE_W, SHAPE_H, true,
+                pressed -> press(AmalgamationOrganTile.BUTTON_SHAPE)));
         kept = addRenderableWidget(new ResearchButton(leftPos + KEPT_X, topPos + KEPT_Y, KEPT_W, KEPT_H, true,
                 pressed -> menu.showRoster(!menu.rosterShown())));
         kept.setMessage(Component.translatable(MODID + ".organ.kept"));
@@ -431,6 +438,9 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
         recast.visible = sight;
         calling.active = idle;
         calling.visible = sight;
+        shape.active = idle;
+        // Kept in sight on an upright body whoever looks, so one who can't play it can still turn it back
+        shape.visible = sight && (menu.viewerStandsBodies() || menu.shape() == BodyShape.BIPED);
         kept.selected = menu.rosterShown();
         if (!menu.rosterShown() || releaseArmed != null && keptLine(releaseArmed).isEmpty())
             releaseArmed = null;
@@ -448,6 +458,7 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
             nameCancels.get(size).visible = shown && renaming == size;
         }
         calling.setMessage(Component.translatable(MODID + ".abomination.calling." + menu.calling().getSerializedName()));
+        shape.setMessage(Component.translatable(MODID + ".abomination.shape." + menu.shape().getSerializedName()));
     }
 
     // The slab, baked once: voidstone with a lip, a torn mouth for the slots and a second hole to see the making in
@@ -765,6 +776,8 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
         extractWhisper(graphics);
         if (calling.visible && refused(CALLING_REFUSALS))
             ResearchScreen.warnedOutline(graphics, calling.getX() - 1, calling.getY() - 1, CALLING_W + 2, CALLING_H + 2, LACK_COLOR);
+        if (shape.visible && refused(SHAPE_REFUSALS))
+            ResearchScreen.warnedOutline(graphics, shape.getX() - 1, shape.getY() - 1, SHAPE_W + 2, SHAPE_H + 2, LACK_COLOR);
         if (refused(bit(Refusal.PLACE_TAKEN)))
             ResearchScreen.warnedOutline(graphics, kept.getX() - 1, kept.getY() - 1, KEPT_W + 2, KEPT_H + 2, LACK_COLOR);
 
@@ -819,6 +832,9 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
         if (calling.visible && calling.isHovered())
             return lines(Component.translatable(MODID + ".abomination.calling." + menu.calling().getSerializedName() + ".desc"),
                     Component.translatable(MODID + ".organ.calling.next"));
+        if (shape.visible && shape.isHovered())
+            return lines(Component.translatable(MODID + ".abomination.shape." + menu.shape().getSerializedName() + ".desc"),
+                    Component.translatable(MODID + ".organ.shape.next"));
         if (recast.visible && recast.isHovered())
             return lines(Component.translatable(MODID + ".organ.recast.desc"));
         if (play.isHovered())
@@ -929,9 +945,9 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
             {
                 int scale = switch (design.size())
                 {
-                    case SMALL -> 40;
-                    case MEDIUM -> 26;
-                    case LARGE -> 18;
+                    case SMALL -> design.biped() ? 34 : 40;
+                    case MEDIUM -> design.biped() ? 23 : 26;
+                    case LARGE -> design.biped() ? 17 : 18;
                 };
                 InventoryScreen.extractEntityInInventoryFollowsMouse(graphics, x0 + 4, y0 + 4, x0 + SIGHT_W - 4, y0 + SIGHT_H - 4, scale, 0.0625F,
                         mouseX, mouseY, body);
@@ -1124,17 +1140,12 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
     private static Component kind(AbominationDesign design)
     {
         return Component.translatable(MODID + ".organ.roster.kind", sizeName(design.size()),
-                Component.translatable(design.form().translationKey()), calling(design.calling()));
+                Component.translatable(design.form().translationKey()), BodyShape.roleOf(design));
     }
 
     private static Component sizeName(FrameSize size)
     {
         return Component.translatable(MODID + ".abomination.size." + size.getSerializedName());
-    }
-
-    private static Component calling(Calling calling)
-    {
-        return Component.translatable(MODID + ".abomination.calling." + calling.getSerializedName());
     }
 
     private static Component status(Optional<AbominationRoster.Kept> line)
@@ -1222,6 +1233,8 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
             keys.add("no_frame");
         if ((refusals & AmalgamationOrganTile.REFUSE_STRAY_REAGENT) != 0)
             keys.add("stray_reagent");
+        if ((refusals & AmalgamationOrganTile.REFUSE_UNKNOWN_SHAPE) != 0)
+            keys.add("unknown_shape");
         Arrays.stream(Refusal.values()).filter(refusal -> (refusals & bit(refusal)) != 0).forEach(refusal -> keys.add(refusal.name().toLowerCase(Locale.ROOT)));
         if ((refusals & AmalgamationOrganTile.REFUSE_NO_JAR) != 0 && (!menu.frame().isEmpty() || keys.isEmpty()))
             keys.add("no_jar");

@@ -7,6 +7,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.damagesource.DamageType;
@@ -131,17 +132,43 @@ public final class Appetites
     }
 
     /**
-     * Spends a bitten block's hunger: on the wielder's food, or, when they are starved and the tool eats them, owed to be taken from their health.
+     * Spends a bitten block's hunger: on the sap rubbed on the tool, then on the wielder's food, or, when they are starved and the tool eats them, owed to
+     * be taken from their health.
      *
      * @return the exhaustion owed, none unless starved
      */
     public static float spend(ServerPlayer player, ItemStack tool, float exhaustion)
     {
-        var spent = exhaustion(tool, exhaustion);
+        var spent = payingSap(player, tool, exhaustion(tool, exhaustion));
+        if (spent <= 0)
+            return 0;
         if (RavenousBite.isStarved(player) && pays(tool, AppetitePrice.IT_EATS_YOU))
             return spent;
         player.causeFoodExhaustion(spent);
         return 0;
+    }
+
+    /** The Hungry sap rubbed on a biting tool, none on any other. */
+    public static RubbedSap sapOn(ItemStack tool)
+    {
+        return RavenousBite.bites(tool) ? tool.getOrDefault(VoidHeartDataComponents.RUBBED_SAP, RubbedSap.NONE) : RubbedSap.NONE;
+    }
+
+    /** Has the sap on a tool pay what it can of a hunger, and gives back what it left. Its wielder is told as the last of it goes. */
+    private static float payingSap(ServerPlayer player, ItemStack tool, float exhaustion)
+    {
+        var sap = sapOn(tool);
+        if (sap.isGone())
+            return exhaustion;
+        var left = sap.paying(exhaustion);
+        if (left.isGone())
+        {
+            tool.remove(VoidHeartDataComponents.RUBBED_SAP);
+            player.sendOverlayMessage(Component.translatable(MODID + ".appetite.sap.gone"));
+        }
+        else
+            tool.set(VoidHeartDataComponents.RUBBED_SAP, left);
+        return sap.unpaid(exhaustion);
     }
 
     /**

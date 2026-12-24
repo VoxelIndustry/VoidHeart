@@ -30,14 +30,37 @@ public final class WorksPayloads
 {
     static final int PAGE_SIZE = 512;
 
-    public record Makeable(int containerId, int page, int pages, List<ItemVariant> items) implements CustomPacketPayload
+    /**
+     * One kind the works list.
+     *
+     * @param station the ordinal of the station kind that would make it but can't now, -1 when it can be made
+     * @param recipe  the recipe that station would run, empty when it can be made
+     */
+    public record Offer(ItemVariant item, int station, String recipe)
+    {
+        static final StreamCodec<RegistryFriendlyByteBuf, Offer> STREAM_CODEC = StreamCodec.composite(
+                ItemVariant.PACKET_CODEC, Offer::item,
+                ByteBufCodecs.VAR_INT, Offer::station,
+                ByteBufCodecs.STRING_UTF8, Offer::recipe,
+                Offer::new);
+
+        public boolean isBlocked()
+        {
+            return station >= 0;
+        }
+    }
+
+    /**
+     * @param offers what the stations can make, then what the owner knows how to make but no station can now
+     */
+    public record Makeable(int containerId, int page, int pages, List<Offer> offers) implements CustomPacketPayload
     {
         public static final Type<Makeable> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "works_makeable"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Makeable> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, Makeable::containerId,
                 ByteBufCodecs.VAR_INT, Makeable::page,
                 ByteBufCodecs.VAR_INT, Makeable::pages,
-                ItemVariant.PACKET_CODEC.apply(ByteBufCodecs.list()), Makeable::items,
+                Offer.STREAM_CODEC.apply(ByteBufCodecs.list()), Makeable::offers,
                 Makeable::new);
 
         @Override
@@ -305,12 +328,17 @@ public final class WorksPayloads
                 Station::new);
     }
 
-    public record Roster(int containerId, List<Station> stations) implements CustomPacketPayload
+    /**
+     * @param forgeLacks what the forge nearest to running a recipe lacks for it, by recipe id, for those no forge served can run; empty with no forge
+     */
+    public record Roster(int containerId, List<Station> stations, Map<String, List<Component>> forgeLacks) implements CustomPacketPayload
     {
         public static final Type<Roster> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "works_roster"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Roster> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, Roster::containerId,
                 Station.STREAM_CODEC.apply(ByteBufCodecs.list()), Roster::stations,
+                ByteBufCodecs.<RegistryFriendlyByteBuf, String, List<Component>, Map<String, List<Component>>>map(HashMap::new, ByteBufCodecs.STRING_UTF8,
+                        ComponentSerialization.STREAM_CODEC.apply(ByteBufCodecs.list())), Roster::forgeLacks,
                 Roster::new);
 
         @Override

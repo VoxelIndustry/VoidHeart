@@ -23,21 +23,6 @@ local function sprite(img, x0, y0, rows)
   end
 end
 
--- A spined leaf, tip up, notched between its spines
-local SPINED = {
-  "...8...",
-  "...5...",
-  "8.454.8",
-  ".44544.",
-  "..354..",
-  "8.454.8",
-  ".44544.",
-  "..354..",
-  "8.454.8",
-  ".34543.",
-  "..353..",
-  "...3...",
-}
 -- A trap's lobe, broader, so a row of them shuts as one leaf, and its few spines alone, for the strike to colour by its temper
 local LOBE = {
   "....5....",
@@ -83,9 +68,8 @@ local PETAL = {
   "...3...",
 }
 
--- A head's leaf, its scaly cup, its cup's top and its tuft
+-- A head's scaly cup, its cup's top and its tuft. Its spined leaves are `glebe_leaves.lua`'s, painted for each feed.
 local thistle = Image(16, 16, ColorMode.RGB)
-sprite(thistle, 0, 0, SPINED)
 local CUP = { "454545", "343434", "454545", "232323", "343434", "121212" }
 local TUFT = { "..8...7..", "8..7.8..8", "7.878787.", ".6787776.", "..56565.." }
 sprite(thistle, 7, 0, CUP)
@@ -129,7 +113,7 @@ local large = Image(16, 16, ColorMode.RGB)
 sprite(large, 0, 0, LARGE)
 large:saveAs(out .. "/block/glebe_burr_large.png")
 
--- A great plant's cup, wider at its middle than its ends, the tuft flaring over it, its broad leaf and the top of its tuft
+-- A great plant's cup, wider at its middle than its ends, the tuft flaring over it and the top of its tuft
 local GREAT_CUP = {
   "4554455445", "3443344334", "2332233223", "5445544554", "4334433443", "3223322332", "4554455445", "3443344334", "2332233223", "1221122112",
 }
@@ -142,30 +126,11 @@ local GREAT_TUFT = {
   "...5656656565...",
 }
 local GREAT_TUFT_TOP = { "678676", "767867", "876786", "678678", "786767", "767876" }
-local GREAT_LEAF = {
-  "....8....",
-  "....5....",
-  "...454...",
-  "8..454..8",
-  ".4445444.",
-  "..44544..",
-  "...454...",
-  "8..454..8",
-  ".4445444.",
-  "344454443",
-  "..44544..",
-  "8..454..8",
-  ".4445444.",
-  ".3445443.",
-  "...353...",
-  "...333...",
-}
 local cup = Image(16, 16, ColorMode.RGB)
 sprite(cup, 0, 0, GREAT_CUP)
 sprite(cup, 0, 10, GREAT_TUFT)
 cup:saveAs(out .. "/block/glebe_thistle_cup.png")
 local broad = Image(16, 16, ColorMode.RGB)
-sprite(broad, 0, 0, GREAT_LEAF)
 sprite(broad, 9, 0, GREAT_TUFT_TOP)
 broad:saveAs(out .. "/block/glebe_thistle_leaf.png")
 
@@ -206,7 +171,7 @@ briar:saveAs(out .. "/block/glebe_briar.png")
 
 -- What a broken thicket's crumbs are of, in its leaves' plain colour
 local crumbs = Image(16, 16, ColorMode.RGB)
-local shades = { hex("#4C3A54"), hex("#5E4A66"), hex("#735C7A"), hex("#8A7292") }
+local shades = { hex("#2C4A2E"), hex("#3A6038"), hex("#4C7844"), hex("#669452") }
 local seed = 7
 for y = 0, 15 do
   for x = 0, 15 do

@@ -16,7 +16,7 @@ import org.jetbrains.annotations.ApiStatus;
  * @param weight   what it weighs against its strain's vigour while it shows: VoidHeart's own weigh 1 to 3
  * @param research the research a player needs before a strain showing it takes for them
  * @param mutagens the items that force it at the Grafting Bench; VoidHeart's own mutagens keep their meaning
- * @param colour   what marks it in a strain's sketch and spore clouds, as 0xRRGGBB
+ * @param colour   what marks it in a strain's sketch, in its spore clouds and on its plants' stems, as 0xRRGGBB
  * @param effect   what it does to a creature
  */
 @ApiStatus.Experimental

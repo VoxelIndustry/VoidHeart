@@ -267,6 +267,7 @@ registrar.abominationBody(Identifier.fromNamespaceAndPath(MOD_ID, "barnacle_crus
 - **The frame:** the `BodyFrame` gives the body's measures, and where a saddle sits.
 - **The randomness:** the `Random` follows the creature's seed, so the same creature always looks the same.
 - **How boxes sit:** VoidHeart sets every box slightly proud of where you place it, so no two faces ever fight.
+- **Upright bodies:** an upright body's torso is a beast's stood on end, so a box on the back lands on its back without any change. Its length runs up the body, its front end at the shoulders.
 
 ## Frame forms (experimental)
 
@@ -289,7 +290,7 @@ registrar.frameForm("coral", new FormDefinition(brine, new FormStats(1.4, 1.1, 0
 
 **Frame items:** VoidHeart registers a frame of the form in each size: `<modid>:small_<path>_frame`, `medium_` and `large_`. Your addon supplies their item models, their names (`item.<modid>.<size>_<path>_frame`) and the altar recipes that bind them. The form itself is named by `<modid>.abomination.form.<path>`.
 
-**Skins and wounds:** these are found by the form's id, so they need no code. Lay them out as VoidHeart's own sheets:
+**Skins and wounds:** these are found by the form's id, so they need no code. Lay them out as VoidHeart's own sheets, the eye pits and mouth of upright bodies at (0,176) and (8,176) included; left clear, upright bodies have no face:
 - `assets/<modid>/textures/entity/abomination/<path>.png` for the maker's blood;
 - `<path>_quickened.png` and `<path>_ichor.png` for the other bloods;
 - `wounds/<path>_1.png` to `_3.png` for the three stages of wounds.
@@ -342,7 +343,7 @@ registrar.glebeYield("pearl_dew", new YieldDefinition(2, Identifier.fromNamespac
 - **Weight:** what the gene weighs against its strain's vigour while it shows. VoidHeart's own weigh 1 to 3.
 - **Research:** what a player needs before a strain showing the gene takes for them.
 - **Mutagens:** an item tag. Its items force the gene at the Grafting Bench. VoidHeart's own mutagens keep their meaning, and REI doesn't list an addon's.
-- **Colour:** marks the gene in the strain's sketch, and a temper in its spore clouds.
+- **Colour:** marks the gene in the strain's sketch, and a temper in its spore clouds and on the plant.
 
 **Dominance:** an addon's gene is recessive to all of VoidHeart's own at its place, so a strain shows it only once it carries nothing else there. Sports, rare weeds and a Strand of Creation can also give it.
 
@@ -358,9 +359,9 @@ VoidHeart never calls it for anyone the strain may not harm, such as a player wh
 - **`ripe`:** called every glebe step, eight seconds, for each ripe cell whose feed is met.
 - **`harvest`:** a player used an item or an empty hand on a ripe cell. The items you return drop there and the cell has to ripen again. Return nothing to leave it ripe.
 
-**Look:** ripe cells of every addon's yield share one look, pale puffballs.
+**Look:** ripe cells of every addon's yield share one look, pale puffballs. Plants with an addon's temper bear small knobs on their stems, in its colour.
 
-**Text:** `<modid>.glebe.allele.<path>` is the gene's name and `<modid>.glebe.trait.<path>` is what it does, shown on a scion.
+**Text:** `<modid>.glebe.allele.<path>` is the gene's name and `<modid>.glebe.trait.<path>` is what it does, shown on a scion. `<modid>.glebe.hint.<path>` is optional: one line saying where the gene might be found, which the Herbal shows a player who hasn't met it yet. Without it, the Herbal says nothing tells where it grows.
 
 **Taking the addon out:** strains that carried its genes keep growing, with the plain gene of that place instead.
 

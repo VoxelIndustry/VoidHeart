@@ -1,10 +1,10 @@
 package net.voxelindustry.voidheart.client.render.state;
 
-import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.entity.state.ArmedEntityRenderState;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationDesign;
 import org.jspecify.annotations.Nullable;
 
-public class AbominationRenderState extends LivingEntityRenderState
+public class AbominationRenderState extends ArmedEntityRenderState
 {
     public @Nullable AbominationDesign design;
     /** How far through its bite it is, from 0 to 1. */
@@ -12,6 +12,10 @@ public class AbominationRenderState extends LivingEntityRenderState
     /** How far its wings are spread, from 0 folded along its flanks to 1 open. */
     public float                       wingSpread;
     public boolean                     ramming;
+    /** An upright body with a foe holds its weapon ready, levels a bow at it, or holds its shield up. */
+    public boolean                     ready;
+    public boolean                     aiming;
+    public boolean                     guarding;
     public float                       bristle;
     /** How far its bellows' sacs balloon with a call, from 0 to 1. */
     public float                       bellow;

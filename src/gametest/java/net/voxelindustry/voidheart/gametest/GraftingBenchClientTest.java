@@ -21,7 +21,8 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 
 /**
  * Two scions set on a Grafting Bench show on its screen, a real click on Graft starts it, it waits on Offering, and once paid it lays children crossed
- * from both parents, keeping the parents, until its outputs are full. Broken, it drops what it holds.
+ * from both parents, keeping the parents, until its outputs are full. A hopper under it takes the children alone, leaving the parents and the mutagen,
+ * and one over it brings it mutagens. Broken, it drops what it holds.
  */
 public class GraftingBenchClientTest implements FabricClientGameTest
 {
@@ -112,13 +113,44 @@ public class GraftingBenchClientTest implements FabricClientGameTest
             context.takeScreenshot("grafting-bench-full");
 
             context.runOnClient(minecraft -> minecraft.gui.setScreen(null));
+
+            // A hopper over it brings a mutagen, and one under it takes the children and nothing else
+            var above = bench.above();
+            var below = bench.below();
+            server.runCommand("setblock 0 " + above.getY() + " 3 hopper{Items:[{Slot:0b,id:\"minecraft:ink_sac\",count:2}]}");
+            waitFor(context, server, 100, "the hopper over the bench brought no mutagen", minecraft ->
+                    tile(minecraft, bench).getItem(GraftingBenchTile.MUTAGEN).getCount() == 2);
+            server.runCommand("setblock 0 " + below.getY() + " 3 hopper");
+            waitFor(context, server, 200, "the hopper under the bench took no children", minecraft -> held(minecraft, below, GlebeContent.SCION) >= 3);
+            context.waitTicks(60);
+            server.runOnServer(minecraft ->
+            {
+                var tile = tile(minecraft, bench);
+                expect(tile.getItem(GraftingBenchTile.MOTHER).is(GlebeContent.SCION) && tile.getItem(GraftingBenchTile.FATHER).is(GlebeContent.SCION),
+                        "the hopper under the bench took a parent");
+                expect(tile.getItem(GraftingBenchTile.MUTAGEN).getCount() == 2, "the hopper under the bench took the mutagen");
+                expect(held(minecraft, below, GlebeContent.SCION) == 3, "the hopper under the bench holds " + held(minecraft, below, GlebeContent.SCION)
+                        + " scions, not the 3 children");
+            });
+
+            // Locked, or the hopper would catch a parent as it falls
+            server.runOnServer(minecraft -> minecraft.overworld().setBlockAndUpdate(below.north(), net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK.defaultBlockState()));
+            context.waitTicks(2);
+            expect(server.computeOnServer(minecraft -> !minecraft.overworld().getBlockState(below).getValue(net.minecraft.world.level.block.HopperBlock.ENABLED)),
+                    "the hopper under the bench wasn't locked");
             server.runCommand("setblock 0 " + FLAT_FEET + " 3 air destroy");
             context.waitTicks(5);
             int scions = server.computeOnServer(minecraft -> minecraft.overworld().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
                     new net.minecraft.world.phys.AABB(bench).inflate(2), item -> item.getItem().is(GlebeContent.SCION)).stream()
                     .mapToInt(item -> item.getItem().getCount()).sum());
-            expect(scions == 5, "the broken bench dropped " + scions + " scions, not its 2 parents and 3 children");
+            expect(scions == 2, "the broken bench dropped " + scions + " scions, not its 2 parents");
         }
+    }
+
+    /** How many of the item the container there holds. */
+    private static int held(net.minecraft.server.MinecraftServer minecraft, BlockPos pos, net.minecraft.world.item.Item item)
+    {
+        return ((net.minecraft.world.Container) minecraft.overworld().getBlockEntity(pos)).countItem(item);
     }
 
     private static GraftingBenchTile tile(net.minecraft.server.MinecraftServer minecraft, BlockPos pos)

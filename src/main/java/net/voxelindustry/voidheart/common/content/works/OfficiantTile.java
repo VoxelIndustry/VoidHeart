@@ -338,11 +338,19 @@ public class OfficiantTile extends TileBase
     }
 
     /**
+     * @return the forge this Officiant serves, or null when it serves none
+     */
+    net.voxelindustry.voidheart.common.content.shatterforge.@Nullable ShatterForgeTile forge()
+    {
+        return Stations.forgeAbove(level, worldPosition);
+    }
+
+    /**
      * @return what the forge this Officiant serves can run, nothing when it serves no forge
      */
     List<ShatterForgeRecipe> forgeRecipes()
     {
-        var forge = Stations.forgeAbove(level, worldPosition);
+        var forge = forge();
         return forge == null ? List.of() : forge.runnableRecipes(true);
     }
 

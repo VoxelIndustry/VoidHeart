@@ -9,14 +9,14 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Everything a making decides about a body: its frame, the blood that filled it, its parts and stops, its calling, and the seed that varies its proportions so
- * that no two look alike. Fixed once made.
+ * Everything a making decides about a body: its frame, the blood that filled it, its parts and stops, its calling, the seed that varies its proportions so
+ * that no two look alike, and the shape it stands in. Fixed once made.
  *
  * @param parts each part at most once, in the order they were set
  * @param graft the strain its graft grows, null without one
  */
 public record AbominationDesign(FrameSize size, FrameForm form, BloodTier blood, List<AbominationPart> parts, Set<OrganStop> stops, Calling calling, long seed,
-                                net.voxelindustry.voidheart.common.content.glebe.@org.jspecify.annotations.Nullable Genome graft)
+                                net.voxelindustry.voidheart.common.content.glebe.@org.jspecify.annotations.Nullable Genome graft, BodyShape shape)
 {
     public static final Codec<AbominationDesign> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             FrameSize.CODEC.fieldOf("size").forGetter(AbominationDesign::size),
@@ -26,14 +26,22 @@ public record AbominationDesign(FrameSize size, FrameForm form, BloodTier blood,
             OrganStop.CODEC.listOf().optionalFieldOf("stops", List.of()).forGetter(design -> List.copyOf(design.stops())),
             Calling.CODEC.optionalFieldOf("calling", Calling.COMPANION).forGetter(AbominationDesign::calling),
             Codec.LONG.optionalFieldOf("seed", 0L).forGetter(AbominationDesign::seed),
-            net.voxelindustry.voidheart.common.content.glebe.GlebeCodecs.GENOME.optionalFieldOf("graft").forGetter(design -> java.util.Optional.ofNullable(design.graft()))
-    ).apply(instance, (size, form, blood, parts, stops, calling, seed, graft) -> new AbominationDesign(size, form, blood, parts, stopsOf(stops), calling, seed,
-            graft.orElse(null))));
+            net.voxelindustry.voidheart.common.content.glebe.GlebeCodecs.GENOME.optionalFieldOf("graft").forGetter(design -> java.util.Optional.ofNullable(design.graft())),
+            BodyShape.CODEC.optionalFieldOf("shape", BodyShape.BEAST).forGetter(AbominationDesign::shape)
+    ).apply(instance, (size, form, blood, parts, stops, calling, seed, graft, shape) -> new AbominationDesign(size, form, blood, parts, stopsOf(stops), calling, seed,
+            graft.orElse(null), shape)));
 
     /** A design with no graft. */
     public AbominationDesign(FrameSize size, FrameForm form, BloodTier blood, List<AbominationPart> parts, Set<OrganStop> stops, Calling calling, long seed)
     {
         this(size, form, blood, parts, stops, calling, seed, null);
+    }
+
+    /** A design that stands as a beast. */
+    public AbominationDesign(FrameSize size, FrameForm form, BloodTier blood, List<AbominationPart> parts, Set<OrganStop> stops, Calling calling, long seed,
+                             net.voxelindustry.voidheart.common.content.glebe.@org.jspecify.annotations.Nullable Genome graft)
+    {
+        this(size, form, blood, parts, stops, calling, seed, graft, BodyShape.BEAST);
     }
 
     public AbominationDesign
@@ -79,7 +87,18 @@ public record AbominationDesign(FrameSize size, FrameForm form, BloodTier blood,
 
     public AbominationDesign withSeed(long seed)
     {
-        return new AbominationDesign(size, form, blood, parts, stops, calling, seed, graft);
+        return new AbominationDesign(size, form, blood, parts, stops, calling, seed, graft, shape);
+    }
+
+    public AbominationDesign withShape(BodyShape shape)
+    {
+        return new AbominationDesign(size, form, blood, parts, stops, calling, seed, graft, shape);
+    }
+
+    /** Whether it stands upright, with hands to hold things in. */
+    public boolean biped()
+    {
+        return shape == BodyShape.BIPED;
     }
 
     /** Its graft's expressed genes, nine bits per locus, or 0 without one: all the client needs to draw it and say what it does. */
@@ -111,12 +130,12 @@ public record AbominationDesign(FrameSize size, FrameForm form, BloodTier blood,
     }
 
     /**
-     * Everything but the parts and the seed in one int, for the client to build the body from: 2 bits each of size, blood and calling, a bit per stop
+     * Everything but the parts and the seed in one int, for the client to build the body from: 2 bits each of size, shape, blood and calling, a bit per stop
      * from the ninth, and the form's id in the registry in the third byte. Never saved, so the order only has to agree between a client and its server.
      */
     public int pack()
     {
-        int bits = size.ordinal() | blood.ordinal() << 4 | calling.ordinal() << 6 | FrameForms.rawId(form) << 16;
+        int bits = size.ordinal() | shape.ordinal() << 2 | blood.ordinal() << 4 | calling.ordinal() << 6 | FrameForms.rawId(form) << 16;
         for (var stop : stops)
             bits |= 1 << 8 + stop.ordinal();
         return bits;
@@ -141,7 +160,8 @@ public record AbominationDesign(FrameSize size, FrameForm form, BloodTier blood,
             if ((bits & 1 << 8 + stop.ordinal()) != 0)
                 stops.add(stop);
         return new AbominationDesign(pick(FrameSize.values(), bits), FrameForms.byRawId(bits >> 16 & 0xFF), pick(BloodTier.values(), bits >> 4),
-                parts, stops, pick(Calling.values(), bits >> 6), seed, graftOf(graftBits));
+                parts, stops, pick(Calling.values(), bits >> 6), seed, graftOf(graftBits),
+                pick(BodyShape.values(), bits >> 2));
     }
 
     private static <T> T pick(T[] values, int bits)

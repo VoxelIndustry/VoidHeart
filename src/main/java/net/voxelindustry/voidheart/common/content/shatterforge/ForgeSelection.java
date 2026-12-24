@@ -7,6 +7,7 @@ import net.voxelindustry.voidheart.common.content.essence.EssenceType;
 import net.voxelindustry.voidheart.common.recipe.ShatterForgeRecipe;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -101,6 +102,31 @@ public final class ForgeSelection
     public static boolean fits(ShatterForgeRecipe recipe, BeamComposition beam, int totalPairs)
     {
         return beam.satisfies(recipe.getAspects()) && totalPairs + 1 >= recipe.getMonolithCount();
+    }
+
+    /**
+     * Why a build can't run a recipe, an Officiant's reserve attuning its untuned energy as {@link #attuneFromReserve} does.
+     *
+     * @param sources         source pillars the build holds
+     * @param manyIngredients whether the forge takes recipes of several ingredients
+     * @return everything it lacks, empty when it can run the recipe. Essence that the pairs it lacks would bring untuned is not told apart from them
+     */
+    public static List<ForgeLack> lacks(ShatterForgeRecipe recipe, BeamComposition beam, int totalPairs, int sources, boolean manyIngredients)
+    {
+        var lacks = new ArrayList<ForgeLack>();
+        if (!manyIngredients && recipe.ingredientCount() != 1)
+            lacks.add(ForgeLack.of(ForgeLack.Kind.ONE_INGREDIENT));
+        else if (recipe.ingredientCount() > sources)
+            lacks.add(ForgeLack.tooFew(ForgeLack.Kind.PILLARS, recipe.ingredientCount(), sources));
+
+        var pairsLacking = Math.max(0, recipe.getMonolithCount() - (totalPairs + 1));
+        if (pairsLacking > 0)
+            lacks.add(ForgeLack.tooFew(ForgeLack.Kind.PAIRS, recipe.getMonolithCount(), totalPairs + 1));
+
+        if (reserveShare(beam.plusUnattuned(pairsLacking), recipe) == null)
+            lacks.add(ForgeLack.aspects(recipe.getAspects().entrySet().stream().filter(entry -> entry.getValue() > beam.amount(entry.getKey()))
+                    .map(Map.Entry::getKey).sorted(Comparator.comparing(aspect -> aspect.identifier().toString())).toList()));
+        return lacks;
     }
 
     /**

@@ -46,6 +46,23 @@ class MessTacticsTest
         assertThat(MessTactics.choose(out)).isEqualTo(Action.CROUCH);
     }
 
+    /** Built round, it cuts its way out wherever its target stands, and what it can't cut it leaps out of, its gantry's beam or not. */
+    @Test
+    void whatIsBuiltInItsWayFallsToItsWeapons()
+    {
+        assertThat(MessTactics.choose(built(20, true, true, true, 0, false))).as("off the chart").isEqualTo(Action.TWIN_CUT);
+        assertThat(MessTactics.choose(built(20, true, false, true, 0, false))).isEqualTo(Action.HAMMER);
+        assertThat(MessTactics.choose(built(20, true, false, false, 0, false))).as("while its blades and hammer cool").isEqualTo(Action.ARBALEST);
+        assertThat(MessTactics.choose(built(20, true, true, true, LEAP_INTERVAL_MIN, false))).as("under its gantry with a leap due").isEqualTo(Action.TWIN_CUT);
+        assertThat(MessTactics.choose(built(20, false, true, true, 0, true))).as("shut in by what doesn't break").isEqualTo(Action.CROUCH);
+        assertThat(MessTactics.choose(built(20, true, false, false, 0, true))).as("shut in by what does").isEqualTo(Action.ARBALEST);
+    }
+
+    private static Situation built(double distance, boolean barred, boolean cutReady, boolean hammerReady, int sinceLeap, boolean shutIn)
+    {
+        return new Situation(distance, false, sinceLeap, LEAP_INTERVAL_MIN, 0, cutReady, hammerReady, true, false, false, false, false, true, barred, shutIn);
+    }
+
     @Test
     void itsBladesSweepAnArcInFront()
     {
