@@ -1,0 +1,88 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "cullface": "down",
+          "texture": "#down"
+        },
+        "east": {
+          "cullface": "east",
+          "texture": "#east"
+        },
+        "north": {
+          "cullface": "north",
+          "texture": "#north"
+        },
+        "south": {
+          "cullface": "south",
+          "texture": "#south"
+        },
+        "up": {
+          "cullface": "up",
+          "texture": "#up"
+        },
+        "west": {
+          "cullface": "west",
+          "texture": "#west"
+        }
+      },
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ]
+    },
+    {
+      "faces": {
+        "east": {
+          "cullface": "east",
+          "texture": "#script"
+        },
+        "north": {
+          "cullface": "north",
+          "texture": "#script"
+        },
+        "south": {
+          "cullface": "south",
+          "texture": "#script"
+        },
+        "west": {
+          "cullface": "west",
+          "texture": "#script"
+        }
+      },
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "light_emission": 15,
+      "shade": false,
+      "to": [
+        16,
+        16,
+        16
+      ]
+    }
+  ],
+  "textures": {
+    "down": "voidheart:block/palatine/dressed_4",
+    "east": "voidheart:block/palatine/glyph_col_blank",
+    "north": "voidheart:block/palatine/glyph_col_blank",
+    "particle": "voidheart:block/palatine/dressed_1",
+    "script": {
+      "force_translucent": true,
+      "sprite": "voidheart:block/palatine/script_15"
+    },
+    "south": "voidheart:block/palatine/glyph_col_blank",
+    "up": "voidheart:block/palatine/dressed_4",
+    "west": "voidheart:block/palatine/glyph_col_blank"
+  }
+}

@@ -165,6 +165,7 @@ public class VoidHeart implements ModInitializer
     public static SimpleParticleType VOID_FLAME_PARTICLE;
     public static SimpleParticleType VOID_EMBER_PARTICLE;
     public static SimpleParticleType MARINE_SNOW_PARTICLE;
+    public static SimpleParticleType PALATINE_MOTE_PARTICLE;
     public static SimpleParticleType DRIFTING_SAND_PARTICLE;
     public static SimpleParticleType SHOAL_SPECK_PARTICLE;
     public static SimpleParticleType SMALL_SOUL_FLAME_PARTICLE;
@@ -245,6 +246,7 @@ public class VoidHeart implements ModInitializer
         net.voxelindustry.voidheart.common.content.monastery.MonasteryContent.register();
         net.voxelindustry.voidheart.common.content.saltpits.SaltPitsContent.register();
         net.voxelindustry.voidheart.common.content.shores.ShoresContent.register();
+        net.voxelindustry.voidheart.common.content.palatine.PalatineContent.register();
         net.voxelindustry.voidheart.common.content.shores.ShoresEnvironment.register();
         net.voxelindustry.voidheart.common.content.geode.GeodeContent.register();
         net.voxelindustry.voidheart.common.content.theatre.TheatreContent.register();
@@ -516,6 +518,7 @@ public class VoidHeart implements ModInitializer
         VOID_FLAME_PARTICLE = registerSimpleParticle("void_flame", true);
         VOID_EMBER_PARTICLE = registerSimpleParticle("void_ember", true);
         MARINE_SNOW_PARTICLE = registerSimpleParticle("marine_snow", false);
+        PALATINE_MOTE_PARTICLE = registerSimpleParticle("palatine_mote", false);
         DRIFTING_SAND_PARTICLE = registerSimpleParticle("drifting_sand", false);
         SHOAL_SPECK_PARTICLE = registerSimpleParticle("shoal_speck", true);
         SMALL_SOUL_FLAME_PARTICLE = registerSimpleParticle("small_soul_flame", false);
