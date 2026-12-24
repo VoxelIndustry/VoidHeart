@@ -17,6 +17,7 @@ import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.render.VoidBeamRender;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.energy.distil.DistilKinds;
 import net.voxelindustry.voidheart.common.energy.distil.DistillBalance;
 import net.voxelindustry.voidheart.common.energy.distil.DistillCatalyst;
@@ -115,7 +116,7 @@ public class PitHazeRender implements BlockEntityRenderer<PitHeadTile, PitHazeRe
         BlockEntityRenderer.super.extractRenderState(head, state, partialTicks, cameraPosition, breakProgress);
         var level = head.getLevel();
         var pos = head.getBlockPos();
-        double now = level.getGameTime() + partialTicks;
+        double now = GameClock.exact(level.getGameTime(), partialTicks);
         double ticks = head.hazeSeenAt < 0 ? 0 : Math.clamp(now - head.hazeSeenAt, 0, 40);
         head.hazeSeenAt = now;
 

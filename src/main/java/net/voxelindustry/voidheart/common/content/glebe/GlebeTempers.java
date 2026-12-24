@@ -68,7 +68,10 @@ public final class GlebeTempers
     {
         var glebe = GlebeState.get(level);
         var cell = glebe.glebe().cell(pos.asLong());
-        if (cell == null || cell.stage() == Glebe.Stage.SPROUT)
+        if (cell == null)
+            return;
+        wear(level, glebe, pos, entity);
+        if (cell.stage() == Glebe.Stage.SPROUT)
             return;
         var planting = glebe.glebe().planting(cell.planting());
         if (planting == null)
@@ -94,6 +97,20 @@ public final class GlebeTempers
             hurt(level, owner, touch, living, pos);
             brought(level, owner, touch, living, TemperContact.Source.CELL);
         }
+    }
+
+    /**
+     * What passes over a cell marks it: a creature walking there, no player, so tending a glebe never shapes it, and anything left lying a while.
+     */
+    private static void wear(ServerLevel level, GlebeState glebe, BlockPos pos, Entity entity)
+    {
+        if (entity instanceof ItemEntity item)
+        {
+            if (item.getAge() >= GlebeBalance.LITTER_AGE)
+                glebe.mark(level, pos, Pressure.LITTER, 1);
+        }
+        else if (entity instanceof LivingEntity living && !(living instanceof Player) && moves(living))
+            glebe.mark(level, pos, Pressure.TREAD, 1);
     }
 
     /** Has an addon's temper do what it does to a creature, the planter's side or a foe it may harm; nothing for the mod's own. */
@@ -203,8 +220,14 @@ public final class GlebeTempers
         return living instanceof Player player && (player.isCreative() || player.isSpectator());
     }
 
+    /** Dulls a mob's sight a while, as a ripe Soporific cell does. */
+    static void drowse(Mob mob)
+    {
+        renew(mob, new MobEffectInstance(VoidHeartEffects.DROWSY, GlebeBalance.TEMPER_TICKS, 0));
+    }
+
     /** Pricks a foe moving through thorns and gnaws one standing on hunger, each at its own pace however many cells touch it. */
-    private static void hurt(ServerLevel level, @Nullable UUID owner, TemperTouch touch, LivingEntity living, BlockPos pos)
+    static void hurt(ServerLevel level, @Nullable UUID owner, TemperTouch touch, LivingEntity living, BlockPos pos)
     {
         float prick = touch.prick();
         float gnaw = touch.gnaw();

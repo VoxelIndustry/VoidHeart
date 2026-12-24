@@ -10,6 +10,7 @@ import net.minecraft.world.level.Level;
 import net.voxelindustry.voidheart.client.curse.RaptureMass;
 import net.voxelindustry.voidheart.client.curse.sky.CurseSkyUniform;
 import net.voxelindustry.voidheart.client.curse.sky.SkyFrame;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.invasion.Breach;
 import net.voxelindustry.voidheart.common.invasion.BreachSkies;
 import net.voxelindustry.voidheart.common.invasion.HarvestStage;
@@ -109,7 +110,8 @@ public final class SkyTearRender
             return;
 
         float partialTicks = minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
-        double now = level.getGameTime() + partialTicks;
+        double now = GameClock.exact(level.getGameTime(), partialTicks);
+        float time = GameClock.looping(level.getGameTime(), partialTicks);
         var present = new HashSet<Long>();
         var calling = new ArrayList<BreachSkies.Sky>();
         var opens = new ArrayList<Float>();
@@ -144,10 +146,10 @@ public final class SkyTearRender
             return;
 
         var frame = SkyFrame.of(state, partialTicks);
-        sky = SKY.write(frame, (float) now / 20, new Vector4f(), new Vector4f());
+        sky = SKY.write(frame, time / 20, new Vector4f(), new Vector4f());
         MASSES.beginFrame();
         var camera = minecraft.gameRenderer.mainCamera().position();
-        float steps = Mth.floor((float) now / WRITHE_STEP_TICKS) * WRITHE_STEP_TICKS / 20;
+        float steps = Mth.floor(time / WRITHE_STEP_TICKS) * WRITHE_STEP_TICKS / 20;
         for (int index = 0; index < calling.size(); index++)
         {
             var breach = calling.get(index);

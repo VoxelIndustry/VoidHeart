@@ -11,6 +11,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.voxelindustry.voidheart.client.render.WraithInk;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.sanctum.VeilGate;
 import net.voxelindustry.voidheart.common.content.wraithveil.WraithVeilItem;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
@@ -85,7 +86,7 @@ public final class MosaicDoorHint
 
         var levelState = context.levelState();
         var camera = levelState.cameraRenderState.pos;
-        float time = levelState.gameTime + levelState.worldPartialTicks;
+        float time = GameClock.looping(levelState.gameTime, levelState.worldPartialTicks);
         float halfU = MosaicDoor.COLUMNS / 2F, halfV = MosaicDoor.ROWS / 2F;
         var poseStack = context.poseStack();
         for (var door : doors)

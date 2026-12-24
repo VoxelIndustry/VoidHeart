@@ -158,7 +158,7 @@ public final class WorksContent
         var catalogue = WorksCatalogues.of(server, scope, orderer, hoard);
         if (!catalogue.canOrder(item))
             return new Ordered(null, 0);
-        var plan = WorksPlan.plan(catalogue.lookup(), stock.view(), item, count);
+        var plan = WorksPlan.plan(catalogue.lookupFor(item), stock.view(), item, count);
         var tasks = tasksOf(plan);
         if (tasks.isEmpty())
             return new Ordered(plan, 0);
@@ -283,7 +283,7 @@ public final class WorksContent
                 }
                 var recipes = catalogue.byId(target.recipe());
                 var makes = recipes.isEmpty() ? 1 : Math.max(1, recipes.getFirst().makes(target.item()));
-                var plan = WorksPlan.plan(catalogue.lookup(), stocks.get(orderer), target.item(),
+                var plan = WorksPlan.plan(catalogue.lookupFor(target.item()), stocks.get(orderer), target.item(),
                         Math.min(crafts * makes, WorksBalance.MAX_ORDER));
                 var tasks = WorksQueue.merged(tasksOf(plan));
                 var left = job.tasks().stream().filter(task -> task.remaining() > 0).toList();

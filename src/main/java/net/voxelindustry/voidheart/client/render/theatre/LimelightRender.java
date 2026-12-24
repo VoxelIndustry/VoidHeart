@@ -19,6 +19,7 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.theatre.LimelightBlock;
 import net.voxelindustry.voidheart.common.content.theatre.LimelightSweep;
 import net.voxelindustry.voidheart.common.content.theatre.LimelightTile;
@@ -78,7 +79,7 @@ public class LimelightRender implements BlockEntityRenderer<LimelightTile, Limel
         if (!blockState.hasProperty(LimelightBlock.FACING))
             return;
 
-        double time = level.getGameTime() + partialTicks;
+        double time = GameClock.exact(level.getGameTime(), partialTicks);
         double facingYaw = blockState.getValue(LimelightBlock.FACING).toYRot();
         state.yaw = (float) LimelightSweep.yaw(facingYaw, time, LimelightSweep.phase(pos.asLong()), LimelightTile.difficulty(level, pos));
         state.direction = LimelightSweep.direction(state.yaw);

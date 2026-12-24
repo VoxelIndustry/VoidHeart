@@ -15,6 +15,7 @@ import net.minecraft.client.resources.model.ModelBakery;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.research.CogitantTile;
 import org.jspecify.annotations.Nullable;
 
@@ -64,7 +65,7 @@ public class CogitantRender implements BlockEntityRenderer<CogitantTile, Cogitan
         BlockEntityRenderer.super.extractRenderState(tile, state, partialTicks, cameraPosition, breakProgress);
 
         int seed = tile.getBlockPos().hashCode();
-        float time = tile.getLevel().getGameTime() % 24000 + partialTicks;
+        float time = GameClock.looping(tile.getLevel().getGameTime(), partialTicks);
         boolean thinking = tile.isActive();
         state.swell = BrainBoxes.pulse(time, PULSE_TICKS, thinking ? PULSE : IDLE_PULSE, seed);
         state.leftLift = thinking ? twitch(time, seed) : 0;

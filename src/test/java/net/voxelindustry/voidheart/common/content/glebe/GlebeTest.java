@@ -69,6 +69,19 @@ class GlebeTest
     }
 
     @Test
+    void aLineagesFounderIsTheOldestOfItStillStanding()
+    {
+        var cells = new java.util.ArrayList<Glebe.SavedCell>();
+        for (int planting = 0; planting < 3; planting++)
+            cells.add(new Glebe.SavedCell(at(planting * 3, 0), planting, GlebeBalance.RIPE_STEPS));
+        var glebe = Glebe.restore(3, 2, List.of(new Glebe.SavedLineage(0, 256), new Glebe.SavedLineage(1, 256)),
+                List.of(new Glebe.SavedPlanting(0, 1, HOLDING), new Glebe.SavedPlanting(1, 0, LIGHT_STRAIN), new Glebe.SavedPlanting(2, 0, YIELDING)), cells);
+        assertThat(glebe.founder(0).genome()).isEqualTo(LIGHT_STRAIN);
+        assertThat(glebe.founder(1).genome()).isEqualTo(HOLDING);
+        assertThat(glebe.founder(7)).isNull();
+    }
+
+    @Test
     void aSettledGlebeCostsNothingAndChangesNothing()
     {
         var field = new GlebeField(64, 64);

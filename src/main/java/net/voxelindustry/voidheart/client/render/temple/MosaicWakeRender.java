@@ -17,6 +17,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.level.CardinalLighting;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.render.WraithInk;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayMosaicBlock;
 import net.voxelindustry.voidheart.common.world.underway.MosaicDoor;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayTemple;
@@ -97,7 +98,7 @@ public final class MosaicWakeRender
         if (wall.middle().distanceTo(camera) > MAX_DISTANCE)
             return;
         float partialTicks = levelState.worldPartialTicks;
-        float time = levelState.gameTime % 240_000L + partialTicks;
+        float time = GameClock.looping(levelState.gameTime, partialTicks);
         var viewer = wall.toPicture(player.getEyePosition(partialTicks));
 
         context.submitNodeCollector().submitCustomGeometry(context.poseStack(), TYPE, (pose, buffer) ->

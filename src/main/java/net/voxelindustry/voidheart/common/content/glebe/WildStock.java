@@ -8,7 +8,7 @@ import java.util.random.RandomGenerator;
 /**
  * The strains cut from wild growth. A void-touched weed gives plain ones: carpets with few alleles, light enough to spread wide and quick. Its first allele
  * at each locus is always a plain one it shows; its second may be a rarer one it only carries, such as another habit or a rhizome, which crossing two
- * carriers brings out. The dungeons' flora give their own signature genes pure, shown and carried, over a weed's at every other locus, and the Daedalus's
+ * carriers brings out. One come up in a pylon's field feeds on void energy besides, pure. The dungeons' flora give their own signature genes pure, shown and carried, over a weed's at every other locus, and the Daedalus's
  * Writhing Growth hides any allele breeding can give in its carried slot. A far place's growth gives its own signature the same way, and like the
  * Snare Root now and then carries one more gene hidden. A head mob's seed carries one rare gene pure.
  */
@@ -44,6 +44,8 @@ public final class WildStock
     public enum Source
     {
         WEED(false),
+        /** A weed come up in a pylon's field. */
+        CHARGED_WEED(false, Allele.VOID),
         SNARE_ROOT(Allele.ARMED, Allele.ROOT, Allele.SNARING),
         EMBER_MYCELIUM(false, Allele.SPORE, Allele.CARRION),
         SPORE_PUFFBALL(false, Allele.SPORE, Allele.SPORES),

@@ -12,10 +12,10 @@ import java.util.Locale;
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * A first encounter worth remembering: slaying a kind of creature, or reaching a kind of place. It pays its worth in insights, and knowledge for each point of it,
- * once per player.
+ * A first encounter worth remembering: slaying a kind of creature, reaching a kind of place, or a gene of the Glebe ripening in a strain the player planted.
+ * It pays its worth in insights, and knowledge for each point of it, once per player.
  *
- * @param target the creature's entity type, or the key of the place
+ * @param target the creature's entity type, the key of the place, or the gene's id
  * @param where  the region a player is told to look in while it is still unmet, such as {@code depths} or {@code daedalus}
  */
 public record Discovery(Kind kind, Identifier target, int worth, String where)
@@ -32,16 +32,26 @@ public record Discovery(Kind kind, Identifier target, int worth, String where)
     /** Found before the void is reached, so early that knowledge on top would fill a new player's pool many times over. */
     public static final String OVERWORLD = "overworld";
 
-    /** The knowledge this pays beside its insights: none for what lies in the overworld, which pays insights alone. */
+    /** Where the ids of a gene's discoveries lie under their namespace, an addon's too, so they can be told from the rest by their id alone. */
+    private static final String GENES = "gene/";
+
+    /** Whether the id is a gene's ripening rather than an encounter out in the void. */
+    public static boolean isGene(Identifier id)
+    {
+        return id.getPath().startsWith(GENES);
+    }
+
+    /** The knowledge this pays beside its insights: none for what lies in the overworld or grows in a glebe, which pay insights alone. */
     public double knowledge(int perWorth)
     {
-        return where.equals(OVERWORLD) ? 0 : worth * (double) perWorth;
+        return kind == Kind.RIPEN || where.equals(OVERWORLD) ? 0 : worth * (double) perWorth;
     }
 
     public enum Kind implements StringRepresentable
     {
         SLAY,
-        VISIT;
+        VISIT,
+        RIPEN;
 
         public static final Codec<Kind> CODEC = StringRepresentable.fromEnum(Kind::values);
 

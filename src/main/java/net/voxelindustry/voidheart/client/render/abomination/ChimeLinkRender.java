@@ -13,6 +13,7 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.abomination.Abomination;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationBalance;
 import net.voxelindustry.voidheart.common.content.abomination.chime.WindChimeBlock;
@@ -64,7 +65,7 @@ public class ChimeLinkRender
 
         var levelState = context.levelState();
         float partial = levelState.worldPartialTicks;
-        float time = (levelState.gameTime % 24000L) + partial;
+        float time = GameClock.looping(levelState.gameTime, partial);
         var camera = levelState.cameraRenderState.pos;
         var tubes = tile.ringCenter().subtract(0, TUBE_DROP, 0);
 

@@ -22,6 +22,7 @@ import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
 import net.voxelindustry.voidheart.client.render.energy.superfluid.SuperfluidRingRender;
 import net.voxelindustry.voidheart.client.render.energy.superfluid.SuperfluidRingShape;
 import net.voxelindustry.voidheart.client.render.energy.superfluid.SuperfluidStreamRender;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.coalescence.BoundlessVesselBlock;
 import net.voxelindustry.voidheart.common.content.coalescence.VesselFill;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalCradleTile;
@@ -222,7 +223,7 @@ public class HangingPearlRender implements BlockEntityRenderer<HangingPearlTile,
         var level = pearl.getLevel();
         var pos = pearl.getBlockPos();
         state.share = pearl.growth().share();
-        state.time = level == null ? 0 : (double) level.getGameTime() + partialTicks;
+        state.time = level == null ? 0 : GameClock.exact(level.getGameTime(), partialTicks);
         state.tick = level == null ? 0 : level.getGameTime();
         state.seed = pearl.seed();
         state.fed = pearl.isFed() && !pearl.growth().isMature();

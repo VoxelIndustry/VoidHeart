@@ -18,6 +18,7 @@ import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.model.VigilFigureModel;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimRunes;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.SealedApparatusTile;
 import org.jspecify.annotations.Nullable;
@@ -90,7 +91,7 @@ public class SealedApparatusRender implements BlockEntityRenderer<SealedApparatu
     {
         BlockEntityRenderer.super.extractRenderState(tile, state, partialTicks, cameraPosition, breakProgress);
         var level = tile.getLevel();
-        float time = level == null ? 0 : level.getGameTime() + partialTicks;
+        float time = level == null ? 0 : GameClock.looping(level.getGameTime(), partialTicks);
         state.pose.time = time;
         state.light = level == null ? LightCoordsUtil.FULL_BRIGHT : LightCoordsUtil.getLightCoords(level, tile.getBlockPos().above(LIGHT_ABOVE));
         for (int slot = 0; slot < state.runes.length; slot++)

@@ -10,6 +10,7 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.essence.GreatRavenousStorageBlock;
 import net.voxelindustry.voidheart.common.content.essence.GreatRavenousStorageTile;
 import org.jspecify.annotations.Nullable;
@@ -58,7 +59,7 @@ public class GreatRavenousStorageRender implements BlockEntityRenderer<GreatRave
         state.shown = !held.isUnattuned();
         state.fill = Mth.clamp(held.amount() / (float) held.maximumAmount(), 0F, 1F);
         state.color = VoidBeamRender.aspectColor(held.type());
-        state.time = tile.getLevel().getGameTime() + partialTicks;
+        state.time = GameClock.looping(tile.getLevel().getGameTime(), partialTicks);
         state.seed = tile.getBlockPos().asLong();
     }
 

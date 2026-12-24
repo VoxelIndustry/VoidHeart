@@ -79,8 +79,8 @@ public class GlebeYieldsClientTest implements FabricClientGameTest
                 server.runCommand("voidheart glebe grow 30");
                 context.waitTicks(10);
                 expect(stage(server, GLOW) == 2 && stage(server, FRUIT) == 2 && stage(server, SAP) == 2, "the fed cells never ripened");
-                expect(server.computeOnServer(minecraft -> minecraft.overworld().getBlockState(GLOW).getValue(GlebeCellBlock.GLOWING)), "a ripe Glow cell isn't glowing");
-                expect(!server.computeOnServer(minecraft -> minecraft.overworld().getBlockState(FRUIT).getValue(GlebeCellBlock.GLOWING)), "a Fruit cell glows");
+                expect(server.computeOnServer(minecraft -> GlebeCellBlock.glows(minecraft.overworld().getBlockState(GLOW))), "a ripe Glow cell isn't glowing");
+                expect(!server.computeOnServer(minecraft -> GlebeCellBlock.glows(minecraft.overworld().getBlockState(FRUIT))), "a Fruit cell glows");
                 waitFor(context, server, 100, "a ripe Glow cell lights nothing", minecraft ->
                         minecraft.overworld().getBrightness(LightLayer.BLOCK, GLOW.above()) >= 8);
 

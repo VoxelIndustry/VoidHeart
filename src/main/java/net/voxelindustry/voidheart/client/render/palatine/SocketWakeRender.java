@@ -14,6 +14,7 @@ import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.voxelindustry.voidheart.client.palatine.SocketWakeClient;
 import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.world.palatine.SocketWake;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
@@ -58,7 +59,7 @@ public final class SocketWakeRender
             return;
         var camera = context.levelState().cameraRenderState.pos;
         float partialTick = minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
-        double seconds = (minecraft.level.getGameTime() + partialTick) / 20.0;
+        double seconds = GameClock.exact(minecraft.level.getGameTime(), partialTick) / 20;
         var poseStack = context.poseStack();
         var collector = context.submitNodeCollector();
         for (var socket : SocketWakeClient.sockets())

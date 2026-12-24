@@ -360,7 +360,7 @@ VoidHeart never calls it for anyone the strain may not harm, such as a player wh
 
 **Look:** ripe cells of every addon's yield share one look, pale puffballs.
 
-**Text:** `<modid>.glebe.allele.<path>` is the gene's name and `<modid>.glebe.trait.<path>` is what it does, shown on a scion.
+**Text:** `<modid>.glebe.allele.<path>` is the gene's name and `<modid>.glebe.trait.<path>` is what it does, shown on a scion. `<modid>.glebe.hint.<path>` is optional: one line saying where the gene might be found, which the Herbal shows a player who hasn't met it yet. Without it, the Herbal says nothing tells where it grows.
 
 **Taking the addon out:** strains that carried its genes keep growing, with the plain gene of that place instead.
 

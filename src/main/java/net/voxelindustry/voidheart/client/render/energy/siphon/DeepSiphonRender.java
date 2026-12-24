@@ -12,6 +12,7 @@ import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.energy.siphon.DeepSiphonTile;
 import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
@@ -92,7 +93,7 @@ public class DeepSiphonRender implements BlockEntityRenderer<DeepSiphonTile, Dee
 
         var pos = tile.getBlockPos();
         state.shown = tile.shown(partialTicks);
-        state.time = tile.getLevel() == null ? 0 : tile.getLevel().getGameTime() + partialTicks;
+        state.time = tile.getLevel() == null ? 0 : GameClock.looping(tile.getLevel().getGameTime(), partialTicks);
         state.seed = pos.asLong();
         // Subtracted in double, so it stays precise far from the world origin
         state.camera = new Vector3f((float) (cameraPosition.x - pos.getX()), (float) (cameraPosition.y - pos.getY()), (float) (cameraPosition.z - pos.getZ()));

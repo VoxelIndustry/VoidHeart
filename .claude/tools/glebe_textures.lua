@@ -252,23 +252,35 @@ rows(4, 4, { { W, L }, { L, M } })
 for y = 0, 7 do orn:drawPixel(6, 4 + y, GREY[(y % 2 == 0) and 4 or 3]) end
 save(orn, "glebe_ornaments")
 
--- The weed: a few arching blades with a pale bud at the tallest
-local weed = Image(16, 16, ColorMode.RGB)
+-- The weed: a few arching blades with a pale bud at the tallest. A charged one's blades run violet to their tips, which spark as its bud does
+local CHARGED = { hex("#241436"), hex("#3A2060"), hex("#5B3494"), hex("#8450CC"), hex("#A868F6") }
+local CHARGED_GLINT = hex("#E9D4FF")
 local blades = { { 7, 15, 3, 0 }, { 9, 14, 5, 1 }, { 5, 13, 7, -1 }, { 11, 12, 8, 2 }, { 3, 11, 9, -2 } }
-for _, b in ipairs(blades) do
-  local x0, top, lean = b[1], b[3], b[4]
-  for y = 15, top, -1 do
-    local t = (15 - y) / (15 - top)
-    local x = math.floor(x0 + lean * t * t + 0.5)
-    local i = 2 + math.floor(t * 3)
-    weed:drawPixel(x, y, PLUM[math.min(5, i)])
-    if t < 0.12 and hash(x, y, 5) < 0.5 then weed:drawPixel(x + 1, y, PLUM[2]) end
+local function weed(ramp, glint, heart, sparks, name)
+  local img = Image(16, 16, ColorMode.RGB)
+  for _, b in ipairs(blades) do
+    local x0, top, lean = b[1], b[3], b[4]
+    for y = 15, top, -1 do
+      local t = (15 - y) / (15 - top)
+      local x = math.floor(x0 + lean * t * t + 0.5)
+      local i = 2 + math.floor(t * 3)
+      img:drawPixel(x, y, ramp[math.min(5, i)])
+      if t < 0.12 and hash(x, y, 5) < 0.5 then img:drawPixel(x + 1, y, ramp[2]) end
+    end
+    if sparks then img:drawPixel(math.floor(x0 + lean + 0.5), top, glint) end
   end
+  img:drawPixel(7, 2, glint)
+  img:drawPixel(7, 3, heart)
+  img:drawPixel(8, 3, glint)
+  if sparks then
+    img:drawPixel(6, 3, glint)
+    img:drawPixel(7, 1, ramp[5])
+    img:drawPixel(7, 4, glint)
+  end
+  save(img, name)
 end
-weed:drawPixel(7, 2, GLINT)
-weed:drawPixel(7, 3, hex("#6FD6C4"))
-weed:drawPixel(8, 3, GLINT)
-weed:saveAs(out .. "/block/void_weed.png")
+weed(PLUM, GLINT, hex("#6FD6C4"), false, "void_weed")
+weed(CHARGED, CHARGED_GLINT, hex("#FFFFFF"), true, "void_weed_charged")
 
 -- The Trellis: crossed laths with a top rail, gaps left open
 local WOOD = { hex("#3F2B19"), hex("#5E4127"), hex("#7D5934"), hex("#9A7244") }

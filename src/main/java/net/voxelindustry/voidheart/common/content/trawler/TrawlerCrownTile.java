@@ -1,6 +1,7 @@
 package net.voxelindustry.voidheart.common.content.trawler;
 
 import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
@@ -28,14 +29,18 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.voxelindustry.steamlayer.tile.TileBase;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryCoreBlock;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryTile;
+import net.voxelindustry.voidheart.common.content.crystal.CrystalBundles;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
 import net.voxelindustry.voidheart.common.content.essence.EssenceType;
 import net.voxelindustry.voidheart.common.content.essence.IEssenceReceiver;
+import net.voxelindustry.voidheart.common.content.works.Drawing;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
+import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.common.world.daedalus.VoidDaedalus;
 import net.voxelindustry.voidheart.common.world.dungeon.VoidDungeons;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Comparator;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
@@ -483,6 +488,106 @@ public class TrawlerCrownTile extends TileBase implements WorldlyContainer, IEss
                 return false;
         }
         return true;
+    }
+
+    /** What the bay still lacks for an anchor, and whether a player's hoards hold any of it. */
+    public enum Drawable
+    {
+        /** An anchor lies in the bay, or nothing is missing. */
+        NOTHING_MISSING,
+        /** Something is missing, and no hoard the player may draw on holds it. */
+        NOT_HELD,
+        HELD;
+
+        public static Drawable byOrdinal(int ordinal)
+        {
+            var values = values();
+            return ordinal >= 0 && ordinal < values.length ? values[ordinal] : NOTHING_MISSING;
+        }
+    }
+
+    /** Whether the player's hoard, or their covenant's if they may draw on it, holds something the bay lacks. */
+    public Drawable drawable(ServerPlayer player)
+    {
+        if (!items.get(ANCHOR).isEmpty())
+            return Drawable.NOTHING_MISSING;
+        boolean gold = goldMissing() > 0;
+        boolean pearls = pearlsMissing() > 0;
+        boolean bundle = items.get(BUNDLE).isEmpty();
+        if (!gold && !pearls && !bundle)
+            return Drawable.NOTHING_MISSING;
+        return Drawing.payable(player, kind -> gold && goldFits(kind) || pearls && TrawlerMenu.isPearl(kind.toStack()) || bundle && isSpareBundle(kind)) > 0
+                ? Drawable.HELD : Drawable.NOT_HELD;
+    }
+
+    /**
+     * Lays out what the bay lacks from the player's hoard, then their covenant's if they may draw on it, as much of it as they hold.
+     *
+     * @return whether anything was laid
+     */
+    public boolean drawMissing(ServerPlayer player)
+    {
+        if (!mayWork(player) || !items.get(ANCHOR).isEmpty())
+            return false;
+        boolean laid = false;
+        for (var gold : Drawing.take(player, this::goldFits, null, goldMissing()).entrySet())
+        {
+            int count = items.get(GOLD).getCount() + gold.getValue().intValue();
+            items.set(GOLD, gold.getKey().toStack(count));
+            laid = true;
+        }
+        for (var pearls : Drawing.take(player, kind -> TrawlerMenu.isPearl(kind.toStack()), null, pearlsMissing()).entrySet())
+        {
+            long left = pearls.getValue();
+            for (int slot = PEARLS; slot < PEARLS + PEARL_SLOTS && left > 0; slot++)
+            {
+                if (!items.get(slot).isEmpty())
+                    continue;
+                items.set(slot, pearls.getKey().toStack());
+                left--;
+            }
+            laid = true;
+        }
+        if (items.get(BUNDLE).isEmpty())
+        {
+            // The smallest of a hoard does as well as any
+            var smallest = Comparator.<ItemVariant>comparingInt(kind -> CrystalBundles.sizeOf(CrystalBundles.bundleOf(kind.toStack())).worth());
+            for (var bundle : Drawing.take(player, TrawlerCrownTile::isSpareBundle, smallest, TrawlBalance.ANCHOR_BUNDLES).keySet())
+            {
+                items.set(BUNDLE, bundle.toStack(TrawlBalance.ANCHOR_BUNDLES));
+                laid = true;
+            }
+        }
+        if (!laid)
+            return false;
+        level.playSound(null, worldPosition, SoundEvents.BUNDLE_DROP_CONTENTS, SoundSource.BLOCKS, 0.8F, 0.7F);
+        setChanged();
+        sync();
+        return true;
+    }
+
+    private int goldMissing()
+    {
+        return Math.max(0, TrawlBalance.ANCHOR_GOLD - items.get(GOLD).getCount());
+    }
+
+    /** Whether that gold stacks with what lies in the bay, plain gold being laid in an empty one. */
+    private boolean goldFits(ItemVariant kind)
+    {
+        var laid = items.get(GOLD);
+        return laid.isEmpty() ? kind.equals(ItemVariant.of(VoidHeartItems.RAVENOUS_GOLD_INGOT)) : kind.matches(laid);
+    }
+
+    private int pearlsMissing()
+    {
+        return (int) IntStream.range(PEARLS, PEARLS + PEARL_SLOTS).filter(slot -> items.get(slot).isEmpty()).count();
+    }
+
+    /** A bundle grown into a habit is worth more than an anchor makes of it, so it is only ever laid by hand. */
+    private static boolean isSpareBundle(ItemVariant kind)
+    {
+        var stack = kind.toStack();
+        return TrawlerMenu.isBundle(stack) && !CrystalBundles.habitOf(stack).isHabit();
     }
 
     public static boolean isPearlSlot(int slot)

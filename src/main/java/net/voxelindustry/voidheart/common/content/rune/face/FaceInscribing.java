@@ -14,8 +14,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalHabit;
 import net.voxelindustry.voidheart.common.content.essence.EssenceType;
-import net.voxelindustry.voidheart.common.content.hoard.HoardReach;
-import net.voxelindustry.voidheart.common.content.hoard.PocketHoard;
 import net.voxelindustry.voidheart.common.content.rune.RuneGates;
 import net.voxelindustry.voidheart.common.content.rune.mark.GravenMarks;
 import net.voxelindustry.voidheart.common.content.rune.Glyph;
@@ -35,9 +33,9 @@ import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplex;
 import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplexes;
 import net.voxelindustry.voidheart.common.content.rune.complex.RuneFace;
 import net.voxelindustry.voidheart.common.content.rune.mark.GravenMarks;
+import net.voxelindustry.voidheart.common.content.works.Purse;
 import net.voxelindustry.voidheart.common.curse.Corruption;
 import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
-import net.voxelindustry.voidheart.common.world.VoidPocketState;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -52,7 +50,8 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 /**
  * Graving the rune of a slate onto a block face, sneaking with the slate in hand. The slate stays a template: each face pays every glyph's price again, and
  * Graving Ink of its own. A Lesser rune takes one face and a Greater one 2x2 faces of one plane, laid as a complex of one rune; where they don't fit, a red
- * ghost shows what did. Ink and shards come from the inventory, then the pocket's hoard; essence from Ravenous Storages carried, then the pocket's reserve.
+ * ghost shows what did. Ink and shards come from the inventory, then the graver's hoard and their covenant's if they may draw on it ({@link Purse}); essence from Ravenous
+ * Storages carried, then those hoards' reserves.
  */
 public final class FaceInscribing
 {
@@ -139,10 +138,10 @@ public final class FaceInscribing
         var price = Price.of(rune);
         if (!graver.hasInfiniteMaterials())
         {
-            var hoard = hoard(level, graver);
-            if (!affords(graver, hoard, price))
+            var purse = Purse.of(graver).orElse(null);
+            if (!affords(graver, purse, price))
                 return refuse(graver, "price");
-            pay(graver, hoard, price);
+            pay(graver, purse, price);
         }
 
         var element = rune.single(GlyphRole.ELEMENT).orElseThrow();
@@ -168,37 +167,30 @@ public final class FaceInscribing
         return InteractionResult.FAIL;
     }
 
-    static PocketHoard.@Nullable Hoard hoard(ServerLevel level, ServerPlayer player)
+    static boolean affords(Player player, @Nullable Purse purse, Price price)
     {
-        if (HoardReach.forbidden(level) || !VoidPocketState.getVoidPocketState(level).hasPocket(player.getUUID()))
-            return null;
-        return PocketHoard.get(level.getServer()).of(player.getUUID());
-    }
-
-    static boolean affords(Player player, PocketHoard.@Nullable Hoard hoard, Price price)
-    {
-        if (held(player, hoard, FaceInscribing::isInk) < price.ink())
+        if (held(player, purse, FaceInscribing::isInk) < price.ink())
             return false;
         for (var shard : price.shards().entrySet())
-            if (held(player, hoard, stack -> GravingMenu.isShardOf(stack, shard.getKey())) < shard.getValue())
+            if (held(player, purse, stack -> GravingMenu.isShardOf(stack, shard.getKey())) < shard.getValue())
                 return false;
         for (var essence : price.essences().entrySet())
-            if (carriedEssence(player, essence.getKey()) + (hoard == null ? 0 : hoard.reserve().amountOf(essence.getKey())) < essence.getValue())
+            if (carriedEssence(player, essence.getKey()) + (purse == null ? 0 : purse.essence(essence.getKey())) < essence.getValue())
                 return false;
         return true;
     }
 
-    static void pay(ServerPlayer player, PocketHoard.@Nullable Hoard hoard, Price price)
+    static void pay(ServerPlayer player, @Nullable Purse purse, Price price)
     {
         Corruption.raise(player, price.corruption());
-        take(player, hoard, FaceInscribing::isInk, price.ink());
+        take(player, purse, FaceInscribing::isInk, price.ink());
         for (var shard : price.shards().entrySet())
-            take(player, hoard, stack -> GravingMenu.isShardOf(stack, shard.getKey()), shard.getValue());
+            take(player, purse, stack -> GravingMenu.isShardOf(stack, shard.getKey()), shard.getValue());
         for (var essence : price.essences().entrySet())
         {
             int left = essence.getValue() - drainCarried(player, essence.getKey(), essence.getValue());
-            if (left > 0 && hoard != null)
-                hoard.extractEssence(essence.getKey(), left);
+            if (left > 0 && purse != null)
+                purse.takeEssence(essence.getKey(), left);
         }
     }
 
@@ -207,21 +199,17 @@ public final class FaceInscribing
         return stack.is(RuneContent.GRAVING_INK);
     }
 
-    private static long held(Player player, PocketHoard.@Nullable Hoard hoard, Predicate<ItemStack> matches)
+    private static long held(Player player, @Nullable Purse purse, Predicate<ItemStack> matches)
     {
         long found = 0;
         var inventory = player.getInventory();
         for (int i = 0; i < inventory.getContainerSize(); i++)
             if (matches.test(inventory.getItem(i)))
                 found += inventory.getItem(i).getCount();
-        if (hoard != null)
-            for (var entry : hoard.view().entrySet())
-                if (matches.test(entry.getKey().toStack()))
-                    found += entry.getValue();
-        return found;
+        return purse == null ? found : found + purse.count(kind -> matches.test(kind.toStack()));
     }
 
-    private static void take(Player player, PocketHoard.@Nullable Hoard hoard, Predicate<ItemStack> matches, int count)
+    private static void take(Player player, @Nullable Purse purse, Predicate<ItemStack> matches, int count)
     {
         int left = count;
         var inventory = player.getInventory();
@@ -235,14 +223,8 @@ public final class FaceInscribing
             left -= taken;
         }
         inventory.setChanged();
-        if (left > 0 && hoard != null)
-            for (var entry : List.copyOf(hoard.view().entrySet()))
-            {
-                if (left <= 0)
-                    break;
-                if (matches.test(entry.getKey().toStack()))
-                    left -= (int) hoard.extract(entry.getKey(), Math.min(left, entry.getValue()));
-            }
+        if (left > 0 && purse != null)
+            purse.take(kind -> matches.test(kind.toStack()), null, left);
     }
 
     /** Essence held by Ravenous Storages carried, which keep it on the item. Storages holding the same stack together, each with its own. */

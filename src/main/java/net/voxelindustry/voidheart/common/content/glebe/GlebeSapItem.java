@@ -1,6 +1,10 @@
 package net.voxelindustry.voidheart.common.content.glebe;
 
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.SlotAccess;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ClickAction;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -14,7 +18,10 @@ import java.util.function.Consumer;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
-/** Glebe Sap, which keeps its strain's {@link SapTemper} for the oils brewed from one. Whatever asks for sap of no temper takes any. */
+/**
+ * Glebe Sap, which keeps its strain's {@link SapTemper} for the oils brewed from one, or for what it does by itself, {@link SapUses}. Whatever asks for sap
+ * of no temper takes any.
+ */
 public class GlebeSapItem extends Item
 {
     public GlebeSapItem(Properties properties)
@@ -55,6 +62,28 @@ public class GlebeSapItem extends Item
             if (all.stream().noneMatch(listed -> ItemStack.isSameItemSameComponents(listed, kind)))
                 all.add(kind);
         return all;
+    }
+
+    /** Carried and used on what it is for. */
+    @Override
+    public boolean overrideStackedOnOther(ItemStack self, Slot slot, ClickAction clickAction, Player player)
+    {
+        return clickAction == ClickAction.SECONDARY && slot.allowModification(player) && used(self, slot.getItem(), slot, player);
+    }
+
+    /** What it is for carried and used on it. */
+    @Override
+    public boolean overrideOtherStackedOnMe(ItemStack self, ItemStack other, Slot slot, ClickAction clickAction, Player player, SlotAccess carriedItem)
+    {
+        return clickAction == ClickAction.SECONDARY && slot.allowModification(player) && used(self, other, slot, player);
+    }
+
+    private static boolean used(ItemStack sap, ItemStack on, Slot slot, Player player)
+    {
+        if (!SapUses.use(sap, on, player))
+            return false;
+        slot.setChanged();
+        return true;
     }
 
     @Override

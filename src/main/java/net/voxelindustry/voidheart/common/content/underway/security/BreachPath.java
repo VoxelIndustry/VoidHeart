@@ -17,6 +17,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -97,13 +98,22 @@ final class BreachPath
     }
 
     /** Walks as any machine does, and through walls that give where it can't. */
-    private static final class Evaluator extends WalkNodeEvaluator
+    static final class Evaluator extends WalkNodeEvaluator
     {
         /** The blocks in the way at each place that takes a kick to stand in, and the nodes there. */
         private final Map<BlockPos, List<BlockPos>> walls = new HashMap<>();
         private final Map<BlockPos, Node>           nodes = new HashMap<>();
+        /** The places the search has gone on from. Opened again, one could be come to from a place it led to, and the way back would go round forever. */
+        private final Set<Node> expanded = new HashSet<>();
         /** Set while it looks for a step up onto a block, which it never kicks the one over it to take. */
         private boolean climbing;
+
+        @Override
+        public int getNeighbors(Node[] neighbors, Node pos)
+        {
+            expanded.add(pos);
+            return super.getNeighbors(neighbors, pos);
+        }
 
         @Override
         protected @Nullable Node findAcceptedNode(int x, int y, int z, int jumpSize, double nodeHeight, Direction travelDirection, PathType blockPathTypeCurrent)
@@ -120,16 +130,27 @@ final class BreachPath
             climbing = false;
             if (open != null && open.costMalus >= 0 && !open.closed)
                 return open;
+            // The place it starts from may be blocked itself, but is no wall to come back to
+            var node = getNode(x, y, z);
+            if (expanded.contains(node))
+                return open;
             var wall = wallAt(pos);
             if (wall.isEmpty())
                 return open;
-            var node = getNode(x, y, z);
             node.type = PathType.WALKABLE;
             node.costMalus = WALL_COST;
+            // Closed so far only as a place nobody walks into, such as a shut door
             node.closed = false;
             nodes.put(pos, node);
             walls.put(pos, wall);
             return node;
+        }
+
+        /** Vanilla lets a mob in a blocked place go on through others, too deep a fall among them. What it may go through here is a wall, which has a cost. */
+        @Override
+        protected boolean isNeighborValid(@Nullable Node neighbor, Node current)
+        {
+            return neighbor != null && !neighbor.closed && neighbor.costMalus >= 0;
         }
 
         /** It kicks straight ahead, so it comes at a wall square on. */

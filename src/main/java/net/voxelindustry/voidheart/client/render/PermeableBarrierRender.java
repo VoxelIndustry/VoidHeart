@@ -27,6 +27,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.render.state.PermeableBarrierRenderState;
 import net.voxelindustry.voidheart.client.render.state.PermeableBarrierRenderState.Mode;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.client.util.MathUtil;
 import net.voxelindustry.voidheart.common.content.permeablebarrier.BarrierConfig;
 import net.voxelindustry.voidheart.common.content.permeablebarrier.PermeableBarrierStructure;
@@ -88,11 +89,12 @@ public class PermeableBarrierRender implements BlockEntityRenderer<PermeableBarr
         var pos = barrier.getBlockPos();
         var viewer = Minecraft.getInstance().player;
 
-        state.worldTime = level.getGameTime() + partialTicks;
-        state.waveIntensity = BarrierWaveTracker.getIntensity(pos, state.worldTime);
+        double now = GameClock.exact(level.getGameTime(), partialTicks);
+        state.worldTime = GameClock.looping(level.getGameTime(), partialTicks);
+        state.waveIntensity = BarrierWaveTracker.getIntensity(pos, now);
         state.mode = getMode(level, pos, viewer);
         state.seed = pos.asLong();
-        state.transition = BarrierTransitionTracker.update(pos, state.mode == Mode.SOLID, state.worldTime);
+        state.transition = BarrierTransitionTracker.update(pos, state.mode == Mode.SOLID, now);
 
         state.appearanceParts.clear();
         var appearance = barrier.getConfig().appearance();

@@ -24,7 +24,7 @@ public final class HeartBeat
     }
 
     /** The number of the latest beat started by this time. Jitter can start a beat up to a few ticks either side of its period's boundary. */
-    public static int latest(float time, int seed, float period)
+    public static int latest(double time, int seed, float period)
     {
         int index = (int) Math.floor(time / period);
         if (time >= start(index + 1, seed, period))
@@ -33,19 +33,20 @@ public final class HeartBeat
     }
 
     /** Ticks since the latest beat started. */
-    public static float since(float time, int seed, float period)
+    public static float since(double time, int seed, float period)
     {
-        return time - start(latest(time, seed, period), seed, period);
+        return (float) (time - start(latest(time, seed, period), seed, period));
     }
 
-    public static float start(int index, int seed, float period)
+    /** When a beat starts, in double: a float of an old world's time holds no more than whole ticks. */
+    public static double start(int index, int seed, float period)
     {
         int hash = index * 0x9E3779B1 ^ seed;
         hash ^= hash >>> 15;
         hash *= 0x2C1B3C6D;
         hash ^= hash >>> 12;
         float jitter = ((hash & 0xFFFF) / 65535F * 2 - 1) * JITTER_TICKS;
-        return index * period + jitter;
+        return index * (double) period + jitter;
     }
 
     /** How far the heart has swelled this long after a beat started, 0 at rest and 1 at its fullest: once, or lub then dub. */

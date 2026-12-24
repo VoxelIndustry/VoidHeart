@@ -191,6 +191,11 @@ final class ShoresChunkWriter
                             sections[chunk.getSectionIndex(y)].setBlockState(dx, y & (SECTION - 1), dz, ShoresContent.MOORING_CHAIN.of(piece), false);
                             continue;
                         }
+                        if (build == ShoresBuild.ALLICIUM)
+                        {
+                            ShoresTombBlocks.writeAllicium(chunk, (ShoresTombs) structure, x, y, z);
+                            continue;
+                        }
                         if (build == ShoresBuild.SARCOPHAGUS)
                         {
                             ShoresTombBlocks.write(chunk, (ShoresTombs) structure, x, y, z, plan.seed());
@@ -216,6 +221,11 @@ final class ShoresChunkWriter
                         if (build == ShoresBuild.CAMP)
                         {
                             ShoresCampBlocks.write(chunk, (ShoresCamp) structure, x, y, z);
+                            continue;
+                        }
+                        if (build == ShoresBuild.TRANSPORT)
+                        {
+                            ShoresTransportBlocks.write(chunk, (ShoresTransport) structure, x, y, z);
                             continue;
                         }
                         var state = build == ShoresBuild.FELLED ? FelledMessBlock.of(((ShoresCitadel) structure).felledAt(x, y, z))
@@ -245,7 +255,8 @@ final class ShoresChunkWriter
         var niche = sealed ? ShoresContent.CITADEL_NICHE : ShoresContent.PALE_NICHE;
         return switch (build)
         {
-            case EMPTY, AIR, WRECK, CAMP, RELIEF, CHAIN, MOORED, SARCOPHAGUS, MENHIR, URN, BARQUE, AVENUE, STELA, ALMS, CENSER, BELL, HOLD, SURVEY, FELLED, CRACKED
+            case EMPTY, AIR, WRECK, CAMP, TRANSPORT, RELIEF, CHAIN, MOORED, SARCOPHAGUS, MENHIR, URN, BARQUE, AVENUE, STELA, ALMS, CENSER, BELL, HOLD, SURVEY, FELLED, CRACKED,
+                    ALLICIUM
                     -> Blocks.AIR.defaultBlockState();
             case CRUST -> ShoresContent.TARN_CRUST.defaultBlockState();
             case FILL -> ShoresContent.SHORE_ROCK.defaultBlockState();

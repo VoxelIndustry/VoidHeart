@@ -19,6 +19,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.invasion.Breach;
 import net.voxelindustry.voidheart.common.invasion.BreachSkies;
 import net.voxelindustry.voidheart.common.invasion.HarvestStage;
@@ -146,7 +147,7 @@ public final class SkyTentacleRender
             return;
         var levelState = context.levelState();
         float partialTicks = levelState.worldPartialTicks;
-        double now = level.getGameTime() + partialTicks;
+        double now = GameClock.exact(level.getGameTime(), partialTicks);
         var drawn = new ArrayList<Drawn>();
         for (var sky : BreachSkiesClient.skies())
         {

@@ -10,6 +10,7 @@ import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.render.state.FloatingItemRenderState;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.rune.RuneCasting;
 import net.voxelindustry.voidheart.common.content.rune.RuneHolders;
 import net.voxelindustry.voidheart.common.content.rune.RunePedestalBlock;
@@ -67,7 +68,7 @@ public class RunePedestalRender extends FloatingItemRender<RunePedestalTile>
         ring.fill = Mth.clamp(tile.fill(partialTicks), 0, 1);
         ring.rgb = RuneCasting.rgb(element);
         ring.pouring = tile.isPouring();
-        ring.breathPhase = (tile.getLevel().getGameTime() % BREATH_PERIOD + partialTicks) / BREATH_PERIOD;
+        ring.breathPhase = GameClock.looping(tile.getLevel().getGameTime(), partialTicks, BREATH_PERIOD) / BREATH_PERIOD;
     }
 
     @Override

@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "voidheart:block/transport_hull_stairs"
+  }
+}

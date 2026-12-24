@@ -109,4 +109,14 @@ class GenomeTest
         var father = Genome.carrying(new Allele[] { SESSILE, LEY }, SPORE, VOID);
         assertThat(Genome.cross(mother, father, new SplittableRandom(9))).isEqualTo(Genome.cross(mother, father, new SplittableRandom(9)));
     }
+
+    @Test
+    void aStrainIsTheSameWhicheverParentEachGeneCameFrom()
+    {
+        var one = WildStock.PLAIN.with(Locus.FEED, Allele.DARK, true);
+        var other = WildStock.PLAIN.with(Locus.FEED, Allele.DARK, false);
+        assertThat(one).isEqualTo(other).hasSameHashCodeAs(other);
+        assertThat(one).isNotEqualTo(WildStock.PLAIN).isNotEqualTo(one.with(Locus.FEED, Allele.DARK, false));
+        assertThat(one.shown()).isEqualTo(WildStock.PLAIN);
+    }
 }

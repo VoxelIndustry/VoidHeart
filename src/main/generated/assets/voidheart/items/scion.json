@@ -1,6 +1,19 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "voidheart:item/scion"
+    "type": "minecraft:condition",
+    "component": "voidheart:genome",
+    "ignore_default": true,
+    "on_false": {
+      "type": "minecraft:model",
+      "model": "voidheart:item/scion"
+    },
+    "on_true": {
+      "type": "minecraft:special",
+      "base": "voidheart:item/scion",
+      "model": {
+        "type": "voidheart:scion"
+      }
+    },
+    "property": "minecraft:has_component"
   }
 }

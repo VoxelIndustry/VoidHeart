@@ -10,6 +10,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationContent;
 import net.voxelindustry.voidheart.common.content.abomination.jar.GlassJarItem;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -211,7 +212,8 @@ public class KnittingRender implements BlockEntityRenderer<AmalgamationOrganTile
         }
         OrganPreviewRender.collectHints(organ, state.facing, state.hints);
         state.lightCoords = LightCoordsUtil.getLightCoords(level, OrganLayout.font(organ.getBlockPos(), state.facing).above());
-        float now = level.getGameTime() + partialTicks;
+        double now = GameClock.exact(level.getGameTime(), partialTicks);
+        float age = GameClock.looping(level.getGameTime(), partialTicks);
 
         if (organ.isPlaying() && organ.total() > 0)
         {
@@ -220,14 +222,14 @@ public class KnittingRender implements BlockEntityRenderer<AmalgamationOrganTile
             if (organ.making() == null)
                 return;
             // The tick only crosses at each beat, so the rise runs on from the last one until the next arrives
-            float since = organ.isHolding() ? 0 : Math.clamp(now - organ.syncedAt(), 0, OrganHymn.BEAT);
-            knit(state, organ.making(), Math.min(organ.total(), organ.tick() + since), organ.total(), now);
+            float since = organ.isHolding() ? 0 : Math.clamp((float) (now - organ.syncedAt()), 0, OrganHymn.BEAT);
+            knit(state, organ.making(), Math.min(organ.total(), organ.tick() + since), organ.total(), age);
         }
         else if (organ.closing() != null && state.jar)
         {
             // Without a jar the body rises out of the font itself, and nothing is drawn in
             state.blood = organ.closing().blood();
-            close(state, organ.closing(), Math.max(0, now - organ.closedAt()), now);
+            close(state, organ.closing(), Math.max(0, (float) (now - organ.closedAt())), age);
         }
     }
 

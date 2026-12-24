@@ -24,6 +24,7 @@ import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.level.Level;
 import net.voxelindustry.voidheart.common.energy.ley.LeyStoneBalance;
 import net.voxelindustry.voidheart.common.energy.ley.LeyWards;
+import net.voxelindustry.voidheart.common.content.shores.transport.TransportWard;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -59,6 +60,8 @@ public abstract class VoidMonster extends Monster
     private static final double WARD_LEAVE_MARGIN = 2;
     private static final double WARD_LEAVE_SPEED  = 1.2;
     private static final double WARD_PUSH         = 0.3;
+    /** How far out of the wrecked transport's reach it makes for at a time. */
+    private static final double WARD_LEAVE_STRIDE = 12;
 
     protected VoidMonster(EntityType<? extends VoidMonster> type, Level level)
     {
@@ -126,7 +129,8 @@ public abstract class VoidMonster extends Monster
         if (!level().isClientSide())
         {
             updateDormancy();
-            if ((tickCount + getId()) % WARD_CHECK_TICKS == 0)
+            // One that skips its ticks or its AI never spends the push, which would pile up and fling it once it wakes
+            if ((tickCount + getId()) % WARD_CHECK_TICKS == 0 && !isResting() && !isDormant())
                 leaveWard();
             if ((tickCount + getId()) % REST_CHECK_TICKS == 0)
                 resting = restsUnwatched() && level().getNearestPlayer(this, restRange()) == null;
@@ -203,15 +207,18 @@ public abstract class VoidMonster extends Monster
     {
         if (level() instanceof ServerLevel server && LeyWards.keepsOut(server, getType(), spot.x, spot.y, spot.z))
             return false;
+        if (TransportWard.at(level(), spot.x, spot.z) != null)
+            return false;
         return !isInDistricts() || DaedalusFence.allows(getX(), getZ(), spot.x, spot.y, spot.z);
     }
 
     /**
-     * Whether this step would take it from outside a ward keeping its kind out to inside one.
+     * Whether this step would take it from outside a ward keeping its kind out, or the wrecked transport's reach, to inside one.
      */
     private boolean keptOutOf(ServerLevel level, Vec3 delta)
     {
-        return LeyWards.entersKept(level, getType(), position(), position().add(delta));
+        var to = position().add(delta);
+        return LeyWards.entersKept(level, getType(), position(), to) || TransportWard.enters(level, position(), to);
     }
 
     @Override
@@ -225,24 +232,40 @@ public abstract class VoidMonster extends Monster
      */
     private void leaveWard()
     {
+        var transport = TransportWard.at(level(), getX(), getZ());
+        if (transport != null)
+        {
+            double[] out = transport.wayOut(getX(), getZ());
+            leave(new Vec3(out[0], 0, out[1]), position().add(out[0] * WARD_LEAVE_STRIDE, 0, out[1] * WARD_LEAVE_STRIDE));
+            return;
+        }
         var ward = LeyWards.keptOutOf(this);
         if (ward == null)
             return;
         var away = position().subtract(ward).multiply(1, 0, 1);
         if (away.lengthSqr() < 1.0E-4)
             away = new Vec3(1, 0, 0);
-        var target = ward.add(away.normalize().scale(LeyStoneBalance.WARD_RADIUS + WARD_LEAVE_MARGIN));
+        away = away.normalize();
+        leave(away, ward.add(away.scale(LeyStoneBalance.WARD_RADIUS + WARD_LEAVE_MARGIN)));
+    }
+
+    private void leave(Vec3 away, Vec3 target)
+    {
         setTarget(null);
         getNavigation().moveTo(target.x, getY(), target.z, WARD_LEAVE_SPEED);
         // Pressed outward too, so a goal steering it back in can't keep it there
-        addDeltaMovement(away.normalize().scale(WARD_PUSH));
+        addDeltaMovement(away.scale(WARD_PUSH));
     }
 
-    /** Whoever goes down into the Underway is out of the void's reach: nothing of the Daedalus follows, hunts or strikes at them from above. */
+    /**
+     * Whoever goes down into the Underway is out of the void's reach: nothing of the Daedalus follows, hunts or strikes at them from above. Nor does anything
+     * of the void strike at whoever stands by the transport wrecked on the Shores.
+     */
     @Override
     public boolean canAttack(LivingEntity target)
     {
-        return super.canAttack(target) && !(isInDistricts() && DaedalusFence.isUnderFloor(target.getY()));
+        return super.canAttack(target) && !(isInDistricts() && DaedalusFence.isUnderFloor(target.getY()))
+               && TransportWard.at(level(), target.getX(), target.getZ()) == null;
     }
 
     /** A target it may no longer attack, as one it followed below the floor before rising back into the districts, it doesn't strike either. */

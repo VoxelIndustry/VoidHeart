@@ -14,6 +14,7 @@ import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.voxelindustry.voidheart.client.palatine.LampWakeClient;
 import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.world.palatine.SocketWake;
 
 import java.util.ArrayList;
@@ -66,7 +67,7 @@ public final class LampWakeRender
             return;
         var camera = context.levelState().cameraRenderState.pos;
         float partialTick = minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
-        double seconds = (minecraft.level.getGameTime() + partialTick) / 20.0;
+        double seconds = GameClock.exact(minecraft.level.getGameTime(), partialTick) / 20;
         var lit = new ArrayList<Lit>();
         for (var lamp : LampWakeClient.lamps())
         {

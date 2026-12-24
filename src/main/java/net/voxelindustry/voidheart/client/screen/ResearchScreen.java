@@ -136,7 +136,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     static final int LID_LOW_COLOR  = 0xFF4A3860;
 
     static final int         RULE_COLOR     = 0xFF4A3860;
-    private static final int BAR_BACK_COLOR = 0xFF08050C;
+    static final int         BAR_BACK_COLOR = 0xFF08050C;
     private static final int TABLET_COLOR   = 0xF40B0810;
     private static final int SPENT_SHADE    = 0xB0100A18;
     /** Feeds after which an item gives nothing, past which its count falls back as it recovers. */
@@ -163,7 +163,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     private static final int DETAIL_STEP   = 24;
     /** How far one notch of the wheel scrolls a tablet still too tall once it is as wide as it may be, and its scroll bar. */
     private static final int DETAIL_SCROLL = LINE * 2;
-    private static final int SCROLL_BAR_W  = 2;
+    static final int         SCROLL_BAR_W  = 2;
     /** A cursor position off every screen, for what lies under the card. */
     private static final int NOWHERE       = -10000;
     private static final int GLYPH_SIZE    = 16;
@@ -203,6 +203,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     private static final long ASTRA_FLIGHT_MILLIS = 480;
     /** How long after one insight of a handful the next leaves. */
     private static final long ASTRA_FLIGHT_STAGGER = 45;
+    /** The most insights of one press drawn flying, so a whole breakthrough's worth is over as soon as a handful. */
+    private static final int ASTRA_FLIGHTS_SHOWN = 12;
     /** How many flights long one is kept, past its end so that its trail lands too. */
     private static final float ASTRA_FLIGHT_KEPT = 1.2F;
     /** How far along its flight each mote of the trail follows the one before. */
@@ -844,13 +846,16 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         return snapshot.insights() - astraOrders.feeding();
     }
 
-    /** The server has dealt with one insight fed or taken back, and the snapshot before this shows it. */
+    /** The server has dealt with one press feeding or taking back insights, and the snapshot before this shows it. */
     public void astraAnswered(KnowledgePayloads.AstraAnswered answer)
     {
-        astraOrders.answered(answer.constellation(), answer.kind() == Action.Kind.WITHDRAW_ASTRA);
+        astraOrders.answered(answer.constellation(), answer.count(), answer.kind() == Action.Kind.WITHDRAW_ASTRA);
     }
 
-    /** Feeds an astra one insight, or ten with shift as the lantern pours, each flying to it from the lantern. Refused with nothing to feed. */
+    /**
+     * Feeds an astra a handful of insights, or with shift all its next breakthrough lacks, flying to it from the lantern. A press stops at that breakthrough's
+     * price, and once it is paid the next feeds a handful toward the one after. Refused with nothing to feed.
+     */
     private void feedAstra(Constellation constellation)
     {
         if (!mayAct())
@@ -859,26 +864,19 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             return;
         }
         int lacking = astraNow(constellation).lacking() - astraOrders.feeding(constellation.id());
-        int asked = minecraft.hasControlDown() ? Math.max(1, lacking) : minecraft.hasShiftDown() ? AstraBalance.SHIFT_FEED : 1;
+        int asked = lacking <= 0 ? AstraBalance.PRESS_FEED : minecraft.hasShiftDown() ? lacking : Math.min(lacking, AstraBalance.PRESS_FEED);
         int times = Math.min(asked, insightsLeft());
         if (times <= 0)
         {
             minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BASS.value(), 0.7F));
             return;
         }
-        long now = Util.getMillis();
-        for (int i = 0; i < times; i++)
-        {
-            send(Action.Kind.FEED_ASTRA, constellation.id());
-            astraOrders.sent(constellation.id(), false);
-            // A handful fed at once leaves the lantern one after another rather than as one mote
-            astraFlights.add(new AstraFlight(constellation, now + i * ASTRA_FLIGHT_STAGGER, false));
-        }
-        astraFedAt.put(constellation, now + ASTRA_FLIGHT_MILLIS);
+        orderAstra(constellation, times, false);
+        astraFedAt.put(constellation, Util.getMillis() + ASTRA_FLIGHT_MILLIS);
         minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_BLOCK_CHIME, 1.2F + minecraft.level.getRandom().nextFloat() * 0.4F, 0.8F));
     }
 
-    /** Takes back an insight waiting on an astra's orbit, or ten with shift, each flying home to the lantern. Refused with none waiting. */
+    /** Takes back a handful of the insights waiting on an astra's orbit, or all of them with shift, flying home to the lantern. Refused with none waiting. */
     private void withdrawAstra(Constellation constellation)
     {
         if (!mayAct())
@@ -886,21 +884,25 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BASS.value(), 0.7F));
             return;
         }
-        int times = Math.min(minecraft.hasShiftDown() ? AstraBalance.SHIFT_FEED : 1,
-                astraNow(constellation).waiting() - astraOrders.withdrawing(constellation.id()));
+        int waiting = astraNow(constellation).waiting() - astraOrders.withdrawing(constellation.id());
+        int times = minecraft.hasShiftDown() ? waiting : Math.min(waiting, AstraBalance.PRESS_FEED);
         if (times <= 0)
         {
             minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BASS.value(), 0.7F));
             return;
         }
-        long now = Util.getMillis();
-        for (int i = 0; i < times; i++)
-        {
-            send(Action.Kind.WITHDRAW_ASTRA, constellation.id());
-            astraOrders.sent(constellation.id(), true);
-            astraFlights.add(new AstraFlight(constellation, now + i * ASTRA_FLIGHT_STAGGER, true));
-        }
+        orderAstra(constellation, times, true);
         minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_BLOCK_STEP, 0.8F, 0.8F));
+    }
+
+    /** Sends insights to an astra or calls them home in one press, drawn as no more than a handful leaving one after another. */
+    private void orderAstra(Constellation constellation, int insights, boolean home)
+    {
+        ClientPlayNetworking.send(new Action(home ? Action.Kind.WITHDRAW_ASTRA : Action.Kind.FEED_ASTRA, Optional.of(constellation.id()), false, insights));
+        astraOrders.sent(constellation.id(), insights, home);
+        long now = Util.getMillis();
+        for (int i = 0; i < Math.min(insights, ASTRA_FLIGHTS_SHOWN); i++)
+            astraFlights.add(new AstraFlight(constellation, now + i * ASTRA_FLIGHT_STAGGER, home));
     }
 
     /** Insights flying from the lantern to the astra they were fed to, along the same curve as one flying to the eye. */
@@ -974,7 +976,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             lines.add(astraHint(lacking, insights).withColor(READOUT_COLOR));
         }
         if (mayAct() && astra.waiting() > 0)
-            lines.add(Component.translatable("voidheart.research.astra.take_back").withColor(READOUT_COLOR));
+            lines.add(Component.translatable(astra.waiting() > AstraBalance.PRESS_FEED ? "voidheart.research.astra.take_back_all" : "voidheart.research.astra.take_back",
+                    Math.min(astra.waiting(), AstraBalance.PRESS_FEED)).withColor(READOUT_COLOR));
         return lines;
     }
 
@@ -988,9 +991,9 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         if (insights <= 0)
             return Component.translatable("voidheart.research.astra.craft");
         int toNext = Math.min(lacking, insights);
-        if (toNext > AstraBalance.SHIFT_FEED)
-            return Component.translatable("voidheart.research.astra.key_all", AstraBalance.SHIFT_FEED, toNext);
-        return toNext > 1 ? Component.translatable("voidheart.research.astra.key_next", toNext) : Component.translatable("voidheart.research.astra.key");
+        if (toNext > AstraBalance.PRESS_FEED)
+            return Component.translatable("voidheart.research.astra.key_all", AstraBalance.PRESS_FEED, toNext);
+        return Component.translatable("voidheart.research.astra.key", toNext);
     }
 
     /**

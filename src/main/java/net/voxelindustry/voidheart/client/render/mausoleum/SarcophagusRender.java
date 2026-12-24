@@ -23,6 +23,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.mausoleum.SarcophagusBlock;
 import net.voxelindustry.voidheart.common.content.mausoleum.SarcophagusTile;
 import org.jspecify.annotations.Nullable;
@@ -94,7 +95,7 @@ public class SarcophagusRender implements BlockEntityRenderer<SarcophagusTile, S
         var level = sarcophagus.getLevel();
         var head = sarcophagus.getBlockState().getValue(SarcophagusBlock.FACING);
         state.headYaw = (float) Math.toDegrees(Math.atan2(head.getStepX(), head.getStepZ()));
-        double since = sarcophagus.sinceOpened(level.getGameTime() + (double) partialTicks);
+        double since = sarcophagus.sinceOpened(GameClock.exact(level.getGameTime(), partialTicks));
         if (since < 0)
         {
             state.crack = 0;

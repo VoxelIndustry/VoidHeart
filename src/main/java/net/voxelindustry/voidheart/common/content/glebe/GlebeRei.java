@@ -1,8 +1,11 @@
 package net.voxelindustry.voidheart.common.content.glebe;
 
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.level.block.Blocks;
 import net.voxelindustry.voidheart.common.content.oil.BarbedEffect;
 import net.voxelindustry.voidheart.common.content.oil.OilCoating;
+import net.voxelindustry.voidheart.common.content.sin.SinBalance;
+import net.voxelindustry.voidheart.common.content.sin.appetite.AppetiteBalance;
 import net.voxelindustry.voidheart.common.invasion.keep.KeepBalance;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 
@@ -33,8 +36,15 @@ public final class GlebeRei
                 line("glebe.blood", GlebeBalance.BLOOD_POOL_REACH, GlebeBalance.BLOOD_REACH, GlebeBalance.BLOOD_TICKS / 1200),
                 line("glebe.grower"),
                 line("glebe.reclaim", Math.round(GlebeBalance.RECLAIM_ODDS * 100)),
+                line("glebe.storeys", GlebeBalance.ROOT_CARRY, GlebeBalance.ROOT_LENDS, GlebeBalance.SHADE_DEPTH, GlebeBalance.CREEPER_HOLD),
+                line("glebe.harmonies", number(GlebeBalance.LURE_REACH), GlebeBalance.GLOW_LIGHT - 1, number(GlebeBalance.WIND_REACH)),
+                line("glebe.trunk", GlebeBalance.LARDER_HOLDS, Math.round(GlebeBalance.STEP_TICKS / GlebeBalance.LARDER_ODDS / 1200),
+                        GlebeBalance.LARDER_BOTTLES),
+                line("glebe.bloom", GlebeBalance.SESSILE_CELLS, GlebeBalance.ESSENCE_PER_STEP),
                 line("glebe.spread", GlebeBalance.SPORE_RADIUS, GlebeBalance.RHIZOME_RADIUS, Math.round(GlebeBalance.CONTEST_ODDS * 100)),
-                line("glebe.sports", number(GlebeBalance.DRIFT_SPORT_ODDS * 100), number(GlebeBalance.WILD_SPORT_ODDS * 100), GlebeBalance.SPORT_RIPE_CELLS),
+                line("glebe.sports", number(GlebeBalance.DRIFT_SPORT_ODDS * 100), number(GlebeBalance.WILD_SPORT_ODDS * 100), GlebeBalance.SPORT_RIPE_CELLS,
+                        GlebeBalance.LONE_SPORTS),
+                line("glebe.pressed", Math.round(GlebeBalance.PRESSED_SHARE * 100)),
                 line("glebe.genes", GlebeBalance.SESSILE_CELLS, GlebeBalance.SESSILE_HOLD, Math.round(GlebeBalance.RHIZOME_REGROW_ODDS * 100),
                         GlebeBalance.SYMBIONT_HOLD, Math.round(GlebeBalance.PARASITE_ODDS * 100)),
                 line("glebe.touch", number(GlebeBalance.THORN_PRICK), number(GlebeBalance.THORN_PRICK_RIPE), number(20.0 / GlebeBalance.PRICK_EVERY),
@@ -83,7 +93,14 @@ public final class GlebeRei
             else
                 cuts.add(line("glebe.cut", name, genes));
         }
-        cuts.add(line("glebe.head_seeds", Math.round(GlebeBalance.HEAD_SEED_ODDS * 100)));
+        var seeds = Component.empty();
+        for (var seed : HeadSeed.values())
+        {
+            if (seed.ordinal() > 0)
+                seeds.append(", ");
+            seeds.append(Component.translatable("entity." + MODID + "." + seed.name().toLowerCase(Locale.ROOT))).append(" ").append(allele(seed.gene));
+        }
+        cuts.add(line("glebe.head_seeds", Math.round(GlebeBalance.HEAD_SEED_ODDS * 100), seeds));
         page(GlebeContent.SICKLE, "first_furrow", cuts.toArray(Component[]::new));
 
         page(GlebeContent.GLEBE_FRUIT, "lammas",
@@ -91,14 +108,23 @@ public final class GlebeRei
                 line("glebe.fruit.bursts", number(GlebeBalance.FRUIT_THORNS), number(GlebeBalance.FRUIT_THORNS_REACH), number(GlebeBalance.FRUIT_RUNNERS_REACH),
                         number(GlebeBalance.FRUIT_SPORES_REACH), GlebeBalance.FRUIT_STAYS_TICKS / 20),
                 line("glebe.fruit.bait", number(GlebeBalance.BAIT_REACH), GlebeBalance.BAIT_TICKS / 20, number(GlebeBalance.BAIT_HEALTH)));
-        page(GlebeContent.GLEBE_SAP, "lammas", line("glebe.sap"));
+        page(GlebeContent.GLEBE_SAP, "lammas", line("glebe.sap"),
+                line("glebe.sap.uses", Math.round(AppetiteBalance.SAP_EXHAUSTION / SinBalance.DIGGING_EXHAUSTION_PER_HARDNESS / Blocks.STONE.defaultDestroyTime() / 100) * 100,
+                        Math.round(GlebeBalance.SAP_MEND * 100)));
         page(VoidHeartItems.BARBED_OIL, "rooting_oil", line("glebe.oil.barbed", number(BarbedEffect.PRICK), number(BarbedEffect.PRICK_EVERY / 20.0),
                 number(OilCoating.SAP_TICKS / 20.0), number(OilCoating.STRONG_SAP_TICKS / 20.0)));
         page(VoidHeartItems.LULLING_OIL, "rooting_oil", line("glebe.oil.lulling", number(OilCoating.SAP_TICKS / 20.0), number(OilCoating.STRONG_SAP_TICKS / 20.0),
                 number(GlebeBalance.DROWSY_SIGHT)));
         page(GlebeContent.GRAFTING_BENCH, "grafting", line("glebe.graft", GlebeBalance.GRAFT_TICKS / 20, GlebeBalance.GRAFT_OFFERING, GlebeBalance.GRAFT_TANK),
                 line("glebe.graft_mutagen"));
-        page(GlebeContent.TRELLIS, "first_furrow", line("glebe.trellis", GlebeBalance.TRELLIS_REACH));
+        page(GlebeContent.TRELLIS, "first_furrow", line("glebe.trellis", GlebeBalance.TRELLIS_REACH),
+                line("glebe.trellis.trains", Math.round(GlebeBalance.STEP_TICKS / GlebeBalance.HEDGE_TRAINED_ODDS / 1200)));
+
+        page(GlebeContent.TRELLIS, "the_bower", line("glebe.bower.forms", GlebeBalance.BOWER_FLOOR, GlebeBalance.BOWER_STALKS, GlebeBalance.BOWER_CREEPERS),
+                line("glebe.bower.feed", GlebeBalance.BOWER_FLOOR, GlebeBalance.BOWER_VOID_DRAW),
+                line("glebe.bower.rests", GlebeBalance.REST_AFTER_BLOW / 20, number(GlebeBalance.LENT_FADE), GlebeBalance.HARVEST_HOME_TICKS / 20,
+                        GlebeBalance.HARVEST_HOME_HEARTS),
+                line("glebe.bower.dew", GlebeBalance.DEW_TICKS / 1200, GlebeBalance.DEW_HOLDS, GlebeBalance.DEW_REACH));
 
         // Each mutagen's push, and how often it misses on a heavy child
         var miss = line("glebe.mutagen_miss", number(GlebeBalance.MUTAGEN_MISS_PER_WEIGHT * 100), GlebeBalance.LIGHT_WEIGHT,

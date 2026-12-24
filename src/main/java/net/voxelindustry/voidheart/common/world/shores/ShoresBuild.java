@@ -40,6 +40,8 @@ public enum ShoresBuild
     RELIEF,
     /** A block of the sealed dominion's camp, which the camp itself says the block of. */
     CAMP,
+    /** A block of the transport wrecked in the sealed dominion or of its crater's floor, which the wreck itself says the block of. */
+    TRANSPORT,
     /** A link of a mooring's chain, which the chain itself says the shape of. */
     CHAIN,
     /** A block of a world moored offshore, which the world itself says the block of. */
@@ -74,6 +76,8 @@ public enum ShoresBuild
     FELLED,
     /** Ashlar cracked where one of them was driven into a wall, which the citadel itself says the place in the cracks of. */
     CRACKED,
+    /** A bundle of allicium hung in a tomb's chamber, which the tomb itself says the size of. */
+    ALLICIUM,
     /** The dark glass closing a throne hall's lancets. */
     GLASS;
 

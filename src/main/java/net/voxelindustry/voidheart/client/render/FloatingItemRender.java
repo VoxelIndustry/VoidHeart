@@ -16,6 +16,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.render.state.FloatingItemRenderState;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.client.util.MathUtil;
 import org.jspecify.annotations.Nullable;
 
@@ -76,7 +77,7 @@ public class FloatingItemRender<T extends BlockEntity> implements BlockEntityRen
     {
         BlockEntityRenderer.super.extractRenderState(tile, state, partialTicks, cameraPosition, breakProgress);
 
-        state.worldTime = tile.getLevel().getGameTime() + partialTicks;
+        state.worldTime = GameClock.looping(tile.getLevel().getGameTime(), partialTicks);
         state.height = heightGetter.applyAsDouble(tile);
         state.rise = OfficiantFoldRender.rise(tile.getBlockPos());
         state.bar = (float) barGetter.applyAsDouble(tile);

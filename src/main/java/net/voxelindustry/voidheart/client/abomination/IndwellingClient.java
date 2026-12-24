@@ -13,6 +13,7 @@ import net.minecraft.util.ARGB;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.EntityHitResult;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.abomination.Abomination;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationContent;
 import net.voxelindustry.voidheart.common.content.abomination.indwelling.IndwellingPayloads;
@@ -192,7 +193,7 @@ public final class IndwellingClient
         int top = graphics.guiHeight() - BAR_H;
         int selected = player.getInventory().getSelectedSlot();
         var bar = held.indwellingBar();
-        float now = minecraft.level.getGameTime() + delta.getGameTimeDeltaPartialTick(false);
+        double now = GameClock.exact(minecraft.level.getGameTime(), delta.getGameTimeDeltaPartialTick(false));
 
         for (int slot = 0; slot < 9; slot++)
         {
@@ -207,7 +208,7 @@ public final class IndwellingClient
             plate(graphics, x, top + 1, rim, slot == selected ? SELECTED_BACK : PLATE_BACK);
             graphics.item(new ItemStack(icon(action)), x + 2, top + 3);
             int length = recovery[action.ordinal()];
-            float remaining = recovered[action.ordinal()] - now;
+            float remaining = (float) (recovered[action.ordinal()] - now);
             if (length > 0 && remaining > 0)
             {
                 int veil = Math.round(16 * Math.min(1, remaining / length));

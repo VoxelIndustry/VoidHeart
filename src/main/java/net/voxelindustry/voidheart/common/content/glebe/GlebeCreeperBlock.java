@@ -21,8 +21,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * A creeper cell: a mat hung on the walls and ceiling round it, one face for each sturdy side it clings to. It lets go once none is left. Floors are the
- * carpet's.
+ * A creeper cell: a mat hung on the walls and ceiling round it, one face for each sturdy side it clings to, or climbing the stalks beside it. It lets go
+ * once none is left. Floors are the carpet's.
  */
 public class GlebeCreeperBlock extends GlebeCellBlock
 {
@@ -58,7 +58,7 @@ public class GlebeCreeperBlock extends GlebeCellBlock
             builder.add(FACES.get(face));
     }
 
-    /** The state clinging to every sturdy side round the spot, or null when there is none. */
+    /** The state clinging to every sturdy side round the spot and every stalk beside it, or null when there is none. */
     public static @org.jspecify.annotations.Nullable BlockState clinging(BlockState state, BlockGetter level, BlockPos pos)
     {
         boolean any = false;
@@ -74,7 +74,8 @@ public class GlebeCreeperBlock extends GlebeCellBlock
     static boolean clingsTo(BlockGetter level, BlockPos pos, Direction face)
     {
         var neighbor = pos.relative(face);
-        return level.getBlockState(neighbor).isFaceSturdy(level, neighbor, face.getOpposite());
+        var state = level.getBlockState(neighbor);
+        return face.getAxis().isHorizontal() && state.getBlock() instanceof GlebeStalkBlock || state.isFaceSturdy(level, neighbor, face.getOpposite());
     }
 
     @Override

@@ -21,6 +21,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
 import net.voxelindustry.voidheart.client.render.energy.ley.LeyLook;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.divining.LeySight;
 import net.voxelindustry.voidheart.common.content.divining.LeySightPayload;
 import net.voxelindustry.voidheart.common.ley.LeyHeights;
@@ -434,7 +435,7 @@ public final class LeyDiviningRender
             sight = null;
             return;
         }
-        float time = (levelState.gameTime % 100_000L) + levelState.worldPartialTicks;
+        float time = GameClock.looping(levelState.gameTime, levelState.worldPartialTicks);
         var camera = levelState.cameraRenderState.pos;
 
         var frame = new Frame();

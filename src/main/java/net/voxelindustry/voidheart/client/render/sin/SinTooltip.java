@@ -36,7 +36,8 @@ public final class SinTooltip
     }
 
     /**
-     * A line for each upgrade the tool took and, in rose, for each price it pays, then the hint while it has an upgrade to take.
+     * A line for each upgrade the tool took and, in rose, for each price it pays, then the Hungry sap on it and the hint while it has an
+     * upgrade to take.
      */
     private static void appetite(ItemStack stack, Sin sin, List<Component> lines)
     {
@@ -45,6 +46,9 @@ public final class SinTooltip
             lines.add(Component.translatable(upgrade.translationKey() + ".lore").withStyle(Style.EMPTY.withColor(sin.color()).withItalic(true)));
         for (var price : appetite.prices())
             lines.add(Component.translatable(price.translationKey() + ".lore").withStyle(Style.EMPTY.withColor(PRICE_COLOR).withItalic(true)));
+        var sap = Appetites.sapOn(stack);
+        if (!sap.isGone())
+            lines.add(Component.translatable("voidheart.appetite.sap." + (sap.isThin() ? "thin" : "thick")).withStyle(ChatFormatting.GRAY));
         if (appetite.upgradeable(ResearchUnlocks::knows))
             lines.add(Component.translatable("voidheart.appetite.hungry").withStyle(ChatFormatting.GRAY));
     }

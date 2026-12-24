@@ -3,6 +3,7 @@ package net.voxelindustry.voidheart.common.content.repair;
 import lombok.Getter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -26,19 +27,22 @@ import net.voxelindustry.voidheart.common.content.essence.OfferingHarvest;
 import net.voxelindustry.voidheart.common.content.essence.RelayNetwork;
 import net.voxelindustry.voidheart.common.content.pillar.PillarLinkedTile;
 import net.voxelindustry.voidheart.common.content.pillar.VoidPillarTile;
+import net.voxelindustry.voidheart.common.content.works.Purse;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTiles;
 import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
  * Mends the damaged tool laid on it, first with repair materials eaten from the Void Pillars beside it, then with Offering, which relays and the
- * collectors and stores that see it feed it like any machine. It takes in only the Offering the tool still needs, and keeps mending until the tool is
- * whole or taken back.
+ * collectors and stores that see it feed it like any machine, and what those leave lacking out of the hoards of whoever laid the tool. It takes in only
+ * the Offering the tool still needs, and keeps mending until the tool is whole or taken back.
  */
 public class MendingAltarTile extends TileBase implements PillarLinkedTile, IEssenceReceiver
 {
@@ -66,6 +70,14 @@ public class MendingAltarTile extends TileBase implements PillarLinkedTile, IEss
     @Getter
     private int offering;
     private int gulpProgress;
+
+    /** Who laid the tool, whose hoards make up the Offering it lacks. */
+    private @Nullable UUID mender;
+    /** Whether the last gulp drew on their hoards, which leaves none held for clients to see being spent. */
+    @Getter
+    private boolean        hoardFed;
+    /** Not saved: whether the last gulp was short of what it was fed, so its feeds have had their turn before a hoard is drawn on. */
+    private boolean        wentShort;
 
     // The stream of Offering spent: motes per tick, and where each starts, swings out and turns in, as a radius from the altar's centre and a height
     // over its foot
@@ -135,6 +147,7 @@ public class MendingAltarTile extends TileBase implements PillarLinkedTile, IEss
             stopRepairing();
 
         tool = stack;
+        mender = stack.isEmpty() ? null : player.getUUID();
 
         if (!stack.isEmpty() && stack.isDamaged())
         {
@@ -160,6 +173,8 @@ public class MendingAltarTile extends TileBase implements PillarLinkedTile, IEss
         {
             consumingPillarPos = pillar.getBlockPos().immutable();
             cachedToConsume = pillar.getStack().copyWithCount(1);
+            hoardFed = false;
+            wentShort = false;
             sync();
             return true;
         }
@@ -209,12 +224,11 @@ public class MendingAltarTile extends TileBase implements PillarLinkedTile, IEss
     }
 
     /**
-     * Spends the Offering fed to it on the tool, a gulp at a time.
+     * Spends Offering on the tool, a gulp at a time: what it was fed, then what the gulp still lacks from the hoards of whoever laid the tool.
      */
     private void spendOffering()
     {
-        int points = offering / OfferingHarvest.PRICE_PER_POINT;
-        if (points <= 0 || ++gulpProgress < OFFERING_GULP_TIME)
+        if (++gulpProgress < OFFERING_GULP_TIME)
             return;
         gulpProgress = 0;
 
@@ -225,7 +239,16 @@ public class MendingAltarTile extends TileBase implements PillarLinkedTile, IEss
             return;
         }
 
-        var spent = MendingRepair.experienceToDrain(tool.getDamageValue(), points, OFFERING_GULP);
+        var wasHoardFed = hoardFed;
+        hoardFed = drawOnHoards(MendingRepair.experienceToDrain(tool.getDamageValue(), OFFERING_GULP, OFFERING_GULP) * OfferingHarvest.PRICE_PER_POINT);
+        var spent = MendingRepair.experienceToDrain(tool.getDamageValue(), offering / OfferingHarvest.PRICE_PER_POINT, OFFERING_GULP);
+        if (spent <= 0)
+        {
+            // Clients would otherwise keep streaming from the hoard just emptied
+            if (wasHoardFed)
+                sync();
+            return;
+        }
         offering -= spent * OfferingHarvest.PRICE_PER_POINT;
         tool.setDamageValue(MendingRepair.damageAfterExperience(tool.getDamageValue(), spent));
         getLevel().playSound(null, getBlockPos(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.BLOCKS, 0.3F, getLevel().getRandom().nextFloat() * 0.4F + 0.8F);
@@ -235,13 +258,44 @@ public class MendingAltarTile extends TileBase implements PillarLinkedTile, IEss
     }
 
     /**
-     * @return whether a store or collector in its reach holds Offering, or it holds enough itself, so a tool laid with no material still mends
+     * Makes up the Offering a gulp lacks out of the hoards of whoever laid the tool, only as far as it pays for whole points, so none is left over.
+     * The first gulp to go short draws nothing: relays and stores bring theirs as often as it gulps, so by the next one they have had their turn.
+     *
+     * @return whether any was drawn
+     */
+    private boolean drawOnHoards(int gulp)
+    {
+        var hadTurn = wentShort;
+        wentShort = offering < gulp;
+        if (!wentShort || !hadTurn)
+            return false;
+        var purse = purse();
+        if (purse.isEmpty())
+            return false;
+        long payable = Math.min(gulp, offering + purse.get().essence(EssenceRegistry.OFFERING));
+        long lacking = payable - payable % OfferingHarvest.PRICE_PER_POINT - offering;
+        if (lacking <= 0)
+            return false;
+        offering += (int) purse.get().takeEssence(EssenceRegistry.OFFERING, lacking);
+        return true;
+    }
+
+    private Optional<Purse> purse()
+    {
+        return mender != null && getLevel() instanceof ServerLevel server ? Purse.of(server, mender) : Optional.empty();
+    }
+
+    /**
+     * @return whether a store or collector in its reach or the hoards of whoever laid the tool hold Offering, or it holds enough itself, so a tool laid
+     * with no material still mends
      */
     private boolean offeringReaches()
     {
         if (offering >= OfferingHarvest.PRICE_PER_POINT)
             return true;
         var aspect = EssenceRegistry.OFFERING;
+        if (purse().filter(purse -> purse.essence(aspect) >= OfferingHarvest.PRICE_PER_POINT).isPresent())
+            return true;
         return RelayNetwork.heldBy(RelayNetwork.suppliersOfReceiver(getLevel(), getBlockPos(), aspect).values(), aspect) > 0
                || !RelayNetwork.collectorsOfReceiver(getLevel(), getBlockPos(), aspect).isEmpty();
     }
@@ -307,6 +361,8 @@ public class MendingAltarTile extends TileBase implements PillarLinkedTile, IEss
     private void stopRepairing()
     {
         repairing = false;
+        hoardFed = false;
+        wentShort = false;
         resetConsumption();
         setLit(false);
         pillars.forEach(pillar -> pillar.removeAltar(getBlockPos()));
@@ -385,7 +441,7 @@ public class MendingAltarTile extends TileBase implements PillarLinkedTile, IEss
                         consumingPillarPos.getX() + 0.5, consumingPillarPos.getY() + 1 + 4 / 16D, consumingPillarPos.getZ() + 0.5,
                         end.x(), end.y(), end.z());
         }
-        else if (offering >= OfferingHarvest.PRICE_PER_POINT && !tool.isEmpty())
+        else if ((hoardFed || offering >= OfferingHarvest.PRICE_PER_POINT) && !tool.isEmpty())
         {
             for (int index = 0; index < OFFERING_MOTES_PER_TICK; index++)
                 spawnOfferingMote(end);
@@ -422,6 +478,8 @@ public class MendingAltarTile extends TileBase implements PillarLinkedTile, IEss
         consumeProgress = tag.getIntOr("consumeProgress", 0);
         offering = Math.max(0, tag.getIntOr("offering", 0));
         gulpProgress = tag.getIntOr("gulpProgress", 0);
+        mender = tag.read("mender", UUIDUtil.CODEC).orElse(null);
+        hoardFed = tag.getBooleanOr("hoardFed", false);
         cachedToConsume = tag.read("cachedToConsume", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
 
         var previousPillar = consumingPillarPos;
@@ -450,6 +508,9 @@ public class MendingAltarTile extends TileBase implements PillarLinkedTile, IEss
         tag.putInt("consumeProgress", consumeProgress);
         tag.putInt("offering", offering);
         tag.putInt("gulpProgress", gulpProgress);
+        if (mender != null)
+            tag.store("mender", UUIDUtil.CODEC, mender);
+        tag.putBoolean("hoardFed", hoardFed);
         tag.store("cachedToConsume", ItemStack.OPTIONAL_CODEC, cachedToConsume);
         tag.putLong("consumingPillarPos", consumingPillarPos.asLong());
     }

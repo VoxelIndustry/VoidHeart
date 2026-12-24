@@ -19,6 +19,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.client.util.MathUtil;
 import net.voxelindustry.voidheart.common.content.research.KnowledgeRepositoryBlock;
 import net.voxelindustry.voidheart.common.content.research.KnowledgeRepositoryStatus;
@@ -126,7 +127,7 @@ public class KnowledgeRepositoryRender implements BlockEntityRenderer<KnowledgeR
         state.status = tile.getStatus();
         state.facing = tile.getBlockState().getValue(KnowledgeRepositoryBlock.FACING);
         state.yaw = (float) Math.toDegrees(Math.atan2(dx, dz));
-        state.time = tile.getLevel().getGameTime() + partialTicks;
+        state.time = GameClock.looping(tile.getLevel().getGameTime(), partialTicks);
         state.hud = display.getHud().at(partialTicks) * Mth.clamp((FADE_FAR - distance) / (FADE_FAR - FADE_NEAR), 0, 1);
         state.ring = display.getRing().at(partialTicks);
         state.progress = Mth.clamp(display.getProgress().at(partialTicks), 0, 1);

@@ -19,7 +19,7 @@ import java.util.List;
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * Allicium, the crystal that draws the void in: found only as bundles in the Daedalus's districts, coming away only as shards, and grown by nothing.
+ * Allicium, the crystal that draws the void in: found only as bundles in the Daedalus's districts and the Shores' tombs, coming away only as shards, and grown by nothing.
  * It is no {@link net.voxelindustry.voidheart.common.content.crystal.CrystalKind}, so no cradle, habit or binding recipe ever reaches it.
  */
 public final class AlliciumContent

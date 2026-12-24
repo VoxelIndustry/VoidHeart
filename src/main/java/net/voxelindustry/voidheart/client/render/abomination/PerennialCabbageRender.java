@@ -18,6 +18,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.render.mob.AbominationRender;
 import net.voxelindustry.voidheart.client.render.state.AbominationRenderState;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.abomination.Abomination;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationDesign;
 import net.voxelindustry.voidheart.common.content.abomination.perennial.PerennialCabbageBlock;
@@ -66,9 +67,6 @@ public class PerennialCabbageRender implements BlockEntityRenderer<PerennialCabb
     {
     }
 
-    /** An hour of ticks: the animations' clock starts over this often, a float still telling ticks apart well past it. */
-    private static final long CLOCK_WRAP = 72_000;
-
     @Override
     public State createRenderState()
     {
@@ -84,8 +82,7 @@ public class PerennialCabbageRender implements BlockEntityRenderer<PerennialCabb
         state.stage = block.getValue(PerennialCabbageBlock.STAGE);
         state.peeling = block.getValue(PerennialCabbageBlock.PEELING);
         long now = cabbage.getLevel() == null ? 0 : cabbage.getLevel().getGameTime();
-        // Its beat and the creature's stir run on a clock wrapped short of a float losing ticks, so an old world animates as smoothly as a new one
-        state.time = now % CLOCK_WRAP + partialTicks;
+        state.time = GameClock.looping(now, partialTicks);
         // The peel counts from its start in whole ticks first, then in a float, so it opens smoothly however old the world is
         state.peeled = !state.peeling || cabbage.peelStart() < 0 ? 0
                 : Math.clamp((now - cabbage.peelStart() + partialTicks) / PerennialCabbageTile.PEEL_TICKS, 0, 1);

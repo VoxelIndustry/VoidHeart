@@ -5,6 +5,7 @@ import net.minecraft.world.entity.EntityType;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalHabit;
 import net.voxelindustry.voidheart.common.content.sin.appetite.Appetite;
+import net.voxelindustry.voidheart.common.content.sin.appetite.RubbedSap;
 import net.voxelindustry.voidheart.common.content.crystal.ScouredSoak;
 import net.minecraft.core.BlockPos;
 import net.voxelindustry.voidheart.common.content.apparatus.GrudgeWard;
@@ -105,6 +106,8 @@ public class VoidHeartDataComponents
     public static DataComponentType<Sin>             SIN;
     /** What a Ravenous tool has eaten and the upgrades it took. Kept through salt, dormant without the sin. */
     public static DataComponentType<Appetite>        APPETITE;
+    /** Hungry sap rubbed on a Ravenous tool, which it eats before its wielder's hunger. */
+    public static DataComponentType<RubbedSap>       RUBBED_SAP;
     /** The designs a blessed contraption drew, kept so that opening it again rerolls nothing. */
     public static DataComponentType<List<Identifier>> BLUEPRINT_DRAW;
     /** The design a boss's contraption always shows until it is learned: that boss's own litany. */
@@ -168,6 +171,13 @@ public class VoidHeartDataComponents
                 DataComponentType.<Appetite>builder()
                         .persistent(Appetite.CODEC)
                         .networkSynchronized(ByteBufCodecs.fromCodecWithRegistries(Appetite.CODEC))
+                        .ignoreSwapAnimation()
+                        .build());
+        // Paid out of on every block the tool bites
+        RUBBED_SAP = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, Identifier.fromNamespaceAndPath(MODID, "rubbed_sap"),
+                DataComponentType.<RubbedSap>builder()
+                        .persistent(RubbedSap.CODEC)
+                        .networkSynchronized(ByteBufCodecs.fromCodec(RubbedSap.CODEC))
                         .ignoreSwapAnimation()
                         .build());
         BLUEPRINT_DRAW = register("blueprint_draw", Identifier.CODEC.listOf());

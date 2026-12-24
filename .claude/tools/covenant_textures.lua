@@ -1,5 +1,5 @@
--- Draws the personal and covenant looks of the Hoard Coffer, Fold, Aspect Fold, Officiant and Stasis Field, and the sigil laid on the Ravenous Storages, from
--- the plain textures, as ruled in the covenant hoard brief (direction A).
+-- Draws the personal and covenant looks of the Hoard Coffer, Fold, Aspect Fold, Officiant and Stasis Field, the sigil laid on the Ravenous Storages and the
+-- tag hung on a widened Trellis, from the plain textures, as ruled in the covenant hoard brief (direction A).
 --
 --   X                  personal, lit: as it was, the Fold's gem and the Officiant's pupil brightened
 --   X_dim              personal, unlit: the teal glint and gem dimmed
@@ -138,3 +138,9 @@ local function overlay(name, pixels)
 end
 overlay("ravenous_storage_sigil", sigil(LYING, 6, 13))
 overlay("ravenous_storage_matrix_sigil", sigil(LYING, 6, 7))
+
+-- A widened Trellis: a dark wooden tag tied to its laths beside the middle, where its two crossed planes would cut it, the sigil cut in it. Copper wouldn't read on wood, so it is in the mate green
+local trellis = load("trellis")
+for _, p in ipairs(block(8, 5, 7, 5, hex("4A3320"), hex("2C1D10"))) do trellis:drawPixel(p[1], p[2], p[3]) end
+paint(trellis, sigil(LYING, 9, 6), MATE)
+trellis:saveAs(dir .. "/trellis_covenant.png")

@@ -11,6 +11,7 @@ import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.foundry.DropPressBlock;
 import net.voxelindustry.voidheart.common.content.foundry.DropPressTile;
 import net.voxelindustry.voidheart.common.content.foundry.PressCycle;
@@ -62,7 +63,7 @@ public class DropPressRender implements BlockEntityRenderer<DropPressTile, DropP
         if (!blockState.hasProperty(DropPressBlock.PART))
             return;
 
-        state.drop = (float) PressCycle.drop(tile.seed(), level.getGameTime() + partialTicks, tile.travel());
+        state.drop = (float) PressCycle.drop(tile.seed(), GameClock.exact(level.getGameTime(), partialTicks), tile.travel());
         double hammerBottom = -1 - state.drop;
         fill(state.hammer, level, blockState.setValue(DropPressBlock.PART, DropPressBlock.Part.HAMMER), pos, hammerBottom);
 

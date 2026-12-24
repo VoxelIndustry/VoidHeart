@@ -98,7 +98,7 @@ final class LeyWardMotes
         motes.add(mote);
     }
 
-    static void draw(PoseStack.Pose pose, VertexConsumer buffer, Vec3 camera, float time)
+    static void draw(PoseStack.Pose pose, VertexConsumer buffer, Vec3 camera, double time)
     {
         FIELDS.forEach((ward, motes) ->
         {
@@ -107,11 +107,11 @@ final class LeyWardMotes
             int rgb = GlowDraw.lerp(LeyLook.TEAL, LeyLook.MAUVE_GREY, 1 - ward.health());
             for (var mote : motes)
             {
-                float age = time - mote.born;
+                float age = (float) (time - mote.born);
                 float envelope = Mth.clamp(Math.min(age / FADE_IN, (mote.life - age) / FADE_OUT), 0, 1);
                 if (mote.winks >= 0)
                 {
-                    float left = mote.winks - time;
+                    float left = (float) (mote.winks - time);
                     if (left < FLICKER_TICKS)
                         envelope *= ((int) left % 2 == 0) ? 1 : 0.15F;
                 }

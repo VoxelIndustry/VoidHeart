@@ -8,6 +8,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.voxelindustry.voidheart.common.content.glebe.BowerRests;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.content.research.KnowledgeState;
 import org.jspecify.annotations.Nullable;
@@ -68,7 +69,8 @@ public final class Curses
     private static void roll(ServerPlayer player, long now)
     {
         // A sleeper is only ever struck as they lie down, see onStartSleeping
-        if (player.isSpectator() || player.isSleeping() || now < NEXT_STRIKE_AT.getOrDefault(player.getUUID(), 0L))
+        if (player.isSpectator() || player.isSleeping() || now < NEXT_STRIKE_AT.getOrDefault(player.getUUID(), 0L)
+            || BowerRests.sheltered(player))
             return;
         float chance = strikeChance(player);
         if (chance <= 0 || player.getRandom().nextFloat() >= chance)
@@ -84,7 +86,7 @@ public final class Curses
      */
     public static void onStartSleeping(ServerPlayer player)
     {
-        if (player.isSpectator() || RUNNING.containsKey(player.getUUID()))
+        if (player.isSpectator() || RUNNING.containsKey(player.getUUID()) || BowerRests.sheltered(player))
             return;
         if (player.level().getServer().overworld().getGameTime() < NEXT_STRIKE_AT.getOrDefault(player.getUUID(), 0L))
             return;

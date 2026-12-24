@@ -3,17 +3,23 @@ package net.voxelindustry.voidheart.common.content.glebe;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
+import net.voxelindustry.voidheart.common.content.covenant.CovenantBook;
+import net.voxelindustry.voidheart.common.content.covenant.Covenants;
+import net.voxelindustry.voidheart.common.content.glebe.herbal.Herbals;
+import net.voxelindustry.voidheart.common.content.hoard.Widening;
 import net.voxelindustry.voidheart.common.world.daedalus.VoidDaedalus;
 import net.voxelindustry.voidheart.common.world.dungeon.VoidDungeons;
 import org.jspecify.annotations.Nullable;
@@ -35,7 +41,8 @@ public final class GlebeState extends SavedData
 {
     private record Saved(int nextPlanting, int nextLineage, List<Glebe.SavedLineage> lineages, List<Glebe.SavedPlanting> plantings,
                          List<Glebe.SavedCell> cells, Map<String, UUID> owners, List<Long> trellisAt, List<UUID> trellisOwners, List<Long> unlaid,
-                         List<Glebe.Hedge> hedges, List<Poured> poured)
+                         List<Glebe.Hedge> hedges, List<Poured> poured, List<Long> widenedAt, List<UUID> widenedTo, List<Long> odd,
+                         List<SavedLarder> larders, List<Bowers.Saved> bowers)
     {
         static final Codec<Saved> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.INT.optionalFieldOf("next_planting", 0).forGetter(Saved::nextPlanting),
@@ -48,7 +55,12 @@ public final class GlebeState extends SavedData
                 UUIDUtil.CODEC.listOf().optionalFieldOf("trellis_owners", List.of()).forGetter(Saved::trellisOwners),
                 Codec.LONG.listOf().optionalFieldOf("unlaid", List.of()).forGetter(Saved::unlaid),
                 GlebeCodecs.HEDGE.listOf().optionalFieldOf("hedges", List.of()).forGetter(Saved::hedges),
-                Poured.CODEC.listOf().optionalFieldOf("poured", List.of()).forGetter(Saved::poured)
+                Poured.CODEC.listOf().optionalFieldOf("poured", List.of()).forGetter(Saved::poured),
+                Codec.LONG.listOf().optionalFieldOf("trellis_widened_at", List.of()).forGetter(Saved::widenedAt),
+                UUIDUtil.CODEC.listOf().optionalFieldOf("trellis_widened_to", List.of()).forGetter(Saved::widenedTo),
+                Codec.LONG.listOf().optionalFieldOf("odd", List.of()).forGetter(Saved::odd),
+                SavedLarder.CODEC.listOf().optionalFieldOf("larders", List.of()).forGetter(Saved::larders),
+                Bowers.Saved.CODEC.listOf().optionalFieldOf("bowers", List.of()).forGetter(Saved::bowers)
         ).apply(instance, Saved::new));
     }
 
@@ -59,8 +71,11 @@ public final class GlebeState extends SavedData
     private Glebe                              glebe;
     private final Int2ObjectOpenHashMap<UUID>  owners    = new Int2ObjectOpenHashMap<>();
     private final Long2ObjectOpenHashMap<UUID> trellises = new Long2ObjectOpenHashMap<>();
+    /** The covenant each widened Trellis serves beside its setter, by where it stands. */
+    private final Long2ObjectOpenHashMap<UUID> widened   = new Long2ObjectOpenHashMap<>();
     private final GlebeSchedule                schedule  = new GlebeSchedule();
     private final GlebeVoidDraw                voidDraw  = new GlebeVoidDraw();
+    private final Bowers                       bowers    = new Bowers();
     /** What befell each lineage lately, for Tilth runes watching it. Not saved. */
     private final it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<ArrayDeque<Tillage>> tillages = new it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<>();
 
@@ -82,8 +97,14 @@ public final class GlebeState extends SavedData
     private final java.util.ArrayDeque<Death> deaths = new java.util.ArrayDeque<>();
     /** Black blood poured on Blood-fed glebes, until each bottle's worth is drunk. */
     private final java.util.ArrayList<Poured> poured = new java.util.ArrayList<>();
+    /** What feet, falls and blades left on the cells they touched, for the sports thrown there. */
+    private final GlebeMarks marks = new GlebeMarks();
     /** Cells waiting for the budget to take a column of flesh back, unsaved: one a restart forgets is picked again in time. */
     private final LongLinkedOpenHashSet        reclaiming = new LongLinkedOpenHashSet();
+    /** What canopies' trunks hold of what their leaves bear, by the canopy cell over each. */
+    private final Long2ObjectOpenHashMap<TrunkStorage> larders = new Long2ObjectOpenHashMap<>();
+    /** The plantings whose planter was told of their first ripe cell. Unsaved: told again, a Herbal writes nothing twice. */
+    private final IntOpenHashSet               ripened   = new IntOpenHashSet();
     private       boolean                      scheduled;
 
     public GlebeState()
@@ -93,7 +114,8 @@ public final class GlebeState extends SavedData
 
     private GlebeState(Saved saved)
     {
-        glebe = Glebe.restore(saved.nextPlanting(), saved.nextLineage(), saved.lineages(), saved.plantings(), saved.cells(), saved.hedges());
+        glebe = Glebe.restore(saved.nextPlanting(), saved.nextLineage(), saved.lineages(), saved.plantings(), saved.cells(), saved.hedges(),
+                saved.odd());
         saved.owners().forEach((lineage, owner) ->
         {
             try
@@ -108,9 +130,19 @@ public final class GlebeState extends SavedData
         });
         for (int i = 0; i < Math.min(saved.trellisAt().size(), saved.trellisOwners().size()); i++)
             trellises.put((long) saved.trellisAt().get(i), saved.trellisOwners().get(i));
+        for (int i = 0; i < Math.min(saved.widenedAt().size(), saved.widenedTo().size()); i++)
+        {
+            if (trellises.containsKey((long) saved.widenedAt().get(i)))
+                widened.put((long) saved.widenedAt().get(i), saved.widenedTo().get(i));
+        }
         poured.addAll(saved.poured());
+        for (var larder : saved.larders())
+            larders.put(larder.at(), new TrunkStorage(this, larder.holds()));
+        bowers.restore(saved.bowers().stream().filter(bower -> trellises.containsKey(bower.at())).toList());
         // What was still to be laid when it was saved is laid from the model as it stands, so blocks and cells agree again
         for (long position : saved.unlaid())
+            pending.add(reconciling(position));
+        for (long position : glebe.shutBlooms())
             pending.add(reconciling(position));
     }
 
@@ -125,13 +157,26 @@ public final class GlebeState extends SavedData
             at.add(entry.getLongKey());
             by.add(entry.getValue());
         }
+        var widenedAt = new java.util.ArrayList<Long>(widened.size());
+        var widenedTo = new java.util.ArrayList<UUID>(widened.size());
+        for (var entry : widened.long2ObjectEntrySet())
+        {
+            widenedAt.add(entry.getLongKey());
+            widenedTo.add(entry.getValue());
+        }
+        var savedLarders = new java.util.ArrayList<SavedLarder>(larders.size());
+        for (var entry : larders.long2ObjectEntrySet())
+        {
+            if (!entry.getValue().holds().isEmpty())
+                savedLarders.add(new SavedLarder(entry.getLongKey(), entry.getValue().holds()));
+        }
         var unlaid = new java.util.ArrayList<Long>(pending.size());
         for (var change : pending)
             unlaid.add(change.position());
         for (var chunk : parked.values())
             unlaid.addAll(chunk);
         return new Saved(glebe.nextPlanting(), glebe.nextLineage(), glebe.savedLineages(), glebe.savedPlantings(), glebe.savedCells(), savedOwners, at, by,
-                unlaid, glebe.hedges(), List.copyOf(poured));
+                unlaid, glebe.hedges(), List.copyOf(poured), widenedAt, widenedTo, glebe.savedOdd(), savedLarders, bowers.save());
     }
 
     public static GlebeState get(ServerLevel level)
@@ -151,6 +196,12 @@ public final class GlebeState extends SavedData
         return voidDraw;
     }
 
+    /** What stands as a bower round this level's Trellises. */
+    public Bowers bowers()
+    {
+        return bowers;
+    }
+
     /** Whether the cell at the position is fed as its next step would find it, or null when no cell stands there. */
     public @Nullable Boolean fedAt(ServerLevel level, BlockPos pos)
     {
@@ -159,7 +210,26 @@ public final class GlebeState extends SavedData
         if (planting == null)
             return null;
         // A parasite beside a host feeds on it, as its step would
-        return glebe.hasHost(pos.asLong()) || new LevelGlebeGround(level, this).fed(pos.asLong(), planting.genome().expressed(Locus.FEED));
+        var ground = new LevelGlebeGround(level, this);
+        return glebe.hasHost(pos.asLong(), ground) || glebe.fed(pos.asLong(), planting, ground);
+    }
+
+    /** Which habit of its side lends the cell at the position its feed, or null when the place itself feeds it or nothing does. */
+    public GlebeStoreys.@Nullable Lender lenderAt(ServerLevel level, BlockPos pos)
+    {
+        return glebe.lender(pos.asLong(), new LevelGlebeGround(level, this));
+    }
+
+    /** Whether a creeper of its side binds the cell at the position to its ground. */
+    public boolean boundAt(ServerLevel level, BlockPos pos)
+    {
+        return glebe.bound(pos.asLong(), new LevelGlebeGround(level, this));
+    }
+
+    /** Whether two planters are one side: the same one, or mates of one covenant. What nobody planted is on nobody's side. */
+    boolean sides(ServerLevel level, @Nullable UUID owner, @Nullable UUID other)
+    {
+        return owner != null && other != null && Covenants.allied(level.getServer(), owner, other);
     }
 
     /** Whether an Armed cell at the position leaves the head to another near it, or null when none past sprouting stands there. */
@@ -238,7 +308,7 @@ public final class GlebeState extends SavedData
                 if (dx * dx + dy * dy + dz * dz > reachSq)
                     continue;
                 var cell = state.glebe.cell(position);
-                if (cell != null && cell.stage() == Glebe.Stage.RIPE && (state.glebe.hasHost(position) || ground.fed(position, feed)))
+                if (cell != null && cell.stage() == Glebe.Stage.RIPE && (state.glebe.hasHost(position, ground) || state.glebe.fed(position, planting, ground)))
                     return true;
             }
         }
@@ -248,6 +318,19 @@ public final class GlebeState extends SavedData
     public @Nullable UUID ownerOf(int lineage)
     {
         return owners.get(lineage);
+    }
+
+    /** The strains a player planted that still stand here, their sports aside. */
+    public List<Genome> plantedBy(UUID player)
+    {
+        var strains = new java.util.ArrayList<Genome>();
+        for (var entry : owners.int2ObjectEntrySet())
+        {
+            var founder = entry.getValue().equals(player) ? glebe.founder(entry.getIntKey()) : null;
+            if (founder != null)
+                strains.add(founder.genome());
+        }
+        return strains;
     }
 
     /** Founds a planting, its first cell laid at once. */
@@ -281,11 +364,11 @@ public final class GlebeState extends SavedData
         return sown;
     }
 
-    /** Whether a strain could take the position as its own planter's: a place a glebe of its habit holds. */
+    /** Whether a strain could take the position as its own planter's: a place a glebe of its habit holds, fed by itself or by the strains of their side there. */
     public boolean mayHold(ServerLevel level, BlockPos pos, Genome genome, @Nullable UUID owner)
     {
         return LevelGlebeGround.holds(level, this, pos.asLong(), genome.expressed(Locus.HABIT), owner)
-               && new LevelGlebeGround(level, this).fed(pos.asLong(), genome.expressed(Locus.FEED));
+               && glebe.wouldFeed(pos.asLong(), genome, lineage -> sides(level, owner, ownerOf(lineage)), new LevelGlebeGround(level, this));
     }
 
     /** Whether the glebe's ground at the position meets the feed, by its own measures. */
@@ -347,6 +430,32 @@ public final class GlebeState extends SavedData
         }
     }
 
+    /** Notes that something befell a cell, which presses on the sports thrown there once it is marked deep enough; nothing where no cell stands. */
+    void mark(ServerLevel level, BlockPos pos, Pressure pressure, double by)
+    {
+        if (glebe.cell(pos.asLong()) != null && marks.deepen(pressure, pos.asLong(), by, level.getGameTime()))
+            glebe.wake(pos.asLong());
+    }
+
+    /** Marks the cells a creature died on: those round its feet, and those of a root under them. */
+    void fell(ServerLevel level, BlockPos pos)
+    {
+        for (var near : BlockPos.betweenClosed(pos.offset(-1, -1, -1), pos.offset(1, 0, 1)))
+            mark(level, near, Pressure.LITTER, GlebeBalance.LITTER_DEATH);
+    }
+
+    /** Whether what befell the position presses on what grows there still. */
+    boolean marked(long position, Pressure pressure, long now)
+    {
+        return marks.presses(pressure, position, now);
+    }
+
+    /** What the place asks of the strain growing at the position, see {@link Glebe#pressures}. */
+    public List<Pressure> pressures(ServerLevel level, BlockPos pos)
+    {
+        return glebe.pressures(pos.asLong(), new LevelGlebeGround(level, this));
+    }
+
     /** Whether a creature died near the position lately. */
     boolean carrionNear(BlockPos pos, long now)
     {
@@ -399,6 +508,52 @@ public final class GlebeState extends SavedData
         return false;
     }
 
+    /**
+     * What the trunk at a position holds of its canopy's bearing, whichever of its segments stands there, or null where none stands up a canopy cell. One
+     * that never held any is made empty.
+     */
+    @Nullable TrunkStorage larder(ServerLevel level, BlockPos trunk)
+    {
+        var at = trunk;
+        for (int up = 1; up < LevelGlebeGround.CANOPY_HEIGHT && level.getBlockState(at).is(GlebeContent.GLEBE_TRUNK); up++)
+            at = at.above();
+        return at != trunk && level.getBlockState(at).is(GlebeContent.GLEBE_CANOPY) ? larders.computeIfAbsent(at.asLong(), any -> new TrunkStorage(this, TrunkLarder.EMPTY)) : null;
+    }
+
+    /** What the trunk a position is of holds, or null for one that gathers nothing and holds nothing. */
+    public @Nullable TrunkLarder larderAt(ServerLevel level, BlockPos trunk)
+    {
+        var larder = larder(level, trunk);
+        if (larder == null)
+            return null;
+        var at = trunk;
+        while (level.getBlockState(at).is(GlebeContent.GLEBE_TRUNK))
+            at = at.above();
+        var cell = glebe.cell(at.asLong());
+        var planting = cell == null ? null : glebe.planting(cell.planting());
+        return !larder.holds().isEmpty() || planting != null && Harmony.LARDER_TRUNK.in(planting.genome()) != null ? larder.holds() : null;
+    }
+
+    /** Empties the trunk that stood under a canopy cell, handing over what it held. */
+    TrunkLarder clearLarder(BlockPos canopy)
+    {
+        var larder = larders.remove(canopy.asLong());
+        if (larder == null)
+            return TrunkLarder.EMPTY;
+        setDirty();
+        return larder.holds();
+    }
+
+    /** The cell a bottle held to one taps: the ripe one whose sap comes up there, where the strain's all does, or the cell itself. */
+    BlockPos tappedAt(BlockPos pos)
+    {
+        var cell = glebe.cell(pos.asLong());
+        if (cell == null || glebe.tapOf(cell.planting()) != pos.asLong())
+            return pos;
+        long tapped = glebe.tapped(cell.planting());
+        return tapped == Glebe.NOWHERE ? pos : BlockPos.of(tapped);
+    }
+
     /** Takes a ripe cell's yield, setting its block back to grown at once; false when no ripe cell stands there. */
     public boolean harvest(ServerLevel level, BlockPos pos)
     {
@@ -417,13 +572,15 @@ public final class GlebeState extends SavedData
         return apply(level, glebe.hew(pos.asLong()));
     }
 
-    /** Draws a standing head as a great plant's or not, since its clump may have grown or lost cells after it ripened. */
+    /** Draws a standing head or bloom as a great plant's or not, since its clump may have grown or lost cells after it ripened. */
     static void showGreat(ServerLevel level, BlockPos head, boolean great)
     {
         var state = level.getBlockState(head);
-        if (GlebeContent.isCell(state) && GlebeCellBlock.yieldOf(state) == Allele.ARMED && great != (state.getValue(GlebeCellBlock.YIELD) == GlebeCellBlock.GREAT))
-            level.setBlock(head, state.setValue(GlebeCellBlock.YIELD, great ? GlebeCellBlock.GREAT : Allele.of(Locus.YIELD).indexOf(Allele.ARMED)),
-                    Block.UPDATE_CLIENTS);
+        if (!GlebeContent.isCell(state) || GlebeCellBlock.yieldOf(state) != Allele.ARMED && GlebeCellBlock.yieldOf(state) != Allele.ESSENCE)
+            return;
+        int shown = GlebeCellBlock.yieldValue(GlebeCellBlock.yieldOf(state), great);
+        if (state.getValue(GlebeCellBlock.YIELD) != shown)
+            level.setBlock(head, state.setValue(GlebeCellBlock.YIELD, shown), Block.UPDATE_CLIENTS);
     }
 
     /** Ripens a spent head again at once, fed by the foe it devoured; false when it can't. */
@@ -480,11 +637,14 @@ public final class GlebeState extends SavedData
         return false;
     }
 
-    /** Forgets a cell whose block went, and looks again round it. */
-    public void lost(BlockPos pos)
+    /** Forgets a cell whose block went, and looks again round it. A ripe one cut away leaves its mark on the ground. */
+    public void lost(ServerLevel level, BlockPos pos)
     {
-        if (glebe.cell(pos.asLong()) == null)
+        var cell = glebe.cell(pos.asLong());
+        if (cell == null)
             return;
+        if (cell.stage() == Glebe.Stage.RIPE)
+            mark(level, pos, Pressure.BLADE, 1);
         glebe.remove(pos.asLong());
         forgetGoneLineages();
         setDirty();
@@ -500,12 +660,35 @@ public final class GlebeState extends SavedData
             glebe.clearHedge(standing.position());
     }
 
-    /** Raises a hedge cross between a planting and the first neighbour it can at once, for review; null when it borders none. */
+    /** Raises a hedge cross at once between a planting and one it meets at a Trellis, or else the first neighbour it can, for review; null when it borders none. */
     @Nullable BlockPos hedgeNow(ServerLevel level, int id)
     {
-        var hedge = glebe.hedge(id, 0, new LevelGlebeGround(level, this), random);
+        var ground = new LevelGlebeGround(level, this);
+        var hedge = glebe.trained(id, ground.trellises(), ground, random);
+        if (hedge == null)
+            hedge = glebe.hedge(id, 0, ground, random);
         stand(level, hedge);
         return hedge == null ? null : BlockPos.of(hedge.position());
+    }
+
+    /**
+     * Throws a sport at once at a cell, for review: the one a pressure asks for as though it held there, or for none the first the place asks for, if it asks
+     * for any, else one of chance. Null when no cell stands there or the strain already shows what the pressure asks for.
+     */
+    Glebe.@Nullable Planting sportNow(ServerLevel level, BlockPos pos, @Nullable Pressure pressure)
+    {
+        var ground = new LevelGlebeGround(level, this);
+        var cell = glebe.cell(pos.asLong());
+        var planting = cell == null ? null : glebe.planting(cell.planting());
+        if (planting == null || pressure != null && pressure.asks(planting.genome()) == null)
+            return null;
+        var asked = glebe.pressures(pos.asLong(), ground);
+        var changes = new java.util.ArrayList<Glebe.Change>();
+        glebe.sport(planting, pos.asLong(), pressure != null || asked.isEmpty() ? pressure : asked.getFirst(), ground, random, changes);
+        enqueue(changes, level.getGameTime());
+        setDirty();
+        var thrown = glebe.planting(glebe.cell(pos.asLong()).planting());
+        return thrown == planting ? null : thrown;
     }
 
     private void stand(ServerLevel level, Glebe.@Nullable Hedge hedge)
@@ -539,14 +722,56 @@ public final class GlebeState extends SavedData
     public void setTrellis(BlockPos pos, UUID owner)
     {
         trellises.put(pos.asLong(), owner);
+        widened.remove(pos.asLong());
+        bowers.forget(pos);
         wakeAround(pos);
         setDirty();
     }
 
     public void removeTrellis(BlockPos pos)
     {
+        widened.remove(pos.asLong());
+        bowers.forget(pos);
         if (trellises.remove(pos.asLong()) != null)
             setDirty();
+    }
+
+    /** The covenant the Trellis at the position was widened to, or null while it serves its setter alone. */
+    public @Nullable UUID trellisWidenedTo(BlockPos pos)
+    {
+        return widened.get(pos.asLong());
+    }
+
+    /** Widens the Trellis at the position to a covenant, or keeps it for its setter alone when given none. */
+    public void widenTrellis(BlockPos pos, @Nullable UUID covenant)
+    {
+        if (!trellises.containsKey(pos.asLong()))
+            return;
+        if (covenant == null)
+            widened.remove(pos.asLong());
+        else
+        {
+            widened.put(pos.asLong(), covenant);
+            wakeAround(pos);
+        }
+        bowers.trellisesChanged();
+        setDirty();
+    }
+
+    /** Looks again at the borders of whoever left a covenant, which rested against their mates' while they were in it. */
+    static void parted(MinecraftServer server, CovenantBook.Parting parting)
+    {
+        for (var level : server.getAllLevels())
+        {
+            if (!growsIn(level))
+                continue;
+            var state = get(level);
+            for (var entry : state.owners.int2ObjectEntrySet())
+            {
+                if (parting.left().contains(entry.getValue()))
+                    state.glebe.wakeLineage(entry.getIntKey());
+            }
+        }
     }
 
     /** Who set the Trellis at the position, or null when none stands there. */
@@ -555,7 +780,7 @@ public final class GlebeState extends SavedData
         return trellises.get(pos.asLong());
     }
 
-    /** Whether the owner set a Trellis within its reach of the position. */
+    /** Whether a Trellis the owner set, or one a covenant mate widened to them, stands within its reach of the position. */
     public boolean trellisNear(ServerLevel level, long position, @Nullable UUID owner)
     {
         if (owner == null || trellises.isEmpty())
@@ -569,10 +794,28 @@ public final class GlebeState extends SavedData
             long at = entry.getLongKey();
             if (Math.abs(BlockPos.getX(at) - x) > reach || Math.abs(BlockPos.getY(at) - y) > reach || Math.abs(BlockPos.getZ(at) - z) > reach)
                 continue;
-            if (owner.equals(entry.getValue()) && standsAt(level, at))
+            if (Widening.reaches(level.getServer(), owner, entry.getValue(), widened.get(at)) && standsAt(level, at))
                 return true;
         }
         return false;
+    }
+
+    long[] trellises()
+    {
+        return trellises.isEmpty() ? GlebeGround.NO_TRELLISES : trellises.keySet().toLongArray();
+    }
+
+    /** Whether the Trellis there still stands and serves the owner. */
+    boolean trellisServes(ServerLevel level, long at, @Nullable UUID owner)
+    {
+        var setter = trellises.get(at);
+        return owner != null && setter != null && Widening.reaches(level.getServer(), owner, setter, widened.get(at)) && standsAt(level, at);
+    }
+
+    /** Whether strains meet at the Trellis whose hedge crosses are trained to it. */
+    public boolean trainsAt(ServerLevel level, BlockPos pos)
+    {
+        return trellises.containsKey(pos.asLong()) && glebe.meet(pos.asLong(), new LevelGlebeGround(level, this));
     }
 
     private static boolean standsAt(ServerLevel level, long at)
@@ -598,7 +841,8 @@ public final class GlebeState extends SavedData
     public void tick(ServerLevel level)
     {
         long now = level.getGameTime();
-        gatherTillages(now);
+        gatherTillages(level, now);
+        bowers.tick(level, this, trellises.keySet());
         if (glebe.isEmpty() && pending.isEmpty() && parked.isEmpty())
             return;
         if (!parked.isEmpty() && now % 20 == 0)
@@ -607,11 +851,19 @@ public final class GlebeState extends SavedData
         {
             scheduled = true;
             for (var planting : glebe.plantings())
+            {
                 schedule.add(planting.id(), now - random.nextInt(GlebeBalance.STEP_TICKS));
+                // One that ripened before its planter's Herbal told of it
+                if (glebe.ripe(planting.id()).length > 0)
+                    ripened(level, planting.id(), planting.lineage(), planting.genome());
+            }
         }
 
+        if (now % MARKS_FADE_EVERY == 0)
+            marks.fade(now);
         voidDraw.tick(level, glebe);
         GlebeStrikes.tick(level, this);
+        GlebeHarmonies.tick(level, this);
         int budget = lay(level, GlebeBalance.CHANGES_PER_TICK);
         if (!pending.isEmpty())
             return;
@@ -629,7 +881,9 @@ public final class GlebeState extends SavedData
             if (!ticking(level, planting))
                 continue;
             enqueue(glebe.step(id, ground, random), now);
-            voidDraw.refresh(level, glebe, planting, GlebeYields.pour(level, this, planting, ground).wanting());
+            var wanting = GlebeYields.pour(level, this, planting, ground).wanting();
+            var filling = GlebeHarmonies.larder(level, this, planting, ground);
+            voidDraw.refresh(level, glebe, planting, ground, filling.isEmpty() ? wanting : filling);
             GlebeTempers.puff(level, this, planting);
             hedge(level, id, ground);
             for (long cell : glebe.reclaimers(id, ground, random::nextDouble))
@@ -639,17 +893,19 @@ public final class GlebeState extends SavedData
         }
         if (stepped)
         {
-            gatherTillages(now);
+            gatherTillages(level, now);
             forgetGoneLineages();
             setDirty();
         }
         GlebeReclaiming.drain(reclaiming, lay(level, budget), cell -> GlebeReclaiming.reclaim(level, this, cell));
     }
 
-    private void gatherTillages(long now)
+    private void gatherTillages(ServerLevel level, long now)
     {
         for (var tilled : glebe.tilled())
         {
+            if (tilled.tilling() == Glebe.Tilling.RIPENED)
+                ripened(level, tilled.planting(), tilled.lineage(), tilled.strain());
             var kept = tillages.computeIfAbsent(tilled.lineage(), any -> new ArrayDeque<>());
             kept.addLast(new Tillage(tilled, now, ++lastTillage));
             while (kept.size() > GlebeBalance.TILLAGES_KEPT || kept.peekFirst().time() < now - GlebeBalance.TILLAGE_TICKS)
@@ -657,6 +913,14 @@ public final class GlebeState extends SavedData
         }
         if (now % GlebeBalance.STEP_TICKS == 0)
             tillages.values().removeIf(kept -> kept.isEmpty() || kept.peekLast().time() < now - GlebeBalance.TILLAGE_TICKS);
+    }
+
+    /** Tells a planting's planter that it ripened, the first time it does, even if its kin took the cell since. */
+    private void ripened(ServerLevel level, int planting, int lineage, Genome strain)
+    {
+        var owner = ripened.add(planting) ? ownerOf(lineage) : null;
+        if (owner != null)
+            Herbals.ripened(level.getServer(), owner, strain);
     }
 
     /** The first thing that befell a lineage after the tillage of that number, within the last {@link GlebeBalance#TILLAGE_TICKS}, or null. */
@@ -718,6 +982,7 @@ public final class GlebeState extends SavedData
                     continue;
                 var changes = glebe.step(planting.id(), ground, random);
                 GlebeYields.pour(level, this, planting, ground);
+                GlebeHarmonies.larder(level, this, planting, ground);
                 GlebeTempers.puff(level, this, planting);
                 for (long cell : glebe.reclaimers(planting.id(), ground, random::nextDouble))
                     GlebeReclaiming.reclaim(level, this, cell);
@@ -810,7 +1075,7 @@ public final class GlebeState extends SavedData
         if (planting == null)
             return;
         var state = GlebeContent.roomFor(planting.genome().expressed(Locus.HABIT), current)
-                    ? GlebeContent.cellState(level, pos, planting.genome(), cell.stage(), glebe.great(change.position())) : null;
+                    ? GlebeContent.cellState(level, pos, planting.genome(), cell.stage(), glebe.great(change.position()), glebe.odd(change.position())) : null;
         if (state == null)
         {
             // Something was set here, or what held the cell went, since the glebe looked, so it gives the cell up
@@ -847,9 +1112,19 @@ public final class GlebeState extends SavedData
         ).apply(instance, Poured::new));
     }
 
+    private record SavedLarder(long at, TrunkLarder holds)
+    {
+        static final Codec<SavedLarder> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.LONG.fieldOf("at").forGetter(SavedLarder::at),
+                GlebeCodecs.LARDER.fieldOf("holds").forGetter(SavedLarder::holds)
+        ).apply(instance, SavedLarder::new));
+    }
+
     private record Death(BlockPos pos, long time)
     {
     }
 
     private static final int MAX_DEATHS = 256;
+    /** How often marks faded away are forgotten, in ticks. */
+    private static final int MARKS_FADE_EVERY = 1200;
 }

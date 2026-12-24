@@ -347,6 +347,7 @@ public class VoidHeartClient implements ClientModInitializer
         MenuScreens.register(VoidHeartMenus.ARMILLARY, ArmillaryScreen::new);
         MenuScreens.register(net.voxelindustry.voidheart.common.content.abomination.AbominationContent.AMALGAMATION_ORGAN_MENU, net.voxelindustry.voidheart.client.screen.AmalgamationOrganScreen::new);
         ClientPlayNetworking.registerGlobalReceiver(ArmillaryPayloads.View.TYPE, (payload, context) -> ArmillaryScreen.receive(payload));
+        ClientPlayNetworking.registerGlobalReceiver(ArmillaryPayloads.Opened.TYPE, (payload, context) -> net.voxelindustry.voidheart.client.screen.ArmillaryToast.show(payload));
         ClientPlayNetworking.registerGlobalReceiver(ArmillaryPayloads.Tremor.TYPE, (payload, context) -> ArmillaryTremor.receive(payload));
         ClientPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.trawler.TrawlPayloads.Loosen.TYPE,
                 (payload, context) -> net.voxelindustry.voidheart.client.render.HaulTearRender.receive(payload));
@@ -494,6 +495,8 @@ public class VoidHeartClient implements ClientModInitializer
         net.voxelindustry.voidheart.common.content.glebe.GraftingBenchMenu.clientKnows = net.voxelindustry.voidheart.client.ResearchUnlocks::knows;
         net.voxelindustry.voidheart.client.glebe.GlebeTints.register();
         net.voxelindustry.voidheart.client.glebe.GlebeStrikeRender.register();
+        net.voxelindustry.voidheart.client.glebe.ClientHerbal.register();
+        net.voxelindustry.voidheart.client.glebe.GlebeOutlineRender.register();
         net.voxelindustry.voidheart.client.glebe.FruitBurstRender.register();
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents.CHUNK_LOAD.register(net.voxelindustry.voidheart.common.content.glebe.GlebeShade::chunkLoaded);
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents.CHUNK_UNLOAD.register(net.voxelindustry.voidheart.common.content.glebe.GlebeShade::chunkUnloaded);
@@ -576,6 +579,7 @@ public class VoidHeartClient implements ClientModInitializer
         SpecialModelRenderers.ID_MAPPER.put(Identifier.fromNamespaceAndPath(VoidHeart.MODID, "reverse_field_fold"), net.voxelindustry.voidheart.client.render.fold.ReverseFieldFoldItemRender.Unbaked.MAP_CODEC);
         SpecialModelRenderers.ID_MAPPER.put(Identifier.fromNamespaceAndPath(VoidHeart.MODID, "jarred_abomination"),
                 net.voxelindustry.voidheart.client.render.abomination.JarredAbominationItemRender.Unbaked.MAP_CODEC);
+        SpecialModelRenderers.ID_MAPPER.put(Identifier.fromNamespaceAndPath(VoidHeart.MODID, "scion"), net.voxelindustry.voidheart.client.glebe.ScionItemRender.Unbaked.MAP_CODEC);
         SpecialModelRenderers.ID_MAPPER.put(Identifier.fromNamespaceAndPath(VoidHeart.MODID, "blight_edge"), BlightEdgeRender.Unbaked.MAP_CODEC);
         net.minecraft.client.renderer.item.ItemModels.ID_MAPPER.put(Identifier.fromNamespaceAndPath(VoidHeart.MODID, "blight_seep"),
                 net.voxelindustry.voidheart.client.render.blight.BlightSeepRender.Unbaked.MAP_CODEC);
@@ -667,6 +671,8 @@ public class VoidHeartClient implements ClientModInitializer
             WallPassages.clearClient();
             AvengingReachRender.clear();
             net.voxelindustry.voidheart.client.glebe.GlebeStrikeRender.clear();
+            net.voxelindustry.voidheart.client.glebe.ClientHerbal.clear();
+            net.voxelindustry.voidheart.client.glebe.GlebeOutlineRender.clear();
             net.voxelindustry.voidheart.client.glebe.FruitBurstRender.clear();
             net.voxelindustry.voidheart.client.render.mob.WardGlanceRender.clear();
             KleinStarRender.leave();

@@ -25,6 +25,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.client.util.MathUtil;
 import net.voxelindustry.voidheart.common.content.shroud.ShroudAltarTile;
 import net.voxelindustry.voidheart.common.content.shroud.ShroudVeil;
@@ -116,7 +117,7 @@ public class ShroudAltarRender implements BlockEntityRenderer<ShroudAltarTile, S
             state.anySeal |= stands;
         });
 
-        float progress = altar.progress(level.getGameTime() + (double) partialTicks);
+        float progress = altar.progress(GameClock.exact(level.getGameTime(), partialTicks));
         float risen = ShroudVeil.risen(progress);
         long salt = BlockPos.asLong(gate.x(), gate.y(), gate.z());
         for (int column = 0; column < ShroudVeil.COLUMNS; column++)

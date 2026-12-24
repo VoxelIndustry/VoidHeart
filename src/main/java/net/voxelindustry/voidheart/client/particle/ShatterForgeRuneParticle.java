@@ -7,6 +7,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.data.AtlasIds;
 import net.minecraft.resources.Identifier;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.VoidHeart;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.culling.Frustum;
@@ -81,7 +82,7 @@ public class ShatterForgeRuneParticle extends GeometryParticle
 
         // The emissive pipeline does not write depth, halos are drawn first and pushed toward the monoliths to stay behind
         var halo = Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.PARTICLES).getSprite(HALO_SPRITE);
-        var time = level.getGameTime() + tickDelta;
+        var time = GameClock.looping(level.getGameTime(), tickDelta);
         for (int i = 0; i < 7; i++)
         {
             var offsetY = i * (7 / 16F);

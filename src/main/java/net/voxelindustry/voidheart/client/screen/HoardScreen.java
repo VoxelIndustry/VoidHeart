@@ -613,6 +613,14 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
     }
 
     /**
+     * @return why the works tab greys an item out, for tests, without warning marks; empty for one that can be made
+     */
+    public List<String> worksWhy(net.fabricmc.fabric.api.transfer.v1.item.ItemVariant item)
+    {
+        return works == null ? List.of() : works.whyBlocked(item).stream().map(line -> line.getString().replace(ResearchScreen.WARN_MARK, "")).toList();
+    }
+
+    /**
      * @return what a control of the works tab reads, for tests
      */
     public String worksControlText(String name)
@@ -767,7 +775,10 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
         hintListing = listing;
         var names = new ArrayList<String>();
         if (worksTab)
+        {
             menu.getMakeable().forEach(item -> names.add(item.toStack().getHoverName().getString()));
+            menu.getBlocked().keySet().forEach(item -> names.add(item.toStack().getHoverName().getString()));
+        }
         else
             java.util.stream.IntStream.range(0, HoardPayloads.SECTIONS).mapToObj(menu::section).filter(HoardMenu.Section::isShown)
                     .flatMap(section -> section.getEntries().stream()).filter(entry -> !entry.variant().isBlank())

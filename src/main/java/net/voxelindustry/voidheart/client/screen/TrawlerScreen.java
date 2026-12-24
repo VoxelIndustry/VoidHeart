@@ -13,6 +13,7 @@ import net.voxelindustry.voidheart.common.content.trawler.TrawlerContent;
 import net.voxelindustry.voidheart.common.content.trawler.TrawlerCrownTile;
 import net.voxelindustry.voidheart.common.content.trawler.TrawlerMenu;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
@@ -26,7 +27,8 @@ import static net.voxelindustry.voidheart.client.screen.ResearchScreen.RULE_COLO
 /**
  * The World Trawler over the player's inventory, cut in a slab of the knowledge repository's voidstone. Its hold lies in a wide torn mouth, where a
  * harvest lands. Under it the anchor bay: Ravenous Gold, void pearls and a bundle joined by a seam that fills as the anchor is made, the anchor, and its
- * five rings, lit one by one as Contravoid charges it deeper. One line says what the bay is at.
+ * five rings, lit one by one as Contravoid charges it deeper. A plate under the bay lays out what it
+ * lacks from the viewer's hoards. One line says what the bay is at.
  * <p>
  * Per frame: one blit for the baked slab, 70 slot plates, a seam, five rings and a line of text. The slab is baked once per resize.
  */
@@ -43,13 +45,19 @@ public class TrawlerScreen extends AbstractContainerScreen<TrawlerMenu>
     private static final int BAY_X     = 18;
     private static final int BAY_Y     = 92;
     private static final int BAY_W     = 178;
-    private static final int BAY_H     = 40;
+    private static final int BAY_H     = 44;
     private static final int TEAR      = 3;
-    private static final int WHISPER_Y = BAY_Y + BAY_H + 5;
+    private static final int WHISPER_Y = BAY_Y + BAY_H + 4;
 
     private static final int SEAM_X0 = TrawlerMenu.BUNDLE_X + 20;
     private static final int SEAM_X1 = TrawlerMenu.ANCHOR_X - 6;
     private static final int SEAM_Y  = TrawlerMenu.BAY_Y + 7;
+
+    /** The plate under what the anchor is made of, as wide as its slots. */
+    private static final int DRAW_X = TrawlerMenu.GOLD_X - 1;
+    private static final int DRAW_Y = TrawlerMenu.BAY_Y + TrawlerMenu.SLOT + 1;
+    private static final int DRAW_W = TrawlerMenu.BUNDLE_X + 17 - DRAW_X;
+    private static final int DRAW_H = 12;
 
     /** The anchor's rings, in a row under it: one for each depth it can be charged for. */
     private static final int RING      = 6;
@@ -71,6 +79,8 @@ public class TrawlerScreen extends AbstractContainerScreen<TrawlerMenu>
 
     private static final Identifier PANEL = Identifier.fromNamespaceAndPath(MODID, "dynamic/trawler_panel");
 
+    private ResearchButton draw;
+
     public TrawlerScreen(TrawlerMenu menu, Inventory inventory, Component title)
     {
         super(menu, inventory, title, PANEL_W, PANEL_H);
@@ -81,6 +91,35 @@ public class TrawlerScreen extends AbstractContainerScreen<TrawlerMenu>
     {
         super.init();
         bakePanel();
+        draw = addRenderableWidget(new ResearchButton(leftPos + DRAW_X, topPos + DRAW_Y, DRAW_W, DRAW_H, pressed -> pressDraw()));
+        draw.setMessage(Component.translatable(MODID + ".trawler.draw"));
+        refreshDraw();
+    }
+
+    @Override
+    protected void containerTick()
+    {
+        super.containerTick();
+        refreshDraw();
+    }
+
+    private void refreshDraw()
+    {
+        draw.active = menu.drawable() == TrawlerCrownTile.Drawable.HELD;
+        // A new anchor leaves the one that is out dead
+        draw.warning = menu.anchorOut();
+    }
+
+    private void pressDraw()
+    {
+        if (minecraft.gameMode != null)
+            minecraft.gameMode.handleInventoryButtonClick(menu.containerId, TrawlerMenu.DRAW);
+    }
+
+    /** The middle of the plate drawing on the hoards, in GUI units, for tests. */
+    public int[] drawCenter()
+    {
+        return new int[]{leftPos + DRAW_X + DRAW_W / 2, topPos + DRAW_Y + DRAW_H / 2};
     }
 
     @Override
@@ -186,6 +225,25 @@ public class TrawlerScreen extends AbstractContainerScreen<TrawlerMenu>
         extractWhisper(graphics);
         if (overRings(mouseX, mouseY) && menu.getCarried().isEmpty())
             graphics.setTooltipForNextFrame(font, Component.translatable(MODID + ".trawl_anchor.rings." + TrawlAnchorItem.depth(menu.anchor())), mouseX, mouseY);
+        if (draw.isHovered() && menu.getCarried().isEmpty())
+            extractDrawTooltip(graphics, mouseX, mouseY);
+    }
+
+    private void extractDrawTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY)
+    {
+        var lines = new ArrayList<Component>();
+        switch (menu.drawable())
+        {
+            case HELD ->
+            {
+                lines.add(Component.translatable(MODID + ".trawler.draw.held"));
+                if (menu.anchorOut())
+                    lines.add(ResearchScreen.warned(Component.translatable(MODID + ".trawler.draw.anchor_out")));
+            }
+            case NOT_HELD -> lines.add(Component.translatable(MODID + ".trawler.draw.not_held").withColor(LACK_COLOR));
+            case NOTHING_MISSING -> lines.add(Component.translatable(MODID + ".trawler.draw.nothing_missing").withColor(MUTED_COLOR));
+        }
+        ResearchScreen.wrappedTooltip(graphics, font, lines, mouseX, mouseY);
     }
 
     private boolean overRings(int mouseX, int mouseY)

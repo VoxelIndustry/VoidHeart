@@ -14,6 +14,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.cathedral.CenserBlock;
 import net.voxelindustry.voidheart.common.content.cathedral.CenserSwing;
 import net.voxelindustry.voidheart.common.content.cathedral.CenserTile;
@@ -71,7 +72,7 @@ public class CenserRender implements BlockEntityRenderer<CenserTile, CenserRende
         if (length <= 0)
             return;
 
-        double time = level.getGameTime() + partialTicks;
+        double time = GameClock.exact(level.getGameTime(), partialTicks);
         var pos = tile.getBlockPos();
         var swings = tile.swings();
         state.length = (float) length;

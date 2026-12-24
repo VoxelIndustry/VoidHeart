@@ -10,11 +10,13 @@
   ],
   "unlocks": [
     "voidheart:sickle",
-    "voidheart:trellis"
+    "voidheart:trellis",
+    "voidheart:herbal"
   ],
   "recipes": [
     "voidheart:sickle",
-    "voidheart:trellis"
+    "voidheart:trellis",
+    "voidheart:herbal"
   ],
   "pages": [
     "voidheart:scion"

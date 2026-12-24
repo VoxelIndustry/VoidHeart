@@ -12,6 +12,7 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.research.VoidLoomBlock;
 import net.voxelindustry.voidheart.common.content.research.VoidLoomTile;
 import org.jspecify.annotations.Nullable;
@@ -86,7 +87,7 @@ public class VoidLoomRender implements BlockEntityRenderer<VoidLoomTile, VoidLoo
         var pos = tile.getBlockPos();
         state.acrossX = tile.getBlockState().getValue(VoidLoomBlock.FACING).getAxis() == Direction.Axis.Z;
         state.active = tile.isActive() && tile.getLink().isPresent();
-        state.time = tile.getLevel().getGameTime() % 240000 + partialTicks;
+        state.time = GameClock.looping(tile.getLevel().getGameTime(), partialTicks);
         state.seed = pos.asLong();
         state.repository = tile.getLink().map(link -> link.repository())
                 .map(repository -> new Vec3(repository.getX() - pos.getX(), repository.getY() - pos.getY(), repository.getZ() - pos.getZ()).add(REPOSITORY_AT))

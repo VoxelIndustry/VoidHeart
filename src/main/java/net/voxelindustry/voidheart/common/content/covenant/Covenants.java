@@ -12,6 +12,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Consumer;
 import java.util.function.Function;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
@@ -38,6 +39,7 @@ public final class Covenants extends SavedData
     }
 
     private static final List<PartingListener> LISTENERS = new CopyOnWriteArrayList<>();
+    private static final List<Consumer<MinecraftServer>> ROLL_LISTENERS = new CopyOnWriteArrayList<>();
 
     private final CovenantBook book;
     /** The server whose data this is, set as it is fetched, so a change can tell the listeners. Not saved. */
@@ -63,6 +65,12 @@ public final class Covenants extends SavedData
     public static void onParting(PartingListener listener)
     {
         LISTENERS.add(listener);
+    }
+
+    /** Told whenever who belongs to a covenant changed, someone joining one included, after those told of partings. */
+    public static void onRollsChanged(Consumer<MinecraftServer> listener)
+    {
+        ROLL_LISTENERS.add(listener);
     }
 
     public static Optional<Covenant> of(MinecraftServer server, UUID player)
@@ -98,6 +106,8 @@ public final class Covenants extends SavedData
         {
             for (var parting : book.partingsSince(before))
                 LISTENERS.forEach(listener -> listener.parted(server, parting));
+            if (!before.equals(book.rolls()))
+                ROLL_LISTENERS.forEach(listener -> listener.accept(server));
         }
         return outcome;
     }

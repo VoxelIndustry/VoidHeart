@@ -5,6 +5,9 @@ import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Util;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
@@ -32,7 +35,8 @@ import static net.voxelindustry.voidheart.client.screen.ResearchScreen.RULE_COLO
  * The works tab of a Reckoning: what the owner's stations can make as plates, then the plan for a chosen item drawn as a graph flowing to the right,
  * raw kinds on the left and the item alone on the right. An order begun shows the same graph with its progress: teal waits, gold is being worked,
  * lilac is done or taken from the hoard, rose is lacking or waits on a station no Officiant serves, and motes run along the arcs into what is being
- * worked. The orders running stand in a panel left of the slab, each with what it makes, how far it has got and what it waits on.
+ * worked. What the owner knows how to make but no station can now is listed too, its plate dark, with why under its name: no Officiant serves its
+ * station, or no forge's build runs its recipe. The orders running stand in a panel left of the slab, each with what it makes, how far it has got and what it waits on.
  * <p>
  * Per frame: up to 72 plates in the list, or a graph of a few dozen plates and arcs sampled every few pixels, and a few order rows; the layout is
  * worked out only when the plan or order shown changes.
@@ -60,6 +64,8 @@ final class WorksView
     private static final int  THREAD_COLOR  = 0x704A3860;
     /** Laid over the icon of a blocked order, the closed disc's own dark, so the icon sinks into it. */
     private static final int  DIM_COLOR     = 0xB0221E28;
+    /** Laid over a listed plate that can't be made now, thinner than an order's, since the item still has to be found by its look. */
+    private static final int  BLOCKED_COLOR = 0x90221E28;
     private static final int  TEXT_X        = DISC + 6;
     private static final int BAR_BACK   = 0xFF08050C;
     private static final int BAR_H      = 3;
@@ -140,7 +146,7 @@ final class WorksView
     private int               listedListing = -1;
 
     /**
-     * What the search finds among what can be made: by name first, then what only its tooltip names. Worked out when the search or the list changes,
+     * What the search finds among what can be made, then among what can't now: by name first, then what only its tooltip names. Worked out when the search or the list changes,
      * since tooltips are too dear to read every frame.
      */
     List<ItemVariant> listed(String query)
@@ -151,7 +157,9 @@ final class WorksView
         var items = new ArrayList<ItemVariant>();
         var byTooltip = new ArrayList<ItemVariant>();
         var minecraft = Minecraft.getInstance();
-        for (var item : menu.getMakeable())
+        var offered = new ArrayList<>(menu.getMakeable());
+        offered.addAll(menu.getBlocked().keySet());
+        for (var item : offered)
         {
             var stack = item.toStack();
             int match = HoardOrder.match(query, stack.getHoverName().getString(), () -> HoardScreen.tooltipText(minecraft, stack));
@@ -234,20 +242,53 @@ final class WorksView
     }
 
     /**
-     * @return the kinds of station a graph still needs that no Officiant serves; for an order only those with crafts left
+     * @return whether some loaded Officiant serves a station that runs the recipe: for a forge's, whether a build served can
      */
-    private List<StationKind> unserved(WorksGraph graph, @Nullable WorksPayloads.Job shown)
+    private boolean runs(int station, String recipe)
     {
-        return graph.nodes().stream().filter(node -> node.isMade() && !served(node.station()) && (shown == null || shown.left(node.recipe()) > 0))
-                .map(node -> StationKind.values()[node.station()]).distinct().toList();
+        return served(station) && !(station == StationKind.FORGE.ordinal() && menu.getForgeLacks().containsKey(recipe));
     }
 
     /**
-     * @return whether a kind still waits on a station no Officiant serves: in a plan, or with crafts left in an order
+     * @return the kinds of a graph that wait on a station, each as {@link #waitsOnStation} says
+     */
+    private List<WorksGraph.Node> stuck(WorksGraph graph, @Nullable WorksPayloads.Job shown)
+    {
+        return graph.nodes().stream().filter(node -> waitsOnStation(node, shown)).toList();
+    }
+
+    /**
+     * @return whether a kind still waits on a station no Officiant serves, or a forge whose build can't run its recipe: in a plan, or with crafts left in
+     * an order
      */
     private boolean waitsOnStation(WorksGraph.Node node, @Nullable WorksPayloads.Job shown)
     {
-        return node.isMade() && !served(node.station()) && (shown == null || shown.left(node.recipe()) > 0);
+        return node.isMade() && !runs(node.station(), node.recipe()) && (shown == null || shown.left(node.recipe()) > 0);
+    }
+
+    /**
+     * @return why no station runs the recipe now: no Officiant serves one, or each thing the nearest forge's build lacks for it
+     */
+    private List<Component> why(int station, String recipe)
+    {
+        if (!served(station))
+            return List.of(unservedLine(StationKind.values()[station]));
+        var lacks = menu.getForgeLacks().get(recipe);
+        return lacks == null ? List.of(forgeLine()) : lacks.stream().<Component>map(ResearchScreen::warned).toList();
+    }
+
+    /**
+     * @return what the list says under the name of an item it shows greyed out, nothing for one that can be made
+     */
+    List<Component> whyBlocked(ItemVariant item)
+    {
+        var blocked = menu.getBlocked().get(item);
+        return blocked == null ? List.of() : why(blocked.station(), blocked.recipe());
+    }
+
+    private static Component forgeLine()
+    {
+        return ResearchScreen.warned(Component.translatable(MODID + ".works.forge_unfit"));
     }
 
     private static Component unservedLine(StationKind kind)
@@ -480,6 +521,8 @@ final class WorksView
                 graphics.fill(x + 1, y + 1, x + CELL - 1, y + CELL - 1, PLATE_BACK);
                 graphics.outline(x + 1, y + 1, CELL - 2, CELL - 2, item.equals(hovered) ? FRONTIER_COLOR : RULE_COLOR);
                 graphics.item(item.toStack(), x + 1, y + 1);
+                if (menu.getBlocked().containsKey(item))
+                    graphics.fill(x + 1, y + 1, x + CELL - 1, y + CELL - 1, BLOCKED_COLOR);
             }
         }
         var pinned = HoardShelf.pinned(bands, scroll);
@@ -497,8 +540,23 @@ final class WorksView
             graphics.fill(trackX, listTop, trackX + 2, listTop + viewH, BAR_BACK);
             graphics.fill(trackX, barY, trackX + 2, barY + barH, SCROLL_COLOR);
         }
-        if (hovered != null)
+        var blocked = hovered == null ? null : menu.getBlocked().get(hovered);
+        if (blocked != null)
+            extractBlockedTooltip(graphics, font, blocked.item(), mouseX, mouseY);
+        else if (hovered != null)
             graphics.setTooltipForNextFrame(font, hovered.toStack(), mouseX, mouseY);
+    }
+
+    /**
+     * An item's own tooltip, with why it can't be made now under its name.
+     */
+    private void extractBlockedTooltip(GuiGraphicsExtractor graphics, Font font, ItemVariant item, int mouseX, int mouseY)
+    {
+        var stack = item.toStack();
+        var lines = new ArrayList<>(Screen.getTooltipFromItem(Minecraft.getInstance(), stack));
+        lines.addAll(Math.min(1, lines.size()), whyBlocked(item));
+        graphics.setTooltipForNextFrame(font, ResearchScreen.wrapped(font, lines), stack.getTooltipImage(), DefaultTooltipPositioner.INSTANCE, mouseX, mouseY, false,
+                stack.get(DataComponents.TOOLTIP_STYLE));
     }
 
     /** A kind's heading: its name on the left, how many it holds on the right, a thin rule between. */
@@ -599,7 +657,9 @@ final class WorksView
             this.hovered = node.item();
             var lines = tooltip(node, shown);
             if (waitsOnStation(node, shown))
-                lines.add(unservedLine(StationKind.values()[node.station()]));
+                lines.addAll(why(node.station(), node.recipe()));
+            else if (node.lacking() > 0 && !node.isMade())
+                lines.addAll(whyBlocked(node.item()));
             var awaits = shown == null ? awaits() : null;
             if (awaits != null && node.item().equals(chosen))
                 lines.add(ResearchScreen.warned(awaits));
@@ -781,7 +841,7 @@ final class WorksView
             long total = job.graph().nodes().stream().filter(WorksGraph.Node::isMade).mapToLong(WorksGraph.Node::crafts).sum();
             long done = Math.max(0, total - job.left());
             boolean working = job.working().values().stream().anyMatch(count -> count > 0);
-            boolean blocked = !unserved(job.graph(), job).isEmpty() || !working && job.graph().nodes().stream().anyMatch(node -> node.lacking() > 0);
+            boolean blocked = !stuck(job.graph(), job).isEmpty() || !working && job.graph().nodes().stream().anyMatch(node -> node.lacking() > 0);
             int stateRgb = working ? ResearchScreen.ACTIVE_RGB : ResearchScreen.FRONTIER_RGB;
 
             // The queue as one branch: a thread from each order down to the next
@@ -838,19 +898,29 @@ final class WorksView
                 graphics.text(font, lines.get(line), x + TEXT_X, y + 16 + line * (font.lineHeight + 1), color, false);
             // A name cut short by the hole's edge reads whole under the cursor
             if (over)
-                ResearchScreen.wrappedTooltip(graphics, font, List.of(Component.literal(name), status, Component.translatable(MODID + ".works.side.crafts", done, total)
-                        .withColor(MUTED_COLOR)), mouseX, mouseY);
+            {
+                var told = new ArrayList<Component>();
+                told.add(Component.literal(name));
+                // The row only has room to say a forge can't; under the cursor it says why
+                var stuck = stuck(job.graph(), job);
+                if (stuck.isEmpty())
+                    told.add(status);
+                else
+                    told.addAll(why(stuck.getFirst().station(), stuck.getFirst().recipe()));
+                told.add(Component.translatable(MODID + ".works.side.crafts", done, total).withColor(MUTED_COLOR));
+                ResearchScreen.wrappedTooltip(graphics, font, told, mouseX, mouseY);
+            }
         }
     }
 
     /**
-     * @return what an order is at: waiting on a station no Officiant serves, being made, waiting for ingredients, or waiting its turn
+     * @return what an order is at: waiting on a station no Officiant serves or a forge that can't run its recipe, being made, waiting for ingredients, or waiting its turn
      */
     private Component jobStatus(WorksPayloads.Job job, boolean working)
     {
-        var unserved = unserved(job.graph(), job);
-        if (!unserved.isEmpty())
-            return unservedLine(unserved.getFirst());
+        var stuck = stuck(job.graph(), job);
+        if (!stuck.isEmpty())
+            return served(stuck.getFirst().station()) ? forgeLine() : unservedLine(StationKind.values()[stuck.getFirst().station()]);
         if (working)
             return Component.translatable(MODID + ".works.job.working").withColor(ACTIVE_COLOR);
         if (job.graph().nodes().stream().anyMatch(node -> node.lacking() > 0))
@@ -885,9 +955,9 @@ final class WorksView
             var awaits = awaits();
             if (awaits != null)
                 return ResearchScreen.warned(awaits);
-            var unserved = unserved(graph, null);
-            if (!unserved.isEmpty())
-                return unservedLine(unserved.getFirst());
+            var stuck = stuck(graph, null);
+            if (!stuck.isEmpty())
+                return why(stuck.getFirst().station(), stuck.getFirst().recipe()).getFirst();
             if (graph.nodes().stream().anyMatch(node -> node.lacking() > 0))
                 return ResearchScreen.warned(Component.translatable(MODID + ".works.whisper.lacking"));
             if (!graph.essence().isEmpty())
@@ -904,7 +974,7 @@ final class WorksView
         if (roster)
             return menu.getRoster().isEmpty() ? Component.translatable(MODID + ".works.whisper.no_officiant" + (menu.isWorksForCovenant() ? ".covenant" : ""))
                     : Component.translatable(MODID + ".works.whisper.roster", menu.getRoster().size());
-        if (menu.getMakeable().isEmpty())
+        if (menu.getMakeable().isEmpty() && menu.getRoster().stream().allMatch(officiant -> officiant.station() < 0))
             return Component.translatable(MODID + ".works.whisper.no_station");
         return Component.translatable(MODID + ".works.whisper.choose");
     }
@@ -1045,7 +1115,7 @@ final class WorksView
     }
 
     /**
-     * @return whether the plan shown lacks something to begin: an ingredient, a station no Officiant serves, or essence the reserve can't pay
+     * @return whether the plan shown lacks something to begin: an ingredient, a station no Officiant serves, a forge that can run it, or essence the reserve can't pay
      */
     boolean beginWarns()
     {
@@ -1053,7 +1123,7 @@ final class WorksView
         if (graph == null || shownJob() != null)
             return false;
         var reserve = menu.getPlan() == null ? Map.<String, Long>of() : menu.getPlan().reserve();
-        return graph.nodes().stream().anyMatch(node -> node.lacking() > 0) || !unserved(graph, null).isEmpty()
+        return graph.nodes().stream().anyMatch(node -> node.lacking() > 0) || !stuck(graph, null).isEmpty()
                 || graph.essence().keySet().stream().anyMatch(aspect -> reserveShort(graph, reserve, aspect));
     }
 
@@ -1097,7 +1167,7 @@ final class WorksView
             awaitedItem = chosen;
         if (chosen == null || !chosen.equals(awaitedItem))
             return;
-        if (!menu.getMakeable().contains(chosen))
+        if (!menu.getMakeable().contains(chosen) && !menu.getBlocked().containsKey(chosen))
         {
             awaitedItem = null;
             chosen = null;

@@ -33,6 +33,7 @@ import net.voxelindustry.voidheart.common.content.palatine.quickening.Quickening
 import net.voxelindustry.voidheart.common.content.palatine.quickening.SeatGate;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.common.world.palatine.Palatine;
+import net.voxelindustry.voidheart.common.world.palatine.PalatineBreath;
 import net.voxelindustry.voidheart.common.world.palatine.PalatineSeat;
 import net.voxelindustry.voidheart.common.world.palatine.SealedDoor;
 import net.voxelindustry.voidheart.common.world.palatine.SeatFoot;
@@ -56,6 +57,7 @@ public class QuickeningClientTest implements FabricClientGameTest
 {
     private static final int SHOT_WIDTH = 1280, SHOT_HEIGHT = 720;
     private static final int VIEW_CHUNKS = 10;
+    private static final int WAVE_TICKS = (int) (PalatineBreath.PERIOD * 20);
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -180,6 +182,24 @@ public class QuickeningClientTest implements FabricClientGameTest
         return halls(minecraft).getEntitiesOfClass(KeeperPart.class, held(minecraft).getBoundingBox().inflate(40), part -> !part.isRemoved());
     }
 
+    /**
+     * Waits for a wave of the breath to have just passed, so that none comes in the {@link PalatineBreath#PERIOD} after: given its limbs for review, the next
+     * real wave would have it whole. What it is growing is cut away before the wave would set it.
+     */
+    private static void pastAWave(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runCommand("gamemode creative @a");
+        waitFor(context, server, WAVE_TICKS + 20, "A wave of the breath should pass", minecraft ->
+        {
+            var quickening = held(minecraft);
+            double phase = PalatineBreath.phase(PalatineBreath.along(Palatine.key(halls(minecraft).getSeed()), quickening.getX(), quickening.getZ()),
+                    PalatineBreath.seconds(halls(minecraft).getGameTime(), 0));
+            if (phase > 0.9 && quickening.phase() == QuickeningPhase.HANG)
+                quickening.cut();
+            return phase > 0.005 && phase < 0.05;
+        });
+    }
+
     // What it checks
 
     private static InteractionResult lay(TestServerContext server, SealedDoor door)
@@ -255,6 +275,7 @@ public class QuickeningClientTest implements FabricClientGameTest
         shoot(context, server, "asleep", round(server, 14, 30, 4), round(server, 0, 0, 13));
         shoot(context, server, "hall", round(server, 40, 74, 26), round(server, 0, 0, 10));
         float whole = ask(server, Quickening::getHealth);
+        pastAWave(context, server);
         server.runCommand("gamemode survival @a");
         stand(context, server, 0, 36);
         waitFor(context, server, 20, "Somebody near should wake it", minecraft -> held(minecraft).phase() == QuickeningPhase.HANG);
@@ -331,6 +352,7 @@ public class QuickeningClientTest implements FabricClientGameTest
 
     private static void moves(ClientGameTestContext context, TestServerContext server)
     {
+        pastAWave(context, server);
         server.runCommand("execute as @a run voidheart palatine quickening keep claw");
         context.waitTicks(20);
         server.runCommand("gamemode survival @a");
@@ -372,7 +394,9 @@ public class QuickeningClientTest implements FabricClientGameTest
         cost = move(context, server, QuickeningMove.COIL, 0, 28, QuickeningForms.COIL_FROM + 16, "coil", 12);
         expect(cost > COIL_DAMAGE * 0.4, "Its tail should trip whoever stands in its way, it cost " + cost);
 
-        // Its blade
+        // Its blade, the last it lacks
+        pastAWave(context, server);
+        server.runCommand("gamemode survival @a");
         tell(server, quickening -> quickening.keep(QuickPart.GLAIVE));
         if (ask(server, Quickening::phase) == QuickeningPhase.FINISHED)
             throw new AssertionError("Given its limbs for review it shouldn't be whole yet");

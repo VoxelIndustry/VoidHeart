@@ -6,7 +6,9 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave;
 import net.minecraft.client.CameraType;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.toasts.Toast;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.MinecraftServer;
@@ -22,7 +24,13 @@ import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
 import net.voxelindustry.voidheart.common.content.essence.RavenousCollectorTile;
 import net.voxelindustry.voidheart.common.content.essence.VoidHarvest;
 import net.voxelindustry.voidheart.client.ArmillaryTremor;
+import net.voxelindustry.voidheart.VoidHeart;
 import net.voxelindustry.voidheart.client.screen.ArmillaryScreen;
+import net.voxelindustry.voidheart.client.screen.ArmillaryToast;
+import net.voxelindustry.voidheart.common.content.covenant.Covenants;
+import net.voxelindustry.voidheart.common.content.hoard.HoardLedger;
+import net.voxelindustry.voidheart.common.content.hoard.PocketHoard;
+import net.voxelindustry.voidheart.common.world.VoidPocketState;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryChart;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryConnections;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryDepths;
@@ -44,6 +52,7 @@ import net.voxelindustry.voidheart.common.world.dungeon.VoidDungeons;
 import java.util.List;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryPayloads;
 import java.util.Set;
+import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
@@ -56,6 +65,8 @@ public class ArmillaryClientTest implements FabricClientGameTest
 {
     private static final BlockPos CORE = new BlockPos(0, 120, 0);
     private static final BlockPos HUB  = ArmillaryLayout.hub(CORE);
+
+    private static final UUID MATE = UUID.fromString("a1a1a1a1-0000-4000-8000-0000000000d4");
 
     private static final int FORMED_TICKS = 30;
     private static final int RISEN_TICKS  = 80;
@@ -738,6 +749,27 @@ public class ArmillaryClientTest implements FabricClientGameTest
         return chart.findAt(ArmillaryTile.rules(), RandomSource.create(difficulty), difficulty);
     }
 
+    /** The chart closes by itself once a way is opened, and a toast names where it leads. */
+    private static void expectOpenedToast(ClientGameTestContext context, String name)
+    {
+        expect(context.computeOnClient(minecraft -> minecraft.gui.screen() == null), "The chart should close once the way stands open");
+        var toast = context.computeOnClient(minecraft -> minecraft.gui.toastManager().<ArmillaryToast>getToast(ArmillaryToast.class, Toast.NO_TOKEN));
+        expect(toast != null && toast.name().equals(name), "A toast should name " + name + ", not " + (toast == null ? "nothing" : toast.name()));
+    }
+
+    /** Through the core, since the middle of the rings leads across once a way stands open. */
+    private static void reopenChart(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runOnServer(minecraft -> armillary(minecraft).use(player(minecraft), false));
+        context.waitTicks(30);
+        expect(context.computeOnClient(minecraft -> minecraft.gui.screen() instanceof ArmillaryScreen), "Using the core should open the map again");
+    }
+
+    private static PocketHoard.Hoard covenantHoard(MinecraftServer minecraft)
+    {
+        return PocketHoard.get(minecraft).ofCovenant(Covenants.of(minecraft, player(minecraft).getUUID()).orElseThrow().id());
+    }
+
     /**
      * A survival player pays in void pearls; without them nothing opens.
      */
@@ -758,8 +790,29 @@ public class ArmillaryClientTest implements FabricClientGameTest
         expect(onServer(server, minecraft -> armillary(minecraft).getChart().getPhase()) == ArmillaryChart.Phase.REACHED, "Without pearls the bubble should stay shut");
 
         int cost = onServer(server, minecraft -> armillary(minecraft).getChart().target().openCost());
-        server.runOnServer(minecraft -> player(minecraft).getInventory().add(new ItemStack(VoidHeartItems.VOID_PEARL, cost + 2)));
+        int bubble = onServer(server, minecraft -> armillary(minecraft).getChart().getTargetId());
+        var pearl = ItemVariant.of(VoidHeartItems.VOID_PEARL);
+        // One carried, two in the player's hoard and the rest in the covenant's, which they can't spend until its owner lets them draw
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            player.getInventory().add(new ItemStack(VoidHeartItems.VOID_PEARL));
+            VoidPocketState.getVoidPocketState(minecraft.overworld()).createPocket(minecraft.getLevel(VoidHeart.VOID_WORLD_KEY), player.getUUID());
+            var own = PocketHoard.get(minecraft).of(player.getUUID());
+            own.setCoffer(new BlockPos(0, -60, 0), 64);
+            own.insert(pearl, 2);
+            var covenants = Covenants.get(minecraft);
+            expect(covenants.change(book -> book.invite(MATE, player.getUUID())).done() && covenants.change(book -> book.accept(player.getUUID(), MATE)).done(),
+                    "The player should join a mate's covenant");
+            var shared = covenantHoard(minecraft);
+            shared.setCoffer(new BlockPos(1, -60, 0), 64);
+            shared.insert(pearl, cost);
+        });
         waitForCharge(context, server);
+        context.waitTicks(25);
+        expect(primaryLabel(context).equals("Short by 2 void pearls"), "Without leave to draw, the covenant's pearls should not count, the plate says " + primaryLabel(context));
+        server.runOnServer(minecraft -> expect(Covenants.get(minecraft).change(book -> book.allowDrawing(MATE, player(minecraft).getUUID(), true)).done(),
+                "The owner should let the player draw"));
 
         // Someone else's armillary: the player may look but not open, abandon or search, and the server refuses it however it is asked
         var self = onServer(server, minecraft -> player(minecraft).getUUID());
@@ -786,11 +839,25 @@ public class ArmillaryClientTest implements FabricClientGameTest
 
         expect(onServer(server, minecraft -> armillary(minecraft).getChart().getPhase()) == ArmillaryChart.Phase.CONNECTED, "Paying should open the bubble");
         expect(onServer(server, minecraft -> ArmillaryDepths.get(minecraft).openedAt(self, cost)) == 1, "The opening should count toward its owner's depth");
-        int left = onServer(server, minecraft -> player(minecraft).getInventory().countItem(VoidHeartItems.VOID_PEARL));
-        expect(left == 2, "Opening should cost exactly " + cost + " pearls, " + left + " are left of " + (cost + 2));
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            expect(player.getInventory().countItem(VoidHeartItems.VOID_PEARL) == 0, "Pearls carried should be spent first");
+            expect(PocketHoard.get(minecraft).of(player.getUUID()).count(pearl) == 0, "The player's own hoard should be spent next");
+            expect(covenantHoard(minecraft).count(pearl) == 3, "The covenant's hoard should give only the rest, it holds " + covenantHoard(minecraft).count(pearl));
+            long logged = logged(minecraft, covenantHoard(minecraft).key().id(), player.getUUID(), HoardLedger.Kind.TOOK, VoidHeartItems.VOID_PEARL);
+            expect(logged == 2, "The covenant's log should count the two pearls taken, not " + logged);
+            Covenants.get(minecraft).change(book -> book.leave(player.getUUID()));
+        });
         expect(onServer(server, minecraft -> minecraft.overworld().getBlockState(HUB).getValue(ArmillaryHubBlock.OPEN)), "The middle of the rings should show an open portal");
-        context.takeScreenshot("armillary-map-connected-bloom");
-        context.waitTicks(45);
+        expectOpenedToast(context, "Depth V");
+        context.waitTicks(10);
+        context.takeScreenshot("armillary-opened-toast");
+        context.waitFor(minecraft -> minecraft.gui.toastManager().getToast(ArmillaryToast.class, Toast.NO_TOKEN) == null, 400);
+        reopenChart(context, server);
+        var opened = context.computeOnClient(minecraft -> screen(minecraft).bubbleCenter(bubble));
+        click(context, opened[0], opened[1], 5);
+        context.waitTicks(30);
         expect(tablet(context).stream().anyMatch(line -> line.endsWith(" left")), "An open connection should say how long it has left, the tablet says " + tablet(context));
         expect(!context.computeOnClient(minecraft -> screen(minecraft).primaryVisible()), "Nothing is left to do on the map once a way stands open");
         context.getInput().setCursorPos(2, 2);
@@ -947,6 +1014,9 @@ public class ArmillaryClientTest implements FabricClientGameTest
         click(context, plate[0], plate[1], 5);
         context.waitTicks(30);
         expect(onServer(server, minecraft -> armillary(minecraft).getChart().getPhase()) == ArmillaryChart.Phase.CONNECTED, "The plate should open the bubble");
+        reopenChart(context, server);
+        var held = context.computeOnClient(minecraft -> screen(minecraft).bubbleCenter(bubble));
+        click(context, held[0], held[1], 5);
 
         // A failing connection must read as failing without its red: the warning mark on the tablet, its bar and gauge broken
         act(server, armillary -> armillary.decayIn(40));

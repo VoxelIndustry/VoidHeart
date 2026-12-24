@@ -21,6 +21,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
 import net.voxelindustry.voidheart.client.render.energy.BlockQuads;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.energy.storage.ConstructBundles;
 import net.voxelindustry.voidheart.common.energy.storage.ConstructFrameBlock;
 import net.voxelindustry.voidheart.common.energy.storage.ConstructLayout;
@@ -40,7 +41,7 @@ import java.util.List;
 /**
  * A rubrum construct's looks: the braces across its faces, the bundles on them pointing at the core, the veins on its vertical edges lit
  * from the bottom up with its fill, the core's inset glowing faintly, tiny arcs off the azurium bundles while energy
- * moves, the bud growing on its frame, and the ghost of its frame while the loose core shows it.
+ * moves, the bud growing on its frame, and the ghosts of the frame blocks a loose core still lacks.
  * <p>
  * Bundles and the bud shard are block quads in the cutout layer, so they write depth like the blocks around them.
  * Veins, the inset, the speck and the arcs are additive {@link VoidHeartRenderTypes#GLOW}, which writes no depth and
@@ -90,6 +91,8 @@ public class RubrumConstructRender implements BlockEntityRenderer<RubrumConstruc
 
     private static final int GHOST_COLOR    = ARGB.color(150, 255, 255, 255);
     private static final int CONFLICT_COLOR = ARGB.color(170, 255, 60, 60);
+    /** Holds a conflict's ghost off the faces of the block it stands around. */
+    private static final float CONFLICT_SCALE = 1.01F;
 
     public record BundleDraw(BlockPos offset, SocketBundle bundle, Direction inward, int socket, int lightCoords, float arcAge, int arcSeed)
     {
@@ -137,7 +140,7 @@ public class RubrumConstructRender implements BlockEntityRenderer<RubrumConstruc
         state.layout = tile.layout();
         state.fill = tile.displayFill(partialTicks);
         state.flow = tile.flow();
-        state.time = time + partialTicks;
+        state.time = GameClock.looping(time, partialTicks);
 
         state.bundles.clear();
         if (state.formed && state.layout != null)
@@ -167,16 +170,16 @@ public class RubrumConstructRender implements BlockEntityRenderer<RubrumConstruc
 
         state.ghosts.clear();
         var preview = tile.previewSize();
-        if (!state.formed && preview != null)
+        if (preview != null)
         {
-            for (var offset : ConstructLayout.frame(preview))
+            for (var offset : tile.missingFrame())
             {
                 var actual = level.getBlockState(tile.getBlockPos().offset(offset));
-                if (actual.is(RubrumContent.RUBRUM_CONSTRUCT_FRAME))
-                    continue;
+                var conflict = !actual.canBeReplaced();
+                // A beam would sit inside whatever stands in its way, so a conflict shows a whole block around it
                 var ghost = RubrumContent.RUBRUM_CONSTRUCT_FRAME.defaultBlockState()
-                        .setValue(ConstructFrameBlock.PART, ConstructLayout.partAt(preview, offset));
-                state.ghosts.add(new GhostDraw(offset, ghost, !actual.canBeReplaced()));
+                        .setValue(ConstructFrameBlock.PART, conflict ? ConstructLayout.FramePart.LOOSE : ConstructLayout.partAt(preview, offset));
+                state.ghosts.add(new GhostDraw(offset, ghost, conflict));
             }
         }
     }
@@ -451,7 +454,7 @@ public class RubrumConstructRender implements BlockEntityRenderer<RubrumConstruc
 
     /**
      * The frame blocks still missing, as ghosts of the beams they become, which are thin enough not to hide the rest;
-     * red where something else stands.
+     * a red block around whatever else stands in the way.
      */
     private static void submitGhosts(State state, PoseStack poseStack, SubmitNodeCollector collector)
     {
@@ -473,6 +476,12 @@ public class RubrumConstructRender implements BlockEntityRenderer<RubrumConstruc
             var instance = draw.conflict() ? conflict : ghost;
             poseStack.pushPose();
             poseStack.translate(draw.offset().getX(), draw.offset().getY(), draw.offset().getZ());
+            if (draw.conflict())
+            {
+                poseStack.translate(0.5F, 0.5F, 0.5F);
+                poseStack.scale(CONFLICT_SCALE, CONFLICT_SCALE, CONFLICT_SCALE);
+                poseStack.translate(-0.5F, -0.5F, -0.5F);
+            }
             collector.submitCustomGeometry(poseStack, RenderTypes.translucentMovingBlock(), (pose, buffer) ->
             {
                 for (var quad : quads)

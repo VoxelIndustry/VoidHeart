@@ -63,17 +63,23 @@ public final class ShoresCampBlocks
             case CANVAS_SLAB -> ShoresContent.FIELD_CANVAS_SLAB.defaultBlockState().setValue(BlockStateProperties.SLAB_TYPE, upper ? SlabType.TOP : SlabType.BOTTOM);
             case CAMPFIRE -> Blocks.CAMPFIRE.defaultBlockState().setValue(CampfireBlock.LIT, false).setValue(CampfireBlock.FACING, facing);
             case LOG -> Blocks.STRIPPED_DARK_OAK_LOG.defaultBlockState().setValue(BlockStateProperties.AXIS, facing.getAxis());
-            case ATELIER_PROP -> atelierProp(code, facing);
-            case UNDERWAY_PROP -> VoidHeartBlocks.underwayProp(UNDERWAY[CampBlock.prop(code)]).defaultBlockState().setValue(UnderwayPropBlock.FACING, facing);
+            case ATELIER_PROP -> atelierProp(CampBlock.prop(code), CampBlock.piece(code), facing);
+            case UNDERWAY_PROP -> underwayProp(CampBlock.prop(code), facing);
         };
     }
 
-    private static BlockState atelierProp(int code, Direction facing)
+    static BlockState underwayProp(int prop, Direction facing)
     {
-        var block = (AtelierPropBlock) AtelierContent.prop(AtelierProp.of(CampBlock.prop(code)));
+        return VoidHeartBlocks.underwayProp(UNDERWAY[prop]).defaultBlockState().setValue(UnderwayPropBlock.FACING, facing);
+    }
+
+    /** One of the atelier's props as it stands on the coast, a lamp unlit. */
+    static BlockState atelierProp(int prop, int piece, Direction facing)
+    {
+        var block = (AtelierPropBlock) AtelierContent.prop(AtelierProp.of(prop));
         var state = block.defaultBlockState().setValue(AtelierPropBlock.FACING, facing);
         if (block.pieceProperty() != null)
-            state = state.setValue(block.pieceProperty(), CampBlock.piece(code));
+            state = state.setValue(block.pieceProperty(), piece);
         if (state.hasProperty(AtelierPropBlock.LIT))
             state = state.setValue(AtelierPropBlock.LIT, false);
         return state;

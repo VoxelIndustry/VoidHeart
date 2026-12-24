@@ -11,6 +11,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
 import net.voxelindustry.voidheart.client.render.energy.GlowDraw;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.energy.ley.LeyGrowerTile;
 import org.jspecify.annotations.Nullable;
 
@@ -55,7 +56,7 @@ public class LeyGrowerRender implements BlockEntityRenderer<LeyGrowerTile, LeyGr
     {
         BlockEntityRenderer.super.extractRenderState(grower, state, partialTicks, cameraPosition, breakProgress);
         state.pool = grower.pool(partialTicks);
-        state.time = (grower.getLevel().getGameTime() % 24000L) + partialTicks;
+        state.time = GameClock.looping(grower.getLevel().getGameTime(), partialTicks);
     }
 
     @Override

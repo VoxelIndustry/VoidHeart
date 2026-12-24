@@ -4,11 +4,15 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.AmethystClusterBlock;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.allicium.AlliciumContent;
+import net.voxelindustry.voidheart.common.content.allicium.AlliciumShade;
 import net.voxelindustry.voidheart.common.content.rune.RuneContent;
 import net.voxelindustry.voidheart.common.content.shores.ShoresContent;
 import net.voxelindustry.voidheart.common.content.shores.tomb.PaleSarcophagusBlock;
@@ -129,6 +133,29 @@ public class ShoresTombClientTest implements FabricClientGameTest
                     expect(level.getBlockEntity(head) instanceof PaleSarcophagusTile tile && tile.rune() != null && !tile.risen(),
                             "The sarcophagus's head should hold a rune and its husk not yet risen");
                 });
+                // Its allicium, hung in a chamber's far corner and drawing the dark on both sides
+                var hung = t.allicium().getFirst();
+                var bundle = new BlockPos(hung.x(), hung.y(), hung.z());
+                var holder = t.chambers().stream().filter(each -> each.holds(hung.x(), hung.y(), hung.z())).findFirst().orElseThrow();
+                server.runOnServer(minecraft ->
+                {
+                    var level = VoidShores.level(minecraft);
+                    for (var each : t.allicium())
+                    {
+                        var state = level.getBlockState(new BlockPos(each.x(), each.y(), each.z()));
+                        expect(state.is(AlliciumContent.bundle(each.size())) && state.getValue(AmethystClusterBlock.FACING) == Direction.DOWN,
+                                "A tomb's allicium should hang from its ceiling, not " + state);
+                    }
+                    expect(((AlliciumShade.Holder) level).voidheart$alliciumSources().darkAt(hung.x(), hung.y(), hung.z()) > 0,
+                            "A tomb's allicium should draw the dark on the server");
+                });
+                waitForClient(context, SETTLE_TICKS, "The client should draw a tomb's allicium's dark too",
+                        minecraft -> ((AlliciumShade.Holder) minecraft.level).voidheart$alliciumSources().darkAt(hung.x(), hung.y(), hung.z()) > 0);
+                int[] low = holder.low(), high = holder.high();
+                server.runCommand(IN_SHORES + "tp @a " + aimedPose((low[0] + high[0]) / 2.0 + 0.5, low[1], (low[2] + high[2]) / 2.0 + 0.5,
+                        bundle.getX() + 0.5, bundle.getY() + 0.5, bundle.getZ() + 0.5));
+                context.waitTicks(SETTLE_TICKS);
+                context.takeScreenshot("shores-tomb-allicium");
                 double standX = foot.getX() + 0.5 + outX * CAST_STAND;
                 double standZ = foot.getZ() + 0.5 + outZ * CAST_STAND;
                 server.runCommand(IN_SHORES + "tp @a " + aimedPose(foot.getX() + 0.5 + outX * 2 + outZ * 1.5, foot.getY() + 0.9, foot.getZ() + 0.5 + outZ * 2 + outX * 1.5,

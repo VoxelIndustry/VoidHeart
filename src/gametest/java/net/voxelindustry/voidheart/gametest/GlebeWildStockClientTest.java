@@ -9,6 +9,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
+import net.voxelindustry.voidheart.common.content.depths.ColonyBell;
 import net.voxelindustry.voidheart.common.content.glebe.Allele;
 import net.voxelindustry.voidheart.common.content.glebe.Genome;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeContent;
@@ -16,6 +17,7 @@ import net.voxelindustry.voidheart.common.content.glebe.Locus;
 import net.voxelindustry.voidheart.common.content.glebe.ScionItem;
 import net.voxelindustry.voidheart.common.content.mycosis.EmberMyceliumBlock;
 import net.voxelindustry.voidheart.common.content.mycosis.MycosisContent;
+import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 
 import java.util.List;
 import java.util.function.Predicate;
@@ -25,12 +27,15 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 /**
  * The dungeons' flora cut with the sickle give strains of their signature genes: a Snare Root roots and snares, a Spore Puffball spores, ember mycelium
  * spores and feeds on carrion and is left as ash, tube worms stand as stalks on seep, glow algae glow, and the Writhing Growth gives a strain whose shown
- * genes are a weed's. A Cap Mother slain by a planter now and then leaves a seed of a Parasitic strain.
+ * genes are a weed's. The bubbles' head mobs slain by a planter now and then leave a seed of a strain showing their own rare gene, a colony by its last
+ * bell alone.
  */
 public class GlebeWildStockClientTest implements FabricClientGameTest
 {
     private static final int GROUND = FLAT_GROUND;
     private static final int CELL   = FLAT_FEET;
+    /** Where the head mobs are slain. */
+    private static final BlockPos HEADS = new BlockPos(0, FLAT_FEET, 52);
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -66,23 +71,60 @@ public class GlebeWildStockClientTest implements FabricClientGameTest
                     && minecraft.overworld().getBlockState(mycelium).getValue(EmberMyceliumBlock.PHASE) == EmberMyceliumBlock.Phase.ASH), "cut ember mycelium isn't ash");
             expect(server.computeOnServer(minecraft -> minecraft.overworld().getBlockState(snare).isAir()), "a cut snare root stayed");
 
-            // A Cap Mother slain by a planter leaves a Parasitic seed now and then
             server.runCommand("execute as @a run voidheart research grant voidheart:first_furrow");
             context.waitTicks(5);
-            boolean seeded = false;
-            for (int kill = 0; kill < 24 && !seeded; kill++)
-            {
-                server.runCommand("kill @e[type=item]");
-                server.runCommand("summon voidheart:cap_mother 0.5 " + CELL + " 52.5 {NoAI:1b}");
-                context.waitTicks(2);
-                server.runCommand("execute as @p run damage @e[type=voidheart:cap_mother,limit=1] 100000 minecraft:player_attack by @s");
-                context.waitTicks(5);
-                seeded = server.computeOnServer(minecraft -> !scions(minecraft, new BlockPos(0, CELL, 52), 4).isEmpty());
-            }
-            expect(seeded, "no Cap Mother left a seed in 24 kills");
-            expect(server.computeOnServer(minecraft -> scions(minecraft, new BlockPos(0, CELL, 52), 4).stream()
-                    .allMatch(genome -> genome.expressed(Locus.RIVALRY) == Allele.PARASITIC)), "the Cap Mother's seed isn't Parasitic");
+            seeds(context, server, "cap_mother", Allele.PARASITIC);
+            seeds(context, server, "penitent", Allele.HUNGRY);
+            seeds(context, server, "aurochs", Allele.NOURISHING);
+            colony(context, server);
         }
+    }
+
+    /** A head mob slain by a planter leaves a seed showing its gene now and then. */
+    private static void seeds(ClientGameTestContext context, TestServerContext server, String head, Allele gene)
+    {
+        boolean seeded = false;
+        for (int kill = 0; kill < 24 && !seeded; kill++)
+        {
+            server.runCommand("kill @e[type=item]");
+            server.runCommand("summon voidheart:" + head + " 0.5 " + CELL + " 52.5 {NoAI:1b}");
+            context.waitTicks(2);
+            server.runCommand("execute as @p run damage @e[type=voidheart:" + head + ",limit=1] 100000 minecraft:player_attack by @s");
+            context.waitTicks(5);
+            seeded = server.computeOnServer(minecraft -> !scions(minecraft, HEADS, 4).isEmpty());
+        }
+        expect(seeded, "no " + head + " left a seed in 24 kills");
+        var seeds = server.computeOnServer(minecraft -> scions(minecraft, HEADS, 4));
+        expect(seeds.size() == 1 && seeds.getFirst().expressed(gene.locus) == gene, "the " + head + " left " + seeds);
+    }
+
+    /** Colonies slain a bell at a time leave a seed by their last one, and never before. */
+    private static void colony(ClientGameTestContext context, TestServerContext server)
+    {
+        boolean seeded = false;
+        for (int colony = 0; colony < 24 && !seeded; colony++)
+        {
+            server.runCommand("kill @e[type=item]");
+            context.waitTicks(1);
+            seeded = server.computeOnServer(minecraft ->
+            {
+                var level = minecraft.overworld();
+                var head = spawn(minecraft, VoidHeartEntities.COLONY_BELL, 0.5, CELL + 3, 52.5);
+                head.grow(level, 4);
+                var bells = level.getEntitiesOfClass(ColonyBell.class, new AABB(HEADS).inflate(8), ColonyBell::isAlive);
+                expect(bells.size() == 4, "the colony hung " + bells.size() + " bells");
+                for (var bell : bells)
+                {
+                    expect(scions(minecraft, HEADS, 8).isEmpty(), "a bell left a seed with others of its colony hanging");
+                    bell.hurtServer(level, level.damageSources().playerAttack(player(minecraft)), 100000);
+                    expect(!bell.isAlive(), "a bell outlived the blow");
+                }
+                return !scions(minecraft, HEADS, 8).isEmpty();
+            });
+        }
+        expect(seeded, "no colony left a seed in 24");
+        var seeds = server.computeOnServer(minecraft -> scions(minecraft, HEADS, 8));
+        expect(seeds.size() == 1 && seeds.getFirst().expressed(Locus.RIVALRY) == Allele.SYMBIONT, "the colony left " + seeds);
     }
 
     private static void cutAndCheck(ClientGameTestContext context, TestServerContext server, BlockPos pos, String block, Predicate<Genome> check, String name)

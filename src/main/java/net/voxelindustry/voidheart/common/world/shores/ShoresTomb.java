@@ -1,5 +1,7 @@
 package net.voxelindustry.voidheart.common.world.shores;
 
+import net.voxelindustry.voidheart.common.content.crystal.BundleSize;
+import net.voxelindustry.voidheart.common.world.daedalus.DaedalusAllicium;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -13,7 +15,8 @@ import static net.voxelindustry.voidheart.common.world.shores.ShoresTerrain.NONE
  * One of the Unraised's tombs, cut into the escarpment: a flat pale ashlar front facing the sea, a tall lancet door between two blind lancets and a rune band
  * over it, a narrow ledge before it, a vestibule behind and one to three burial chambers, each with a sarcophagus lying head first in a lancet niche. The
  * rock it is cut from stands out of the cliff as a spur flush with its front, so it shows from the strand. A stair climbs to its ledge from the foot of the
- * cliff, or for a tomb high in the cliff comes down to it from the crown, cut along its side. Coordinates across it are u along the coast from its door, v
+ * cliff, or for a tomb high in the cliff comes down to it from the crown, cut along its side. One cluster of allicium hangs from a far corner of one
+ * chamber's ceiling. Coordinates across it are u along the coast from its door, v
  * inland of its front and h up from where feet stand in it. Pure.
  */
 public final class ShoresTomb
@@ -121,6 +124,8 @@ public final class ShoresTomb
     private static final int STEEP_CLIMB = 6;
     private static final int FLAT_CLIMB  = 2;
 
+    private static final long ALLICIUM_SALT = 0xA111_70B5L;
+
     private final int x;
     private final int front;
     private final int feet;
@@ -130,6 +135,7 @@ public final class ShoresTomb
     private final int stairSide;
     private final List<Chamber> chambers = new ArrayList<>();
     private final List<Tread> treads = new ArrayList<>();
+    private final List<DaedalusAllicium.Bundle> allicium = new ArrayList<>();
     private final byte[] grid = new byte[(2 * U_HALF + 1) * (V1 - V0 + 1) * (H1 - H0 + 1)];
     private final long seed;
     /** The span inland the stairs reach, and across. */
@@ -312,12 +318,46 @@ public final class ShoresTomb
                     lancet(sign * (VESTIBULE_U + 1), v, 0, INNER_SPRING);
             }
         }
+        growAllicium();
         paintFront();
         // The ledge before the door, and for a crown stair on along the cliff to its foot
         int far = approach == Approach.CROWN ? CROWN_STAIR_U1 : LEDGE_HALF;
         int west = approach == Approach.CROWN && stairSide < 0 ? -far : -LEDGE_HALF;
         int east = approach == Approach.CROWN && stairSide > 0 ? far : LEDGE_HALF;
         box(west, east, -LEDGE, -1, -1, -1, FLAGSTONE);
+    }
+
+    /**
+     * A medium or large bundle with one to three small or medium ones round it, hung from the ceiling where two walls away from the door meet: over the
+     * head of whoever walks under, and clear of the sarcophagus.
+     */
+    private void growAllicium()
+    {
+        var random = new SplittableRandom(seed ^ ALLICIUM_SALT);
+        var slot = chambers.get(random.nextInt(chambers.size())).slot;
+        boolean second = random.nextBoolean();
+        int u = switch (slot)
+        {
+            case BACK -> second ? slot.u1 : slot.u0;
+            case WEST -> slot.u0;
+            case EAST -> slot.u1;
+        };
+        int v = slot == Slot.BACK || second ? slot.v1 : slot.v0;
+        // Back into the room from that corner
+        int alongU = u == slot.u0 ? 1 : -1;
+        int alongV = v == slot.v0 ? 1 : -1;
+        hang(u, v, random.nextInt(5) < 2 ? BundleSize.LARGE : BundleSize.MEDIUM);
+        int[][] beside = { { alongU, 0 }, { 0, alongV }, { alongU, alongV } };
+        int satellites = random.nextInt(1, beside.length + 1);
+        for (int index = 0; index < satellites; index++)
+            hang(u + beside[index][0], v + beside[index][1], random.nextInt(3) == 0 ? BundleSize.MEDIUM : BundleSize.SMALL);
+    }
+
+    private void hang(int u, int v, BundleSize size)
+    {
+        set(u, v, ROOM_TOP - 1, ALLICIUM);
+        int[] at = world(u, v, ROOM_TOP - 1);
+        allicium.add(new DaedalusAllicium.Bundle(at[0], at[1], at[2], DaedalusAllicium.DOWN, size));
     }
 
     private void paintChamber(Slot slot)
@@ -596,6 +636,12 @@ public final class ShoresTomb
     public Approach approach()
     {
         return approach;
+    }
+
+    /** Its cluster of allicium. */
+    public List<DaedalusAllicium.Bundle> allicium()
+    {
+        return List.copyOf(allicium);
     }
 
     public List<Chamber> chambers()

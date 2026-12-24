@@ -5,6 +5,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -12,6 +13,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.AABB;
+import net.voxelindustry.voidheart.VoidHeart;
+import net.voxelindustry.voidheart.common.content.hoard.PocketHoard;
+import net.voxelindustry.voidheart.common.content.hoard.PocketReserve;
 import net.voxelindustry.voidheart.common.content.pillar.VoidPillarTile;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
 import net.voxelindustry.voidheart.common.content.essence.EssenceStorage;
@@ -21,12 +25,14 @@ import net.voxelindustry.voidheart.common.content.repair.MendingAltarTile;
 import net.voxelindustry.voidheart.common.content.repair.MendingRepair;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
+import net.voxelindustry.voidheart.common.world.VoidPocketState;
 
 import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 
 /**
  * A damaged pickaxe laid on the mending altar with a real click is mended by a diamond eaten from a pillar beside it, then by Offering fed from a
- * store beside it, and taken back with an empty hand.
+ * store beside it, and taken back with an empty hand. With nothing around it, Offering comes from the reserve of whoever laid the tool, after what a
+ * relay brings.
  */
 public class MendingAltarClientTest implements FabricClientGameTest
 {
@@ -37,6 +43,11 @@ public class MendingAltarClientTest implements FabricClientGameTest
 
     private static final int DAMAGE     = 1000;
     private static final int OFFERING   = 20_000;
+
+    private static final BlockPos RELAY     = ALTAR.east(6);
+    private static final BlockPos FAR_STORE = ALTAR.east(12);
+    /** Enough for 100 points, 200 of durability, and a little that pays for no whole point. */
+    private static final int      RESERVE   = 1_005;
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -74,12 +85,7 @@ public class MendingAltarClientTest implements FabricClientGameTest
             level.setBlockAndUpdate(EAST, VoidHeartBlocks.VOID_PILLAR.defaultBlockState());
             level.setBlockAndUpdate(WEST, VoidHeartBlocks.VOID_PILLAR.defaultBlockState());
             // A store of Offering beside the altar feeds it straight, as relays would from farther
-            var stored = new EssenceStorage(EssenceRegistry.OFFERING, RavenousStorageTile.CAPACITY);
-            stored.fill(EssenceRegistry.OFFERING, OFFERING);
-            var stack = new ItemStack(VoidHeartBlocks.RAVENOUS_STORAGE);
-            stack.set(VoidHeartDataComponents.ESSENCE_STORAGE, stored);
-            level.setBlockAndUpdate(STORE, VoidHeartBlocks.RAVENOUS_STORAGE.defaultBlockState());
-            VoidHeartBlocks.RAVENOUS_STORAGE.setPlacedBy(level, STORE, VoidHeartBlocks.RAVENOUS_STORAGE.defaultBlockState(), null, stack);
+            placeStore(minecraft, STORE);
             pillar(minecraft, EAST).setStack(new ItemStack(Items.DIAMOND));
             player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, damagedPickaxe(DAMAGE));
         });
@@ -176,8 +182,83 @@ public class MendingAltarClientTest implements FabricClientGameTest
             level.destroyBlock(ALTAR, false);
             var drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(ALTAR).inflate(2), item -> item.getItem().is(Items.DIAMOND_PICKAXE));
             expect(drops.size() == 1 && drops.getFirst().getItem().getDamageValue() == DAMAGE, "breaking the altar did not drop the tool it held");
+            drops.getFirst().discard();
         });
+        hoardScene(context, server);
         clearScene(server);
+    }
+
+    /**
+     * With no store or material, the reserve of the player who laid the tool pays for whole points and no more; once a relay brings Offering, the
+     * reserve is left alone.
+     */
+    private static void hoardScene(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            var owner = player(minecraft).getUUID();
+            VoidPocketState.getVoidPocketState(level).createPocket(minecraft.getLevel(VoidHeart.VOID_WORLD_KEY), owner);
+            reserve(minecraft).reserve().addSlot(new PocketReserve.SlotId(0, 0), EssenceRegistry.OFFERING, 32_000, 0);
+            reserve(minecraft).insertEssence(EssenceRegistry.OFFERING, RESERVE);
+            level.setBlockAndUpdate(ALTAR, VoidHeartBlocks.MENDING_ALTAR.defaultBlockState());
+            player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, damagedPickaxe(DAMAGE));
+        });
+        aimAtAltar(context, server);
+        // The message of the last tool laid would otherwise be read again
+        context.runOnClient(minecraft -> minecraft.gui.hud.setOverlayMessage(Component.empty(), false));
+        rightClick(context);
+        context.waitTicks(2);
+        expect(!overlay(context).startsWith("Nothing to mend with"), "the altar said it had nothing to mend with beside a full reserve");
+        waitForClient(context, 40, "the client did not see the altar fed from the hoard",
+                minecraft -> minecraft.level.getBlockEntity(ALTAR) instanceof MendingAltarTile altar && altar.isHoardFed());
+        context.waitTicks(10);
+        context.takeScreenshot("mending-altar-hoard");
+
+        var points = RESERVE / OfferingHarvest.PRICE_PER_POINT;
+        var afterReserve = DAMAGE - points * MendingRepair.DURABILITY_PER_EXPERIENCE;
+        waitFor(context, server, 200, () -> "the reserve did not mend the pickaxe to " + afterReserve, minecraft ->
+                altar(minecraft).getTool().getDamageValue() <= afterReserve);
+        context.waitTicks(30);
+        server.runOnServer(minecraft ->
+        {
+            var damage = altar(minecraft).getTool().getDamageValue();
+            expect(damage == afterReserve, "the reserve mended the pickaxe to " + damage + " damage, expected " + afterReserve);
+            var left = reserve(minecraft).reserve().amountOf(EssenceRegistry.OFFERING);
+            expect(left == RESERVE % OfferingHarvest.PRICE_PER_POINT, "the reserve should keep what pays for no whole point, has " + left);
+            expect(!altar(minecraft).isHoardFed(), "the altar still counts itself fed by an empty reserve");
+            minecraft.overworld().setBlockAndUpdate(RELAY, VoidHeartBlocks.RAVENOUS_RELAY.defaultBlockState());
+            placeStore(minecraft, FAR_STORE);
+        });
+
+        waitFor(context, server, 200, "the relay did not bring the altar Offering", minecraft -> altar(minecraft).getOffering() >= 250);
+        var before = server.computeOnServer(minecraft ->
+        {
+            reserve(minecraft).insertEssence(EssenceRegistry.OFFERING, RESERVE);
+            return new long[]{altar(minecraft).getTool().getDamageValue(), reserve(minecraft).reserve().amountOf(EssenceRegistry.OFFERING)};
+        });
+        context.waitTicks(60);
+        server.runOnServer(minecraft ->
+        {
+            expect(altar(minecraft).getTool().getDamageValue() < before[0], "the altar did not mend from the relay");
+            expect(reserve(minecraft).reserve().amountOf(EssenceRegistry.OFFERING) == before[1], "the reserve was drawn on while the relay brought enough");
+        });
+    }
+
+    private static PocketHoard.Hoard reserve(MinecraftServer minecraft)
+    {
+        return PocketHoard.get(minecraft).of(player(minecraft).getUUID());
+    }
+
+    private static void placeStore(MinecraftServer minecraft, BlockPos pos)
+    {
+        var level = minecraft.overworld();
+        var stored = new EssenceStorage(EssenceRegistry.OFFERING, RavenousStorageTile.CAPACITY);
+        stored.fill(EssenceRegistry.OFFERING, OFFERING);
+        var stack = new ItemStack(VoidHeartBlocks.RAVENOUS_STORAGE);
+        stack.set(VoidHeartDataComponents.ESSENCE_STORAGE, stored);
+        level.setBlockAndUpdate(pos, VoidHeartBlocks.RAVENOUS_STORAGE.defaultBlockState());
+        VoidHeartBlocks.RAVENOUS_STORAGE.setPlacedBy(level, pos, VoidHeartBlocks.RAVENOUS_STORAGE.defaultBlockState(), null, stack);
     }
 
     /**

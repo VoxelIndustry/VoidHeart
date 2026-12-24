@@ -1,7 +1,9 @@
 package net.voxelindustry.voidheart.common.content.glebe;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -9,6 +11,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Container;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.Containers;
+import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
@@ -22,9 +25,11 @@ import net.voxelindustry.voidheart.common.content.essence.EssenceType;
 import net.voxelindustry.voidheart.common.content.essence.IEssenceReceiver;
 
 import net.voxelindustry.voidheart.common.content.creation.CreationStrandItem;
+import net.voxelindustry.voidheart.common.content.glebe.herbal.Herbals;
 import org.jspecify.annotations.Nullable;
 
 import java.util.SplittableRandom;
+import java.util.UUID;
 
 /**
  * Two parent scions, a mutagen and the scions grafted from them. While grafting is on and both parents lie in place, each graft pays its Offering, takes
@@ -32,7 +37,7 @@ import java.util.SplittableRandom;
  * is spent on each graft and forces its allele on the child, unless it misses ({@link Mutagen}). It asks relays for
  * Offering only while grafting is on.
  */
-public class GraftingBenchTile extends TileBase implements Container, IEssenceReceiver
+public class GraftingBenchTile extends TileBase implements WorldlyContainer, IEssenceReceiver
 {
     public static final int MOTHER  = 0;
     public static final int FATHER  = 1;
@@ -41,6 +46,8 @@ public class GraftingBenchTile extends TileBase implements Container, IEssenceRe
     /** Kept last, so the slots of a bench from before mutagens keep their places. */
     public static final int MUTAGEN = OUTPUT + OUTPUTS;
     public static final int SIZE    = MUTAGEN + 1;
+
+    private static final int[] SLOTS = java.util.stream.IntStream.range(0, SIZE).toArray();
 
     public static final int BUTTON_GRAFT  = 0;
     /** Plus an allele's ordinal: a strand's choice, from the bred alleles. */
@@ -64,6 +71,8 @@ public class GraftingBenchTile extends TileBase implements Container, IEssenceRe
     /** Not saved: a reloaded bench draws its children from a fresh seed. */
     private SplittableRandom random;
     private boolean waiting;
+    /** Whose Herbal its grafts are written in: whoever last set it grafting, or first opened one left grafting before anyone's was. */
+    private @Nullable UUID gardener;
     /** The allele a Strand of Creation in the mutagen slot forces, chosen on the screen. */
     private @Nullable Allele strandChoice;
 
@@ -158,6 +167,8 @@ public class GraftingBenchTile extends TileBase implements Container, IEssenceRe
             mutagen.shrink(1);
         }
         items.set(free, ScionItem.of(child));
+        if (gardener != null)
+            Herbals.grafted(level.getServer(), gardener, ScionItem.genome(mother), ScionItem.genome(father), child, took ? push : null);
         started = false;
         progress = 0;
         level.playSound(null, worldPosition, SoundEvents.SWEET_BERRY_BUSH_PICK_BERRIES, SoundSource.BLOCKS, 0.7F, 1.1F);
@@ -174,12 +185,23 @@ public class GraftingBenchTile extends TileBase implements Container, IEssenceRe
         return -1;
     }
 
+    /** Opened by a player, who becomes its gardener if it has none. */
+    void opened(Player player)
+    {
+        if (gardener != null)
+            return;
+        gardener = player.getUUID();
+        setChanged();
+    }
+
     /** A button pressed on the bench's screen. */
     public void press(ServerPlayer player, int id)
     {
         if (id == BUTTON_GRAFT)
         {
             grafting = !grafting;
+            if (grafting)
+                gardener = player.getUUID();
             if (!grafting && started)
             {
                 // Breaking a graft off keeps what it paid for the next
@@ -289,6 +311,25 @@ public class GraftingBenchTile extends TileBase implements Container, IEssenceRe
         return slot < OUTPUT && stack.is(GlebeContent.SCION);
     }
 
+    @Override
+    public int[] getSlotsForFace(Direction side)
+    {
+        return SLOTS;
+    }
+
+    @Override
+    public boolean canPlaceItemThroughFace(int slot, ItemStack stack, @Nullable Direction side)
+    {
+        return canPlaceItem(slot, stack);
+    }
+
+    /** Hoppers take the grafted scions and nothing else, leaving the parents and the mutagen for the next graft. */
+    @Override
+    public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side)
+    {
+        return slot >= OUTPUT && slot < OUTPUT + OUTPUTS;
+    }
+
     /** A graft under way starts over once a parent changes, keeping the Offering it paid. */
     private void parentsChanged(int slot)
     {
@@ -338,6 +379,7 @@ public class GraftingBenchTile extends TileBase implements Container, IEssenceRe
         started = tag.getBooleanOr("started", false);
         progress = started ? Math.clamp(tag.getIntOr("progress", 0), 0, GlebeBalance.GRAFT_TICKS) : 0;
         offering = Math.clamp(tag.getIntOr("offering", 0), 0, GlebeBalance.GRAFT_TANK);
+        gardener = tag.read("gardener", UUIDUtil.CODEC).orElse(null);
         strandChoice = tag.getString("strand_choice").flatMap(GraftingBenchTile::allele).orElse(null);
     }
 
@@ -350,6 +392,7 @@ public class GraftingBenchTile extends TileBase implements Container, IEssenceRe
         tag.putBoolean("started", started);
         tag.putInt("progress", progress);
         tag.putInt("offering", offering);
+        tag.storeNullable("gardener", UUIDUtil.CODEC, gardener);
         if (strandChoice != null)
             tag.putString("strand_choice", strandChoice.name());
     }

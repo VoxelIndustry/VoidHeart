@@ -14,6 +14,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.abomination.chime.ChimeVoice;
 import net.voxelindustry.voidheart.common.content.abomination.chime.WindChimeBlock;
 import net.voxelindustry.voidheart.common.content.abomination.chime.WindChimeTile;
@@ -70,7 +71,7 @@ public class WindChimeRender implements BlockEntityRenderer<WindChimeTile, WindC
         if (level != null)
             state.lightCoords = LightCoordsUtil.getLightCoords(level, tile.getBlockPos().above());
         state.facing = tile.getBlockState().getValue(WindChimeBlock.FACING);
-        float age = level == null ? 0 : level.getGameTime() + partialTicks;
+        float age = level == null ? 0 : GameClock.looping(level.getGameTime(), partialTicks);
         var sinceStruck = new float[ChimeVoice.TUBES];
         for (int tube = 0; tube < ChimeVoice.TUBES; tube++)
             sinceStruck[tube] = tile.sinceStruck(tube, partialTicks);

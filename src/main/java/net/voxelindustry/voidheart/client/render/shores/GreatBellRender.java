@@ -93,7 +93,7 @@ public class GreatBellRender implements BlockEntityRenderer<GreatBellTile, Great
     {
         BlockEntityRenderer.super.extractRenderState(tile, state, partialTicks, cameraPosition, breakProgress);
         var level = tile.getLevel();
-        state.swing = level == null ? 0 : BellToll.swing(level.getGameTime() + partialTicks - tile.tolledAt());
+        state.swing = level == null ? 0 : BellToll.swing(level.getGameTime() - tile.tolledAt() + partialTicks);
         state.facing = tile.getBlockState().hasProperty(GreatBellBlock.FACING) ? tile.getBlockState().getValue(GreatBellBlock.FACING) : Direction.NORTH;
         // Lit as the air its body hangs in, under its own block
         state.light = level == null ? LightCoordsUtil.FULL_BRIGHT : LightCoordsUtil.getLightCoords(level, tile.getBlockPos().below());

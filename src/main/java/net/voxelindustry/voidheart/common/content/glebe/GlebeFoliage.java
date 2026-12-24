@@ -103,9 +103,30 @@ public final class GlebeFoliage
     public static final Sprite SPIKE_TIP  = new Sprite(BRIAR, 10, 0, 1, 5);
     public static final Sprite GREAT_SPIKE = new Sprite(BRIAR, 11, 0, 3, 7);
 
+    // A great bloom's petals, outer and inner, the throat they open round and the crystals standing in it, which `glebe_bloom_textures.lua` draws
+    public static final String BLOOM        = "glebe_bloom";
+    public static final Sprite PETAL        = new Sprite(BLOOM, 0, 0, 9, 16);
+    public static final Sprite INNER_PETAL  = new Sprite(BLOOM, 9, 0, 5, 11);
+    public static final Sprite THROAT       = new Sprite(BLOOM, 9, 11, 5, 5);
+    public static final Sprite HEART_SHARD  = new Sprite(BLOOM, 14, 0, 2, 9);
+    public static final Sprite SHARD        = new Sprite(BLOOM, 14, 9, 2, 7);
+
     // A hedge cross's bud, its sides and its top
     public static final Sprite BUD     = new Sprite("hedge_cross_bud", 0, 0, 4, 4);
     public static final Sprite BUD_TOP = new Sprite("hedge_cross_bud", 4, 0, 4, 4);
+
+    // What a bower hangs on its Trellis, which `glebe_bower_textures.lua` draws: a blossom's petals, the gold at their heart and a drop of dew's skin
+    public static final String BOWER       = "glebe_bower";
+    public static final Sprite BLOSSOM     = new Sprite(BOWER, 0, 0, 4, 5);
+    public static final Sprite BLOSSOM_IN  = new Sprite(BOWER, 4, 0, 3, 3);
+    public static final Sprite ANTHERS     = new Sprite(BOWER, 8, 0, 2, 3);
+    public static final Sprite DROP        = new Sprite(BOWER, 0, 6, 3, 3);
+    public static final Sprite DROP_NECK   = new Sprite(BOWER, 4, 6, 2, 2);
+
+    /** The leaves and the stem of a sport's shoot, which `glebe_sport_textures.lua` draws. */
+    public static final Sprite STREAKED       = new Sprite("glebe_sport", 0, 0, 5, 9);
+    public static final Sprite STREAKED_SMALL = new Sprite("glebe_sport", 5, 0, 3, 5);
+    public static final Sprite STREAKED_STEM  = new Sprite("glebe_sport", 15, 0, 1, 16);
 
     /**
      * Where a canopy's burr hangs from, in from its block's north-west corner and under its roof, and a great one's, in pixels. It keeps clear of a trunk
@@ -135,6 +156,9 @@ public final class GlebeFoliage
     /** Light a lantern gives its own faces, and the faint glow of an essence crystal. */
     public static final int LANTERN_LIGHT = 15;
     public static final int CRYSTAL_LIGHT = 7;
+
+    /** Light the petals of a great bloom give their own faces, fainter than the crystals at its heart. */
+    public static final int PETAL_LIGHT = 4;
 
     /** Which colour a part takes: its strain's feed, its yield, the carpet beside it for undergrowth, or its own. */
     public enum Tint
@@ -326,8 +350,13 @@ public final class GlebeFoliage
             return at;
         }
 
-        /** A box or sheet about a point of the frame, half as large as it is each way, turned with the frame about its own middle. */
         Part part(float[] middle, float[] half, Map<Direction, Face> faces, Tint tint)
+        {
+            return part(middle, half, faces, tint, 0);
+        }
+
+        /** A box or sheet about a point of the frame, half as large as it is each way, turned with the frame about its own middle. */
+        Part part(float[] middle, float[] half, Map<Direction, Face> faces, Tint tint, int light)
         {
             var at = at(middle[0], middle[1], middle[2]);
             // The angles, about x, then y, then z, that turn the block's axes onto the frame's
@@ -336,7 +365,7 @@ public final class GlebeFoliage
             double pitch = flat ? Math.atan2(-z[1], y[1]) : Math.atan2(y[2], z[2]);
             double roll = flat ? 0 : Math.atan2(x[1], x[0]);
             return new Part(new float[] { at[0] - half[0], at[1] - half[1], at[2] - half[2] }, new float[] { at[0] + half[0], at[1] + half[1], at[2] + half[2] },
-                    at, (float) Math.toDegrees(pitch), (float) Math.toDegrees(yaw), (float) Math.toDegrees(roll), faces, tint, 0);
+                    at, (float) Math.toDegrees(pitch), (float) Math.toDegrees(yaw), (float) Math.toDegrees(roll), faces, tint, light);
         }
 
         /** A box square across standing on the frame's axis from a height, its sides taking a sprite from a row down. */
@@ -418,16 +447,21 @@ public final class GlebeFoliage
         for (int i = 0; i < count; i++)
         {
             double angle = Math.toRadians(turn + i * 360F / count + random.nextInt(21) - 10);
-            float raised = lift + (random.nextFloat() - 0.5F) * 0.3F;
-            var way = new float[3];
-            for (int axis = 0; axis < 3; axis++)
-                way[axis] = frame.x[axis] * (float) Math.cos(angle) + frame.z[axis] * (float) Math.sin(angle) + frame.y[axis] * raised;
-            var leaf = Frame.along(frame.foot, way, frame.y);
-            var faces = new EnumMap<Direction, Face>(Direction.class);
-            faces.put(Direction.SOUTH, new Face(sprite.sheet(), sprite.u(), sprite.v() + sprite.h() - rows, sprite.u() + sprite.w(), sprite.v() + sprite.h()));
-            faces.put(Direction.NORTH, new Face(sprite.sheet(), sprite.u() + sprite.w(), sprite.v() + sprite.h() - rows, sprite.u(), sprite.v() + sprite.h()));
-            parts.add(leaf.part(new float[] { 0, rows / 2F, 0 }, new float[] { sprite.w() / 2F, rows / 2F, 0 }, faces, Tint.FEED));
+            splayed(parts, frame, frame.foot, sprite, rows, angle, lift + (random.nextFloat() - 0.5F) * 0.3F, Tint.FEED, 0);
         }
+    }
+
+    /** The upper rows of a leaf or petal spread from a point of a frame at an angle about it, square to where it points and lifted toward it by a share. */
+    private static void splayed(List<Part> parts, Frame frame, float[] foot, Sprite sprite, int rows, double angle, float raised, Tint tint, int light)
+    {
+        var way = new float[3];
+        for (int axis = 0; axis < 3; axis++)
+            way[axis] = frame.x[axis] * (float) Math.cos(angle) + frame.z[axis] * (float) Math.sin(angle) + frame.y[axis] * raised;
+        var leaf = Frame.along(foot, way, frame.y);
+        var faces = new EnumMap<Direction, Face>(Direction.class);
+        faces.put(Direction.SOUTH, new Face(sprite.sheet(), sprite.u(), sprite.v() + sprite.h() - rows, sprite.u() + sprite.w(), sprite.v() + sprite.h()));
+        faces.put(Direction.NORTH, new Face(sprite.sheet(), sprite.u() + sprite.w(), sprite.v() + sprite.h() - rows, sprite.u(), sprite.v() + sprite.h()));
+        parts.add(leaf.part(new float[] { 0, rows / 2F, 0 }, new float[] { sprite.w() / 2F, rows / 2F, 0 }, faces, tint, light));
     }
 
     /** A stretch of thorny runner two pixels thick, its barbs on a plane facing a way. */
@@ -568,6 +602,124 @@ public final class GlebeFoliage
         return parts;
     }
 
+    // A great bloom, the one flower a Sessile strain's clump bears its essence in
+
+    /** A great bloom opened along a frame: broad petals laid back in two staggered rows, narrow ones standing inside them, and crystals in its throat. */
+    private static void bloom(List<Part> parts, Frame frame, SplittableRandom random)
+    {
+        float turn = random.nextInt(360);
+        for (int i = 0; i < 10; i++)
+        {
+            // Every other one lies under its neighbours, flatter and longer
+            boolean under = i % 2 == 0;
+            splayed(parts, frame, frame.at(0, under ? 0.25F : 1, 0), PETAL, under ? 16 : 13, Math.toRadians(turn + i * 36 + random.nextInt(9) - 4),
+                    (under ? 0.24F : 0.62F) + random.nextFloat() * 0.14F, Tint.YIELD, PETAL_LIGHT);
+        }
+        for (int i = 0; i < 6; i++)
+            splayed(parts, frame, frame.at(0, 1.5F, 0), INNER_PETAL, 11, Math.toRadians(turn + 18 + i * 60 + random.nextInt(13) - 6),
+                    1.5F + random.nextFloat() * 0.5F, Tint.YIELD, PETAL_LIGHT);
+        parts.add(lit(frame.course(5, 0, 2, THROAT, THROAT, 0, true, true, Tint.YIELD), CRYSTAL_LIGHT));
+        parts.add(lit(frame.course(2, 2, 9, HEART_SHARD, HEART_SHARD, 0, true, false, Tint.YIELD), CRYSTAL_LIGHT));
+        for (int i = 0; i < 4; i++)
+        {
+            double angle = Math.toRadians(turn + 40 + i * 90 + random.nextInt(31) - 15);
+            float right = (float) Math.cos(angle), out = (float) Math.sin(angle);
+            var way = new float[3];
+            for (int axis = 0; axis < 3; axis++)
+                way[axis] = frame.y[axis] + (frame.x[axis] * right + frame.z[axis] * out) * (0.3F + random.nextFloat() * 0.25F);
+            var shard = Frame.along(frame.at(right * 1.4F, 1.5F, out * 1.4F), way, frame.z);
+            parts.add(lit(shard.course(i % 2 == 0 ? 2 : 1, 0, i % 2 == 0 ? 7 : 5, SHARD, SHARD, 0, true, false, Tint.YIELD), CRYSTAL_LIGHT));
+        }
+    }
+
+    private static Part lit(Part part, int light)
+    {
+        return new Part(part.from(), part.to(), part.origin(), part.pitch(), part.yaw(), part.roll(), part.faces(), part.tint(), light);
+    }
+
+    /** A carpet's great bloom: a ring of broad leaves flat over its litter, and the flower low in their middle. */
+    public static List<Part> bloomCarpet(int shape)
+    {
+        var parts = new ArrayList<Part>(carpet(2, shape, Allele.NOTHING).subList(0, 1));
+        var random = new SplittableRandom(0xB100AL + shape * 6007L);
+        var heart = new float[] { 8, 0, 8 };
+        pad(parts, heart, 7, 16, 9, random);
+        parts.add(Frame.leaning(heart, random.nextInt(360), 0).course(2, 0, 5, CANE, CANE, 0, false, false, Tint.FEED));
+        bloom(parts, Frame.leaning(new float[] { 8, 4, 8 }, random.nextInt(360), 5 + random.nextInt(9)), random);
+        return parts;
+    }
+
+    /** A stalk's, opened over its crown. */
+    public static List<Part> bloomStalk(int shape)
+    {
+        var parts = new ArrayList<Part>(stalk(2, shape, Allele.NOTHING, true));
+        var random = new SplittableRandom(0xB100BL + shape * 6007L);
+        var foot = new float[] { 8, 15, 8 };
+        parts.add(rod(new float[] { 8, 12, 8 }, foot, CANE, Tint.FEED, false));
+        bloom(parts, Frame.leaning(foot, random.nextInt(360), 6 + random.nextInt(9)), random);
+        return parts;
+    }
+
+    /** A creeper's on a wall, facing out of it. */
+    public static List<Part> bloomCreeperWall(int shape)
+    {
+        var parts = new ArrayList<Part>(creeperWall(2, shape, Allele.NOTHING));
+        var random = new SplittableRandom(0xB100CL + shape * 6007L);
+        var way = new float[] { (random.nextFloat() - 0.5F) * 0.3F, 0.12F + random.nextFloat() * 0.2F, 1 };
+        bloom(parts, Frame.along(new float[] { 8, 8, 3 }, way, new float[] { 0.3F, 1, 0.5F }), random);
+        return parts;
+    }
+
+    public static List<Part> bloomCreeperCeiling(int shape)
+    {
+        var parts = new ArrayList<Part>(creeperCeiling(2, shape, Allele.NOTHING));
+        var random = new SplittableRandom(0xB100DL + shape * 6007L);
+        bloom(parts, hanging(new float[] { 8, 13, 8 }, random), random);
+        return parts;
+    }
+
+    /** A canopy's, hung under its roof at its cell's corner, clear of a trunk. */
+    public static List<Part> bloomCanopy(int shape)
+    {
+        var parts = new ArrayList<Part>(canopy(2, shape, Allele.NOTHING));
+        var random = new SplittableRandom(0xB100EL + shape * 6007L);
+        var foot = new float[] { GREAT_CANOPY_HANG, GREAT_CANOPY_FOOT, GREAT_CANOPY_HANG };
+        parts.add(rod(new float[] { foot[0], 14, foot[2] }, foot, VINE, Tint.FEED, false));
+        bloom(parts, hanging(foot, random), random);
+        return parts;
+    }
+
+    /** A root's, opened on the soil where its bulb would stand. */
+    public static List<Part> bloomRoot(int shape)
+    {
+        var parts = new ArrayList<Part>();
+        var random = new SplittableRandom(0xB100FL + shape * 6007L);
+        var middle = new float[] { 8, 16, 8 };
+        pad(parts, middle, 6, 14, 11, random);
+        bloom(parts, Frame.leaning(new float[] { 8, 16.5F, 8 }, random.nextInt(360), 5 + random.nextInt(6)), random);
+        return parts;
+    }
+
+    /** Pointing down, a little aside. */
+    private static Frame hanging(float[] foot, SplittableRandom random)
+    {
+        double aside = Math.toRadians(random.nextInt(360));
+        return Frame.along(foot, new float[] { (float) Math.cos(aside) * 0.14F, -1, (float) Math.sin(aside) * 0.14F }, new float[] { 0.8F, 0, 0.6F });
+    }
+
+    /** Broad leaves laid out low round a great bloom's foot. */
+    private static void pad(List<Part> parts, float[] middle, int count, int lift, int spread, SplittableRandom random)
+    {
+        float turn = random.nextInt(360);
+        for (int i = 0; i < count; i++)
+        {
+            float yaw = offAxis(turn + i * 360F / count + random.nextInt(15) - 7);
+            double out = Math.toRadians(-90 - yaw);
+            var foot = new float[] { middle[0] + (float) Math.cos(out) * 4, middle[1] + 0.25F, middle[2] + (float) Math.sin(out) * 4 };
+            arch(parts, i % 3 == 0 ? WIDE : BROAD, 5, foot, lift + random.nextInt(spread), (random.nextBoolean() ? 1 : -1) * (1.5F + random.nextInt(6)), yaw);
+        }
+    }
+
     /** A canopy's burr hung on a runner under its roof, a collar of leaves drooping round its foot. */
     private static void hung(List<Part> parts, boolean great, SplittableRandom random)
     {
@@ -673,8 +825,7 @@ public final class GlebeFoliage
             heart[2] += random.nextInt(3) - 1;
             var rosette = new ArrayList<Part>();
             rosette(rosette, heart, 1, new SplittableRandom(random.nextLong()));
-            for (var part : rosette)
-                parts.add(new Part(part.from(), part.to(), part.origin(), part.pitch(), part.yaw(), part.roll(), part.faces(), Tint.UNDER, part.light()));
+            tinted(parts, rosette, Tint.UNDER);
         }
         return parts;
     }
@@ -718,10 +869,190 @@ public final class GlebeFoliage
                         leafward(heading + random.nextInt(31) - 15)));
                 from = to;
             }
-            for (var part : grown)
-                parts.add(new Part(part.from(), part.to(), part.origin(), part.pitch(), part.yaw(), part.roll(), part.faces(), tint, part.light()));
+            tinted(parts, grown, tint);
         }
         parts.add(box(new float[] { 8, HEDGE_VINES * HEDGE_RISE, 8 }, new float[] { 4, 4, 4 }, turn, 0, BUD, BUD_TOP, 0, Tint.NONE, CRYSTAL_LIGHT, true));
+        return parts;
+    }
+
+    /** Adds parts grown apart, all in one tint. */
+    private static void tinted(List<Part> parts, List<Part> grown, Tint tint)
+    {
+        for (var part : grown)
+            parts.add(new Part(part.from(), part.to(), part.origin(), part.pitch(), part.yaw(), part.roll(), part.faces(), tint, part.light()));
+    }
+
+    // What a Trellis wears while a bower stands round it: two crossed panels of laths, each along a diagonal of the block
+
+    /** How far a vine keeps off the panel it climbs, and the light its flowers and its dew give their own faces. */
+    private static final float VINE_OFF   = 0.9F;
+    private static final int   BOWER_LIGHT = 3;
+    /** Where a vine goes along its panel from the middle, and how high, at each of its bends. */
+    private static final float[][] BOWER_VINE = { { 2.5F, 0 }, { 7, 4 }, { 3.5F, 8 }, { 7.5F, 11.5F }, { 2.5F, 15 } };
+    /** Where each panel's flowers open: along it, how high, and on which face. */
+    private static final float[][][] BOWER_FLOWERS = { { { -6.5F, 5, 1 }, { 6, 4, -1 }, { 8.5F, 14, 1 } }, { { -6, 4.5F, -1 }, { 6.5F, 6, 1 }, { -8.5F, 14, -1 } } };
+
+    /** A point beside one of a Trellis's panels: along it from the middle, up it, and off its face. */
+    private static float[] onPanel(int panel, float along, float up, float off)
+    {
+        float diagonal = (float) Math.sqrt(0.5);
+        float across = panel == 0 ? 1 : -1;
+        return new float[] { 8 + (along + off) * diagonal, up, 8 + (along * across - off * across) * diagonal };
+    }
+
+    /** The vines that climb a bower's Trellis and the flowers open on them, one more at the crown where its panels cross, all in the bower's colour. */
+    public static List<Part> bowerVines()
+    {
+        var parts = new ArrayList<Part>();
+        var random = new SplittableRandom(0xB03E2L);
+        for (int panel = 0; panel < 2; panel++)
+        {
+            for (int half = -1; half <= 1; half += 2)
+            {
+                int face = half;
+                var from = onPanel(panel, BOWER_VINE[0][0] * half, 0, VINE_OFF * face);
+                for (int bend = 1; bend < BOWER_VINE.length; bend++)
+                {
+                    // It weaves through the laths, so its bends lie on either face in turn
+                    face = -face;
+                    var to = onPanel(panel, BOWER_VINE[bend][0] * half, BOWER_VINE[bend][1], VINE_OFF * face);
+                    parts.add(rod(from, to, VINE, Tint.FEED, false));
+                    var out = onPanel(panel, 0, 0, face);
+                    float heading = (float) Math.toDegrees(Math.atan2(out[2] - 8, out[0] - 8));
+                    parts.add(leaf(HEART, 0, HEART.h(), to, 12 + random.nextInt(24), leafward(heading + random.nextInt(61) - 30)));
+                    parts.add(leaf(LEAFLET, 0, LEAFLET.h(), onPanel(panel, (BOWER_VINE[bend][0] + 1) * half, BOWER_VINE[bend][1] - 2, VINE_OFF * -face),
+                            20 + random.nextInt(30), leafward(heading + 180 + random.nextInt(61) - 30)));
+                    from = to;
+                }
+            }
+            for (var at : BOWER_FLOWERS[panel])
+            {
+                var foot = onPanel(panel, at[0], at[1], 1.4F * at[2]);
+                var off = onPanel(panel, 0, 0, at[2]);
+                blossom(parts, Frame.along(foot, new float[] { off[0] - 8, 0.35F, off[2] - 8 }, new float[] { 0, 1, 0 }), random);
+            }
+        }
+        blossom(parts, Frame.leaning(new float[] { 8, 16, 8 }, 25, 12), random);
+        return parts;
+    }
+
+    /** A flower opened along a frame: five broad petals laid back, three small ones standing inside them and the gold at its heart. */
+    private static void blossom(List<Part> parts, Frame frame, SplittableRandom random)
+    {
+        float turn = random.nextInt(72);
+        for (int i = 0; i < 5; i++)
+            splayed(parts, frame, frame.at(0, i % 2 == 0 ? 0.2F : 0.5F, 0), BLOSSOM, BLOSSOM.h(), Math.toRadians(turn + i * 72 + random.nextInt(9) - 4),
+                    0.32F + random.nextFloat() * 0.2F, Tint.YIELD, BOWER_LIGHT);
+        for (int i = 0; i < 3; i++)
+            splayed(parts, frame, frame.at(0, 0.8F, 0), BLOSSOM_IN, BLOSSOM_IN.h(), Math.toRadians(turn + 36 + i * 120), 1.1F, Tint.YIELD, BOWER_LIGHT);
+        parts.add(lit(frame.course(2, 0.4F, 2, ANTHERS, ANTHERS, 0, true, false, Tint.NONE), BOWER_LIGHT));
+    }
+
+    /** One of the drops of dew a bower gathers, hung from its Trellis's rail between its flowers. */
+    public static List<Part> bowerDew(int drop)
+    {
+        var at = onPanel(drop % 2, drop < 2 ? 4.2F : -4.2F, 0, 0);
+        float yaw = drop * 47 + 20;
+        var parts = new ArrayList<Part>();
+        parts.add(box(new float[] { at[0], 9, at[2] }, new float[] { 3, 3, 3 }, yaw, 0, DROP, DROP, 0, Tint.NONE, CRYSTAL_LIGHT, true));
+        parts.add(box(new float[] { at[0], 12, at[2] }, new float[] { 2, 1, 2 }, yaw, 0, DROP_NECK, DROP_NECK, 0, Tint.NONE, CRYSTAL_LIGHT, false));
+        parts.add(box(new float[] { at[0], 13, at[2] }, new float[] { 1, 2, 1 }, yaw, 0, DROP_NECK, DROP_NECK, 0, Tint.NONE, CRYSTAL_LIGHT, false));
+        return parts;
+    }
+
+    // The shoot of streaked leaves that gives a sport away, added to the plant it sprang on whatever that yields, in its own colours whatever it feeds on
+
+    /** On a carpet: up out of its leaves, clear of the middle, where a head would stand, and taller than they are. */
+    public static List<Part> oddCarpet(int shape)
+    {
+        var random = oddRandom(shape);
+        float side = random.nextInt(360);
+        var foot = around(new float[] { 8, 0, 8 }, 2.5F, side);
+        var top = around(new float[] { foot[0], 7.5F, foot[2] }, 0.5F, side);
+        return shoot(foot, top, 3, 52, 6, random.nextInt(360), 360, random);
+    }
+
+    /** On a stalk: jutting from its cane low down, under its fronds. */
+    public static List<Part> oddStalk(int shape)
+    {
+        var random = oddRandom(shape);
+        float side = random.nextInt(360);
+        return shoot(new float[] { 8, 2, 8 }, around(new float[] { 8, 5.5F, 8 }, 3, side), 3, 46, 0, leafward(side), 130, random);
+    }
+
+    /** On the segment topping a stalk, besides the one on its cane: up through its crown, so it shows over a thicket of them. */
+    public static List<Part> oddStalkTop(int shape)
+    {
+        var random = oddRandom(shape);
+        float side = random.nextInt(360);
+        return shoot(new float[] { 8, 12, 8 }, around(new float[] { 8, 24, 8 }, 1.5F, side), 3, 40, -6, random.nextInt(360), 360, random);
+    }
+
+    /** On a canopy: one sprig standing on its roof and one hanging under it, clear of a trunk's top, so it shows from above and from below. */
+    public static List<Part> oddCanopy(int shape)
+    {
+        var random = oddRandom(shape);
+        float side = 225 + random.nextInt(31) - 15;
+        var under = around(new float[] { 8, 14, 8 }, 5, side);
+        var parts = shoot(under, new float[] { under[0], 7.5F, under[2] }, 3, -36, -66, random.nextInt(360), 360, random);
+        var over = around(new float[] { 8, 14, 8 }, 3, side + 180);
+        parts.addAll(shoot(over, around(new float[] { over[0], 19, over[2] }, 1, side + 180), 3, 42, 0, random.nextInt(360), 360, random));
+        return parts;
+    }
+
+    /** On a root: out of the soil beside its bulb, leaning away from it, every part off the block's axes as the rest of its growth is. */
+    public static List<Part> oddRoot(int shape)
+    {
+        var random = oddRandom(shape);
+        float side = 24 + shape * 90 + random.nextInt(20);
+        var foot = around(new float[] { 8, 16, 8 }, 5, side);
+        return shoot(foot, around(new float[] { foot[0], 21.5F, foot[2] }, 1, side), 3, 55, 12, 17 + random.nextInt(10), 360, random);
+    }
+
+    /** On a creeper's mat over the north wall: out from the wall, two leaves rising and two hanging, all of them broad side to the room. */
+    public static List<Part> oddCreeperWall(int shape)
+    {
+        var random = oddRandom(shape);
+        float x = 7 + random.nextInt(3);
+        var foot = new float[] { x, 6, 1 };
+        var end = new float[] { x + random.nextInt(3) - 1, 8, 4.5F };
+        var parts = shoot(foot, end, 2, 74, 48, 180, 90, random);
+        parts.addAll(shoot(foot, end, 2, -52, -78, 180, 80, random));
+        return parts;
+    }
+
+    /** On a creeper's mat under a ceiling: hanging longer than its leaves. */
+    public static List<Part> oddCreeperCeiling(int shape)
+    {
+        var random = oddRandom(shape);
+        var foot = around(new float[] { 8, 15.7F, 8 }, 2, random.nextInt(360));
+        return shoot(foot, new float[] { foot[0], 9, foot[2] }, 3, -28, -62, random.nextInt(360), 360, random);
+    }
+
+    private static SplittableRandom oddRandom(int shape)
+    {
+        return new SplittableRandom(0x5907L + shape * 6421L);
+    }
+
+    /**
+     * A stem and its streaked leaves: long ones bowed from its end, spread round a way over an arc in degrees, a full turn all round it, and two small ones
+     * half way along it.
+     */
+    private static List<Part> shoot(float[] foot, float[] end, int leaves, float lowPitch, float highPitch, float way, float arc, SplittableRandom random)
+    {
+        var grown = new ArrayList<Part>();
+        grown.add(rod(foot, end, STREAKED_STEM, Tint.NONE, true));
+        boolean round = arc >= 360;
+        for (int i = 0; i < leaves; i++)
+        {
+            float yaw = way + (round ? i * 360F / leaves : (i / (leaves - 1F) - 0.5F) * arc) + random.nextInt(17) - 8;
+            arch(grown, STREAKED, 5, end, lowPitch + random.nextInt(13) - 6, highPitch + random.nextInt(9) - 4, yaw);
+        }
+        var middle = new float[] { (foot[0] + end[0]) / 2, (foot[1] + end[1]) / 2, (foot[2] + end[2]) / 2 };
+        for (int i = 0; i < 2; i++)
+            grown.add(leaf(STREAKED_SMALL, 0, STREAKED_SMALL.h(), middle, lowPitch * 0.8F, way + (round ? 60 + i * 180 : (i - 0.5F) * arc * 0.7F)));
+        var parts = new ArrayList<Part>();
+        tinted(parts, grown, Tint.NONE);
         return parts;
     }
 
@@ -1103,6 +1434,25 @@ public final class GlebeFoliage
             var from = new float[] { corners[i][0], i * 4, corners[i][1] };
             var to = new float[] { corners[(i + 1) % 4][0], (i + 1) * 4, corners[(i + 1) % 4][1] };
             parts.add(rod(from, to, ROOTLET, Tint.FEED, false));
+        }
+        return parts;
+    }
+
+    /** The swelling of a trunk's top once it holds enough: courses of its bark out from the post, widest a little over their middle. */
+    public static List<Part> swollenTrunk()
+    {
+        var parts = new ArrayList<Part>();
+        // Each course's sides out from the middle, from where up to where, each in from its neighbours so no two share a plane
+        float[][] courses = { { 3.75F, 2, 4 }, { 4.75F, 4, 12 }, { 4, 12, 14.5F } };
+        for (int i = 0; i < courses.length; i++)
+        {
+            float out = courses[i][0], low = courses[i][1], high = courses[i][2];
+            var faces = new EnumMap<Direction, Face>(Direction.class);
+            for (var side : Direction.Plane.HORIZONTAL)
+                faces.put(side, new Face("glebe_trunk_side", 8 - out, 16 - high, 8 + out, 16 - low));
+            faces.put(Direction.UP, new Face("glebe_trunk_side", 8 - out, 0, 8 + out, 2 * out));
+            faces.put(Direction.DOWN, new Face("glebe_trunk_side", 8 - out, 0, 8 + out, 2 * out));
+            parts.add(new Part(new float[] { 8 - out, low, 8 - out }, new float[] { 8 + out, high, 8 + out }, new float[3], 0, 0, 0, faces, Tint.FEED, 0));
         }
         return parts;
     }

@@ -386,7 +386,7 @@ final class CovenantPlate
     }
 
     /** The text cut to fit, with an ellipsis where it was cut. */
-    private static net.minecraft.util.FormattedCharSequence fit(Font font, Component text, int width)
+    static net.minecraft.util.FormattedCharSequence fit(Font font, Component text, int width)
     {
         if (font.width(text) <= width)
             return text.getVisualOrderText();

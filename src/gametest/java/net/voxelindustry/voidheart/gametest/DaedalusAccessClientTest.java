@@ -297,9 +297,13 @@ public class DaedalusAccessClientTest implements FabricClientGameTest
         int left = onServer(server, minecraft -> player(minecraft).getInventory().countItem(VoidHeartItems.VOID_PEARL));
         expect(left == 2, "Opening should cost exactly 8 pearls, " + left + " are left of 10");
         expect(onServer(server, minecraft -> minecraft.overworld().getBlockState(HUB).getValue(ArmillaryHubBlock.OPEN)), "The middle of the rings should show an open portal");
-        context.takeScreenshot("daedalus-map-connected-bloom");
+        expect(context.computeOnClient(minecraft -> minecraft.gui.screen() == null), "The chart should close once the way stands open");
+        context.waitTicks(10);
+        context.takeScreenshot("daedalus-opened-toast");
 
-        context.waitTicks(45);
+        openChart(context, server);
+        context.waitTicks(VIEW_TICKS);
+        click(context, strataDoor(context)[0], strataDoor(context)[1], 5);
         var text = String.join(" ", tablet(context));
         expect(text.contains("Holds until it is severed"), "The way into the Daedalus should hold, the tablet says " + text);
         expect(context.computeOnClient(minecraft -> screen(minecraft).quietLabel()).equals("Sever the way"), "The tablet should offer to sever the way");

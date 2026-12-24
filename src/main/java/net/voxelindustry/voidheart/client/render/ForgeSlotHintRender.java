@@ -12,6 +12,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.VoidHeart;
 import net.voxelindustry.voidheart.common.content.beam.BeamResolver;
 import net.voxelindustry.voidheart.common.content.beam.BeamTrack;
@@ -92,7 +93,7 @@ public final class ForgeSlotHintRender
 
         var levelState = context.levelState();
         var camera = levelState.cameraRenderState.pos;
-        float time = (levelState.gameTime % 24000L) + levelState.worldPartialTicks;
+        float time = GameClock.looping(levelState.gameTime, levelState.worldPartialTicks);
         int alpha = Math.round(Mth.lerp(0.5F + 0.5F * Mth.sin(time * PULSE_RATE), LOW_ALPHA, HIGH_ALPHA));
         var collectors = List.copyOf(collectorSpots);
         var relays = List.copyOf(relaySpots);
