@@ -95,6 +95,8 @@ final class AltarDraughts
         contravoid(8_000, "well_heart");
         // What holds the void off in the tunnels is steeped in what unmakes it
         contravoid(1_500, "contravoid_pylon");
+        // What holds the void off for a minute, on less of the same
+        contravoid(1_000, "disruption_spike");
         // What closes a breach's sky tear from afar is steeped in what unmakes it
         contravoid(5_000, "contravoid_cannon");
         // A world is made of every essence there is, and so is the thread spun from what was left of one
