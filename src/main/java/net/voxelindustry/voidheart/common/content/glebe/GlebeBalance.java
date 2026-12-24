@@ -183,6 +183,8 @@ public final class GlebeBalance
 
     /** Void energy per tick a Void-fed cell draws from the grid while it is still growing or ripening. Ripe cells draw nothing, so a settled glebe costs nothing. */
     public static final long   VOID_DRAW_PER_CELL  = 2;
+    /** How many times over what its cells ask a field must be able to give in a tick to take them back from a root that feeds them well. */
+    public static final long   VOID_PLENTY         = 160;
     /** Void energy per tick a ripe Void-fed Essence cell draws while it pours. */
     public static final long   VOID_DRAW_POURING   = 1;
     /** The share of a step's draw that must be met for the cells asking it to count as fed. */
