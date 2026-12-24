@@ -72,35 +72,45 @@ public final class StolenLift
         weigh(player, taken);
         if (player.getVehicle() instanceof LivingEntity mount)
         {
-            weigh(mount, taken);
+            // What it lost under another rider is still gone
+            int carried = carried(taken, taken(mount));
+            weigh(mount, carried);
             // An abomination folds its wings and falls with its rider; anything else that flies on its own shakes them off
-            if (taken >= THIRDS && !(mount instanceof Abomination))
+            if (carried >= THIRDS && !(mount instanceof Abomination))
                 player.stopRiding();
         }
         if (taken >= THIRDS)
-        {
-            player.removeEffect(MobEffects.LEVITATION);
             ground(player);
-        }
+    }
+
+    /** How many thirds a mount has lost after a pass through it and a rider who has lost so many with it. */
+    static int carried(int rider, int mount)
+    {
+        return Math.max(rider, after(mount));
     }
 
     /** Takes all of it at once from a player in the air. */
     public static void strip(Player player)
     {
         weigh(player, THIRDS);
-        player.removeEffect(MobEffects.LEVITATION);
         ground(player);
     }
 
     private static void weigh(LivingEntity flyer, int taken)
     {
+        weigh(flyer, taken, taken >= THIRDS ? DROP_TICKS : KEPT_TICKS);
+    }
+
+    private static void weigh(LivingEntity flyer, int taken, int ticks)
+    {
         // Taken off first, as a stronger one would otherwise give way to what was left of the weaker
         flyer.removeEffect(VoidHeartEffects.STOLEN_LIFT);
-        flyer.addEffect(new MobEffectInstance(VoidHeartEffects.STOLEN_LIFT, taken >= THIRDS ? DROP_TICKS : KEPT_TICKS, taken - 1, false, false, true));
+        flyer.addEffect(new MobEffectInstance(VoidHeartEffects.STOLEN_LIFT, ticks, taken - 1, false, false, true));
     }
 
     private static void ground(Player player)
     {
+        player.removeEffect(MobEffects.LEVITATION);
         if (player.isFallFlying())
             player.stopFallFlying();
         var abilities = player.getAbilities();
@@ -110,10 +120,17 @@ public final class StolenLift
         player.onUpdateAbilities();
     }
 
-    /** Keeps a player whose lift is gone from taking off again. */
+    /** Keeps a player whose lift is gone from taking off again, on another's wings either. */
     static void hold(ServerPlayer player)
     {
-        if (dropped(player) && !player.isCreative() && !player.isSpectator())
-            ground(player);
+        if (!dropped(player) || player.isCreative() || player.isSpectator())
+            return;
+        ground(player);
+        if (!(player.getVehicle() instanceof LivingEntity mount) || dropped(mount) || !mount.isFlyingVehicle() || mount.onGround())
+            return;
+        if (mount instanceof Abomination)
+            weigh(mount, THIRDS, player.getEffect(VoidHeartEffects.STOLEN_LIFT).getDuration());
+        else
+            player.stopRiding();
     }
 }

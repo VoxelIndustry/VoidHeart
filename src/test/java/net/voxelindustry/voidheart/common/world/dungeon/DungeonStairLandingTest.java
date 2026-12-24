@@ -107,6 +107,18 @@ class DungeonStairLandingTest
         System.out.println(report);
         // What is left is a stray block two ahead of a flight that turns off sideways: a buried dungeon's rock bite or a fragment of another room
         assertThat(gaps).as(report.toString()).isLessThanOrEqualTo(tops / 2000);
+        assertThat(count(failures, "foot", "GAP_FLOOR_ONE_ON")).as("feet a block short of their floor\n" + report).isLessThanOrEqualTo(tops / 2000);
+        // The same bites and fragments leave a few with nothing before them at all
+        assertThat(count(failures, "top", "GAP_DEAD")).as("tops in midair\n" + report).isLessThanOrEqualTo(tops / 500);
+        assertThat(count(failures, "foot", "GAP_DEAD")).as("feet in midair\n" + report).isLessThanOrEqualTo(tops / 500);
+        assertThat(count(failures, "top", "BLOCKED")).as("tops with no headroom before them\n" + report).isLessThanOrEqualTo(tops / 2000);
+        // A flight's foot may start against a wall and be walked onto from its side, as the salt stairs and the theatre's fly tower do
+        assertThat(count(failures, "foot", "BLOCKED")).as("feet with no headroom before them\n" + report).isLessThanOrEqualTo(tops / 50);
+    }
+
+    private static long count(List<Failure> failures, String end, String kind)
+    {
+        return failures.stream().filter(failure -> failure.end().equals(end) && failure.kind().equals(kind)).count();
     }
 
     private static long count(List<Failure> failures, String key, String end, String kind)

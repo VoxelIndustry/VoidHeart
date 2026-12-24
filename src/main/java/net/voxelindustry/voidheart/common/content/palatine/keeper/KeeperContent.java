@@ -65,6 +65,7 @@ public final class KeeperContent
                 .build(gisantKey));
         FabricDefaultAttributeRegistry.register(GISANT, Gisant.createAttributes());
         Gisant.register();
+        KeeperHearing.register();
 
         var maidenKey = key("handmaiden");
         HANDMAIDEN = Registry.register(BuiltInRegistries.ENTITY_TYPE, maidenKey, EntityType.Builder.of(Handmaiden::new, MobCategory.MONSTER)

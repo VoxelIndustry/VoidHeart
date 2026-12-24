@@ -843,11 +843,10 @@ public class Gisant extends PalatineKeeper
             sound(VoidHeartSounds.GISANT_CLOSE, position(), 2);
             return;
         }
-        if (through != null && GisantPlace.isWhole(level, through))
+        // Its old place is a figure again, and this one is gone from its own. Where the old one can't be set back, somebody standing in it, it keeps that
+        // place and takes no other, or a figure would be lost for good
+        if (through != null && GisantPlace.isWhole(level, through) && (figure == null || GisantPlace.restore(level, figure)))
         {
-            // Its old place is a figure again, and this one is gone from its own
-            if (figure != null)
-                GisantPlace.restore(level, figure);
             GisantPlace.lift(level, through);
             figure = through;
             home = GisantPlace.middle(figure);

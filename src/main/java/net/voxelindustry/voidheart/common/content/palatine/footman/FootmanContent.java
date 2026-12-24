@@ -30,5 +30,6 @@ public final class FootmanContent
                 .fireImmune()
                 .build(key));
         FabricDefaultAttributeRegistry.register(FOOTMAN, Footman.createAttributes());
+        FootmanFight.register();
     }
 }
