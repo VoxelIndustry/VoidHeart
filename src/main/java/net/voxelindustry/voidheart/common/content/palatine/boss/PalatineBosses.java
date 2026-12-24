@@ -18,6 +18,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.blight.BlessedContraptionItem;
 import net.voxelindustry.voidheart.common.content.blight.Blueprints;
 import net.voxelindustry.voidheart.common.content.palatine.quickening.QuickeningBalance;
@@ -141,11 +142,12 @@ public final class PalatineBosses
         return boss != null && !level.isPositionEntityTicking(boss.blockPosition());
     }
 
-    /** Leaves what is left of a boss where it fell. */
-    public static void leave(ServerLevel level, PalatineBoss boss, double x, double y, double z, float yaw)
+    /** Leaves what is left of a boss where it fell, to show once it has gone. It stands from its fall on, so that a world left meanwhile keeps it. */
+    public static void leave(ServerLevel level, PalatineBoss boss, Vec3 at, float yaw, int ticks)
     {
         var remnant = new BossRemnant(REMNANT, level);
-        remnant.setPos(x, y, z);
+        remnant.setPos(at);
+        remnant.riseIn(ticks);
         remnant.setYRot(yaw);
         remnant.setBoss(boss);
         level.addFreshEntity(remnant);

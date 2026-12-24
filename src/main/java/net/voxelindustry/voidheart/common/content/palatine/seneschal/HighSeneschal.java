@@ -1350,7 +1350,9 @@ public class HighSeneschal extends PalatineKeeper implements PartyBoss
         }
         if (into < wave.ticks() + 6)
             return;
-        boolean kept = !conducts.isEmpty() && conducts.values().stream().noneMatch(Conduct::broke);
+        // Whoever walked out of the light's way hasn't bowed either, but nobody waits for one who is gone
+        var bowing = present.stream().map(player -> conducts.get(player.getUUID())).filter(java.util.Objects::nonNull).toList();
+        boolean kept = !bowing.isEmpty() && bowing.stream().allMatch(Conduct::completed) && conducts.values().stream().noneMatch(Conduct::broke);
         if (!kept)
         {
             rest();
@@ -1438,6 +1440,9 @@ public class HighSeneschal extends PalatineKeeper implements PartyBoss
         float told = damage * share;
         if (!phase().worn())
             return super.hurtServer(level, source, told);
+        // Whoever joins with this blow is counted first, as they change how much health it has
+        if (source.getEntity() instanceof ServerPlayer player && !player.isSpectator())
+            FightParties.engage(this, player);
         // However hard it is struck, one statue breaks at a time
         float least = getMaxHealth() * BREAKS[Math.min(worn.size(), STATUES) - 1];
         boolean hurt = super.hurtServer(level, source, Math.max(0.01F, Math.min(told, getHealth() - least + 0.01F)));
@@ -1481,6 +1486,7 @@ public class HighSeneschal extends PalatineKeeper implements PartyBoss
         var all = new HashSet<>(fighters);
         all.addAll(party.participants());
         PalatineBosses.fell(level.getServer(), PalatineBoss.SENESCHAL, all);
+        PalatineBosses.leave(level, PalatineBoss.SENESCHAL, phase().worn() ? world(new double[] { 0, STANDS_OUT, 0 }) : position(), getYRot(), DEATH_TICKS);
         Courts.fell(level);
     }
 
@@ -1494,8 +1500,6 @@ public class HighSeneschal extends PalatineKeeper implements PartyBoss
             level.sendParticles(ParticleTypes.SQUID_INK, getX(), getY() + STAND_TALL * 0.5, getZ(), 8, 1, STAND_TALL * 0.3, 1, 0.03);
         if (deathTime >= DEATH_TICKS && !isRemoved())
         {
-            var at = phase().worn() ? world(new double[] { 0, STANDS_OUT, 0 }) : position();
-            PalatineBosses.leave(level, PalatineBoss.SENESCHAL, at.x, at.y, at.z, getYRot());
             level.broadcastEntityEvent(this, (byte) 60);
             remove(RemovalReason.KILLED);
         }

@@ -104,7 +104,7 @@ final class ForgeCommands
         state.fall(PalatineBoss.FORGE_MASTER, 0, List.of(player.getUUID()), true, 0);
         state.recall(PalatineBoss.FORGE_MASTER);
         var at = player.position().add(Vec3.directionFromRotation(0, player.getYRot()).scale(REMNANT_AHEAD));
-        PalatineBosses.leave(level, PalatineBoss.FORGE_MASTER, at.x, at.y, at.z, player.getYRot() + 180);
+        PalatineBosses.leave(level, PalatineBoss.FORGE_MASTER, at, player.getYRot() + 180, 0);
         return said(context, "His hammer stands before you; it holds something out only if he hadn't fallen to you before");
     }
 

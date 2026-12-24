@@ -524,6 +524,12 @@ public final class KnittingWalls
         ledger(level).lost(pos, level.getGameTime(), WallKnit.RETRY_TICKS);
     }
 
+    /** Files a block of the plan something else set back as knitted, so that it drops nothing. */
+    public static void grownBack(ServerLevel level, BlockPos pos)
+    {
+        ledger(level).knitted(pos);
+    }
+
     /** Every wall still open within reach of a place, the nearest first. */
     public static List<BlockPos> openNear(ServerLevel level, Vec3 centre, double reach)
     {

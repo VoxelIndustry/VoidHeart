@@ -10,6 +10,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.screen.WarpBlightScreen;
 import net.voxelindustry.voidheart.common.content.blight.ThrownBlightSpear;
+import net.voxelindustry.voidheart.common.content.palatine.boss.BossRemnant;
 import net.voxelindustry.voidheart.common.content.palatine.boss.PalatineBosses;
 import net.voxelindustry.voidheart.common.content.palatine.forge.Arsenal.State;
 import net.voxelindustry.voidheart.common.content.palatine.forge.Arsenal.Weapon;
@@ -426,8 +427,10 @@ public class ForgeMasterClientTest implements FabricClientGameTest
         arm(context, server, null, false, 6);
         strike(server, 100000);
         context.waitTicks(DEATH_TICKS / 3);
+        expect(server.computeOnServer(minecraft -> halls(minecraft).getEntities(PalatineBosses.REMNANT, entity -> !entity.isRisen()).size()) == 1,
+                "What is left should stand from the fall on, unseen, so that leaving the world loses nothing");
         side(context, server, "falling");
-        waitFor(context, server, DEATH_TICKS + 20, "He should leave his hammer where he fell", minecraft -> !halls(minecraft).getEntities(PalatineBosses.REMNANT, entity -> true).isEmpty());
+        waitFor(context, server, DEATH_TICKS + 20, "He should leave his hammer where he fell", minecraft -> !halls(minecraft).getEntities(PalatineBosses.REMNANT, BossRemnant::isRisen).isEmpty());
         waitFor(context, server, 60, "His fall should give each a warp shard", minecraft -> player(minecraft).getInventory().countItem(VoidHeartItems.WARP_SHARD) == 1);
         context.waitTicks(20);
         expect(!lit(server), "His hearth should go cold");

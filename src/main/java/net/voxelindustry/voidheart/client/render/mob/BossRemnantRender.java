@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
@@ -55,6 +56,12 @@ public class BossRemnantRender extends EntityRenderer<BossRemnant, BossRemnantRe
         super.extractRenderState(remnant, state, partialTicks);
         state.yaw = remnant.getYRot(partialTicks);
         state.boss = remnant.boss();
+    }
+
+    @Override
+    public boolean shouldRender(BossRemnant remnant, Frustum culler, double camX, double camY, double camZ, float partialTicks)
+    {
+        return remnant.isRisen() && super.shouldRender(remnant, culler, camX, camY, camZ, partialTicks);
     }
 
     @Override

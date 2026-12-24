@@ -31,6 +31,7 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.common.world.daedalus.WallKnit;
 import net.voxelindustry.voidheart.common.world.palatine.NodePos;
 import net.voxelindustry.voidheart.common.world.palatine.Palatine;
+import net.voxelindustry.voidheart.common.world.palatine.PalatineBlocks;
 import net.voxelindustry.voidheart.common.world.palatine.PalatinePlans;
 import net.voxelindustry.voidheart.common.world.palatine.WreckBlocks;
 import net.voxelindustry.voidheart.common.world.palatine.WreckSite;
@@ -174,6 +175,22 @@ public class PalatineWreckClientTest implements FabricClientGameTest
         shoot(context, "spike-held");
         float health = server.computeOnServer(minecraft -> player(minecraft).getHealth());
         expect(health >= 20, "Nobody should have struck the player behind their spike, left at " + health);
+        // One whose post lies across the field goes round it
+        server.runOnServer(minecraft ->
+        {
+            footmen(minecraft.overworld()).forEach(Footman::discard);
+            var field = DisruptionFields.in(minecraft.overworld()).getFirst();
+            double off = field.radius() + 3;
+            var footman = GameTestKit.spawn(minecraft, FootmanContent.FOOTMAN, field.middle().x, FLAT_FEET, field.middle().z - off);
+            footman.setPost(BlockPos.containing(field.middle().x, FLAT_FEET, field.middle().z + off), 0);
+        });
+        server.runCommand("gamemode creative @a");
+        waitFor(context, server, 500, "A Footman should find its way round the field to its post", minecraft ->
+        {
+            var footman = footmen(minecraft.overworld()).getFirst();
+            expect(!DisruptionFields.shelters(footman), "It should never step into the field on its way");
+            return footman.isAtPost();
+        });
         waitFor(context, server, DisruptionSpike.STANDS_TICKS, "The spike should burn out", minecraft ->
                 minecraft.overworld().getEntities(WreckContent.SPIKE_ENTITY, DisruptionSpike::isAlive).isEmpty() && DisruptionFields.in(minecraft.overworld()).isEmpty());
         server.runCommand("gamemode creative @a");
@@ -400,9 +417,11 @@ public class PalatineWreckClientTest implements FabricClientGameTest
                     continue;
                 seen++;
                 // Its own site mended, as the plan now says
-                boolean planned = !PalatinePlans.materialAt(key, pos.getX(), pos.getY(), pos.getZ(), net.voxelindustry.voidheart.common.world.palatine.MendedSites.MENDED).isAir();
-                if (planned != !level.getBlockState(pos).isAir() && wrong++ < 6)
-                    first.add(level.getBlockState(pos) + " at " + pos.toShortString());
+                var material = PalatinePlans.materialAt(key, pos.getX(), pos.getY(), pos.getZ(), net.voxelindustry.voidheart.common.world.palatine.MendedSites.MENDED);
+                var there = level.getBlockState(pos);
+                boolean whole = material.isAir() ? there.isAir() : there.is(PalatineBlocks.state(material, pos.getX(), pos.getY(), pos.getZ()).getBlock());
+                if (!whole && wrong++ < 6)
+                    first.add(there + " for " + material + " at " + pos.toShortString());
             }
             System.out.println("WRECKS mended, " + wrong + " of " + seen + " amiss");
             expect(wrong == 0, "The halls should be whole again, " + wrong + " blocks aren't: " + first);

@@ -126,7 +126,7 @@ final class CourtCommands
         state.fall(PalatineBoss.SENESCHAL, 0, List.of(player.getUUID()), true, 0);
         state.recall(PalatineBoss.SENESCHAL);
         var at = player.position().add(Vec3.directionFromRotation(0, player.getYRot()).scale(REMNANT_AHEAD));
-        PalatineBosses.leave(level, PalatineBoss.SENESCHAL, at.x, at.y, at.z, player.getYRot() + 180);
+        PalatineBosses.leave(level, PalatineBoss.SENESCHAL, at, player.getYRot() + 180, 0);
         return said(context, "Its staff stands before you; it holds something out only if it hadn't fallen to you before");
     }
 

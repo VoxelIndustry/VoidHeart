@@ -441,22 +441,19 @@ public final class VoidPalatine
     /** What of a machines' site a spot in it looks at, or null for any other. */
     private static int @Nullable [] wreckBefore(long key, CellPlan.Spot spot)
     {
-        var site = PalatinePlans.get(key, NodePos.containing(spot.x(), spot.z())).sites.stream().filter(one -> one.holds(spot.x(), spot.y(), spot.z())).findFirst().orElse(null);
-        if (site == null)
-            return null;
-        java.util.function.ToDoubleFunction<int[]> away = at -> Math.hypot(at[0] - spot.x(), at[1] - spot.z());
-        return switch (spot.kindOf())
+        // Another site's field may reach into its hall, so what it looks at is the nearest of its kind
+        var sites = PalatinePlans.get(key, NodePos.containing(spot.x(), spot.z())).sites.stream().filter(one -> one.holds(spot.x(), spot.y(), spot.z())).toList();
+        java.util.stream.Stream<int[]> seen = switch (spot.kindOf())
         {
-            case "stand", "titan" ->
-            {
-                int[] heart = spot.kindOf().equals("stand") ? site.titan().heart() : site.titan().stash();
-                yield new int[] { heart[0], heart[2] };
-            }
-            case "skirmish", "pylon" -> site.pylons().stream().map(pylon -> new int[] { pylon.x(), pylon.z() }).min(Comparator.comparingDouble(away)).orElse(null);
-            case "mess", "dragoon" -> site.wrecks().stream().filter(wreck -> spot.kindOf().equals("mess") ? wreck.kind().mess() : wreck.kind().dragoon())
-                    .map(wreck -> new int[] { wreck.x(), wreck.z() }).min(Comparator.comparingDouble(away)).orElse(null);
-            default -> null;
+            case "stand", "titan" -> sites.stream().map(WreckSite::titan).filter(java.util.Objects::nonNull).map(titan -> spot.kindOf().equals("stand") ? titan.heart() : titan.stash())
+                    .map(at -> new int[] { at[0], at[2] });
+            case "skirmish", "pylon" -> sites.stream().filter(site -> spot.kindOf().equals("pylon") || !site.stand()).flatMap(site -> site.pylons().stream())
+                    .map(pylon -> new int[] { pylon.x(), pylon.z() });
+            case "mess", "dragoon" -> sites.stream().flatMap(site -> site.wrecks().stream()).filter(wreck -> spot.kindOf().equals("mess") ? wreck.kind().mess() : wreck.kind().dragoon())
+                    .map(wreck -> new int[] { wreck.x(), wreck.z() });
+            default -> java.util.stream.Stream.empty();
         };
+        return seen.min(Comparator.comparingDouble(at -> Math.hypot(at[0] - spot.x(), at[1] - spot.z()))).orElse(null);
     }
 
     /** Which way to face from a spot: the Seat's from a balcony, else the way the nearest block at eye height lies. */

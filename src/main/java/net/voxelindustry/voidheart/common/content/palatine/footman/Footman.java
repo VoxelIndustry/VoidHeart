@@ -256,6 +256,16 @@ public class Footman extends VoidMonster
         }
     }
 
+    /** It steps into no disruption field either, though it may step out of one. */
+    @Override
+    protected boolean keptOutOf(ServerLevel level, Vec3 delta)
+    {
+        if (super.keptOutOf(level, delta))
+            return true;
+        // Its weight pulls each step down into the floor that holds it up, which would put one just past a field's edge outside it
+        return !DisruptionFields.shelters(this) && (DisruptionFields.holds(level, position().add(delta)) || DisruptionFields.holds(level, position().add(delta.x, 0, delta.z)));
+    }
+
     /** Caught in a disruption field, it runs to ink and rises past the edge, the nearest way out there is ground, its post still where it was. */
     private void keepOut(ServerLevel level)
     {

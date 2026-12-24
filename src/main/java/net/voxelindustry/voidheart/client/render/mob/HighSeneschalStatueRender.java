@@ -635,7 +635,9 @@ final class HighSeneschalStatueRender
             // Its band goes tread by tread
             for (int step = -2; step <= 1; step++)
             {
-                double from = Math.max(0, Math.floor(along) + step), to = from + 1;
+                double from = Math.floor(along) + step, to = from + 1;
+                if (from < 0)
+                    continue;
                 double lies = ArmRamp.top(side * (from + 0.5), far - 0.5, side);
                 if (Double.isNaN(lies))
                     continue;

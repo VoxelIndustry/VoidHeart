@@ -1311,6 +1311,9 @@ public class ForgeMaster extends PalatineKeeper implements PartyBoss, BlightWiel
     {
         if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY))
             return super.hurtServer(level, source, damage);
+        // Whoever joins with this blow is counted first, as they change how much health he has
+        if (source.getEntity() instanceof ServerPlayer player && !player.isSpectator())
+            FightParties.engage(this, player);
         float told = damage * share(), least = getMaxHealth() * arsenal().floor();
         boolean hurt = super.hurtServer(level, source, least <= 0 ? told : Math.max(0.01F, Math.min(told, getHealth() - least + 0.01F)));
         if (!hurt)
@@ -1360,6 +1363,8 @@ public class ForgeMaster extends PalatineKeeper implements PartyBoss, BlightWiel
         var all = new HashSet<>(fighters);
         all.addAll(party.participants());
         PalatineBosses.fell(level.getServer(), PalatineBoss.FORGE_MASTER, all);
+        // Felled in the air, he sinks to his floor first
+        PalatineBosses.leave(level, PalatineBoss.FORGE_MASTER, new Vec3(getX(), home == null ? getY() : Math.min(home.y, getY()), getZ()), getYRot(), DEATH_TICKS);
     }
 
     @Override
@@ -1374,7 +1379,6 @@ public class ForgeMaster extends PalatineKeeper implements PartyBoss, BlightWiel
             level.sendParticles(ParticleTypes.SQUID_INK, getX(), getY() + TALL * 0.4, getZ(), 8, 0.9, TALL * 0.25, 0.9, 0.03);
         if (deathTime >= DEATH_TICKS && !isRemoved())
         {
-            PalatineBosses.leave(level, PalatineBoss.FORGE_MASTER, getX(), getY(), getZ(), getYRot());
             level.broadcastEntityEvent(this, (byte) 60);
             remove(RemovalReason.KILLED);
         }

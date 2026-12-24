@@ -24,7 +24,11 @@ import net.minecraft.world.phys.Vec3;
 public class BossRemnant extends Entity
 {
     private static final EntityDataAccessor<Byte> DATA_BOSS = SynchedEntityData.defineId(BossRemnant.class, EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Boolean> DATA_RISEN = SynchedEntityData.defineId(BossRemnant.class, EntityDataSerializers.BOOLEAN);
     private static final int CHECK_TICKS = 100;
+
+    /** How long until it shows, the boss still going under. Not saved: read back, it shows at once, the boss gone with the world that was left. */
+    private int waits;
 
     public BossRemnant(EntityType<? extends BossRemnant> type, Level level)
     {
@@ -37,11 +41,23 @@ public class BossRemnant extends Entity
     protected void defineSynchedData(SynchedEntityData.Builder builder)
     {
         builder.define(DATA_BOSS, (byte) 0);
+        builder.define(DATA_RISEN, false);
     }
 
     public PalatineBoss boss()
     {
         return PalatineBoss.values()[Mth.clamp(entityData.get(DATA_BOSS), 0, PalatineBoss.values().length - 1)];
+    }
+
+    /** Whether it shows and can be reached for, the boss it is left of being gone. */
+    public boolean isRisen()
+    {
+        return entityData.get(DATA_RISEN);
+    }
+
+    void riseIn(int ticks)
+    {
+        waits = ticks;
     }
 
     void setBoss(PalatineBoss boss)
@@ -53,6 +69,8 @@ public class BossRemnant extends Entity
     public void tick()
     {
         super.tick();
+        if (!level().isClientSide() && !isRisen() && --waits <= 0)
+            entityData.set(DATA_RISEN, true);
         if (level() instanceof ServerLevel level && tickCount % CHECK_TICKS == 0 && !PalatineBossState.get(level.getServer()).owesAnyone(boss()))
             discard();
     }
@@ -60,7 +78,7 @@ public class BossRemnant extends Entity
     @Override
     public InteractionResult interact(Player player, InteractionHand hand, Vec3 location)
     {
-        if (hand != InteractionHand.MAIN_HAND || player.isSpectator())
+        if (hand != InteractionHand.MAIN_HAND || !isRisen() || player.isSpectator())
             return InteractionResult.PASS;
         if (player instanceof ServerPlayer chooser)
             PalatineBosses.open(chooser, this);
@@ -76,7 +94,7 @@ public class BossRemnant extends Entity
     @Override
     public boolean isPickable()
     {
-        return true;
+        return isRisen();
     }
 
     @Override

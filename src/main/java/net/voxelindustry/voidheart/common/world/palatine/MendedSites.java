@@ -16,6 +16,13 @@ public final class MendedSites
 
     public static final LongPredicate MENDED = id -> ids.contains(id);
 
+    /** The sites mended as of now, for whoever asks of them more than once and must be told the same each time. */
+    public static LongPredicate snapshot()
+    {
+        var now = ids;
+        return id -> now.contains(id);
+    }
+
     private MendedSites()
     {
     }

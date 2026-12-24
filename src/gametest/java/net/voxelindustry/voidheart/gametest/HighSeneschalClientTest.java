@@ -12,6 +12,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.screen.WarpBlightScreen;
+import net.voxelindustry.voidheart.common.content.palatine.boss.BossRemnant;
 import net.voxelindustry.voidheart.common.content.palatine.boss.PalatineBosses;
 import net.voxelindustry.voidheart.common.content.palatine.seneschal.ArmRamp;
 import net.voxelindustry.voidheart.common.content.palatine.seneschal.CourtRule;
@@ -261,6 +262,7 @@ public class HighSeneschalClientTest implements FabricClientGameTest
         context.waitTicks(4);
         shootFrom(context, server, "worn", in(statue, 30, 58, 34), in(statue, 0, 12, 52));
         shootFrom(context, server, "worn-face", in(statue, 9, 36, 78), in(statue, 0, 12, 78));
+        go(context, server, in(statue, 0, OUT, 0), in(statue, 0, 14, 60));
         shoot(context, "worn-from-floor");
         // A second shard calls nothing while it holds court
         layShard(context, server, statue);
@@ -545,8 +547,10 @@ public class HighSeneschalClientTest implements FabricClientGameTest
         var player = server.computeOnServer(minecraft -> player(minecraft).getUUID());
         server.runOnServer(minecraft -> held(minecraft).hurtServer(halls(minecraft), halls(minecraft).damageSources().playerAttack(player(minecraft)), 100000));
         context.waitTicks(DEATH_TICKS / 2);
+        expect(server.computeOnServer(minecraft -> halls(minecraft).getEntities(PalatineBosses.REMNANT, entity -> !entity.isRisen()).size()) == 1,
+                "What is left should stand from the fall on, unseen, so that leaving the world loses nothing");
         shootFrom(context, server, "falling", beside(server, 12, 5, 5), beside(server, 0, 0, 4));
-        waitFor(context, server, DEATH_TICKS + 20, "It should leave its staff where it fell", minecraft -> !halls(minecraft).getEntities(PalatineBosses.REMNANT, entity -> true).isEmpty());
+        waitFor(context, server, DEATH_TICKS + 20, "It should leave its staff where it fell", minecraft -> !halls(minecraft).getEntities(PalatineBosses.REMNANT, BossRemnant::isRisen).isEmpty());
         waitFor(context, server, 60, "Its fall should give each a warp shard", minecraft -> player(minecraft).getInventory().countItem(VoidHeartItems.WARP_SHARD) == 1);
         var staff = server.computeOnServer(minecraft -> halls(minecraft).getEntities(PalatineBosses.REMNANT, entity -> true).getFirst().position());
         shootFrom(context, server, "staff", staff.add(4, 3, 4), staff.add(0, 2.2, 0));

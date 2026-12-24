@@ -8,6 +8,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.palatine.wreck.DisruptionFields;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import org.jspecify.annotations.Nullable;
 
@@ -155,6 +156,9 @@ final class FootmanFight
         var landing = raising.stream().filter(footman -> footman.isHunting(foe) && footman.isRaised()).toList();
         raising = List.of();
         landing.forEach(Footman::bringDown);
+        // Whoever slipped into a disruption field meanwhile is out of their reach
+        if (DisruptionFields.shelters(foe))
+            return;
         var struck = landing.stream().filter(footman -> footman.reaches(foe, REACH_LEEWAY)).toList();
         if (!landing.isEmpty())
             level.playSound(null, foe.blockPosition(), VoidHeartSounds.FOOTMAN_STRIKE, SoundSource.HOSTILE, 0.6F + 0.12F * landing.size(), 1);

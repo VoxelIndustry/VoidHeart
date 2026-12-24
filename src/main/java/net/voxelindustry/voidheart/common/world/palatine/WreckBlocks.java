@@ -12,6 +12,7 @@ import net.voxelindustry.voidheart.common.content.palatine.wreck.WreckBlock;
 import net.voxelindustry.voidheart.common.content.palatine.wreck.WreckBodyBlock;
 import net.voxelindustry.voidheart.common.content.palatine.wreck.WreckContent;
 
+import java.util.function.LongPredicate;
 import java.util.function.BiConsumer;
 
 /** What stands in a machines' site over the plan's stone: its pylons, its wrecks and the casket in the great one's chest. */
@@ -108,12 +109,12 @@ public final class WreckBlocks
         return true;
     }
 
-    static void write(ChunkAccess chunk, long key)
+    static void write(ChunkAccess chunk, long key, LongPredicate mended)
     {
         int chunkX = chunk.getPos().x(), chunkZ = chunk.getPos().z();
         for (var site : PalatinePlans.get(key, NodePos.containing(chunk.getPos().getMinBlockX(), chunk.getPos().getMinBlockZ())).sites)
         {
-            if (MendedSites.MENDED.test(site.id()))
+            if (mended.test(site.id()))
                 continue;
             each(site, (pos, state) ->
             {

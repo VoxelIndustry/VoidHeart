@@ -457,7 +457,7 @@ public final class WreckMending
         var now = level.getBlockState(pos);
         if (now == change.to())
             return;
-        // Whatever a player put here is theirs
+        // Whatever a player put here is theirs, unless it is the very kind the machines left, which can't be told apart
         if (!now.isAir() && !now.canBeReplaced() && now.getBlock() != change.from())
             return;
         if (!atOnce && level.getBlockEntity(pos) instanceof Sinks sinks)
@@ -476,6 +476,9 @@ public final class WreckMending
             return;
         }
         level.setBlock(pos, change.to(), FLAGS);
+        // What a player had taken grew back from nothing, and so gives nothing when taken again
+        if (now.isAir() && !change.to().isAir() && change.to().is(change.from()))
+            KnittingWalls.grownBack(level, pos);
         if (!heard)
             return;
         var shown = change.to().isAir() ? now : change.to();
