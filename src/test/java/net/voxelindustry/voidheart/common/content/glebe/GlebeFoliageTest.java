@@ -35,6 +35,26 @@ class GlebeFoliageTest
     private static final List<java.util.function.IntFunction<List<Part>>> ODD = List.of(GlebeFoliage::oddCarpet, GlebeFoliage::oddRoot,
             GlebeFoliage::oddStalk, GlebeFoliage::oddStalkTop, GlebeFoliage::oddCreeperWall, GlebeFoliage::oddCreeperCeiling, GlebeFoliage::oddCanopy);
 
+    private interface Marks
+    {
+        List<Part> mark(int stage, int shape, GlebeFoliage.Tint temper);
+    }
+
+    /** Every habit's marks, in the same order as {@link #HABITS}. */
+    private static final List<Marks> MARKS = List.of(GlebeFoliage::carpetMarks, GlebeFoliage::rootMarks, (stage, shape, temper) -> GlebeFoliage.stalkMarks(stage,
+            shape, false, temper), (stage, shape, temper) -> GlebeFoliage.stalkMarks(stage, shape, true, temper), GlebeFoliage::creeperWallMarks,
+            GlebeFoliage::creeperCeilingMarks, GlebeFoliage::canopyMarks);
+
+    private static List<List<Part>> every(Marks marks)
+    {
+        var all = new ArrayList<List<Part>>();
+        for (int stage = 0; stage <= 2; stage++)
+            for (int shape = 0; shape < GlebeFoliage.SHAPES; shape++)
+                for (var temper : GlebeFoliage.MARKS)
+                    all.add(marks.mark(stage, shape, temper));
+        return all;
+    }
+
     private static List<List<Part>> everyGreat()
     {
         return everyShape(GREAT);
@@ -83,6 +103,7 @@ class GlebeFoliageTest
     {
         var all = new ArrayList<List<Part>>();
         HABITS.forEach(habit -> all.addAll(every(habit)));
+        MARKS.forEach(marks -> all.addAll(every(marks)));
         all.add(GlebeFoliage.trunk());
         all.addAll(bower());
         for (int shape = 0; shape < GlebeFoliage.SHAPES; shape++)
@@ -102,8 +123,8 @@ class GlebeFoliageTest
                 }
                 for (var corner : part.corners())
                 {
-                    assertThat(corner[0]).isBetween(-GlebeFoliage.HUNG_REACH, 16 + GlebeFoliage.REACH);
-                    assertThat(corner[2]).isBetween(-GlebeFoliage.HUNG_REACH, 16 + GlebeFoliage.REACH);
+                    assertThat(corner[0]).as(part.toString()).isBetween(-GlebeFoliage.HUNG_REACH, 16 + GlebeFoliage.REACH);
+                    assertThat(corner[2]).as(part.toString()).isBetween(-GlebeFoliage.HUNG_REACH, 16 + GlebeFoliage.REACH);
                     assertThat(corner[1]).isBetween(-16F, 32F);
                 }
             }
@@ -229,17 +250,54 @@ class GlebeFoliageTest
     @Test
     void aCarpetKeepsAboveItsGround()
     {
-        for (var parts : every(GlebeFoliage::carpet))
+        for (var parts : every((Habit) GlebeFoliage::carpet))
             for (var part : parts)
                 for (var corner : part.corners())
                     assertThat(corner[1]).isGreaterThan(-0.5F);
+    }
+
+    /** Every temper shows itself on every habit once grown, in marks of its own, more of them ripe, none on a sprout. */
+    @Test
+    void everyTemperMarksEveryHabitOnceGrown()
+    {
+        for (var marks : MARKS)
+            for (var temper : GlebeFoliage.MARKS)
+                for (int shape = 0; shape < GlebeFoliage.SHAPES; shape++)
+                {
+                    assertThat(marks.mark(0, shape, temper)).isEmpty();
+                    var grown = marks.mark(1, shape, temper);
+                    var ripe = marks.mark(2, shape, temper);
+                    assertThat(grown).isNotEmpty().allMatch(part -> part.tint() == temper);
+                    assertThat(ripe).allMatch(part -> part.tint() == temper).hasSizeGreaterThan(grown.size());
+                }
+        for (var temper : Allele.of(Locus.TEMPER))
+            assertThat(GlebeFoliage.Tint.of(temper) == null).as(temper.name()).isEqualTo(temper == Allele.INERT);
+    }
+
+    /** Marks standing in a bed rise over its leaves, and those on a wall stay out of it. */
+    @Test
+    void marksStandClearOfWhatBearsThem()
+    {
+        for (var temper : GlebeFoliage.MARKS)
+            for (int shape = 0; shape < GlebeFoliage.SHAPES; shape++)
+            {
+                assertThat(top(GlebeFoliage.carpetMarks(2, shape, temper))).as(temper + " on a carpet").isBetween(6F, 13F);
+                assertThat(top(GlebeFoliage.canopyMarks(2, shape, temper))).as(temper + " on a canopy").isGreaterThan(19.5F);
+                for (int stage = 1; stage <= 2; stage++)
+                {
+                    for (var part : GlebeFoliage.carpetMarks(stage, shape, temper))
+                        assertThat(part.corners()).allMatch(corner -> corner[1] > -0.5F);
+                    for (var part : GlebeFoliage.creeperWallMarks(stage, shape, temper))
+                        assertThat(part.corners()).as(temper + " in the wall").allMatch(corner -> corner[2] > -0.1F);
+                }
+            }
     }
 
     /** A wall creeper, drawn on the north wall, grows out of it, what it yields jutting outward rather than into the stone. */
     @Test
     void aWallCreeperGrowsOutOfItsWall()
     {
-        for (var parts : every(GlebeFoliage::creeperWall))
+        for (var parts : every((Habit) GlebeFoliage::creeperWall))
             for (var part : parts)
                 for (var corner : part.corners())
                     assertThat(corner[2]).isGreaterThan(-0.1F);
@@ -251,6 +309,7 @@ class GlebeFoliageTest
     {
         var all = new ArrayList<List<Part>>();
         HABITS.forEach(habit -> all.addAll(every(habit)));
+        MARKS.forEach(marks -> all.addAll(every(marks)));
         all.addAll(everyGreat());
         all.addAll(everyShape(BLOOMS));
         all.add(GlebeFoliage.trunk());
@@ -329,7 +388,8 @@ class GlebeFoliageTest
     @Test
     void aRootsGrowthIsLitFromItsOwnBlock()
     {
-        var grown = every(GlebeFoliage::rootGrowth);
+        var grown = every((Habit) GlebeFoliage::rootGrowth);
+        grown.addAll(every((Marks) GlebeFoliage::rootMarks));
         for (int shape = 0; shape < GlebeFoliage.SHAPES; shape++)
         {
             grown.add(GlebeFoliage.greatRoot(shape));
@@ -403,7 +463,7 @@ class GlebeFoliageTest
     void aTrunksRootRunsOnFromSegmentToSegment()
     {
         var rods = GlebeFoliage.trunk().stream().filter(part -> part.faces().values().stream().anyMatch(face -> face.u0() == GlebeFoliage.ROOTLET.u()
-                && face.texture().equals(GlebeFoliage.FRONDS))).toList();
+                && face.texture().equals(GlebeFoliage.STEMS))).toList();
         assertThat(rods).hasSize(4);
         float[] start = rods.getFirst().origin();
         var last = rods.getLast();

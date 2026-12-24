@@ -3,7 +3,7 @@ package net.voxelindustry.voidheart.common.content.glebe;
 import java.util.SplittableRandom;
 
 /**
- * A strain drawn as a small plant, from its expressed genes alone: its habit gives the shape, its feed the colour, its spread the reach of its shoots,
+ * A strain drawn as a small plant, from its expressed genes alone: its habit gives the shape, its feed the green and its trim, its spread the reach of its shoots,
  * its yield the marks it ripens with and its temper its thorns or hooks. Each pixel is one of the screen's two-unit blocks, outlined dark. The same genome
  * always draws the same plant.
  */
@@ -13,6 +13,9 @@ public final class StrainSketch
 
     public static final int OUTLINE = 0xFF0C0610;
     public static final int GROUND  = 0xFF2A1F17;
+
+    /** How many of a plant's colours are its greens, its trim after them. */
+    private static final int GREENS = 3;
 
     private StrainSketch()
     {
@@ -47,26 +50,27 @@ public final class StrainSketch
             default -> carpet(pixels, body, random);
         }
         shoots(pixels, body, genome.expressed(Locus.SPREAD), random);
+        trim(pixels, body);
         temper(pixels, genome.expressed(Locus.TEMPER), random);
         ripen(pixels, genome.expressed(Locus.YIELD), random);
         outline(pixels);
         return pixels;
     }
 
-    /** A plant's dark, middle and light tones, by what feeds it. */
+    /** A plant's dark, middle and light green and the trim of its leaves, by what feeds it, as its leaves in the world are painted. */
     public static int[] bodyColours(Allele feed)
     {
         return switch (feed.kind())
         {
-            case LIGHT -> new int[] { 0xFF4A3A5E, 0xFF7A5E92, 0xFFA98CC0 };
-            case WATER -> new int[] { 0xFF24365A, 0xFF3E5E8E, 0xFF6E92C2 };
-            case DARK -> new int[] { 0xFF24142E, 0xFF3E2450, 0xFF5E3A72 };
-            case LEY -> new int[] { 0xFF145037, 0xFF277D63, 0xFF36C5B0 };
-            case VOID -> new int[] { 0xFF2A1240, 0xFF5B22A8, 0xFF8A3DF0 };
-            case SEEP -> new int[] { 0xFF1A0A0C, 0xFF3A1418, 0xFF6A2028 };
-            case CARRION -> new int[] { 0xFF4A2A22, 0xFF7A4A3A, 0xFFC2A08A };
-            case BLOOD -> new int[] { 0xFF0E0608, 0xFF2A0E16, 0xFF5C2436 };
-            default -> new int[] { 0xFF3E2446, 0xFF5A3663, 0xFF7A4E82 };
+            case LIGHT -> new int[] { 0xFF3F6B2A, 0xFF5E9638, 0xFF8FBF55, 0xFFE8D66A };
+            case WATER -> new int[] { 0xFF24512F, 0xFF367143, 0xFF5A9A62, 0xFF8FE0E6 };
+            case DARK -> new int[] { 0xFF1F3F22, 0xFF316033, 0xFF4C8048, 0xFFA884D2 };
+            case LEY -> new int[] { 0xFF2A6A28, 0xFF3F9039, 0xFF6DB858, 0xFF7CF5DC };
+            case VOID -> new int[] { 0xFF13231B, 0xFF1F382B, 0xFF2F5040, 0xFFA868F6 };
+            case SEEP -> new int[] { 0xFF3A4420, 0xFF566329, 0xFF77863A, 0xFFC23A46 };
+            case CARRION -> new int[] { 0xFF55592F, 0xFF7C7F48, 0xFFA3A468, 0xFFE6DCC0 };
+            case BLOOD -> new int[] { 0xFF1B3A24, 0xFF2A5633, 0xFF40784A, 0xFFB0243A };
+            default -> new int[] { 0xFF2C5230, 0xFF3F7038, 0xFF5E9648, 0xFF8FBF60 };
         };
     }
 
@@ -78,7 +82,19 @@ public final class StrainSketch
 
     private static int shade(int[] body, double light)
     {
-        return body[Math.clamp((int) (light * body.length), 0, body.length - 1)];
+        return body[Math.clamp((int) (light * GREENS), 0, GREENS - 1)];
+    }
+
+    /** Trims every other of the plant's light leaves with nothing over them, and a few under those, so its green still tells its shape. */
+    private static void trim(int[][] pixels, int[] body)
+    {
+        for (int x = 0; x < SIZE; x++)
+        {
+            int top = topOf(pixels, x);
+            for (int y = top; y < SIZE - 1; y++)
+                if (pixels[y][x] == body[2] && (y == top ? x % 2 == 0 : (x * 5 + y * 3) % 7 == 0))
+                    pixels[y][x] = body[GREENS];
+        }
     }
 
     private static void carpet(int[][] pixels, int[] body, SplittableRandom random)
@@ -127,8 +143,12 @@ public final class StrainSketch
         }
         else
         {
+            // A leaf two pixels long to either side in turn, dipping at its tip
             for (int y = 3; y < SIZE - 3; y += 3)
-                set(pixels, x + (y % 2 == 0 ? -1 : 2), y, body[2]);
+            {
+                set(pixels, x + (y % 2 == 0 ? -1 : 2), y, body[1]);
+                set(pixels, x + (y % 2 == 0 ? -2 : 3), y, body[2]);
+            }
         }
     }
 
@@ -191,11 +211,11 @@ public final class StrainSketch
     {
         return switch (temper.kind())
         {
-            case THORNED -> 0xFFE0D6C8;
-            case SNARING -> 0xFF8A6A3A;
-            case SOPORIFIC -> 0xFF9AA8E8;
-            case NOURISHING -> 0xFFE8A0B0;
-            case HUNGRY -> 0xFFD8586A;
+            case THORNED -> 0xFFE6DCC8;
+            case SNARING -> 0xFFB47E34;
+            case SOPORIFIC -> 0xFF96A4EE;
+            case NOURISHING -> 0xFFF2A0B6;
+            case HUNGRY -> 0xFFDC4A60;
             case null, default -> temper.brought() != null ? temper.brought().opaque() : 0xFFD0C8A8;
         };
     }

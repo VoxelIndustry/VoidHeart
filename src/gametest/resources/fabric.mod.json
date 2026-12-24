@@ -56,6 +56,7 @@
       "net.voxelindustry.voidheart.gametest.GlebeTieScenesClientTest",
       "net.voxelindustry.voidheart.gametest.GlebeTiesClientTest",
       "net.voxelindustry.voidheart.gametest.GlebeLooksClientTest",
+      "net.voxelindustry.voidheart.gametest.GlebePaintLookClientTest",
       "net.voxelindustry.voidheart.gametest.GlebePerformanceClientTest",
       "net.voxelindustry.voidheart.gametest.GraftingBenchClientTest",
       "net.voxelindustry.voidheart.gametest.GlebeHerbalClientTest",

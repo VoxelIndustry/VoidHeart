@@ -31,9 +31,9 @@
           "texture": "#g1",
           "tintindex": 0,
           "uv": [
-            14.0,
+            6.0,
             0.0,
-            15.0,
+            7.0,
             5.4263
           ]
         },
@@ -41,9 +41,9 @@
           "texture": "#g1",
           "tintindex": 0,
           "uv": [
-            14.0,
+            6.0,
             0.0,
-            15.0,
+            7.0,
             5.4263
           ]
         },
@@ -51,9 +51,9 @@
           "texture": "#g1",
           "tintindex": 0,
           "uv": [
-            14.0,
+            6.0,
             0.0,
-            15.0,
+            7.0,
             5.4263
           ]
         },
@@ -61,9 +61,9 @@
           "texture": "#g1",
           "tintindex": 0,
           "uv": [
-            14.0,
+            6.0,
             0.0,
-            15.0,
+            7.0,
             5.4263
           ]
         }
@@ -92,7 +92,7 @@
     {
       "faces": {
         "down": {
-          "texture": "#g1",
+          "texture": "#g2",
           "tintindex": 0,
           "uv": [
             7.0,
@@ -102,7 +102,7 @@
           ]
         },
         "up": {
-          "texture": "#g1",
+          "texture": "#g2",
           "tintindex": 0,
           "uv": [
             7.0,
@@ -136,7 +136,7 @@
     {
       "faces": {
         "down": {
-          "texture": "#g1",
+          "texture": "#g2",
           "tintindex": 0,
           "uv": [
             7.0,
@@ -146,7 +146,7 @@
           ]
         },
         "up": {
-          "texture": "#g1",
+          "texture": "#g2",
           "tintindex": 0,
           "uv": [
             7.0,
@@ -180,7 +180,8 @@
   ],
   "textures": {
     "g0": "voidheart:block/glebe_creeper_0_1",
-    "g1": "voidheart:block/glebe_fronds",
+    "g1": "voidheart:block/glebe_stems",
+    "g2": "voidheart:block/glebe_fronds",
     "particle": "voidheart:block/glebe_creeper_0_1"
   }
 }

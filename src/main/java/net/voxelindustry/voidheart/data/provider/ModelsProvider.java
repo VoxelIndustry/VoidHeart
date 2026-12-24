@@ -432,7 +432,7 @@ public class ModelsProvider extends FabricModelProvider
             var model = glebeCellModel("voidheart:block/glebe_carpet_" + stage + "_" + (shape % 2), List.of());
             appendFoliage(model, great ? greatOr(allele, net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.bloomCarpet(shape), net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.greatCarpet(shape)) : net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.carpet(stage, shape, allele));
             return model;
-        }, net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage::oddCarpet);
+        }, net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage::oddCarpet, net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage::carpetMarks);
 
         // A stalk's segment by its stage, its yield once ripe and whether it tops its column, its foot undergrown where a carpet borders it
         var stalk = net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_STALK;
@@ -455,6 +455,13 @@ public class ModelsProvider extends FabricModelProvider
                         return model;
                     }));
                 }
+        for (boolean top : new boolean[] { false, true })
+            for (int stage = 1; stage <= 2; stage++)
+            {
+                int grown = stage;
+                stalkParts.with(glebeMarked(stage, yield -> true).term(net.voxelindustry.voidheart.common.content.glebe.GlebeStalkBlock.TOP, top), glebeMarks(stalk, (top ? "_top" : "") + "_marks_" + stage, GLEBE_TURNS,
+                        (shape, temper) -> net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.stalkMarks(grown, shape, top, temper)));
+            }
         stalkParts.with(BlockModelGenerators.condition().term(net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock.UNDERGROWN, true), undergrowth());
         stalkParts.with(BlockModelGenerators.condition().term(net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock.ODD, true), oddShoot(stalk, "", GLEBE_TURNS, net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage::oddStalk));
         stalkParts.with(BlockModelGenerators.condition().term(net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock.ODD, true).term(net.voxelindustry.voidheart.common.content.glebe.GlebeStalkBlock.TOP, true),
@@ -468,7 +475,7 @@ public class ModelsProvider extends FabricModelProvider
             var model = glebeCellModel("voidheart:block/glebe_canopy_" + stage + "_" + (shape % 2), List.of());
             appendFoliage(model, great ? greatOr(allele, net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.bloomCanopy(shape), net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.greatCanopy(shape)) : net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.canopy(stage, shape, allele));
             return model;
-        }, net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage::oddCanopy);
+        }, net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage::oddCanopy, net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage::canopyMarks);
 
         // A root's soil, threaded, with its growth breaking it; the soil's faces cull against what covers them
         var root = net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_ROOT;
@@ -484,7 +491,7 @@ public class ModelsProvider extends FabricModelProvider
                     face.getValue().getAsJsonObject().addProperty("cullface", face.getKey());
             appendFoliage(model, great ? greatOr(allele, net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.bloomRoot(shape), net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.greatRoot(shape)) : net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.rootGrowth(stage, shape, allele));
             return model;
-        }, net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage::oddRoot);
+        }, net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage::oddRoot, net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage::rootMarks);
 
         // A creeper's mat on each side it clings to: the wall's drawn on the north wall and turned to the others, the ceiling's of its own
         var creeper = net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_CREEPER;
@@ -541,6 +548,13 @@ public class ModelsProvider extends FabricModelProvider
                         creeperParts.with(head, grownMat);
                     }
                 }
+            for (int stage = 1; stage <= 2; stage++)
+            {
+                int grown = stage;
+                creeperParts.with(glebeMarked(stage, yield -> true).term(net.voxelindustry.voidheart.common.content.glebe.GlebeCreeperBlock.FACES.get(face), true),
+                        glebeMarks(creeper, (ceiling ? "_ceiling" : "_wall") + "_marks_" + stage, List.of(turn), (shape, temper) -> ceiling
+                                ? net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.creeperCeilingMarks(grown, shape, temper) : net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.creeperWallMarks(grown, shape, temper)));
+            }
             // A sport's shoot stands on the first side its cell clings to alone, as a head does
             var odd = BlockModelGenerators.condition().term(net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock.ODD, true).term(net.voxelindustry.voidheart.common.content.glebe.GlebeCreeperBlock.FACES.get(face), true);
             for (var before : net.voxelindustry.voidheart.common.content.glebe.GlebeCreeperBlock.CLINGS)
@@ -710,9 +724,12 @@ public class ModelsProvider extends FabricModelProvider
         return yield == net.voxelindustry.voidheart.common.content.glebe.Allele.ESSENCE ? bloom : burr;
     }
 
-    /** A habit grown the same way wherever it stands: a model by its stage and, once ripe, its yield, turned as that yield lets it be, and a sport's shoot. */
+    /**
+     * A habit grown the same way wherever it stands: a model by its stage and, once ripe, its yield, turned as that yield lets it be, the marks of its
+     * temper and a sport's shoot.
+     */
     private void glebeCells(Block block, java.util.function.IntFunction<List<VariantMutator>> ripeTurns, GlebeGrowth growth,
-                            java.util.function.IntFunction<List<net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.Part>> odd)
+                            java.util.function.IntFunction<List<net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.Part>> odd, GlebeMarks marks)
     {
         var parts = MultiPartGenerator.multiPart(block);
         for (int stage = 0; stage <= 2; stage++)
@@ -729,8 +746,59 @@ public class ModelsProvider extends FabricModelProvider
                                 .term(net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock.YIELD, yield),
                         glebeGrowth(block, "", stage, yield, ripeTurns.apply(yield), (shape, allele, great) -> growth.model(grown, shape, allele, great)));
         }
+        parts.with(glebeMarked(1, yield -> true), glebeMarks(block, "_marks_1", GLEBE_TURNS, (shape, temper) -> marks.marks(1, shape, temper)));
+        // A cell whose head is never turned keeps its marks as they are laid too, clear of it
+        parts.with(glebeMarked(2, yield -> !glebeHeaded(yield)), glebeMarks(block, "_marks_2", GLEBE_TURNS, (shape, temper) -> marks.marks(2, shape, temper)));
+        parts.with(glebeMarked(2, ModelsProvider::glebeHeaded), glebeMarks(block, "_marks_2",
+                ripeTurns.apply(net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock.yieldValue(net.voxelindustry.voidheart.common.content.glebe.Allele.ARMED)), (shape, temper) -> marks.marks(2, shape, temper)));
         parts.with(BlockModelGenerators.condition().term(net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock.ODD, true), oddShoot(block, "", GLEBE_TURNS, odd));
         generator.blockStateOutput.accept(parts);
+    }
+
+    /** The marks of a temper on one shape of a habit at a stage, and of a stage already known. */
+    private interface GlebeMarks
+    {
+        List<net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.Part> marks(int stage, int shape, net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.Tint temper);
+    }
+
+    private interface GlebeMark
+    {
+        List<net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.Part> marks(int shape, net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.Tint temper);
+    }
+
+    /** Whether a cell shows its temper's marks: at a stage, bearing one of some yields once ripe, but never as a great plant's head or bloom, which covers its cell. */
+    private static net.minecraft.client.data.models.blockstates.ConditionBuilder glebeMarked(int stage, java.util.function.IntPredicate yields)
+    {
+        var condition = BlockModelGenerators.condition().term(net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock.STAGE, stage);
+        if (stage < 2)
+            return condition;
+        var shown = java.util.stream.IntStream.rangeClosed(0, net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock.BLOOM)
+                .filter(yield -> yield != net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock.GREAT && yield != net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock.BLOOM)
+                .filter(yields).boxed().toList();
+        return condition.term(net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock.YIELD, shown.getFirst(), shown.subList(1, shown.size()).toArray(Integer[]::new));
+    }
+
+    /**
+     * The marks of every temper on a habit, one model per shape bearing all of them, each told apart by its tint: the client draws its own strain's alone,
+     * which no block state tells.
+     */
+    private MultiVariant glebeMarks(Block block, String suffix, List<VariantMutator> turns, GlebeMark marks)
+    {
+        var variants = new ArrayList<Variant>();
+        for (int shape = 0; shape < net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.SHAPES; shape++)
+        {
+            var location = ModelLocationUtils.getModelLocation(block, suffix + "_" + shape);
+            if (glebeModels.add(location))
+            {
+                var json = glebeCellModel("voidheart:block/" + net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.TEMPERS, List.of());
+                for (var temper : net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.MARKS)
+                    appendFoliage(json, marks.marks(shape, temper));
+                generator.modelOutput.accept(location, () -> json);
+            }
+            for (var turn : turns)
+                variants.add(plainModel(location).with(turn));
+        }
+        return BlockModelGenerators.variants(variants.toArray(Variant[]::new));
     }
 
     /** The streaked shoot of a sport on a habit's plant, one model per shape. */
