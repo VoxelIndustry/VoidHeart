@@ -97,7 +97,7 @@ record Threshold(int axis, int sense, Volume processional, Volume hall)
         for (var processional : PalatineVolumes.processionals(key, minX - reach, minZ - reach, maxX + reach, maxZ + reach))
         {
             var threshold = of(key, processional);
-            if (threshold != null)
+            if (threshold != null && !PalatineReserve.past(threshold.hall().x1()))
                 found.add(threshold);
         }
         return found;

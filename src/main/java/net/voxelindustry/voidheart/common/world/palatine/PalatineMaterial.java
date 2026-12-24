@@ -37,6 +37,11 @@ public enum PalatineMaterial
     SHARD,
     /** A stele's script: columns of lit glyphs climbing it without end. */
     SCRIPT,
+    /** The dark a door stands open onto when it leads somewhere far from it: whoever walks into it is there. */
+    PASSAGE,
+    /** The forge's fire, and the coals it burns on. */
+    FIRE,
+    COALS,
     STAIR_NORTH,
     STAIR_EAST,
     STAIR_SOUTH,
@@ -148,12 +153,12 @@ public enum PalatineMaterial
     /** Whether it stops sight. Glass is dark but seen through. */
     public boolean isOpaque()
     {
-        return this != AIR && this != GLASS;
+        return this != AIR && this != GLASS && this != FIRE;
     }
 
     /** Whether a player can stand on its top. */
     public boolean isGround()
     {
-        return this != AIR;
+        return this != AIR && this != PASSAGE && this != FIRE;
     }
 }

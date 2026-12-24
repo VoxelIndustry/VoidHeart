@@ -23,6 +23,8 @@ final class PalatineKeeperSpawner
         int middleX = chunk.getMiddleBlockX(), middleZ = chunk.getMiddleBlockZ();
         long key = Palatine.key(region.getSeed());
         var node = NodePos.containing(middleX, middleZ);
+        if (PalatineReserve.holds(node))
+            return;
         for (var site : PalatinePlans.get(key, node).sites)
         {
             var walker = site.walker();

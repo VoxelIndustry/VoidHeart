@@ -463,9 +463,11 @@ public final class PalatineVolumes
             this.seed = seed;
         }
 
-        /** Whether a volume would stand in a threshold's hall, on its road or before the Seat as seen from it, and so isn't scattered. */
+        /** Whether a volume would stand past the halls' end, or in a threshold's hall, on its road or before the Seat as seen from it, and so isn't scattered. */
         private boolean closed(Volume v)
         {
+            if (PalatineReserve.past(v.x1()))
+                return true;
             for (var threshold : thresholds)
             {
                 if (threshold.closes(v))
@@ -611,7 +613,7 @@ public final class PalatineVolumes
                 for (int i = Math.floorDiv(minX - LIGHTWELL_PITCH, LIGHTWELL_PITCH); i <= Math.floorDiv(maxX, LIGHTWELL_PITCH); i++)
                 {
                     var lightwell = lightwell(i, j);
-                    if (lightwell != null && lightwell.rect().meets(minX - WALL, minZ - WALL, maxX + WALL, maxZ + WALL)
+                    if (lightwell != null && !PalatineReserve.past(lightwell.rect().x1()) && lightwell.rect().meets(minX - WALL, minZ - WALL, maxX + WALL, maxZ + WALL)
                             && thresholds.stream().noneMatch(threshold -> threshold.cutBy(lightwell.rect(), (lightwell.highStorey() + 1) * STOREY)))
                         lightwells.add(lightwell);
                 }
@@ -622,7 +624,7 @@ public final class PalatineVolumes
                 for (int i = Math.floorDiv(minX - RIFT_MARGIN, RIFT_PITCH); i <= Math.floorDiv(maxX + RIFT_MARGIN, RIFT_PITCH); i++)
                 {
                     var rift = rift(i, j);
-                    if (rift != null && rift.rect().meets(minX - WALL, minZ - WALL, maxX + WALL, maxZ + WALL)
+                    if (rift != null && !PalatineReserve.past(rift.rect().x1()) && rift.rect().meets(minX - WALL, minZ - WALL, maxX + WALL, maxZ + WALL)
                             && thresholds.stream().noneMatch(threshold -> threshold.cutBy(rift.rect(), rift.top())))
                         rifts.add(rift);
                 }
@@ -785,7 +787,7 @@ public final class PalatineVolumes
                 for (int i = Math.floorDiv(across0 - PROCESSIONAL_PITCH, PROCESSIONAL_PITCH); i <= Math.floorDiv(across1, PROCESSIONAL_PITCH); i++)
                 {
                     var processional = processional(axis, i, j);
-                    if (processional != null)
+                    if (processional != null && !PalatineReserve.past(processional.x1()))
                         out.add(processional);
                 }
             }

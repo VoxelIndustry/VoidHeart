@@ -1,0 +1,15 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "voidheart:block/palatine_fire"
+    },
+    "lit=true": [
+      {
+        "model": "voidheart:block/palatine/fire_0"
+      },
+      {
+        "model": "voidheart:block/palatine/fire_1"
+      }
+    ]
+  }
+}

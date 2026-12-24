@@ -112,6 +112,14 @@ public final class RapierStrikes
         return true;
     }
 
+    /** Closes every puncture of a wielder's in a target at once. */
+    public static void close(LivingEntity target, UUID wielder)
+    {
+        var punctured = of(target);
+        if (punctured.woundOf(wielder) != Wound.NONE)
+            target.setAttached(PUNCTURED, punctured.with(wielder, Wound.NONE));
+    }
+
     /** A puncture somewhere on the target's front, for those not left by a thrust: passed on from a dead foe, or stepped through. */
     public static Wound.Slit anySlit(RandomSource random)
     {

@@ -92,6 +92,10 @@ public final class PalatineContent
         net.voxelindustry.voidheart.common.content.palatine.stele.Steles.register();
         net.voxelindustry.voidheart.common.content.palatine.balance.Balances.register();
         net.voxelindustry.voidheart.common.content.palatine.mask.KeeperMasks.register();
+        net.voxelindustry.voidheart.common.content.palatine.seneschal.SeneschalContent.registerBlocks();
+        net.voxelindustry.voidheart.common.content.palatine.forge.ForgeContent.registerBlocks();
+        net.voxelindustry.voidheart.common.content.palatine.quickening.QuickeningContent.register();
+        net.voxelindustry.voidheart.common.content.palatine.boss.PalatineBosses.register();
     }
 
     private static BlockBehaviour.Properties stone(MapColor color)

@@ -13,6 +13,7 @@ import net.minecraft.resources.Identifier;
 import net.voxelindustry.voidheart.VoidHeart;
 import net.voxelindustry.voidheart.client.palatine.PalatineBreathClient;
 import net.voxelindustry.voidheart.client.palatine.PalatineFlaresClient;
+import net.voxelindustry.voidheart.client.palatine.QuickeningDarkClient;
 import net.voxelindustry.voidheart.common.world.palatine.PalatineBreath;
 import net.voxelindustry.voidheart.common.world.palatine.PalatineFlares;
 import net.voxelindustry.voidheart.compat.iris.IrisCompat;
@@ -28,7 +29,7 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
  * The halls' breath on the loaded land: one pass over the drawn world before the hand, see {@code palatine_breath.fsh}, brightening the green lines of
- * light where a wave is passing or a flare runs out of a confluence or a fallen shard, and putting them out round a keeper ({@link KeeperShades}), found
+ * light where a wave is passing or a flare runs out of a confluence or a fallen shard, and putting them out round a keeper ({@link KeeperShades}) and in the dark at the Seat's foot, found
  * from each pixel's depth. It runs only while any of them lies within the land's reach, never past where the land is wholly fogged,
  * where the horizon breathes in its own shader, and not at all under Iris, whose pipeline replaces vanilla's.
  */
@@ -39,6 +40,9 @@ public final class BreathPass
     /** The flares' shape, then each one's place and fronts. */
     static final int                FLARES_SIZE  = 16 * (1 + 2 * PalatineFlaresClient.MOST);
     private static final int        UNIFORM_SIZE = new Std140SizeCalculator().putMat4f().putVec4().putVec4().putVec4().get() + FLARES_SIZE + KeeperShades.SIZE;
+
+    /** How much of the lines the dark at the Seat's foot puts out. */
+    private static final float      LINES_LOST   = 0.88F;
 
     private static boolean failed;
     /** Where the land was wholly fogged last frame, spherically and cylindrically, as the horizon read it. */
@@ -97,7 +101,8 @@ public final class BreathPass
         flaring = PalatineFlaresClient.within(flares, reach);
         var shades = KeeperShades.near(minecraft.level, position, reach, partialTick);
         shading = !shades.isEmpty();
-        if (!flaring && !shading && !PalatineBreath.glowsWithin(phase, reach / PalatineBreath.WAVELENGTH))
+        float dark = QuickeningDarkClient.now(partialTick);
+        if (dark <= 0 && !flaring && !shading && !PalatineBreath.glowsWithin(phase, reach / PalatineBreath.WAVELENGTH))
             return;
 
         try
@@ -106,7 +111,7 @@ public final class BreathPass
             if (chain == null)
                 return;
             var inverse = camera.getViewRotationProjectionMatrix(new Matrix4f()).invert();
-            setUniforms(chain, inverse, travel(phase), flares, shades);
+            setUniforms(chain, inverse, travel(phase), dark * LINES_LOST, flares, shades);
             chain.process(renderer.mainRenderTarget(), pool);
             ran = true;
         }
@@ -146,7 +151,7 @@ public final class BreathPass
         }
     }
 
-    private static void setUniforms(PostChain chain, Matrix4f inverse, float[] travel, List<PalatineFlaresClient.Flare> flares, List<KeeperShades.Shade> shades)
+    private static void setUniforms(PostChain chain, Matrix4f inverse, float[] travel, float lost, List<PalatineFlaresClient.Flare> flares, List<KeeperShades.Shade> shades)
     {
         for (var pass : ((KleinDimPostChainAccessor) chain).voidheart$passes())
         {
@@ -159,7 +164,7 @@ public final class BreathPass
                         .putMat4f(inverse)
                         .putVec4(travel[0], travel[1], travel[2], travel[3])
                         .putVec4((float) PalatineBreath.SWELL, (float) PalatineBreath.EBB, PalatineBreath.LIFT, PalatineBreath.FLARE)
-                        .putVec4(sphericalEnd, cylindricalEnd, 0, 0);
+                        .putVec4(sphericalEnd, cylindricalEnd, lost, 0);
                 putFlares(builder, flares);
                 KeeperShades.put(builder, shades);
                 var data = builder.get();

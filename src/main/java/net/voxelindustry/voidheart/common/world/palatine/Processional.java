@@ -128,6 +128,12 @@ final class Processional
             }
         }
 
+        /** It as whatever wears it knows it. */
+        Statue statue()
+        {
+            return new Statue(axis, site, inner(), out(), processional.y0());
+        }
+
         /** Where one stands on the floor before it, looking up at it. */
         CellPlan.Spot before()
         {

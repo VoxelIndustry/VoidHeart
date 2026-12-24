@@ -156,11 +156,11 @@ public class GisantModel extends EntityModel<GisantRenderState>
     }
 
     /** Two bones from a joint to a place, bent toward a way, and each part laid along its own. */
-    private static final class Bone
+    static final class Bone
     {
-        private float midX, midY, midZ, endX, endY, endZ;
+        float midX, midY, midZ, endX, endY, endZ;
 
-        private void bend(float x, float y, float z, float toX, float toY, float toZ, float length, float bendX, float bendY, float bendZ)
+        void bend(float x, float y, float z, float toX, float toY, float toZ, float length, float bendX, float bendY, float bendZ)
         {
             float wayX = toX - x, wayY = toY - y, wayZ = toZ - z;
             float far = Math.max(1e-3F, Mth.sqrt(wayX * wayX + wayY * wayY + wayZ * wayZ));
@@ -184,7 +184,7 @@ public class GisantModel extends EntityModel<GisantRenderState>
         }
 
         /** Lays a part that hangs down its own y from one place toward another. */
-        private static void lay(ModelPart part, float x, float y, float z, float toX, float toY, float toZ)
+        static void lay(ModelPart part, float x, float y, float z, float toX, float toY, float toZ)
         {
             float wayX = toX - x, wayY = toY - y, wayZ = toZ - z;
             float far = Math.max(1e-3F, Mth.sqrt(wayX * wayX + wayY * wayY + wayZ * wayZ));

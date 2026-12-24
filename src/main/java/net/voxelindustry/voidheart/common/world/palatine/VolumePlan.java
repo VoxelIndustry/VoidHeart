@@ -1778,6 +1778,9 @@ final class VolumePlan
     /** The cell of a node, laid from the volumes within {@code context} of it, which tests widen to show nothing further changes it. */
     static CellPlan cell(long key, NodePos node, int context)
     {
+        var reserved = PalatineReserve.cell(key, node);
+        if (reserved != null)
+            return reserved;
         int minX = node.minX();
         int minZ = node.minZ();
         int maxX = node.maxX();
@@ -1824,7 +1827,11 @@ final class VolumePlan
         var reliquaries = plan.reliquaries.stream().map(Reliquary::site).filter(site -> site.x() >= minX && site.x() <= maxX && site.z() >= minZ && site.z() <= maxZ).toList();
         var steles = plan.steles.stream().filter(stele -> stele.x() >= minX && stele.x() <= maxX && stele.z() >= minZ && stele.z() <= maxZ).toList();
         var balances = plan.balances.stream().filter(balance -> balance.meets(minX, minZ, maxX, maxZ)).toList();
-        return new CellPlan(node, plan.boxes(), spots, flights, doors, spaces, sleepers, reliquaries, steles, balances, plan.sites, plan.ruins());
+        var worn = plan.colossi.stream().map(Processional.Colossus::statue).filter(statue -> {
+            double[] middle = statue.at(0, 0, 0);
+            return middle[0] >= minX && middle[0] < maxX + 1 && middle[2] >= minZ && middle[2] < maxZ + 1;
+        }).toList();
+        return new CellPlan(node, plan.boxes(), spots, flights, doors, spaces, sleepers, reliquaries, steles, balances, worn, plan.sites, plan.ruins());
     }
 
     private static boolean meets(CellPlan.Flight flight, int minX, int minZ, int maxX, int maxZ)

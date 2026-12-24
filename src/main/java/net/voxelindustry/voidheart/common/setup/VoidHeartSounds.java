@@ -133,6 +133,53 @@ public final class VoidHeartSounds
     public static final SoundEvent GISANT_KNEEL      = register("entity.gisant.kneel");
     public static final SoundEvent GISANT_SINK       = register("entity.gisant.sink");
     public static final SoundEvent GISANT_CLOSE      = register("entity.gisant.close");
+    public static final MobSounds  QUICKENING = mob("quickening");
+    public static final SoundEvent QUICKENING_WAKE = register("entity.quickening.wake");
+    public static final SoundEvent QUICKENING_SPROUT = register("entity.quickening.sprout");
+    public static final SoundEvent QUICKENING_SET = register("entity.quickening.set");
+    public static final SoundEvent QUICKENING_CUT = register("entity.quickening.cut");
+    public static final SoundEvent QUICKENING_OPEN = register("entity.quickening.open");
+    public static final SoundEvent QUICKENING_SHUT = register("entity.quickening.shut");
+    public static final SoundEvent QUICKENING_RING = register("entity.quickening.ring");
+    public static final SoundEvent QUICKENING_WHOLE = register("entity.quickening.whole");
+    public static final SoundEvent QUICKENING_SHAKE = register("entity.quickening.shake");
+    public static final SoundEvent QUICKENING_SPLINTER = register("entity.quickening.splinter");
+    public static final SoundEvent QUICKENING_RAISE = register("entity.quickening.raise");
+    public static final SoundEvent QUICKENING_SLAM = register("entity.quickening.slam");
+    public static final SoundEvent QUICKENING_DRAW = register("entity.quickening.draw");
+    public static final SoundEvent QUICKENING_GALE = register("entity.quickening.gale");
+    public static final SoundEvent QUICKENING_REACH = register("entity.quickening.reach");
+    public static final SoundEvent QUICKENING_HAND = register("entity.quickening.hand");
+    public static final SoundEvent QUICKENING_COIL = register("entity.quickening.coil");
+    public static final SoundEvent QUICKENING_SWEEP = register("entity.quickening.sweep");
+    public static final MobSounds  FORGE_MASTER = mob("forge_master");
+    public static final SoundEvent FORGE_MASTER_WAKE = register("entity.forge_master.wake");
+    public static final SoundEvent FORGE_MASTER_DRAW = register("entity.forge_master.draw");
+    public static final SoundEvent FORGE_MASTER_STROKE = register("entity.forge_master.stroke");
+    public static final SoundEvent FORGE_MASTER_QUENCH = register("entity.forge_master.quench");
+    public static final SoundEvent FORGE_MASTER_BREAK = register("entity.forge_master.break");
+    public static final SoundEvent FORGE_MASTER_RAISE = register("entity.forge_master.raise");
+    public static final SoundEvent FORGE_MASTER_THRUST = register("entity.forge_master.thrust");
+    public static final SoundEvent FORGE_MASTER_SEAM = register("entity.forge_master.seam");
+    public static final SoundEvent FORGE_MASTER_THREAD = register("entity.forge_master.thread");
+    public static final SoundEvent FORGE_MASTER_SNAP = register("entity.forge_master.snap");
+    public static final SoundEvent FORGE_MASTER_TIE = register("entity.forge_master.tie");
+    public static final SoundEvent FORGE_MASTER_SWEEP = register("entity.forge_master.sweep");
+    public static final SoundEvent FORGE_MASTER_STOMP = register("entity.forge_master.stomp");
+    public static final SoundEvent FORGE_MASTER_LOOSE = register("entity.forge_master.loose");
+    public static final MobSounds  HIGH_SENESCHAL = mob("high_seneschal");
+    public static final SoundEvent HIGH_SENESCHAL_WAKE = register("entity.high_seneschal.wake");
+    public static final SoundEvent HIGH_SENESCHAL_RAISE = register("entity.high_seneschal.raise");
+    public static final SoundEvent HIGH_SENESCHAL_FALL = register("entity.high_seneschal.fall");
+    public static final SoundEvent HIGH_SENESCHAL_STRIKE = register("entity.high_seneschal.strike");
+    public static final SoundEvent HIGH_SENESCHAL_SWEEP = register("entity.high_seneschal.sweep");
+    public static final SoundEvent HIGH_SENESCHAL_CALL = register("entity.high_seneschal.call");
+    public static final SoundEvent HIGH_SENESCHAL_DRUM = register("entity.high_seneschal.drum");
+    public static final SoundEvent HIGH_SENESCHAL_LIGHT = register("entity.high_seneschal.light");
+    public static final SoundEvent HIGH_SENESCHAL_REFUSE = register("entity.high_seneschal.refuse");
+    public static final SoundEvent HIGH_SENESCHAL_LAY = register("entity.high_seneschal.lay");
+    public static final SoundEvent HIGH_SENESCHAL_BREAK = register("entity.high_seneschal.break");
+    public static final SoundEvent HIGH_SENESCHAL_PASS = register("entity.high_seneschal.pass");
     public static final MobSounds  FOOTMAN           = mob("footman");
     public static final SoundEvent FOOTMAN_COCK      = register("entity.footman.cock");
     public static final SoundEvent FOOTMAN_CLICK     = register("entity.footman.click");
@@ -562,8 +609,13 @@ public final class VoidHeartSounds
     public static final SoundEvent ABYSS_WELL_PASS  = register("block.abyss_well.pass");
     public static final SoundEvent ABYSS_WELL_SHUT  = register("block.abyss_well.shut");
     public static final SoundEvent ABYSS_WELL_FAIL  = register("block.abyss_well.fail");
+    /** A sealed door parting for a warp shard, and shutting. */
+    public static final SoundEvent SEAT_GATE_PART = register("palatine.seat_gate_part");
+    public static final SoundEvent SEAT_GATE_SHUT = register("palatine.seat_gate_shut");
     public static final SoundEvent PALATINE_GATE_PART = register("palatine.gate_part");
     public static final SoundEvent PALATINE_GATE_SHUT = register("palatine.gate_shut");
+    /** Going through the dark in a door between a descent and the forge. */
+    public static final SoundEvent PALATINE_PASSAGE = register("palatine.passage");
 
     // A rite at the Void Altar, low and breathing; the second of a pair is layered under the first and has no subtitle of its own
     public static final SoundEvent ALTAR_IGNITE          = register("block.void_altar.ignite");

@@ -353,6 +353,9 @@ public class VoidHeartItems
         registerSpawnEgg("footman", net.voxelindustry.voidheart.common.content.palatine.footman.FootmanContent.FOOTMAN);
         registerSpawnEgg("nightjar", net.voxelindustry.voidheart.common.content.palatine.keeper.KeeperContent.NIGHTJAR);
         registerSpawnEgg("gisant", net.voxelindustry.voidheart.common.content.palatine.keeper.KeeperContent.GISANT);
+        registerSpawnEgg("high_seneschal", net.voxelindustry.voidheart.common.content.palatine.seneschal.SeneschalContent.SENESCHAL);
+        registerSpawnEgg("forge_master", net.voxelindustry.voidheart.common.content.palatine.forge.ForgeContent.MASTER);
+        registerSpawnEgg("quickening", net.voxelindustry.voidheart.common.content.palatine.quickening.QuickeningContent.QUICKENING);
         registerSpawnEgg("handmaiden", net.voxelindustry.voidheart.common.content.palatine.keeper.KeeperContent.HANDMAIDEN);
         registerSpawnEgg("treant", VoidHeartEntities.TREANT);
         registerSpawnEgg("marionette_soldier", VoidHeartEntities.MARIONETTE_SOLDIER);

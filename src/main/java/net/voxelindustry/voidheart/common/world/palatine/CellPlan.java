@@ -31,6 +31,8 @@ public final class CellPlan
     public final List<HighStele> steles;
     /** The balances of which a pan hangs in the cell. */
     public final List<Balance> balances;
+    /** The processionals' colossi whose middle stands in the cell. */
+    public final List<Statue> statues;
     /** The Kernacian sites whose hall or whose pylons' fields meet the cell. */
     public final List<WreckSite> sites;
     /** What the machines broke and left, written over the halls until their site is mended. */
@@ -64,7 +66,8 @@ public final class CellPlan
     }
 
     CellPlan(NodePos node, List<PlanBox> boxes, List<Spot> spots, List<Flight> flights, List<SealedDoor> doors, List<PalatineVolumes.Volume> spaces, List<Sleeper> sleepers,
-            List<Reliquary.Site> reliquaries, List<HighStele> steles, List<Balance> balances, List<WreckSite> sites, List<List<PlanBox>> ruinsOfSites)
+            List<Reliquary.Site> reliquaries, List<HighStele> steles, List<Balance> balances, List<Statue> statues, List<WreckSite> sites,
+            List<List<PlanBox>> ruinsOfSites)
     {
         this.node = node;
         this.boxes = List.copyOf(boxes);
@@ -76,6 +79,7 @@ public final class CellPlan
         this.reliquaries = List.copyOf(reliquaries);
         this.steles = List.copyOf(steles);
         this.balances = List.copyOf(balances);
+        this.statues = List.copyOf(statues);
         this.sites = List.copyOf(sites);
         var ruins = new ArrayList<PlanBox>();
         var owners = new ArrayList<Integer>();
@@ -91,6 +95,18 @@ public final class CellPlan
         ruinOf = owners.stream().mapToInt(Integer::intValue).toArray();
         buckets = bucket(node, this.boxes);
         ruinBuckets = bucket(node, this.ruins);
+    }
+
+    /** A cell holding nothing but these boxes, cut to it, and spots. */
+    static CellPlan of(NodePos node, List<PlanBox> boxes, List<Spot> spots)
+    {
+        var within = boxes.stream().map(box -> box.clip(node.minX(), node.minZ(), node.maxX(), node.maxZ())).filter(java.util.Objects::nonNull).toList();
+        return new CellPlan(node, within, spots, List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of());
+    }
+
+    static CellPlan bare(NodePos node)
+    {
+        return of(node, List.of(), List.of());
     }
 
     private static int[][] bucket(NodePos node, List<PlanBox> boxes)

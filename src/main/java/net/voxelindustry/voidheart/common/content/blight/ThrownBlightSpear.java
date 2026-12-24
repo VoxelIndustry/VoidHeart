@@ -31,6 +31,7 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
+import net.voxelindustry.voidheart.common.util.PlayerPull;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
 import org.jspecify.annotations.Nullable;
@@ -218,7 +219,12 @@ public class ThrownBlightSpear extends AbstractArrow
         var target = result.getEntity();
         var owner = getOwner();
         var source = damageSources().trident(this, owner == null ? this : owner);
-        if (!(target instanceof Player) && level() instanceof ServerLevel)
+        if (owner instanceof BlightWielder wielder && level() instanceof ServerLevel)
+        {
+            if (target instanceof LivingEntity living && wielder.preysOn(living))
+                target.hurtOrSimulate(source, wielder.spearDamage());
+        }
+        else if (!(target instanceof Player) && level() instanceof ServerLevel)
             target.hurtOrSimulate(source, isWarp() ? BlightBalance.WARP_SPEAR_THROW_DAMAGE : BlightBalance.SPEAR_THROW_DAMAGE);
         playSound(SoundEvents.TRIDENT_HIT, 1, 1);
         // Into the middle of what it struck, so that is the first thing in the dark
@@ -265,7 +271,12 @@ public class ThrownBlightSpear extends AbstractArrow
                 continue;
             var box = living.getBoundingBox();
             var toward = center.subtract(box.getCenter());
-            if (toward.length() <= size.pullRange() && !living.getType().builtInRegistryHolder().is(UNPULLABLE))
+            if (living instanceof ServerPlayer player)
+            {
+                if (toward.length() <= size.pullRange() && owner instanceof BlightWielder wielder)
+                    PlayerPull.toward(player, center.subtract(0, box.getYsize() / 2, 0), wielder.drag());
+            }
+            else if (toward.length() <= size.pullRange() && !living.getType().builtInRegistryHolder().is(UNPULLABLE))
             {
                 living.setDeltaMovement(SpearHole.pulled(size, toward, living.getDeltaMovement()));
                 living.needsSync = true;
@@ -273,7 +284,7 @@ public class ThrownBlightSpear extends AbstractArrow
             }
             if (crush && SpearHole.isInside(size, Math.sqrt(box.distanceToSqr(center))))
             {
-                living.hurtServer(level, damageSources().source(CRUSH, this, owner == null ? this : owner), size.crush());
+                living.hurtServer(level, damageSources().source(CRUSH, this, owner == null ? this : owner), crush(owner));
                 crushed = true;
             }
         }
@@ -324,7 +335,7 @@ public class ThrownBlightSpear extends AbstractArrow
         if (feet == null)
             return false;
 
-        collapseBlow = SpearHole.crushesLeft(size, (int) holeAge(0)) * size.crush();
+        collapseBlow = SpearHole.crushesLeft(size, (int) holeAge(0)) * crush(player);
         var from = player.position();
         player.teleportTo(feet.x, feet.y, feet.z);
         player.resetFallDistance();
@@ -347,6 +358,20 @@ public class ThrownBlightSpear extends AbstractArrow
                 player.spawnAtLocation(level, spear, 0.1F);
         }
         return true;
+    }
+
+    private float crush(@Nullable Entity owner)
+    {
+        return owner instanceof BlightWielder wielder ? wielder.crush(isWarp()) : size().crush();
+    }
+
+    /** A creature that threw it falls through as a player does, having gone into the dark and come to its middle by itself. */
+    public void fallenThrough(BlightWielder wielder)
+    {
+        if (!isWarp() || !isHoleOpen() || getOwner() != wielder)
+            return;
+        collapseBlow = Math.min(wielder.burst(), SpearHole.crushesLeft(size(), (int) holeAge(0)) * wielder.crush(true));
+        entityData.set(DATA_FELL_AT, level().getGameTime());
     }
 
     /**
@@ -384,6 +409,8 @@ public class ThrownBlightSpear extends AbstractArrow
             var out = living.getBoundingBox().getCenter().subtract(center);
             out = new Vec3(out.x, 0, out.z);
             out = out.lengthSqr() < 1.0E-6 ? new Vec3(1, 0, 0) : out.normalize();
+            if (living instanceof ServerPlayer player)
+                player.syncVelocity = true;
             if (!living.getType().builtInRegistryHolder().is(UNPULLABLE))
             {
                 living.setDeltaMovement(out.scale(BlightBalance.FALL_THROUGH_THROW).add(0, BlightBalance.FALL_THROUGH_LIFT, 0));
@@ -421,9 +448,11 @@ public class ThrownBlightSpear extends AbstractArrow
         return null;
     }
 
-    /** Players, its thrower and what belongs to them are never drawn in. */
+    /** Players, its thrower and what belongs to them are never drawn in, unless a creature threw it that preys on others. */
     public static boolean isSpared(LivingEntity living, @Nullable Entity owner)
     {
+        if (owner instanceof BlightWielder wielder)
+            return !living.isAlive() || living == owner || !wielder.preysOn(living);
         if (!living.isAlive() || living.isSpectator() || living instanceof Player || living == owner || living instanceof ArmorStand || living instanceof HarvestWraith)
             return true;
         return owner != null && living instanceof OwnableEntity ownable && ownable.getOwner() == owner;

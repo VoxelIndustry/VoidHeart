@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "down": "voidheart:block/palatine/ashlar_2_3",
+    "east": "voidheart:block/palatine/ashlar_7_3",
+    "north": "voidheart:block/palatine/ashlar_5_3",
+    "particle": "voidheart:block/palatine/ashlar_1_1",
+    "south": "voidheart:block/palatine/ashlar_2_3",
+    "up": "voidheart:block/palatine/ashlar_2_0",
+    "west": "voidheart:block/palatine/ashlar_0_3"
+  }
+}

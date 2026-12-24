@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "voidheart:block/palatine/coals_cold"
+    },
+    "lit=true": {
+      "model": "voidheart:block/palatine/coals"
+    }
+  }
+}

@@ -26,7 +26,7 @@ layout(std140) uniform PalatineBreath {
     vec4 Travel;
     // z: how much brighter the lines are at the crest, w: how far toward a pale green they whiten
     vec4 Shape;
-    // x: where the land is wholly fogged spherically, y: and cylindrically
+    // x: where the land is wholly fogged spherically, y: and cylindrically, z: how much of the lines the dark at the Seat's foot puts out
     vec4 Reach;
     // The flares running out from the confluences and fallen shards, as palatine_breath.glsl takes them
     vec4 FlareShape;
@@ -66,7 +66,7 @@ void main() {
     for (int n = 0; n < int(FlareShape.w); n++) {
         glow = max(glow, flareGlow(offset, FlareShape, FlarePlaces[n], FlareFronts[n]));
     }
-    float left = 1.0;
+    float left = 1.0 - Reach.z;
     for (int n = 0; n < int(ShadeShape.w); n++) {
         float dark = 1.0 - smoothstep(ShadeShape.x, ShadeShape.y, distance(offset, Shades[n].xyz));
         left = min(left, 1.0 - (1.0 - ShadeShape.z) * dark * Shades[n].w);

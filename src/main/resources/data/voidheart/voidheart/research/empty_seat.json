@@ -1,0 +1,18 @@
+{
+  "tier": 4,
+  "page": "star",
+  "constellation": "ascension",
+  "icon": "voidheart:warp_shard",
+  "requires": [
+    "voidheart:pantheon"
+  ],
+  "insight_cost": 0,
+  "breakthrough_cost": 2,
+  "knowledge_cost": 60000,
+  "knowledge_per_second": 6,
+  "strain": 100,
+  "hidden_until": [
+    "voidheart:rubicon"
+  ],
+  "blueprint": "voidheart:empty_seat"
+}

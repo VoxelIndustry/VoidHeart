@@ -9,7 +9,7 @@ import net.voxelindustry.voidheart.common.content.salt.SaltWard;
 /**
  * The world as a keeper's feet know it: what stands in the way of anything, salt barring where a foot may be set, and land not loaded barring everything.
  */
-final class KeeperGround implements HallGround
+public final class KeeperGround implements HallGround
 {
     // What is lower than this is stepped on rather than over
     private static final double SCRAP = 0.3;
@@ -17,7 +17,7 @@ final class KeeperGround implements HallGround
     private final Level level;
     private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
-    KeeperGround(Level level)
+    public KeeperGround(Level level)
     {
         this.level = level;
     }

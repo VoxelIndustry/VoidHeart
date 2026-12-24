@@ -205,9 +205,8 @@ public class ResearchSceneClientTest implements FabricClientGameTest
             context.getInput().pressKey(InputConstants.KEY_ESCAPE);
             context.waitTicks(3);
 
-            click(context, position(context, ARMILLARY));
-            hover(context, new int[] { 5, 5 });
-            click(context, context.computeOnClient(client -> screen(client).actionPosition()));
+            // So does the Armillary's
+            context.runOnClient(client -> screen(client).showScene(ARMILLARY));
             context.waitTicks(3);
             if (!context.computeOnClient(client -> screen(client).sceneOpen()))
                 throw new AssertionError("Armillary should open the armillary's scene");

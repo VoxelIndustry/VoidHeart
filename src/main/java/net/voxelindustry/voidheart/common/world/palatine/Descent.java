@@ -26,6 +26,9 @@ final class Descent
     static final int LANDING = 9;
     /** The least it must wind down to be worth laying. */
     static final int LEAST_DEPTH = 2 * STOREY;
+    /** How high the door off its last landing is, and the socket over it. */
+    static final int DOOR = 4;
+    static final int SOCKET_UP = DOOR + 2;
     /** What its runs are called among the plan's flights. */
     static final String KIND = "descent";
     private static final long SALT = 0x64657363656E7421L;
@@ -125,12 +128,16 @@ final class Descent
         }
         int y = Palatine.ABYSS_TOP;
         landing(interior, end[0], end[2], end[3], end[5], y);
-        // A socket in the wall over the last landing, at its middle, framed dark round it
+        // A door in the wall behind the last landing, at its middle, onto the forge, and a socket over it framed dark
         int along = (end[0] + end[3]) / 2;
         int across = (end[2] + end[5]) / 2;
         int[] socket = wallBehind(end, runs.getLast().walk().axis(), along, across);
-        interior.detail.add(PlanBox.of(socket[0], y + 3, socket[1], socket[0], y + 3, socket[1], SOCKET, PlanBox.DRESS_STONE));
-        interior.detail.add(PlanBox.of(socket[0] - socket[2], y + 1, socket[1] - socket[3], socket[0] + socket[2], y + 5, socket[1] + socket[3], CARVED_DARK,
+        int x = socket[0], z = socket[1], sideX = socket[2] / 2, sideZ = socket[3] / 2, inX = Integer.signum(x - along) * sideZ, inZ = Integer.signum(z - across) * sideX;
+        interior.detail.add(PlanBox.of(x - 2 * sideX, y, z - 2 * sideZ, x + 2 * sideX, y + DOOR, z + 2 * sideZ, CARVED, PlanBox.DRESS_STONE));
+        interior.detail.add(PlanBox.of(x - sideX, y, z - sideZ, x + sideX, y + DOOR - 1, z + sideZ, AIR));
+        interior.detail.add(PlanBox.of(x + inX - sideX, y, z + inZ - sideZ, x + inX + sideX, y + DOOR - 1, z + inZ + sideZ, PASSAGE));
+        interior.detail.add(PlanBox.of(x, y + SOCKET_UP, z, x, y + SOCKET_UP, z, SOCKET, PlanBox.DRESS_STONE));
+        interior.detail.add(PlanBox.of(x - 2 * sideX, y + SOCKET_UP - 1, z - 2 * sideZ, x + 2 * sideX, y + SOCKET_UP + 1, z + 2 * sideZ, CARVED_DARK,
                 PlanBox.DRESS_STONE));
         interior.spots.add(new CellPlan.Spot((end[0] + end[3]) / 2, y, (end[2] + end[5]) / 2, "descent"));
         return interior;

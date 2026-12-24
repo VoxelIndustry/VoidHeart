@@ -869,11 +869,17 @@ final class VolumeOrnament
 
     // The lattice
 
+    /** Whether the lattice's sites this far east lie past the halls' end. */
+    private static boolean pastHalls(int a)
+    {
+        return PalatineReserve.past((a + 1) * PIER_GRID);
+    }
+
     /** Whether a lattice site rolls a bundle of conduits, which stands there unless a space or a cut takes its column. */
     static boolean conduitsDrawn(long key, int a, int b)
     {
         var random = new PalatineRandom(key, FRAME_SALT, a, b);
-        if (!random.chance(PIER_ODDS))
+        if (pastHalls(a) || !random.chance(PIER_ODDS))
             return false;
         random.nextInt(PIER_SIZES.length);
         return random.chance(CONDUIT_ODDS);
@@ -890,7 +896,7 @@ final class VolumeOrnament
     static int latticeReach(long seed, int a, int b)
     {
         var random = new PalatineRandom(seed, FRAME_SALT, a, b);
-        if (!random.chance(PIER_ODDS))
+        if (pastHalls(a) || !random.chance(PIER_ODDS))
             return 0;
         int size = PIER_SIZES[random.nextInt(PIER_SIZES.length)];
         return random.chance(CONDUIT_ODDS) ? 7 : size / 2 + 6;
@@ -909,7 +915,7 @@ final class VolumeOrnament
             for (int a = a0; a <= a1; a++)
             {
                 var random = new PalatineRandom(seed, FRAME_SALT, a, b);
-                if (!random.chance(PIER_ODDS))
+                if (pastHalls(a) || !random.chance(PIER_ODDS))
                     continue;
                 int size = PIER_SIZES[random.nextInt(PIER_SIZES.length)];
                 boolean conduit = random.chance(CONDUIT_ODDS);

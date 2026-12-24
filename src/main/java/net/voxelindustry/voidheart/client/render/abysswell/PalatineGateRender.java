@@ -62,8 +62,12 @@ public class PalatineGateRender extends EntityRenderer<PalatineGate, PalatineGat
         float half = state.parted * PalatineGate.WIDTH / 2;
         if (half < LEAST)
             return;
-        var face = state.face;
-        float high = PalatineGate.HEIGHT / 2F;
+        slit(poseStack, collector, state.face, half, PalatineGate.HEIGHT / 2F);
+    }
+
+    /** A slit of the abyss standing on the pose's origin, half as wide and as high as given, a filament of light down each side. */
+    static void slit(PoseStack poseStack, SubmitNodeCollector collector, Direction face, float half, float high)
+    {
         poseStack.pushPose();
         poseStack.translate(face.getStepX() * BEFORE, high, face.getStepZ() * BEFORE);
         WellMirrors.submit(poseStack, collector, WellMirrors.blank(), face, half, high, 0, 1, 0);

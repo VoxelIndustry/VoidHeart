@@ -22,6 +22,10 @@ import net.voxelindustry.voidheart.common.content.palatine.JoiningBlock;
 import net.voxelindustry.voidheart.common.content.palatine.GlyphBlock;
 import net.voxelindustry.voidheart.common.content.palatine.ModuleBlock;
 import net.voxelindustry.voidheart.common.content.palatine.PalatineContent;
+import net.voxelindustry.voidheart.common.content.palatine.forge.CoalsBlock;
+import net.voxelindustry.voidheart.common.content.palatine.forge.ForgeContent;
+import net.voxelindustry.voidheart.common.content.palatine.forge.ForgeFireBlock;
+import net.voxelindustry.voidheart.common.content.palatine.seneschal.SeneschalContent;
 import net.voxelindustry.voidheart.common.content.palatine.wreck.WreckContent;
 
 import java.util.ArrayList;
@@ -46,6 +50,7 @@ final class PalatineModels
     private static final int MOSAICS = 4;
     /** The fallen shard's tiles, each face of a variant taking another. */
     private static final int SHARDS = 4;
+    private static final int FLAMES = 2;
 
     private PalatineModels()
     {
@@ -58,6 +63,8 @@ final class PalatineModels
         module(generator, PalatineContent.METAL, ModuleBlock.PANELS, PalatineModels::texture, "metal");
         leaf(generator);
         stairs(generator, PalatineContent.STAIRS, texture("dressed_1"));
+        module(generator, SeneschalContent.ARM, ModuleBlock.ASHLAR, PalatineModels::texture, "ashlar");
+        stairs(generator, SeneschalContent.ARM_STAIRS, texture("dressed_1"));
         mosaic(generator, PalatineContent.MOSAIC, "black");
         mosaic(generator, PalatineContent.MOSAIC_SLATE, "slate");
         mosaic(generator, PalatineContent.MOSAIC_GREEN, "green");
@@ -73,6 +80,7 @@ final class PalatineModels
         reeded(generator);
         socket(generator);
         shard(generator);
+        forge(generator);
         for (var block : new Block[] { PalatineContent.GLASS, PalatineContent.CONDUIT })
             generator.createTrivialBlock(block, net.minecraft.client.data.models.model.TexturedModel.createDefault(
                     target -> TextureMapping.cube(texture(name(target))), ModelTemplates.CUBE_ALL));
@@ -384,6 +392,76 @@ final class PalatineModels
         generator.registerSimpleItemModel(block, ModelLocationUtils.getModelLocation(block, "_0"));
     }
 
+    /** The forge's doors, its coals, alight or cold, and its fire, two crossed sheets twice a block's size that aren't there while it is out. */
+    private static void forge(BlockModelGenerators generator)
+    {
+        generator.createTrivialBlock(ForgeContent.PASSAGE, net.minecraft.client.data.models.model.TexturedModel.createDefault(
+                target -> TextureMapping.cube(texture(name(target))), ModelTemplates.CUBE_ALL));
+
+        var coals = new String[] { "coals", "coals_cold" };
+        for (var tile : coals)
+        {
+            var faces = new EnumMap<Direction, String>(Direction.class);
+            for (var face : Direction.values())
+                faces.put(face, tile);
+            generator.modelOutput.accept(Identifier.parse(path(tile)), () -> overlaid(faces, tile));
+        }
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(ForgeContent.COALS).with(PropertyDispatch.initial(CoalsBlock.LIT)
+                .select(true, BlockModelGenerators.plainVariant(Identifier.parse(path(coals[0]))))
+                .select(false, BlockModelGenerators.plainVariant(Identifier.parse(path(coals[1]))))));
+        generator.registerSimpleItemModel(ForgeContent.COALS, Identifier.parse(path(coals[0])));
+
+        var burning = new ArrayList<Weighted<Variant>>();
+        for (int v = 0; v < FLAMES; v++)
+        {
+            var model = Identifier.parse(path("fire_" + v));
+            String sprite = path("fire_" + v);
+            generator.modelOutput.accept(model, () -> fire(sprite));
+            burning.add(new Weighted<>(new Variant(model), 1));
+        }
+        var out = ModelTemplates.PARTICLE_ONLY.create(ForgeContent.FIRE, TextureMapping.particle(texture("coals_cold")), generator.modelOutput);
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(ForgeContent.FIRE).with(PropertyDispatch.initial(ForgeFireBlock.LIT)
+                .select(true, new MultiVariant(WeightedList.of(burning)))
+                .select(false, BlockModelGenerators.plainVariant(out))));
+        generator.registerSimpleItemModel(ForgeContent.FIRE, generator.createFlatItemModel(ForgeContent.FIRE.asItem(), texture("fire_1")));
+    }
+
+    private static JsonObject fire(String sprite)
+    {
+        var model = new JsonObject();
+        model.addProperty("ambientocclusion", false);
+        var textures = new JsonObject();
+        textures.addProperty("particle", sprite);
+        textures.addProperty("fire", sprite);
+        model.add("textures", textures);
+        var elements = new JsonArray();
+        for (int turn : new int[] { 45, -45 })
+        {
+            var element = new JsonObject();
+            element.add("from", vector(-8, 0, 8));
+            element.add("to", vector(24, 32, 8));
+            element.addProperty("shade", false);
+            element.addProperty("light_emission", 15);
+            var rotation = new JsonObject();
+            rotation.add("origin", vector(8, 0, 8));
+            rotation.addProperty("axis", "y");
+            rotation.addProperty("angle", turn);
+            element.add("rotation", rotation);
+            var faces = new JsonObject();
+            for (var side : new String[] { "north", "south" })
+            {
+                var face = new JsonObject();
+                face.addProperty("texture", "#fire");
+                face.add("uv", vector(0, 0, 16, 16));
+                faces.add(side, face);
+            }
+            element.add("faces", faces);
+            elements.add(element);
+        }
+        model.add("elements", elements);
+        return model;
+    }
+
     /**
      * Which tiles have lit grooves to lay over again: the glyphs, the lit bands, the strips' filaments and the socket, never a blank, a dark band, a face
      * with no band, a strip's face inside a field of strips, or a strip or a glyph gone out.
@@ -392,7 +470,7 @@ final class PalatineModels
     {
         if (tile.startsWith("carved_dark_") || tile.startsWith("light_dark_") || tile.startsWith("glyph_dark_") || tile.equals("carved_0") || tile.equals("light_15"))
             return false;
-        return tile.equals("socket") || tile.startsWith("shard_") || tile.startsWith("glyph_") && !tile.endsWith("blank") || tile.startsWith("carved_") || tile.startsWith("light_");
+        return tile.equals("socket") || tile.equals("coals") || tile.startsWith("shard_") || tile.startsWith("glyph_") && !tile.endsWith("blank") || tile.startsWith("carved_") || tile.startsWith("light_");
     }
 
     /**

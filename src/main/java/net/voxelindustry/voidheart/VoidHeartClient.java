@@ -424,10 +424,13 @@ public class VoidHeartClient implements ClientModInitializer
         net.voxelindustry.voidheart.client.shores.ShoresClient.register();
         net.voxelindustry.voidheart.client.render.palatine.PalatineHorizon.register();
         net.voxelindustry.voidheart.client.palatine.PalatineBreathClient.register();
+        net.voxelindustry.voidheart.client.palatine.QuickeningDarkClient.register();
         net.voxelindustry.voidheart.client.render.palatine.ConduitLightRender.register();
         net.voxelindustry.voidheart.client.palatine.SocketWakeClient.register();
         net.voxelindustry.voidheart.client.render.palatine.SocketWakeRender.register();
         net.voxelindustry.voidheart.client.palatine.ReliquaryClient.register();
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.palatine.boss.BossPayloads.Offer.TYPE,
+                (offer, context) -> net.voxelindustry.voidheart.client.screen.WarpBlightScreen.receive(offer));
         net.voxelindustry.voidheart.client.render.palatine.ReliquaryRender.register();
         net.voxelindustry.voidheart.client.palatine.SteleReading.register();
         net.voxelindustry.voidheart.client.palatine.BalanceClient.register();

@@ -315,6 +315,23 @@ public class VoidHeartRenderTypes
                         .setLayeringTransform(LayeringTransform.VIEW_OFFSET_Z_LAYERING).createRenderSetup()));
     }
 
+    /**
+     * What grows at the Seat's foot, see {@code quickening_void.fsh}: its body a hole of stars held to the screen with a pale rim along its edges, its crystal
+     * black facets with a sheen. Both light themselves, since it is fought in the dark; opaque and unculled, its dissolving cut out.
+     */
+    private static final RenderPipeline QUICKENING_PIPELINE = RenderPipeline.builder(RenderPipelines.ENTITY_NO_LIGHTMAP_SNIPPET)
+            .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/quickening_void"))
+            .withVertexShader(Identifier.fromNamespaceAndPath(MODID, "core/quickening_void"))
+            .withFragmentShader(Identifier.fromNamespaceAndPath(MODID, "core/quickening_void"))
+            .withBindGroupLayout(BindGroupLayouts.DISSOLVE_MASK_SAMPLER)
+            .withColorTargetState(ColorTargetState.DEFAULT)
+            .withCull(false)
+            .build();
+
+    public static final RenderType QUICKENING = RenderType.create(MODID + "_quickening_void",
+            RenderSetup.builder(QUICKENING_PIPELINE).withTexture("Sampler0", Identifier.fromNamespaceAndPath(MODID, "textures/entity/palatine/quickening.png"))
+                    .withTexture("DissolveMaskSampler", AbstractEndPortalRenderer.END_PORTAL_LOCATION).createRenderSetup());
+
     private static final Identifier SANCTUM_HALL = Identifier.fromNamespaceAndPath(MODID, "textures/misc/sanctum_window.png");
     private static final Map<Identifier, RenderType> SANCTUM_WINDOW = new HashMap<>();
 

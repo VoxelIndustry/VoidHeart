@@ -10,6 +10,7 @@ import net.voxelindustry.voidheart.common.content.palatine.JoiningBlock;
 import net.voxelindustry.voidheart.common.content.palatine.ModuleBlock;
 import net.voxelindustry.voidheart.common.content.palatine.PalatineLeafBlock;
 import net.voxelindustry.voidheart.common.content.palatine.PalatineContent;
+import net.voxelindustry.voidheart.common.content.palatine.forge.ForgeContent;
 import net.voxelindustry.voidheart.common.content.palatine.wreck.WreckContent;
 
 /**
@@ -133,6 +134,9 @@ public final class PalatineBlocks
                 case CARVED_DARK -> PalatineContent.CARVED_DARK.defaultBlockState();
                 case SHARD -> PalatineContent.SHARD.defaultBlockState();
                 case GLYPH, SCRIPT -> PalatineContent.GLYPH.defaultBlockState();
+                case PASSAGE -> ForgeContent.PASSAGE.defaultBlockState();
+                case FIRE -> ForgeContent.FIRE.defaultBlockState();
+                case COALS -> ForgeContent.COALS.defaultBlockState();
                 case REEDED -> PalatineContent.REEDED.defaultBlockState();
                 case GLASS -> PalatineContent.GLASS.defaultBlockState();
                 case LIGHT -> PalatineContent.LIGHT.defaultBlockState();

@@ -25,6 +25,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.core.Direction;
+import net.voxelindustry.voidheart.common.content.palatine.seneschal.Courts;
 import net.voxelindustry.voidheart.common.content.palatine.wreck.DisruptionFields;
 import net.voxelindustry.voidheart.common.content.mob.VoidMonster;
 import net.voxelindustry.voidheart.common.content.palatine.footman.MaskTilt.Kind;
@@ -390,7 +391,7 @@ public class Footman extends VoidMonster
     private boolean mayHunt(LivingEntity foe)
     {
         return foe.isAlive() && foe.level() == level() && canAttack(foe) && !(foe instanceof Player player && (player.isCreative() || player.isSpectator()))
-                && !DisruptionFields.shelters(foe) && (post == null || foe.distanceToSqr(Vec3.atBottomCenterOf(post)) < LEASH * LEASH);
+                && !DisruptionFields.shelters(foe) && !Courts.holds(level(), foe.position()) && (post == null || foe.distanceToSqr(Vec3.atBottomCenterOf(post)) < LEASH * LEASH);
     }
 
     private void hunt(ServerLevel level)

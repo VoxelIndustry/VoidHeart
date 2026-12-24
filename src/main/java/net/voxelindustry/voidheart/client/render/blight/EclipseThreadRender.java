@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
@@ -54,6 +55,9 @@ public final class EclipseThreadRender
     private static final float GLINT_LENGTH = 0.8F;
     private static final float GLINT_WIDTH  = 4 / 16F;
     private static final int   GLINT_COLOR  = 0xD9C8FF;
+    /** How much of a line's width its pale middle takes, and how near the camera, in blocks, it starts to thin so as not to fill the view. */
+    private static final float LINE         = 1.6F;
+    private static final float NEAR         = 4;
     private static final float SNAP_TICKS   = 5;
     /** How far a snapped half whips off its line as it goes back. */
     private static final float SNAP_WHIP    = 0.5F;
@@ -284,6 +288,56 @@ public final class EclipseThreadRender
         int alpha = (int) (255 * Mth.sin(glint.along() * Mth.PI));
         ribbon(pose, buffer, middle.subtract(direction.scale(half)).subtract(camera), middle.add(direction.scale(half)).subtract(camera), facing, GLINT_WIDTH,
                 ARGB.color(alpha, GLINT_COLOR));
+    }
+
+    /**
+     * One black thread for anything else that ties somebody, with a pale line down its middle so that it shows in the dark.
+     *
+     * @param from  its ends, as the pose has them
+     * @param eye   where the camera is, as the pose has it
+     * @param shown how strongly it is drawn, 0 to 1, and {@code bow} how far its middle sways
+     */
+    public static void submitThread(PoseStack poseStack, SubmitNodeCollector collector, Vec3 from, Vec3 to, Vec3 eye, float width, float shown, float bow, float time)
+    {
+        float sway = bow * Mth.sin(time * SWAY_RATE * 2 + (float) to.y);
+        int alpha = (int) (255 * Mth.clamp(shown, 0, 1));
+        collector.submitCustomGeometry(poseStack, THREAD, (pose, buffer) -> line(pose, buffer, from, to, eye, sway, width, ARGB.color(alpha, 0xFFFFFF)));
+        collector.order(1).submitCustomGeometry(poseStack, GLINT, (pose, buffer) -> line(pose, buffer, from, to, eye, sway, width * LINE, ARGB.color(alpha, GLINT_COLOR)));
+    }
+
+    /** One unbroken line, its joints shared, each of them turned to the camera from where it is and no wider near it than a thread is. */
+    private static void line(PoseStack.Pose pose, VertexConsumer buffer, Vec3 from, Vec3 to, Vec3 eye, float bow, float width, int color)
+    {
+        var along = to.subtract(from);
+        var side = along.cross(eye.subtract(from.add(to).scale(0.5)));
+        if (along.lengthSqr() < 1.0E-6 || side.lengthSqr() < 1.0E-6)
+            return;
+        side = side.normalize();
+        Vec3 previous = from, edge = Vec3.ZERO;
+        for (int i = 0; i <= SEGMENTS; i++)
+        {
+            float s = i / (float) SEGMENTS;
+            var point = from.add(along.scale(s)).add(side.scale(bow * Mth.sin(s * Mth.PI)));
+            var sight = eye.subtract(point);
+            var across = along.cross(sight);
+            across = across.lengthSqr() < 1.0E-6 ? side : across.normalize();
+            across = across.scale(width / 2 * Math.min(1, sight.length() / NEAR));
+            if (i > 0)
+            {
+                corner(pose, buffer, previous.subtract(edge), 1, color);
+                corner(pose, buffer, point.subtract(across), 1, color);
+                corner(pose, buffer, point.add(across), 0, color);
+                corner(pose, buffer, previous.add(edge), 0, color);
+            }
+            previous = point;
+            edge = across;
+        }
+    }
+
+    /** One corner of a line, whose sheets are read across their middle alone, where they are widest. */
+    private static void corner(PoseStack.Pose pose, VertexConsumer buffer, Vec3 at, float v, int color)
+    {
+        vertex(pose, buffer, (float) at.x, (float) at.y, (float) at.z, 0.5F, v, color);
     }
 
     /** A flat strip from one point to another, as wide as given, turned to face the camera about its own line. */

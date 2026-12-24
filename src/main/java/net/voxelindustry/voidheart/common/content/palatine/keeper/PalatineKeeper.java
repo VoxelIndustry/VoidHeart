@@ -70,8 +70,8 @@ public abstract class PalatineKeeper extends VoidMonster
         builder.define(DATA_SHARDS, 0);
     }
 
-    /** The mask it leaves whoever fought it. */
-    protected abstract KeeperMask leaves();
+    /** The mask it leaves whoever fought it, or null where it leaves none. */
+    protected abstract @Nullable KeeperMask leaves();
 
     /** Whether it goes about its office, nobody having given it a reason not to. */
     public abstract boolean isCalm();
@@ -211,7 +211,15 @@ public abstract class PalatineKeeper extends VoidMonster
         boolean stood = !isRemoved() && !dead;
         super.die(source);
         if (stood && dead && level() instanceof ServerLevel level)
-            KeeperMasks.fell(level.getServer(), leaves(), fighters);
+            fell(level, Set.copyOf(fighters));
+    }
+
+    /** It fell to those who struck it. */
+    protected void fell(ServerLevel level, Set<UUID> fighters)
+    {
+        var mask = leaves();
+        if (mask != null)
+            KeeperMasks.fell(level.getServer(), mask, fighters);
     }
 
     protected void sound(SoundEvent sound, Vec3 at, float volume)
