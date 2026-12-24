@@ -6,7 +6,6 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
-import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -100,19 +99,21 @@ final class GlebeVoidDraw
             }
             brought.addAll(group.carried);
         }
-        // How many of those each field would have to take back at once
-        var waiting = new Object2IntOpenHashMap<Object>();
+        // What each field would be asked a tick if it took all of those back at once
+        var waiting = new Object2LongOpenHashMap<Object>();
         for (long position : brought)
-            waiting.addTo(pools(level, BlockPos.of(position)), 1);
+        {
+            var cell = glebe.cell(position);
+            if (cell != null && cell.planting() == planting.id())
+                waiting.addTo(pools(level, BlockPos.of(position)), asks(cell, wanting.contains(position), clump));
+        }
         for (long position : planting.cells())
         {
             var cell = glebe.cell(position);
             if (cell == null)
                 continue;
-            // A clump's cells that leave its bloom to one of them pour through it, and have no further to grow
             boolean pouring = wanting.contains(position);
-            boolean growing = !pouring && cell.age() < GlebeBalance.RIPE_STEPS && (cell.stage() == Glebe.Stage.SPROUT || clump == 0);
-            if (!growing && !pouring)
+            if (asks(cell, pouring, clump) == 0)
                 continue;
             var pos = BlockPos.of(position);
             UUID owner = null;
@@ -120,7 +121,7 @@ final class GlebeVoidDraw
             // A field that left it short, or gave out while a root fed it, only takes it back with plenty to give, or enough once the root leaves it short too
             boolean poor = key != null && key != WELL && (starved.contains(position)
                     || brought.contains(position) && VoidEnergy.availableStanding(level, pos)
-                                                     < waiting.getInt(key) * GlebeBalance.VOID_DRAW_PER_CELL * (scanted.contains(position) ? 1 : GlebeBalance.VOID_PLENTY));
+                                                     < waiting.getLong(key) * (scanted.contains(position) ? 1 : GlebeBalance.VOID_PLENTY));
             long source = key != null && !poor ? Glebe.NOWHERE : glebe.carriedFrom(position, planting, ground);
             // A pocket no field covers pays its growth from the owner's reserve, unless that is spent and a root brings some
             if (key == null && pockets != null && !pouring)
@@ -145,10 +146,10 @@ final class GlebeVoidDraw
             var found = owner;
             var at = pos;
             var group = groups.computeIfAbsent(key, any -> new Group(at, found, any == WELL));
-            if (growing)
-                group.growing++;
-            else
+            if (pouring)
                 group.pouring++;
+            else
+                group.growing++;
             (carried ? group.carried : group.cells).add(position);
             (carried ? byCarried : byCell).put(position, group);
         }
@@ -156,6 +157,19 @@ final class GlebeVoidDraw
             return;
         byPlanting.put(planting.id(), new ArrayList<>(groups.values()));
         refreshed.put(planting.id(), level.getGameTime());
+    }
+
+    /**
+     * What a cell draws a tick, 0 for one with nothing left to do.
+     *
+     * @param pouring whether it wanted to pour essence on its last step
+     * @param clump   how many cells its planting's bloom gathers: past sprouting they pour through it, and have no further to grow
+     */
+    static long asks(Glebe.Cell cell, boolean pouring, int clump)
+    {
+        if (pouring)
+            return GlebeBalance.VOID_DRAW_POURING;
+        return cell.age() < GlebeBalance.RIPE_STEPS && (cell.stage() == Glebe.Stage.SPROUT || clump == 0) ? GlebeBalance.VOID_DRAW_PER_CELL : 0;
     }
 
     /** What a cell there draws on: the fields covering it, or a creative well, which feeds what it covers alone whatever fields reach there too. */

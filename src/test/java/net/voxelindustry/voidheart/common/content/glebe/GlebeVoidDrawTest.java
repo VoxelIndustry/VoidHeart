@@ -2,6 +2,7 @@ package net.voxelindustry.voidheart.common.content.glebe;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.SplittableRandom;
 
 import static net.voxelindustry.voidheart.common.content.glebe.Allele.*;
@@ -43,6 +44,23 @@ class GlebeVoidDrawTest
     {
         assertThat(VoidDrawAccount.due(GlebeBalance.POCKET_VOID_TICKS - 1)).isZero();
         assertThat(VoidDrawAccount.due(GlebeBalance.POCKET_VOID_TICKS * 3L + 7)).isEqualTo(3);
+    }
+
+    @Test
+    void aPouringCellAsksLessThanAGrowingOneAndARipeOneNothing()
+    {
+        assertThat(GlebeVoidDraw.asks(aged(0), false, 0)).isEqualTo(GlebeBalance.VOID_DRAW_PER_CELL);
+        assertThat(GlebeVoidDraw.asks(aged(GlebeBalance.RIPE_STEPS), true, 0)).isEqualTo(GlebeBalance.VOID_DRAW_POURING).isLessThan(GlebeBalance.VOID_DRAW_PER_CELL);
+        assertThat(GlebeVoidDraw.asks(aged(GlebeBalance.RIPE_STEPS), false, 0)).isZero();
+        assertThat(GlebeVoidDraw.asks(aged(GlebeBalance.GROWN_STEPS), false, 0)).isEqualTo(GlebeBalance.VOID_DRAW_PER_CELL);
+        assertThat(GlebeVoidDraw.asks(aged(GlebeBalance.GROWN_STEPS), false, 9)).as("left to the bloom it is part of").isZero();
+    }
+
+    private static Glebe.Cell aged(int age)
+    {
+        long cell = at(0, 0);
+        return Glebe.restore(2, 2, List.of(new Glebe.SavedLineage(1, 256)), List.of(new Glebe.SavedPlanting(1, 1, VOID_STRAIN)),
+                List.of(new Glebe.SavedCell(cell, 1, age))).cell(cell);
     }
 
     @Test
