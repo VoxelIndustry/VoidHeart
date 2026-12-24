@@ -23,7 +23,7 @@ class GlebeTillingTest
             GlebeTest.round(glebe, field, random);
         assertThat(glebe.tilledPending()).isEqualTo(1);
         var tilled = glebe.tilled();
-        assertThat(tilled).containsExactly(new Glebe.Tilled(planting.lineage(), at(0, 0), Glebe.Tilling.RIPENED));
+        assertThat(tilled).containsExactly(new Glebe.Tilled(planting.lineage(), planting.id(), planting.genome(), at(0, 0), Glebe.Tilling.RIPENED));
         assertThat(glebe.tilled()).isEmpty();
     }
 

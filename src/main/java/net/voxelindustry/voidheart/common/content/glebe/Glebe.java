@@ -78,8 +78,13 @@ public final class Glebe
         HEWN
     }
 
-    /** Something that befell a lineage at a position. */
-    public record Tilled(int lineage, long position, Tilling tilling)
+    /**
+     * Something that befell a lineage at a position.
+     *
+     * @param planting whose cell it was, which may have lost it or be gone altogether by the time this is read
+     * @param strain   that planting's own
+     */
+    public record Tilled(int lineage, int planting, Genome strain, long position, Tilling tilling)
     {
     }
 
@@ -1396,13 +1401,12 @@ public final class Glebe
             sport(planting, position, pressure, ground, random, changes);
     }
 
-    /** How many odd plants of a lineage stand for sports of too few cells to throw any themselves. */
+    /** How many strains of a lineage hold too few cells to throw any sport themselves, whether or not the odd plant each sprang as still stands. */
     int loneSports(int lineage)
     {
         int lone = 0;
-        for (long position : odd)
+        for (var planting : plantings.values())
         {
-            var planting = plantings.get(cells.get(position).planting);
             if (planting.lineage == lineage && planting.size() < GlebeBalance.SPORT_RIPE_CELLS)
                 lone++;
         }
@@ -1433,7 +1437,7 @@ public final class Glebe
             sport = new Planting(nextPlanting++, planting.lineage, genome, shaped, position);
             plantings.put(sport.id, sport);
         }
-        tilled.add(new Tilled(planting.lineage, position, Tilling.SPORTED));
+        till(planting.id, position, Tilling.SPORTED);
         // One that joins its kind's patch is no longer odd there, whatever sprang on it before
         if (besideOwn(position, sport))
             odd.remove(position);
@@ -1707,7 +1711,7 @@ public final class Glebe
     {
         var found = plantings.get(planting);
         if (found != null)
-            tilled.add(new Tilled(found.lineage, position, tilling));
+            tilled.add(new Tilled(found.lineage, planting, found.genome, position, tilling));
     }
 
     /** Hands over what befell lineages since the last call, oldest first, and forgets it. */

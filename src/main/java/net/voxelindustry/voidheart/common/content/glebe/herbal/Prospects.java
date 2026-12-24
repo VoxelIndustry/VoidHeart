@@ -2,10 +2,12 @@ package net.voxelindustry.voidheart.common.content.glebe.herbal;
 
 import net.voxelindustry.voidheart.common.content.glebe.Allele;
 import net.voxelindustry.voidheart.common.content.glebe.Genome;
+import net.voxelindustry.voidheart.common.content.glebe.GlebeBalance;
 import net.voxelindustry.voidheart.common.content.glebe.Locus;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.LinkedHashSet;
@@ -20,9 +22,10 @@ import java.util.Set;
  *
  * @param shows    per locus, the genes known to be able to show, the most dominant first
  * @param looks    a strain breeding true for each plant that can be told apart by its looks, no more than {@link #MOST_LOOKS}
+ * @param cut      whether there are more such plants than that
  * @param unknown  the loci where something not yet known may show
  */
-public record Prospects(Map<Locus, List<Allele>> shows, List<Genome> looks, Set<Locus> unknown)
+public record Prospects(Map<Locus, List<Allele>> shows, List<Genome> looks, boolean cut, Set<Locus> unknown)
 {
     static final int MOST_LOOKS = 128;
 
@@ -37,14 +40,9 @@ public record Prospects(Map<Locus, List<Allele>> shows, List<Genome> looks, Set<
     {
         var shows = new EnumMap<Locus, List<Allele>>(Locus.class);
         var unknown = EnumSet.noneOf(Locus.class);
+        int heaviest = 0;
         for (var locus : Locus.values())
         {
-            boolean forced = forces != null && forces.locus == locus;
-            if (forced && sureFire)
-            {
-                shows.put(locus, List.of(forces));
-                continue;
-            }
             var ofMother = herbal.hidden(mother, locus, seesHidden);
             var ofFather = herbal.hidden(father, locus, seesHidden);
             var may = new LinkedHashSet<Allele>();
@@ -53,13 +51,36 @@ public record Prospects(Map<Locus, List<Allele>> shows, List<Genome> looks, Set<
                     may.add(egg.dominantOver(pollen) ? egg : pollen);
             if (surprises(ofMother, ofFather, may) || surprises(ofFather, ofMother, may))
                 unknown.add(locus);
-            if (forced)
-                may.add(forces);
-            var ordered = new ArrayList<>(may);
-            ordered.sort((one, other) -> one == other ? 0 : one.dominantOver(other) ? -1 : 1);
-            shows.put(locus, List.copyOf(ordered));
+            heaviest += Math.max(heaviest(may), unknown.contains(locus) ? Math.max(heaviest(ofMother.may()), heaviest(ofFather.may())) : 0);
+            shows.put(locus, ordered(may));
         }
-        return new Prospects(shows, looks(shows), unknown);
+        if (forces != null)
+        {
+            // Too light for the mutagen to miss, as far as is known, every child shows its gene alone
+            if (sureFire || heaviest <= GlebeBalance.LIGHT_WEIGHT)
+            {
+                shows.put(forces.locus, List.of(forces));
+                unknown.remove(forces.locus);
+            }
+            else
+            {
+                var may = new LinkedHashSet<>(shows.get(forces.locus));
+                may.add(forces);
+                shows.put(forces.locus, ordered(may));
+            }
+        }
+        var looks = looks(shows);
+        return new Prospects(shows, looks, looks.size() < LOOKS.stream().mapToLong(locus -> shows.get(locus).size()).reduce(1, (one, other) -> one * other), unknown);
+    }
+
+    private static int heaviest(Collection<Allele> genes)
+    {
+        return genes.stream().mapToInt(gene -> gene.weight).max().orElse(0);
+    }
+
+    private static List<Allele> ordered(Collection<Allele> genes)
+    {
+        return genes.stream().sorted((one, other) -> one == other ? 0 : one.dominantOver(other) ? -1 : 1).toList();
     }
 
     private static Set<Allele> genes(Allele shown, Herbal.Hidden hidden)

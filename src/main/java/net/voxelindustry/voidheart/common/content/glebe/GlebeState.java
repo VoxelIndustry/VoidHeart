@@ -855,7 +855,7 @@ public final class GlebeState extends SavedData
                 schedule.add(planting.id(), now - random.nextInt(GlebeBalance.STEP_TICKS));
                 // One that ripened before its planter's Herbal told of it
                 if (glebe.ripe(planting.id()).length > 0)
-                    ripened(level, planting);
+                    ripened(level, planting.id(), planting.lineage(), planting.genome());
             }
         }
 
@@ -904,9 +904,8 @@ public final class GlebeState extends SavedData
     {
         for (var tilled : glebe.tilled())
         {
-            var cell = tilled.tilling() == Glebe.Tilling.RIPENED ? glebe.cell(tilled.position()) : null;
-            if (cell != null)
-                ripened(level, glebe.planting(cell.planting()));
+            if (tilled.tilling() == Glebe.Tilling.RIPENED)
+                ripened(level, tilled.planting(), tilled.lineage(), tilled.strain());
             var kept = tillages.computeIfAbsent(tilled.lineage(), any -> new ArrayDeque<>());
             kept.addLast(new Tillage(tilled, now, ++lastTillage));
             while (kept.size() > GlebeBalance.TILLAGES_KEPT || kept.peekFirst().time() < now - GlebeBalance.TILLAGE_TICKS)
@@ -916,12 +915,12 @@ public final class GlebeState extends SavedData
             tillages.values().removeIf(kept -> kept.isEmpty() || kept.peekLast().time() < now - GlebeBalance.TILLAGE_TICKS);
     }
 
-    /** Tells a planting's planter that it ripened, the first time it does. */
-    private void ripened(ServerLevel level, Glebe.@Nullable Planting planting)
+    /** Tells a planting's planter that it ripened, the first time it does, even if its kin took the cell since. */
+    private void ripened(ServerLevel level, int planting, int lineage, Genome strain)
     {
-        var owner = planting == null || !ripened.add(planting.id()) ? null : ownerOf(planting.lineage());
+        var owner = ripened.add(planting) ? ownerOf(lineage) : null;
         if (owner != null)
-            Herbals.ripened(level.getServer(), owner, planting.genome());
+            Herbals.ripened(level.getServer(), owner, strain);
     }
 
     /** The first thing that befell a lineage after the tillage of that number, within the last {@link GlebeBalance#TILLAGE_TICKS}, or null. */

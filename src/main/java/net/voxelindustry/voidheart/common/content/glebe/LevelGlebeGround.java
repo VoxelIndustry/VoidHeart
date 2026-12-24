@@ -208,7 +208,9 @@ final class LevelGlebeGround implements GlebeGround
         for (int y = BlockPos.getY(root) + 1; y < BlockPos.getY(position); y++)
         {
             var between = new BlockPos(x, y, z);
-            if (!open(level, between) && !GlebeContent.roomFor(Allele.ROOT, level.getBlockState(between)))
+            var state = level.getBlockState(between);
+            // A canopy's own trunk stands in the way of nothing
+            if (!open(level, between) && !state.is(GlebeContent.GLEBE_TRUNK) && !GlebeContent.roomFor(Allele.ROOT, state))
                 return false;
         }
         return true;

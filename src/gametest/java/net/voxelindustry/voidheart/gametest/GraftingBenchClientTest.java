@@ -133,6 +133,11 @@ public class GraftingBenchClientTest implements FabricClientGameTest
                         + " scions, not the 3 children");
             });
 
+            // Locked, or the hopper would catch a parent as it falls
+            server.runOnServer(minecraft -> minecraft.overworld().setBlockAndUpdate(below.north(), net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK.defaultBlockState()));
+            context.waitTicks(2);
+            expect(server.computeOnServer(minecraft -> !minecraft.overworld().getBlockState(below).getValue(net.minecraft.world.level.block.HopperBlock.ENABLED)),
+                    "the hopper under the bench wasn't locked");
             server.runCommand("setblock 0 " + FLAT_FEET + " 3 air destroy");
             context.waitTicks(5);
             int scions = server.computeOnServer(minecraft -> minecraft.overworld().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,

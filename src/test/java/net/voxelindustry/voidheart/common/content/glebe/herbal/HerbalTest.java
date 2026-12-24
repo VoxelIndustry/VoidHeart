@@ -217,6 +217,53 @@ class HerbalTest
         while (herbal.grown().containsKey(second))
             herbal.grow(WildStock.cut(WildStock.Source.WRITHING_GROWTH, random), false);
         assertThat(herbal.grown()).hasSize(Herbal.MOST_GROWN).containsKey(first);
+
+        // Its name taken back, it is the oldest without one
+        herbal.name(first, "", 2);
+        for (int more = 0; more < 40 && herbal.grown().containsKey(first); more++)
+            herbal.grow(WildStock.cut(WildStock.Source.WRITHING_GROWTH, random), false);
+        assertThat(herbal.grown()).hasSize(Herbal.MOST_GROWN).doesNotContainKey(first);
+    }
+
+    @Test
+    void aCopyLosesTheStrainsTheHerbalLetGo()
+    {
+        var herbal = new Herbal();
+        var copy = new Herbal();
+        var random = new SplittableRandom(4);
+        for (int i = 0; i < Herbal.MOST_GROWN + 60; i++)
+        {
+            herbal.grow(WildStock.cut(WildStock.Source.WRITHING_GROWTH, random), false);
+            var news = herbal.news();
+            if (news != null)
+                copy.read(news);
+        }
+        assertThat(copy.grown().keySet()).containsExactlyElementsOf(herbal.grown().keySet());
+
+        // One let go and grown again before the copy hears of it is the newest in both
+        var oldest = herbal.grown().keySet().iterator().next();
+        while (herbal.grown().containsKey(oldest))
+            herbal.grow(WildStock.cut(WildStock.Source.WRITHING_GROWTH, random), false);
+        herbal.grow(oldest, false);
+        copy.read(herbal.news());
+        assertThat(copy.grown().keySet()).containsExactlyElementsOf(herbal.grown().keySet());
+        assertThat(copy.grown().keySet()).last().isEqualTo(oldest);
+    }
+
+    @Test
+    void ofTwoNamesGivenOnOneTickTheLastHolds()
+    {
+        var mine = new Herbal();
+        var mates = new Herbal();
+        var strain = feeding(LIGHT, DARK);
+        mine.name(strain, "Pale Runner", StrainNames.next(10, List.of(mine.named(), mates.named())));
+        mates.name(strain, "Dusk", StrainNames.next(10, List.of(mine.named(), mates.named())));
+        assertThat(standing(mine, mates)).containsEntry(strain, "Dusk");
+        assertThat(standing(mates, mine)).containsEntry(strain, "Dusk");
+        mine.name(strain, "", StrainNames.next(10, List.of(mine.named(), mates.named())));
+        assertThat(standing(mine, mates)).isEmpty();
+        assertThat(StrainNames.latest(strain, List.of(mates.named(), mine.named()))).isNull();
+        assertThat(StrainNames.next(500, List.of(mine.named(), mates.named()))).as("Else it is the time it is").isEqualTo(500);
     }
 
     @Test

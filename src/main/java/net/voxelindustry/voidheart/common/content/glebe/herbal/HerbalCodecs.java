@@ -34,9 +34,6 @@ final class HerbalCodecs
     private static final Codec<Optional<Allele>> GENE = Codec.STRING.xmap(name -> Optional.ofNullable(Allele.byName(name)),
             gene -> gene.map(allele -> allele.name().toLowerCase(Locale.ROOT)).orElse(""));
 
-    private static final Codec<List<Allele>> GENES = GENE.listOf().xmap(genes -> genes.stream().flatMap(Optional::stream).toList(),
-            genes -> genes.stream().map(Optional::of).toList());
-
     private static final Codec<Origin> ORIGIN = RecordCodecBuilder.create(instance -> instance.group(
             Codec.STRING.xmap(name -> named(Where.values(), name).orElse(Where.SCION), HerbalCodecs::name).fieldOf("where").forGetter(Origin::where),
             GlebeCodecs.GENOME.optionalFieldOf("mother").forGetter(origin -> Optional.ofNullable(origin.mother())),
@@ -59,15 +56,20 @@ final class HerbalCodecs
             Codec.LONG.fieldOf("at").forGetter(Given::at)
     ).apply(instance, Given::new));
 
-    private static final Codec<Map<Locus, List<Allele>>> PROVEN = Codec.unboundedMap(Codec.STRING, GENES).xmap(saved ->
+    /** What a strain may hide by locus. Where one of its genes is no longer registered the rest prove nothing, as the strain itself reads otherwise there. */
+    private static final Codec<Map<Locus, List<Allele>>> PROVEN = Codec.unboundedMap(Codec.STRING, GENE.listOf()).xmap(saved ->
     {
         var proven = new LinkedHashMap<Locus, List<Allele>>();
-        saved.forEach((name, genes) -> named(Locus.values(), name).ifPresent(locus -> proven.put(locus, genes)));
+        saved.forEach((name, genes) ->
+        {
+            if (genes.stream().allMatch(Optional::isPresent))
+                named(Locus.values(), name).ifPresent(locus -> proven.put(locus, genes.stream().map(Optional::get).toList()));
+        });
         return proven;
     }, proven ->
     {
-        var saved = new LinkedHashMap<String, List<Allele>>();
-        proven.forEach((locus, genes) -> saved.put(name(locus), genes));
+        var saved = new LinkedHashMap<String, List<Optional<Allele>>>();
+        proven.forEach((locus, genes) -> saved.put(name(locus), genes.stream().map(Optional::of).toList()));
         return saved;
     });
 
@@ -173,6 +175,7 @@ final class HerbalCodecs
 
     static final StreamCodec<ByteBuf, Herbal.Page> PAGE = StreamCodec.composite(
             ByteBufCodecs.BOOL, Herbal.Page::whole,
+            STRAIN_SENT.apply(ByteBufCodecs.list()), Herbal.Page::gone,
             map(STRAIN_SENT, ORIGIN_SENT), Herbal.Page::grown,
             map(GENE_SENT, ORIGIN_SENT), Herbal.Page::met,
             map(STRAIN_SENT, map(constant(Locus.values()), GENE_SENT.apply(ByteBufCodecs.list()))), Herbal.Page::proven,

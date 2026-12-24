@@ -145,17 +145,21 @@ public final class GeneClues
         return true;
     }
 
-    /** Forgets the strains least lately grafted past a number, but for those to be kept. */
-    void trim(int most, Predicate<Genome> kept)
+    /** Forgets the strains least lately grafted past a number, but for those to be kept, which don't count towards it. Returns those forgotten. */
+    Set<Genome> trim(int most, Predicate<Genome> kept)
     {
-        int over = narrowed.size() - most;
+        var forgotten = new LinkedHashSet<Genome>();
+        long over = narrowed.keySet().stream().filter(kept.negate()).count() - most;
         for (var strains = narrowed.keySet().iterator(); over > 0 && strains.hasNext(); )
         {
-            if (kept.test(strains.next()))
+            var strain = strains.next();
+            if (kept.test(strain))
                 continue;
             strains.remove();
+            forgotten.add(strain);
             over--;
         }
+        return forgotten;
     }
 
     /** What is left possible for a strain, only at loci something was ruled out at. */
@@ -175,14 +179,14 @@ public final class GeneClues
         return List.copyOf(grafts);
     }
 
-    /** Takes what was saved or sent of a strain. Genes since taken out are passed over, and a locus left with none forgets what was proven there. */
+    /** Takes what was saved or sent of a strain, but at a locus where it can no longer hide all that was left possible: what was proven there was of another strain. */
     void take(Genome strain, Map<Locus, List<Allele>> known)
     {
         var fits = new EnumMap<Locus, List<Allele>>(Locus.class);
         known.forEach((locus, left) ->
         {
             var still = hideable(strain, locus).stream().filter(left::contains).toList();
-            if (!still.isEmpty())
+            if (!still.isEmpty() && still.size() == left.size())
                 fits.put(locus, still);
         });
         if (fits.isEmpty())

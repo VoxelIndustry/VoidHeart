@@ -267,7 +267,8 @@ public final class Herbals extends SavedData
         var herbal = herbals.of(player.getUUID());
         if (!herbals.grewTogether(server, player.getUUID(), strain))
             return;
-        herbal.name(strain, name, server.overworld().getGameTime());
+        var everyones = herbals.byPlayer.values().stream().map(Herbal::named).toList();
+        herbal.name(strain, name, StrainNames.next(server.overworld().getGameTime(), everyones));
         herbals.setDirty();
         sendNames(player);
         for (var mate : Covenants.matesOf(server, player.getUUID()))
@@ -288,11 +289,14 @@ public final class Herbals extends SavedData
     private List<Map<Genome, StrainNames.Given>> given(MinecraftServer server, UUID player)
     {
         var given = new ArrayList<Map<Genome, StrainNames.Given>>();
-        given.add(of(player).named());
-        for (var mate : Covenants.matesOf(server, player))
+        var covenant = new ArrayList<UUID>();
+        covenant.add(player);
+        covenant.addAll(Covenants.matesOf(server, player));
+        // Asked of one not there, theirs isn't begun: it would then never be from what they planted
+        for (var one : covenant)
         {
-            if (byPlayer.containsKey(mate))
-                given.add(byPlayer.get(mate).named());
+            if (byPlayer.containsKey(one))
+                given.add(byPlayer.get(one).named());
         }
         return given;
     }
