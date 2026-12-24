@@ -6,6 +6,7 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
+import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -88,12 +89,21 @@ final class GlebeVoidDraw
         var groups = new HashMap<Object, Group>();
         var starved = new LongOpenHashSet();
         var brought = new LongOpenHashSet();
+        // Those of them the root's end left short
+        var scanted = new LongOpenHashSet();
         for (var group : before)
         {
             if (!group.well && group.account.asked() > 0 && !group.account.met(true))
+            {
                 starved.addAll(group.cells);
+                scanted.addAll(group.carried);
+            }
             brought.addAll(group.carried);
         }
+        // How many of those each field would have to take back at once
+        var waiting = new Object2IntOpenHashMap<Object>();
+        for (long position : brought)
+            waiting.addTo(pools(level, BlockPos.of(position)), 1);
         for (long position : planting.cells())
         {
             var cell = glebe.cell(position);
@@ -107,9 +117,10 @@ final class GlebeVoidDraw
             var pos = BlockPos.of(position);
             UUID owner = null;
             var key = pools(level, pos);
-            // A field that left it short, or gave out while a root fed it, only takes it back once it holds a whole step's worth
+            // A field that left it short, or gave out while a root fed it, only takes it back with plenty to give, or enough once the root leaves it short too
             boolean poor = key != null && key != WELL && (starved.contains(position)
-                    || brought.contains(position) && VoidEnergy.availableStanding(level, pos) < brought.size() * GlebeBalance.VOID_DRAW_PER_CELL * GlebeBalance.STEP_TICKS);
+                    || brought.contains(position) && VoidEnergy.availableStanding(level, pos)
+                                                     < waiting.getInt(key) * GlebeBalance.VOID_DRAW_PER_CELL * (scanted.contains(position) ? 1 : GlebeBalance.VOID_PLENTY));
             long source = key != null && !poor ? Glebe.NOWHERE : glebe.carriedFrom(position, planting, ground);
             // A pocket no field covers pays its growth from the owner's reserve, unless that is spent and a root brings some
             if (key == null && pockets != null && !pouring)

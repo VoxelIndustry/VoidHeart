@@ -25,6 +25,7 @@ import net.voxelindustry.voidheart.common.energy.creative.CreativeEnergyContent;
 import net.voxelindustry.voidheart.common.energy.grid.VoidGrid;
 import net.voxelindustry.voidheart.common.energy.grid.VoidGridContent;
 import net.voxelindustry.voidheart.common.energy.storage.CellSocketTile;
+import net.voxelindustry.voidheart.common.energy.storage.RubrumBalance;
 import net.voxelindustry.voidheart.common.energy.storage.RubrumCellItem;
 import net.voxelindustry.voidheart.common.energy.storage.RubrumContent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
@@ -133,7 +134,12 @@ public class GlebeStoreysClientTest implements FabricClientGameTest
         server.runCommand("setblock " + CHANNEL_X + " " + GROUND + " -5 water");
         context.waitTicks(5);
         plant(server, strain(Allele.ROOT, Allele.RUNNER, Allele.WATER, Allele.NOTHING), new BlockPos(CHANNEL_X + 1, GROUND, -5));
-        grow(server, 500);
+        for (int grown = 0; grown < 4000 && !server.computeOnServer(minecraft -> minecraft.overworld().getBlockState(treetop.atY(GROUND)).is(GlebeContent.GLEBE_ROOT)); grown += 100)
+        {
+            grow(server, 100);
+            context.waitTicks(2);
+        }
+        expect(server.computeOnServer(minecraft -> minecraft.overworld().getBlockState(treetop.atY(GROUND)).is(GlebeContent.GLEBE_ROOT)), "the root never came under the canopy's place");
         plant(server, strain(Allele.CANOPY, Allele.RUNNER, Allele.WATER, Allele.NOTHING), treetop);
         grow(server, 60);
         context.waitTicks(5);
@@ -237,6 +243,83 @@ public class GlebeStoreysClientTest implements FabricClientGameTest
         expect(cells(server, Allele.CREEPER) == 0, cells(server, Allele.CREEPER) + " creeper cells hang on nothing with their stalks gone");
     }
 
+    /**
+     * One of two cells a root feeds stands in a field of its own, hung so high that it reaches neither the root under it nor the cell beside it. Able to feed it,
+     * the field leaves it to the root while that feeds it well, and takes it back once the root falls short.
+     */
+    private static void ownFieldTakesBack(ClientGameTestContext context, TestServerContext server, int edge, BlockPos carpet, List<BlockPos> gone)
+    {
+        server.runCommand("fill " + (edge - 3) + " " + CELL + " 40 " + (edge + 8) + " " + CELL + " 40 torch");
+        server.runCommand("fill " + carpet.getX() + " " + CELL + " 40 " + (carpet.getX() - 1) + " " + CELL + " 40 air");
+        server.runCommand("fill " + (carpet.getX() + 1) + " " + GROUND + " 40 " + (edge + 8) + " " + GROUND + " 40 oak_planks");
+        var bundle = server.computeOnServer(minecraft ->
+        {
+            int radius = VoidGrid.pylonsCovering(minecraft.overworld(), PYLON.offset(4, -1, 0)).getFirst().radius();
+            for (int up = radius * 3 / 5; up <= radius; up++)
+            {
+                int along = (int) Math.sqrt(radius * radius - up * up);
+                if (along * along + (up + 1) * (up + 1) > radius * radius)
+                    return carpet.offset(along, up, 0);
+            }
+            throw new AssertionError("no field of radius " + radius + " ends between the carpet and the root under it");
+        });
+        var socket = bundle.offset(1, 0, 1);
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            for (var pos : gone)
+                level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+            level.setBlockAndUpdate(bundle.below(), VoidGridContent.AZURIUM_PYLON.defaultBlockState());
+            level.setBlockAndUpdate(bundle, VoidHeartBlocks.LARGE_AZURIUM_BUNDLE.defaultBlockState().setValue(BlockStateProperties.FACING, Direction.UP));
+            level.setBlockAndUpdate(socket, RubrumContent.CELL_SOCKET.defaultBlockState());
+            charge(minecraft, socket, RubrumBalance.CELL_CAPACITY);
+            level.setBlockAndUpdate(WELL, CreativeEnergyContent.CREATIVE_VOID_WELL.defaultBlockState());
+        });
+        waitFor(context, server, 200, "the high field never gave the carpet's place anything, or the first never came back", minecraft ->
+                VoidEnergy.availableStanding(minecraft.overworld(), carpet) > 0 && VoidEnergy.availableStanding(minecraft.overworld(), new BlockPos(edge, GROUND, 40)) > 0);
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            expect(VoidEnergy.drawsFrom(level, carpet.below()).isEmpty() && VoidEnergy.drawsFrom(level, carpet.west()).isEmpty(), "the high field reaches past the carpet");
+            expect(java.util.Collections.disjoint(VoidEnergy.drawsFrom(level, carpet), VoidEnergy.drawsFrom(level, new BlockPos(edge, GROUND, 40))), "the high pylon is linked to the supplied one");
+            charge(minecraft, socket, 0);
+        });
+        plant(server, strain(Allele.CARPET, Allele.SESSILE, Allele.VOID, Allele.NOTHING), carpet);
+        server.runOnServer(minecraft ->
+        {
+            var state = GlebeState.get(minecraft.overworld());
+            expect(state.sow(minecraft.overworld(), state.glebe().cell(carpet.asLong()).planting(), carpet.west()) != null, "no second cell was sown");
+        });
+        waitFor(context, server, 12 * GlebeBalance.STEP_TICKS, () -> "the root never fed both cells, ages " + age(server, carpet) + " and " + age(server, carpet.west()),
+                minecraft -> age(minecraft, carpet) >= 2 && age(minecraft, carpet.west()) >= 2);
+        server.runOnServer(minecraft -> charge(minecraft, socket, RubrumBalance.CELL_CAPACITY));
+        int fedByRoot = age(server, carpet);
+        waitFor(context, server, 4 * GlebeBalance.STEP_TICKS, "the carpet stopped", minecraft -> age(minecraft, carpet) >= fedByRoot + 2);
+        expect(!server.computeOnServer(minecraft -> drawnAt(minecraft, carpet)), "the carpet left a root that feeds it well");
+
+        // Short for half a step, and back before it ends
+        server.runOnServer(minecraft -> minecraft.overworld().setBlockAndUpdate(WELL, Blocks.AIR.defaultBlockState()));
+        context.waitTicks(GlebeBalance.STEP_TICKS / 2);
+        server.runOnServer(minecraft -> minecraft.overworld().setBlockAndUpdate(WELL, CreativeEnergyContent.CREATIVE_VOID_WELL.defaultBlockState()));
+        waitFor(context, server, GlebeBalance.STEP_TICKS, "the carpet's own field never took it back from a root that fell short", minecraft -> drawnAt(minecraft, carpet));
+        int own = age(server, carpet);
+        waitFor(context, server, 3 * GlebeBalance.STEP_TICKS, "the carpet never grew on its own field again", minecraft -> age(minecraft, carpet) > own);
+    }
+
+    /** Sets a rubrum cell of that charge in a socket. */
+    private static void charge(MinecraftServer minecraft, BlockPos socket, long charge)
+    {
+        var cell = new ItemStack(RubrumContent.RUBRUM_CELL);
+        RubrumCellItem.setCharge(cell, charge);
+        ((CellSocketTile) minecraft.overworld().getBlockEntity(socket)).setCell(cell);
+    }
+
+    /** Whether any field gives something at that very place. */
+    private static boolean drawnAt(MinecraftServer minecraft, BlockPos pos)
+    {
+        return VoidGrid.get(minecraft.overworld()).flow().pylons().stream().anyMatch(pylon -> pylon.fed().getOrDefault(pos, 0L) > 0);
+    }
+
     private static void rootCarriesVoid(ClientGameTestContext context, TestServerContext server)
     {
         tpFlying(server, PYLON.getX() + 0.5, CELL + 10, 30.5);
@@ -300,7 +383,7 @@ public class GlebeStoreysClientTest implements FabricClientGameTest
         {
             var level = minecraft.overworld();
             level.setBlockAndUpdate(socket, RubrumContent.CELL_SOCKET.defaultBlockState());
-            ((CellSocketTile) level.getBlockEntity(socket)).setCell(new ItemStack(RubrumContent.RUBRUM_CELL));
+            charge(minecraft, socket, 0);
         });
         context.waitTicks(20);
         int carried = age(server, carpet);
@@ -309,16 +392,13 @@ public class GlebeStoreysClientTest implements FabricClientGameTest
         int before = age(server, carpet);
         // As late as this, or the root's sprouts there drink it first
         context.waitTicks(GlebeBalance.STEP_TICKS - 15);
-        server.runOnServer(minecraft ->
-        {
-            var cell = new ItemStack(RubrumContent.RUBRUM_CELL);
-            RubrumCellItem.setCharge(cell, GlebeBalance.VOID_DRAW_PER_CELL * GlebeBalance.STEP_TICKS / 2);
-            ((CellSocketTile) minecraft.overworld().getBlockEntity(socket)).setCell(cell);
-        });
+        server.runOnServer(minecraft -> charge(minecraft, socket, GlebeBalance.VOID_DRAW_PER_CELL * GlebeBalance.STEP_TICKS / 2));
         context.waitTicks(3);
         expect(server.computeOnServer(minecraft -> VoidEnergy.availableStanding(minecraft.overworld(), carpet)) > 0, "the idle field holds nothing of its cell's");
         context.waitTicks(4 * GlebeBalance.STEP_TICKS);
         expect(age(server, carpet) == before, "the carpet kept growing with the field its root meets unsupplied, from age " + before + " to " + age(server, carpet));
+
+        ownFieldTakesBack(context, server, edge, carpet, List.of(idle, idle.above(), socket));
         System.out.println("[Glebe storeys] field ends at x " + edge + ", carried carpet stopped at age " + before);
     }
 
