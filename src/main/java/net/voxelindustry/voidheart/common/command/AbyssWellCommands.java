@@ -43,7 +43,7 @@ final class AbyssWellCommands
                     heart.setFree(true);
                     heart.skipTo(context.getSource().getLevel(), 1);
                 })))
-                .then(literal("close").executes(context -> work(context, "The well lets go", WellHeartTile::stopSearch))));
+                .then(literal("close").executes(AbyssWellCommands::close)));
     }
 
     /** A whole well a few blocks before the player, its mirror facing them, free to run. */
@@ -63,6 +63,20 @@ final class AbyssWellCommands
         }
         context.getSource().sendSuccess(() -> Component.literal("Raised a well at " + origin.toShortString()), false);
         return 1;
+    }
+
+    /** Gives up the nearest well's search or shuts its portal, which it won't do between finding its way and opening. */
+    private static int close(CommandContext<CommandSourceStack> context)
+    {
+        var heart = nearest(context);
+        if (heart != null && !heart.stopSearch())
+        {
+            context.getSource().sendFailure(Component.literal("The well has nothing to let go of now"));
+            return 0;
+        }
+        return work(context, "The well lets go", well ->
+        {
+        });
     }
 
     private static int search(CommandContext<CommandSourceStack> context)

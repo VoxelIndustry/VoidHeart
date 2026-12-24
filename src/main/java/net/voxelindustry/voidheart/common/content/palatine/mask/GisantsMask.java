@@ -15,7 +15,8 @@ import java.util.UUID;
 
 /**
  * The Gisant's Mask, of the keepers that lie two and two. A blow by hand on a foe stands its wearer's {@link SteelReflection} across it from them, and every
- * third blow it strikes with them ({@link MirrorStance}), at the foe and at all else before it.
+ * third blow it strikes with them ({@link MirrorStance}), at the foe and at all else before it. The blow that fells a foe isn't counted, since nothing is
+ * left for it to stand across.
  */
 public final class GisantsMask
 {

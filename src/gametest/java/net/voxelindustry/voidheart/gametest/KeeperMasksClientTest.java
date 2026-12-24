@@ -39,6 +39,9 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 public class KeeperMasksClientTest implements FabricClientGameTest
 {
     private static final int   SETTLE_TICKS = 10;
+    /** How many steps to each side the view turns in a sweep, and how far each is. */
+    private static final int   SWEEP_STEPS = 2;
+    private static final float SWEEP_DEGREES = 3;
     private static final int   CLOSE_FOV    = 30;
     private static final double X = 0.5, Z = 0.5;
 
@@ -157,10 +160,33 @@ public class KeeperMasksClientTest implements FabricClientGameTest
         freezeTime(server, "midnight");
         context.waitTicks(SETTLE_TICKS);
         context.takeScreenshot("keeper-mask-dark");
+        sweep(context, server);
         freezeTime(server, "noon");
         context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
         context.waitTicks(SETTLE_TICKS);
         context.takeScreenshot("keeper-mask-first-person");
+    }
+
+    /** The glow in the dark from a few steps of the same turn, everything else held still, so that anything flickering as the view moves shows. */
+    private static void sweep(ClientGameTestContext context, TestServerContext server)
+    {
+        float yaw = context.computeOnClient(minecraft -> minecraft.player.getYRot());
+        server.runCommand("tick freeze");
+        try
+        {
+            for (int step = -SWEEP_STEPS; step <= SWEEP_STEPS; step++)
+            {
+                float turned = yaw + step * SWEEP_DEGREES;
+                context.runOnClient(minecraft -> minecraft.player.setYRot(turned));
+                context.waitTicks(2);
+                context.takeScreenshot("keeper-mask-sweep-" + (step + SWEEP_STEPS));
+            }
+        }
+        finally
+        {
+            context.runOnClient(minecraft -> minecraft.player.setYRot(yaw));
+            server.runCommand("tick unfreeze");
+        }
     }
 
     private static void pallbearer(ClientGameTestContext context, TestServerContext server)

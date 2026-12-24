@@ -68,6 +68,8 @@ public class SteelReflectionRender extends EntityRenderer<SteelReflection, Steel
         image.leashStates = null;
         // Steel through and through: what they wear is part of it, but for the mask
         image.headEquipment = ItemStack.EMPTY;
+        image.wornHeadType = null;
+        image.wornHeadProfile = null;
         image.chestEquipment = ItemStack.EMPTY;
         image.legsEquipment = ItemStack.EMPTY;
         image.feetEquipment = ItemStack.EMPTY;

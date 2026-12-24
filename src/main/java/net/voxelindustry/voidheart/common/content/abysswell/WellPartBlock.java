@@ -54,6 +54,16 @@ public abstract class WellPartBlock extends Block
         return defaultBlockState().setValue(spot(), spot).setValue(FACING, facing);
     }
 
+    /** Whether this block is held by another formed well than the one whose heart stands here: two may stand side by side, but never share a block. */
+    boolean isHeldByAnother(Level level, BlockPos pos, BlockState state, BlockPos heart)
+    {
+        int spot = state.getValue(spot());
+        if (spot == 0)
+            return false;
+        var holder = pos.subtract(WellLayout.part(kind(), spot).offset(state.getValue(FACING)));
+        return !holder.equals(heart) && level.isLoaded(holder) && level.getBlockEntity(holder) instanceof WellHeartTile well && well.isFormed();
+    }
+
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder)
     {

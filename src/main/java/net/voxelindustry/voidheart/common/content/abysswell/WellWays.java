@@ -84,6 +84,8 @@ public final class WellWays extends SavedData
         var server = from.getServer();
         if (!VoidPalatine.arrive(player, arrival))
             return false;
+        // A second heart beating as they cross goes on where they stand now
+        SecondHeart.carrySequence(player);
         var state = get(server);
         state.ways.put(player.getUUID(), new Way(from.dimension(), well.outside(), well.facing().toYRot(), well.getBlockPos().immutable()));
         state.setDirty();
@@ -130,6 +132,7 @@ public final class WellWays extends SavedData
     {
         player.stopRiding();
         TeleportUtil.teleport(player, level, SecondHeart.standingSpot(player, level, way.outside()), way.yaw(), 0);
+        SecondHeart.carrySequence(player);
         player.resetFallDistance();
     }
 
