@@ -26,7 +26,7 @@ import java.util.Set;
  * Finds the way a walled-in machine would take if it could kick through what may be broken, and the first wall on it. What nothing breaks, as the fort's
  * shell, its doors and shutters, still bars it, and open ground is always taken over a wall where there is any.
  */
-final class BreachPath
+public final class BreachPath
 {
     /** How many blocks further a machine walks rather than kick through one. */
     private static final float WALL_COST = 8;
@@ -38,7 +38,7 @@ final class BreachPath
      * @param way   the way it kicks
      * @param wall  the blocks in the way there, highest first
      */
-    record Breach(BlockPos stand, Direction way, List<BlockPos> wall)
+    public record Breach(BlockPos stand, Direction way, List<BlockPos> wall)
     {
     }
 
@@ -47,7 +47,7 @@ final class BreachPath
     }
 
     /** @return the first wall between a machine and a place, or null if kicking through walls doesn't bring it there or there is none in the way */
-    static @Nullable Breach find(ServerLevel level, Mob mob, BlockPos to, boolean opensDoors)
+    public static @Nullable Breach find(ServerLevel level, Mob mob, BlockPos to, boolean opensDoors)
     {
         var evaluator = new Evaluator();
         evaluator.setCanFloat(true);
@@ -72,7 +72,7 @@ final class BreachPath
      *
      * @return whether a machine can walk to a place without kicking anything down
      */
-    static boolean isOpen(ServerLevel level, Mob mob, BlockPos to, boolean opensDoors)
+    public static boolean isOpen(ServerLevel level, Mob mob, BlockPos to, boolean opensDoors)
     {
         var evaluator = new WalkNodeEvaluator();
         evaluator.setCanFloat(mob.getNavigation().canFloat());
@@ -92,7 +92,7 @@ final class BreachPath
     }
 
     /** @return whether a block stands in a machine's way and gives to a kick */
-    static boolean gives(BlockGetter level, BlockPos pos, BlockState state)
+    public static boolean gives(BlockGetter level, BlockPos pos, BlockState state)
     {
         return state.getDestroySpeed(level, pos) >= 0 && !state.getCollisionShape(level, pos).isEmpty();
     }

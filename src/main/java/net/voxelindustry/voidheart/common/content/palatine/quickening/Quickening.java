@@ -544,6 +544,9 @@ public class Quickening extends PalatineKeeper implements PartyBoss
     {
         if (phase() == QuickeningPhase.SLEEP)
             wake();
+        // It would keep another in its place
+        if (limb(part) == QuickPart.State.HARD)
+            return;
         if (growth.soft() != null && growth.soft() != part)
             growth.cut();
         letGoOfSoft();

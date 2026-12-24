@@ -23,21 +23,27 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.voxelindustry.voidheart.VoidHeart;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierArena;
+import net.voxelindustry.voidheart.common.content.underway.security.BreachPath;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierDrawnPropTile;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierMachineTile;
@@ -143,6 +149,11 @@ public class KernacianMess extends Automaton implements PartyBoss
     private int leapInterval = LEAP_INTERVAL_MIN;
     private int outOfReach;
     private boolean favourHammer;
+    /** How long it has walked without getting anywhere, and from where. */
+    private int held;
+    private Vec3 heldAt = Vec3.ZERO;
+    /** Whether its blades clear what is built all round it, as its way out may lie round its gantry rather than straight at its target. */
+    private boolean cutsRound;
     private Vec3 leapFrom = Vec3.ZERO;
     private Vec3 leapTo = Vec3.ZERO;
     private int beamCooldown;
@@ -604,10 +615,11 @@ public class KernacianMess extends Automaton implements PartyBoss
         getLookControl().setLookAt(target, 30, 30);
         boolean onFloor = onTheChart(target.position()) && target.getY() < floorY + 4;
         double distance = horizontal(target);
+        noteHeld(target);
         boolean reachable = onFloor && distance <= LEAP_FAR && target.getY() < getY() + 2;
         outOfReach = reachable ? 0 : outOfReach + 1;
         var next = MessTactics.choose(new MessTactics.Situation(distance, onFloor, sinceLeap, leapInterval, outOfReach, twinCutCooldown == 0, hammerCooldown == 0,
-                reloadTicks() == 0, favourHammer, coreOpen(), beamCooldown == 0, venting() > 0, underGantry()));
+                reloadTicks() == 0, favourHammer, coreOpen(), beamCooldown == 0, venting() > 0, underGantry(), isBarred(level, target), held >= SHUT_IN_TICKS));
         if (next != Action.STALKING)
         {
             start(level, next, target);
@@ -648,9 +660,100 @@ public class KernacianMess extends Automaton implements PartyBoss
         return position().add(ahead.scale(side * (GANTRY_HALF_DEPTH + getBbWidth() / 2 + GANTRY_CLEARANCE) - now));
     }
 
+    /** Counts how long it has been walking at its target without getting anywhere. */
+    private void noteHeld(LivingEntity target)
+    {
+        boolean moves = position().distanceToSqr(heldAt) > 0.25;
+        if (moves || horizontalTo(clamp(target.position())) <= STAND_REACH)
+        {
+            held = 0;
+            heldAt = position();
+        }
+        else
+            held++;
+    }
+
+    /**
+     * @return whether something built stands in its way that its blades bring down: close ahead of it and too high to step on, round it once it has got
+     * nowhere for a moment, or under a target perched out of its reach
+     */
+    private boolean isBarred(ServerLevel level, LivingEntity target)
+    {
+        if (centre == null || !level.getGameRules().get(GameRules.MOB_GRIEFING))
+            return false;
+        var goal = clamp(target.position());
+        var way = new Vec3(goal.x - getX(), 0, goal.z - getZ());
+        var body = getBoundingBox();
+        var ahead = new AABB(body.minX, floorY + 2.1, body.minZ, body.maxX, body.maxY, body.maxZ);
+        if (way.horizontalDistance() > STAND_REACH && isBuiltIn(level, ahead.expandTowards(way.normalize().scale(BARRED_AHEAD))))
+            return true;
+        // Once held, even what it might have stepped over, such as a fence
+        if (held >= HELD_TICKS && isBuiltIn(level, ahead.setMinY(floorY + 1.1).inflate(BARRED_AHEAD, 0, BARRED_AHEAD)))
+            return true;
+        // No higher than its blades fell, or what they leave standing would have it cut at nothing for good
+        double top = Math.min(target.getY() - 0.1, floorY + FELL_MOST + 0.9);
+        return target.getY() >= getY() + 2 && onTheChart(target.position()) && horizontal(target) <= TWIN_CUT_REACH - 0.5
+               && isBuiltIn(level, new AABB(target.getX() - 0.3, floorY + 1.1, target.getZ() - 0.3, target.getX() + 0.3, top, target.getZ() + 0.3));
+    }
+
+    /**
+     * @return whether a block was put up by someone and gives to it. The hall itself is unbreakable but for its loose furnishings, which it leaves be:
+     * all of them off the star chart, and on it those the hall was furnished with, as the lamps round the drum
+     */
+    private boolean isBuilt(ServerLevel level, BlockPos pos)
+    {
+        var state = level.getBlockState(pos);
+        return pos.getY() > floorY && BreachPath.gives(level, pos, state)
+               && !(state.getBlock() instanceof AtelierPropBlock && (!onTheChart(Vec3.atCenterOf(pos)) || isFurnished(level, pos)));
+    }
+
+    /** @return whether the hall was laid out with a prop at a place */
+    private boolean isFurnished(ServerLevel level, BlockPos pos)
+    {
+        var site = site(level);
+        return site != null && AtelierPlan.get().prop(site.planX(pos.getX(), pos.getZ()), pos.getY() - UnderwayLevels.MIN_Y, site.planZ(pos.getX(), pos.getZ())) != AtelierPlan.NO_PROP;
+    }
+
+    private boolean isBuiltIn(ServerLevel level, AABB box)
+    {
+        for (var pos : BlockPos.betweenClosed(Mth.floor(box.minX), Mth.floor(box.minY), Mth.floor(box.minZ), Mth.floor(box.maxX), Mth.floor(box.maxY), Mth.floor(box.maxZ)))
+            if (isBuilt(level, pos))
+                return true;
+        return false;
+    }
+
+    /** Breaks a built block, dropping it, where mobs may. @return whether it went */
+    private boolean smash(ServerLevel level, BlockPos pos)
+    {
+        return level.getGameRules().get(GameRules.MOB_GRIEFING) && isBuilt(level, pos) && level.destroyBlock(pos, true, this, Block.UPDATE_LIMIT);
+    }
+
+    /** Clears what is built over the floor within a radius of a spot, up to a height. */
+    private void smashRound(ServerLevel level, Vec3 spot, double radius, int height)
+    {
+        int reach = Mth.ceil(radius);
+        for (var pos : BlockPos.betweenClosed(Mth.floor(spot.x) - reach, floorY + 1, Mth.floor(spot.z) - reach, Mth.floor(spot.x) + reach, floorY + height, Mth.floor(spot.z) + reach))
+            if (Math.hypot(pos.getX() + 0.5 - spot.x, pos.getZ() + 0.5 - spot.z) <= radius + 0.5)
+                smash(level, pos);
+    }
+
+    /** Its blades take whatever is built within their sweep, or all round it once it has been held, higher the higher its target stands on it. */
+    private void fell(ServerLevel level, @Nullable LivingEntity target)
+    {
+        int reach = Mth.ceil(TWIN_CUT_REACH);
+        int height = target == null ? FELL_LEAST : Mth.clamp(Mth.ceil(target.getY()) - floorY, FELL_LEAST, FELL_MOST);
+        for (var pos : BlockPos.betweenClosed(getBlockX() - reach, floorY + 1, getBlockZ() - reach, getBlockX() + reach, floorY + height, getBlockZ() + reach))
+            if (cutsRound || MessTactics.inCut(getYRot(), pos.getX() + 0.5 - getX(), pos.getZ() + 0.5 - getZ()))
+                smash(level, pos);
+    }
+
     private void start(ServerLevel level, Action action, LivingEntity target)
     {
         getNavigation().stop();
+        cutsRound = held >= HELD_TICKS;
+        // A shot or a beam gets it no further out of what holds it, and a hammer blow only clears what lies ahead, so the next cut still goes all round
+        if (action != Action.ARBALEST && action != Action.BEAM && action != Action.HAMMER)
+            held = 0;
         act(action);
         switch (action)
         {
@@ -690,6 +793,7 @@ public class KernacianMess extends Automaton implements PartyBoss
         if (actionTicks == windup || actionTicks == windup + TWIN_CUT_SECOND_BLADE)
         {
             level.playSound(null, blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 1.5F, 0.6F);
+            fell(level, target);
             for (var body : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(TWIN_CUT_REACH, 1, TWIN_CUT_REACH), this::canStrike))
             {
                 if (!MessTactics.inCut(getYRot(), body.getX() - getX(), body.getZ() - getZ()))
@@ -723,6 +827,7 @@ public class KernacianMess extends Automaton implements PartyBoss
                     caughtByRing.add(body.getUUID());
                 }
             }
+            smashRound(level, spot, HAMMER_HIT_RADIUS, FELL_LEAST);
             crack(level, Mth.floor(spot.x), Mth.floor(spot.z), 1);
         }
         int sinceSlam = actionTicks - windup;
@@ -757,7 +862,7 @@ public class KernacianMess extends Automaton implements PartyBoss
             act(Action.STALKING);
     }
 
-    /** Looses a bolt along the line it showed. A raised shield stops it but is knocked out of use for a moment. */
+    /** Looses a bolt along the line it showed, which goes through a built wall's first blocks. A raised shield stops it but is knocked out of use for a moment. */
     private void loose(ServerLevel level)
     {
         var muzzle = muzzle();
@@ -766,18 +871,20 @@ public class KernacianMess extends Automaton implements PartyBoss
         UnderwayShots.puff(level, muzzle);
         var way = aim.subtract(muzzle);
         var reach = muzzle.add(way.normalize().scale(ARBALEST_MAX + 4));
-        var end = level.clip(new net.minecraft.world.level.ClipContext(muzzle, reach, net.minecraft.world.level.ClipContext.Block.COLLIDER,
-                net.minecraft.world.level.ClipContext.Fluid.NONE, this)).getLocation();
+        var hit = clip(level, muzzle, reach);
+        for (int shattered = 0; shattered < BOLT_SHATTERS && hit.getType() == HitResult.Type.BLOCK && smash(level, hit.getBlockPos()); shattered++)
+            hit = clip(level, muzzle, reach);
+        var end = hit.getLocation();
         Player struck = null;
         double nearest = Double.MAX_VALUE;
         for (var player : level.getEntitiesOfClass(Player.class, new AABB(muzzle, end).inflate(1), this::canStrike))
         {
-            var hit = player.getBoundingBox().inflate(ARBALEST_BOLT_WIDTH).clip(muzzle, end);
-            if (hit.isPresent() && hit.get().distanceToSqr(muzzle) < nearest)
+            var met = player.getBoundingBox().inflate(ARBALEST_BOLT_WIDTH).clip(muzzle, end);
+            if (met.isPresent() && met.get().distanceToSqr(muzzle) < nearest)
             {
-                nearest = hit.get().distanceToSqr(muzzle);
+                nearest = met.get().distanceToSqr(muzzle);
                 struck = player;
-                end = hit.get();
+                end = met.get();
             }
         }
         spot(end);
@@ -795,6 +902,11 @@ public class KernacianMess extends Automaton implements PartyBoss
             return;
         }
         struck.hurtServer(level, source, ARBALEST_DAMAGE);
+    }
+
+    private BlockHitResult clip(ServerLevel level, Vec3 from, Vec3 to)
+    {
+        return level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
     }
 
     private void crouch(ServerLevel level, @Nullable LivingEntity target)
@@ -1043,7 +1155,13 @@ public class KernacianMess extends Automaton implements PartyBoss
             var end = VoidFireBeam.end(level, this, from, beamDirection);
             spot(end);
             if (VoidFireBeam.burnsAt(actionTicks))
+            {
                 VoidFireBeam.burn(level, this, from, end, this::canStrike);
+                // What is built in its way burns through a block at a time
+                var hit = clip(level, from, from.add(beamDirection.scale(VoidFireBeam.RANGE)));
+                if (hit.getType() == HitResult.Type.BLOCK)
+                    smash(level, hit.getBlockPos());
+            }
         }
         if (VoidFireBeam.isOver(actionTicks))
         {
@@ -1076,9 +1194,10 @@ public class KernacianMess extends Automaton implements PartyBoss
         return MessCore.onLine(new double[] { eye.x, eye.y, eye.z }, new double[] { look.x, look.y, look.z }, CORE_REACH, centre);
     }
 
-    /** It comes down hammer first: those near it are struck, those farther thrown back, and the tiles round it crack. */
+    /** It comes down hammer first: those near it are struck, those farther thrown back, what is built there falls, and the tiles round it crack. */
     private void land(ServerLevel level)
     {
+        smashRound(level, position(), LEAP_CRACK_RADIUS, FELL_LEAST);
         if (coreOpen())
             burstAt = level.getGameTime();
         level.playSound(null, blockPosition(), SoundEvents.MACE_SMASH_GROUND_HEAVY, SoundSource.HOSTILE, 2, 0.6F);
@@ -1296,6 +1415,9 @@ public class KernacianMess extends Automaton implements PartyBoss
     @Override
     public boolean hurtServer(ServerLevel level, DamageSource source, float damage)
     {
+        // Being built over doesn't smother it
+        if (source.is(DamageTypes.IN_WALL))
+            return false;
         // Held in its gantry or opening its chest it can't be harmed, nor by the steam it breaks loose
         if ((action() == Action.DORMANT || action() == Action.STIRRING || action() == Action.OPENING) && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || source.is(STEAM))
             return false;

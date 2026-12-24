@@ -28,10 +28,19 @@ public final class MessTactics
     /**
      * What it knows of its target and itself: {@code favourHammer} says which of its blades and its hammer it reaches for when both would do. Once
      * its core is bare the beam takes the arbalest's place, and while the core vents it neither beams nor leaps, nor under its gantry's beam.
+     * {@code barred} says something built stands in its way that its weapons bring down, {@code shutIn} that it has long got nowhere for all its walking.
      */
     public record Situation(double distance, boolean targetOnFloor, int sinceLeap, int leapInterval, int outOfReachTicks, boolean twinCutReady, boolean hammerReady,
-                            boolean loaded, boolean favourHammer, boolean coreOpen, boolean beamReady, boolean venting, boolean underGantry)
+                            boolean loaded, boolean favourHammer, boolean coreOpen, boolean beamReady, boolean venting, boolean underGantry, boolean barred,
+                            boolean shutIn)
     {
+        public Situation(double distance, boolean targetOnFloor, int sinceLeap, int leapInterval, int outOfReachTicks, boolean twinCutReady, boolean hammerReady,
+                         boolean loaded, boolean favourHammer, boolean coreOpen, boolean beamReady, boolean venting, boolean underGantry)
+        {
+            this(distance, targetOnFloor, sinceLeap, leapInterval, outOfReachTicks, twinCutReady, hammerReady, loaded, favourHammer, coreOpen, beamReady, venting,
+                    underGantry, false, false);
+        }
+
         public Situation(double distance, boolean targetOnFloor, int sinceLeap, int leapInterval, int outOfReachTicks, boolean twinCutReady, boolean hammerReady,
                          boolean loaded, boolean favourHammer, boolean coreOpen, boolean beamReady, boolean venting)
         {
@@ -51,6 +60,13 @@ public final class MessTactics
 
     public static Action choose(Situation situation)
     {
+        // Whatever its target does, it first cuts its way out of what is built round it, or leaps out of what it can't cut
+        if (situation.barred() && situation.twinCutReady())
+            return Action.TWIN_CUT;
+        if (situation.barred() && situation.hammerReady())
+            return Action.HAMMER;
+        if (situation.shutIn() && !situation.barred() && !situation.venting())
+            return Action.CROUCH;
         boolean leapDue = situation.sinceLeap() >= situation.leapInterval() || situation.outOfReachTicks() >= LEAP_OUT_OF_REACH;
         if (leapDue && situation.targetOnFloor() && !situation.venting())
             return situation.underGantry() ? Action.STALKING : Action.CROUCH;
