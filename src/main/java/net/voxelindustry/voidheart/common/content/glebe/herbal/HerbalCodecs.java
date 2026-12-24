@@ -7,6 +7,7 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.voxelindustry.voidheart.common.content.glebe.Allele;
 import net.voxelindustry.voidheart.common.content.glebe.Alleles;
+import net.voxelindustry.voidheart.common.content.glebe.Bower;
 import net.voxelindustry.voidheart.common.content.glebe.Genome;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeCodecs;
 import net.voxelindustry.voidheart.common.content.glebe.Harmony;
@@ -77,6 +78,11 @@ final class HerbalCodecs
             names -> names.stream().map(Harmony.Chord::byId).filter(Objects::nonNull).toList(),
             found -> found.stream().map(Harmony.Chord::id).toList());
 
+    /** Bowers by name, as harmonies are. */
+    private static final Codec<List<Bower>> RAISED = Codec.STRING.listOf().xmap(
+            names -> names.stream().map(Bower::byId).filter(Objects::nonNull).toList(),
+            raised -> raised.stream().map(Bower::id).toList());
+
     static final Codec<Herbal> HERBAL = RecordCodecBuilder.<Herbal.Saved>create(instance -> instance.group(
             keyed(GlebeCodecs.GENOME.xmap(Optional::of, Optional::get), "strain", ORIGIN, "origin").optionalFieldOf("grown", Map.of()).forGetter(Herbal.Saved::grown),
             keyed(GlebeCodecs.GENOME.xmap(Optional::of, Optional::get), "strain", ORIGIN, "origin").optionalFieldOf("loose", Map.of()).forGetter(Herbal.Saved::loose),
@@ -84,7 +90,8 @@ final class HerbalCodecs
             keyed(GlebeCodecs.GENOME.xmap(Optional::of, Optional::get), "strain", PROVEN, "may").optionalFieldOf("proven", Map.of()).forGetter(Herbal.Saved::proven),
             GRAFT.listOf().optionalFieldOf("grafts", List.of()).forGetter(Herbal.Saved::grafts),
             keyed(GlebeCodecs.GENOME.xmap(Optional::of, Optional::get), "strain", GIVEN, "given").optionalFieldOf("named", Map.of()).forGetter(Herbal.Saved::named),
-            FOUND.optionalFieldOf("found", List.of()).forGetter(Herbal.Saved::found)
+            FOUND.optionalFieldOf("found", List.of()).forGetter(Herbal.Saved::found),
+            RAISED.optionalFieldOf("bowers", List.of()).forGetter(Herbal.Saved::bowers)
     ).apply(instance, Herbal.Saved::new)).xmap(Herbal::restore, Herbal::save);
 
     /** A map as a list of pairs in its own order, since genomes can't be keys of a compound. */
@@ -157,6 +164,13 @@ final class HerbalCodecs
             ByteBufCodecs.optional(constant(Pressure.values())), origin -> Optional.ofNullable(origin.shaped()),
             (where, mother, father, source, shaped) -> new Origin(where, mother.orElse(null), father.orElse(null), source.orElse(null), shaped.orElse(null)));
 
+    private static final StreamCodec<ByteBuf, GeneClues.Graft> GRAFT_SENT = StreamCodec.composite(
+            STRAIN_SENT, GeneClues.Graft::mother,
+            STRAIN_SENT, GeneClues.Graft::father,
+            STRAIN_SENT, GeneClues.Graft::child,
+            ByteBufCodecs.optional(constant(Locus.values())), graft -> Optional.ofNullable(graft.forced()),
+            (mother, father, child, forced) -> new GeneClues.Graft(mother, father, child, forced.orElse(null)));
+
     private static final StreamCodec<ByteBuf, Harmony.Chord> CHORD_SENT = constant(Harmony.chordsOfAll());
 
     static final StreamCodec<ByteBuf, Herbal.Page> PAGE = StreamCodec.composite(
@@ -165,7 +179,9 @@ final class HerbalCodecs
             map(STRAIN_SENT, ORIGIN_SENT), Herbal.Page::grown,
             map(GENE_SENT, ORIGIN_SENT), Herbal.Page::met,
             map(STRAIN_SENT, map(constant(Locus.values()), GENE_SENT.apply(ByteBufCodecs.list()))), Herbal.Page::proven,
+            GRAFT_SENT.apply(ByteBufCodecs.list()), Herbal.Page::grafts,
             CHORD_SENT.apply(ByteBufCodecs.list()), Herbal.Page::found,
+            constant(Bower.values()).apply(ByteBufCodecs.list()), Herbal.Page::bowers,
             Herbal.Page::new);
 
     static final StreamCodec<ByteBuf, Map<Genome, String>> NAMES = map(STRAIN_SENT, ByteBufCodecs.stringUtf8(StrainNames.LONGEST * 4));

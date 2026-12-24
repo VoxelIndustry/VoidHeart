@@ -7,6 +7,7 @@ import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.network.chat.MutableComponent;
 import net.voxelindustry.voidheart.client.glebe.ClientHerbal;
 import net.voxelindustry.voidheart.common.content.glebe.Allele;
+import net.voxelindustry.voidheart.common.content.glebe.Bower;
 import net.voxelindustry.voidheart.common.content.glebe.Genome;
 import net.voxelindustry.voidheart.common.content.glebe.Harmony;
 import net.voxelindustry.voidheart.common.content.glebe.Locus;
@@ -157,6 +158,12 @@ final class HerbalWords
         if (unmet)
             names.add(Component.translatable(MODID + ".herbal.unmet_one"));
         return listed(names);
+    }
+
+    /** The leaves and the stalks a bower is made of. */
+    static Component storeys(Bower bower)
+    {
+        return Component.translatable(MODID + ".herbal.bower.storeys", gene(bower.temper), gene(bower.yield));
     }
 
     /** The genes a harmony asks for, and where any of several does, the place they stand at. */

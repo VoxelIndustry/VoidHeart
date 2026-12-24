@@ -10,6 +10,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.voxelindustry.voidheart.common.content.glebe.Allele;
 import net.voxelindustry.voidheart.common.content.glebe.Genome;
@@ -27,7 +28,8 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 /**
  * Two strains of one planter growing side by side raise a hedge cross on their border, one at a time, which nothing grows over and which outlasts a reload
  * with the cross it carries. The sickle cuts it for a scion of that cross and its ground grows over again; broken by hand it is lost. A stalk gives way
- * only at its foot with nothing of it standing over it, and two planters' strains raise none.
+ * only at its foot with nothing of it standing over it, and two planters' strains raise none. A Trellis set where two strains meet has their crosses come up
+ * beside it, and Jade says so.
  */
 public class GlebeHedgeClientTest implements FabricClientGameTest
 {
@@ -98,56 +100,116 @@ public class GlebeHedgeClientTest implements FabricClientGameTest
         try (var world = save.open())
         {
             var server = world.getServer();
-            world.getConnection().waitForChunksRender();
-            expect(only(server).equals(standing), "the hedge cross came back as " + only(server) + " rather than " + standing);
-            var at = BlockPos.of(standing.position());
-
-            server.runOnServer(minecraft ->
+            try
             {
-                var player = player(minecraft);
-                player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(GlebeContent.SICKLE));
-                useOn(player, at);
-            });
-            context.waitTicks(2);
-            var cut = server.computeOnServer(GlebeHedgeClientTest::scions);
-            expect(cut.equals(List.of(standing.genome())), "the sickle cut " + cut + " from a cross of " + standing.genome());
-            expect(server.computeOnServer(minecraft -> minecraft.overworld().getBlockState(at).isAir() && hedges(minecraft).isEmpty()), "the cut hedge cross stayed");
-            server.runCommand("kill @e[type=item]");
-            server.runCommand("execute as @p run voidheart glebe grow 100");
-            context.waitTicks(2);
-            expect(server.computeOnServer(minecraft -> GlebeContent.isCell(minecraft.overworld().getBlockState(at))), "nothing grew back where it was cut");
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+                world.getConnection().waitForChunksRender();
+                expect(only(server).equals(standing), "the hedge cross came back as " + only(server) + " rather than " + standing);
+                var at = BlockPos.of(standing.position());
 
-            // Broken by hand it is lost, and another may come up
-            server.runCommand("execute as @p run voidheart glebe hedge");
-            var broken = BlockPos.of(only(server).position());
-            server.runCommand("execute as @p run gamemode survival");
-            server.runOnServer(minecraft ->
-            {
-                player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-                player(minecraft).gameMode.destroyBlock(broken);
-            });
-            context.waitTicks(2);
-            expect(server.computeOnServer(minecraft -> hedges(minecraft).isEmpty() && scions(minecraft).isEmpty()), "a hedge cross broken by hand was kept or gave a scion");
-            server.runCommand("execute as @p run gamemode creative");
+                server.runOnServer(minecraft ->
+                {
+                    var player = player(minecraft);
+                    player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(GlebeContent.SICKLE));
+                    useOn(player, at);
+                });
+                context.waitTicks(2);
+                var cut = server.computeOnServer(GlebeHedgeClientTest::scions);
+                expect(cut.equals(List.of(standing.genome())), "the sickle cut " + cut + " from a cross of " + standing.genome());
+                expect(server.computeOnServer(minecraft -> minecraft.overworld().getBlockState(at).isAir() && hedges(minecraft).isEmpty()), "the cut hedge cross stayed");
+                server.runCommand("kill @e[type=item]");
+                server.runCommand("execute as @p run voidheart glebe grow 100");
+                context.waitTicks(2);
+                expect(server.computeOnServer(minecraft -> GlebeContent.isCell(minecraft.overworld().getBlockState(at))), "nothing grew back where it was cut");
 
-            // A stalk gives way only where nothing of it stands over the place
-            bed(context, server, STALKS, true);
-            expect(server.computeOnServer(minecraft -> BlockPos.betweenClosedStream(-6, CELL + 1, -3, 6, CELL + 1, 3)
-                    .anyMatch(pos -> minecraft.overworld().getBlockState(pos).getBlock() instanceof GlebeStalkBlock)), "no stalk rose over its foot");
-            for (int i = 0; i < 12; i++)
-            {
+                // Broken by hand it is lost, and another may come up
                 server.runCommand("execute as @p run voidheart glebe hedge");
-                var up = BlockPos.of(only(server).position());
-                expect(server.computeOnServer(minecraft -> up.getY() == CELL && minecraft.overworld().getBlockState(up).is(GlebeContent.HEDGE_CROSS)
-                        && minecraft.overworld().getBlockState(up.above()).isAir()), "a hedge cross stands under a stalk or off the ground at " + up);
-                server.runCommand("setblock " + up.getX() + " " + up.getY() + " " + up.getZ() + " air");
-                expect(server.computeOnServer(minecraft -> hedges(minecraft).isEmpty()), "one taken by a command is still remembered");
-                server.runCommand("execute as @p run voidheart glebe grow 60");
-            }
+                var broken = BlockPos.of(only(server).position());
+                server.runCommand("execute as @p run gamemode survival");
+                server.runOnServer(minecraft ->
+                {
+                    player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                    player(minecraft).gameMode.destroyBlock(broken);
+                });
+                context.waitTicks(2);
+                expect(server.computeOnServer(minecraft -> hedges(minecraft).isEmpty() && scions(minecraft).isEmpty()), "a hedge cross broken by hand was kept or gave a scion");
+                server.runCommand("execute as @p run gamemode creative");
 
-            bed(context, server, WATERED, false);
+                // A stalk gives way only where nothing of it stands over the place
+                bed(context, server, STALKS, true);
+                expect(server.computeOnServer(minecraft -> BlockPos.betweenClosedStream(-6, CELL + 1, -3, 6, CELL + 1, 3)
+                        .anyMatch(pos -> minecraft.overworld().getBlockState(pos).getBlock() instanceof GlebeStalkBlock)), "no stalk rose over its foot");
+                for (int i = 0; i < 12; i++)
+                {
+                    server.runCommand("execute as @p run voidheart glebe hedge");
+                    var up = BlockPos.of(only(server).position());
+                    expect(server.computeOnServer(minecraft -> up.getY() == CELL && minecraft.overworld().getBlockState(up).is(GlebeContent.HEDGE_CROSS)
+                            && minecraft.overworld().getBlockState(up.above()).isAir()), "a hedge cross stands under a stalk or off the ground at " + up);
+                    server.runCommand("setblock " + up.getX() + " " + up.getY() + " " + up.getZ() + " air");
+                    expect(server.computeOnServer(minecraft -> hedges(minecraft).isEmpty()), "one taken by a command is still remembered");
+                    server.runCommand("execute as @p run voidheart glebe grow 60");
+                }
+
+                bed(context, server, WATERED, false);
+                server.runCommand("execute as @p run voidheart glebe hedge");
+                expect(server.computeOnServer(minecraft -> hedges(minecraft).isEmpty()), "two planters' strains raised a hedge cross");
+                trained(context, server);
+            }
+            finally
+            {
+                restoreClient(context, server, saved);
+            }
+        }
+    }
+
+    /** A Trellis set on the border of two strains: each cross raised comes up within a block of it, wherever else they border. */
+    private static void trained(ClientGameTestContext context, TestServerContext server)
+    {
+        bed(context, server, WATERED, true);
+        var trellis = server.computeOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            var glebe = GlebeState.get(level).glebe();
+            // The middle row's border, whose other rows would each do for a cross left to itself
+            for (int x = -4; x < 4; x++)
+            {
+                var pos = new BlockPos(x, CELL, 0);
+                int here = glebe.lineageAt(pos.asLong()), beside = glebe.lineageAt(pos.east().asLong());
+                if (glebe.cell(pos.asLong()) == null || glebe.cell(pos.east().asLong()) == null || here == beside)
+                    continue;
+                level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+                player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(GlebeContent.TRELLIS));
+                useOn(player(minecraft), pos.below());
+                expect(level.getBlockState(pos).is(GlebeContent.TRELLIS), "no Trellis was set at " + pos);
+                return pos;
+            }
+            throw new AssertionError("the strains never met in the middle row");
+        });
+        server.runCommand("execute as @p run voidheart glebe grow 60");
+        context.waitTicks(2);
+        expect(server.computeOnServer(minecraft -> GlebeState.get(minecraft.overworld()).trainsAt(minecraft.overworld(), trellis)), "a Trellis both strains stand beside trains nothing");
+
+        JadeSeen.cellData = null;
+        aimFrom(context, server, trellis.getX() + 0.5, CELL, trellis.getZ() - 1.8, trellis.getX() + 0.5, CELL + 0.95, trellis.getZ() + 0.5, 5);
+        context.waitFor(minecraft -> JadeSeen.cellData != null && JadeSeen.cellData.getBooleanOr("trains", false), 400);
+        context.waitTicks(5);
+        context.takeScreenshot("glebe-hedge-trellis-jade");
+
+        for (int i = 0; i < 8; i++)
+        {
             server.runCommand("execute as @p run voidheart glebe hedge");
-            expect(server.computeOnServer(minecraft -> hedges(minecraft).isEmpty()), "two planters' strains raised a hedge cross");
+            var up = BlockPos.of(only(server).position());
+            expect(up.getY() == CELL && Math.abs(up.getX() - trellis.getX()) <= 1 && Math.abs(up.getZ() - trellis.getZ()) <= 1, "a cross trained to " + trellis + " came up at " + up);
+            if (i == 0)
+            {
+                waitForClient(context, 100, "the trained cross to reach the client", minecraft -> minecraft.level.getBlockState(up).is(GlebeContent.HEDGE_CROSS));
+                hideGui(context, true);
+                aimFrom(context, server, trellis.getX() + 0.5, CELL + 1, trellis.getZ() - 2.6, trellis.getX() + 0.5, CELL + 0.2, trellis.getZ() + 0.5);
+                context.takeScreenshot("glebe-hedge-trellis");
+                hideGui(context, false);
+            }
+            server.runCommand("setblock " + up.getX() + " " + up.getY() + " " + up.getZ() + " air");
+            server.runCommand("execute as @p run voidheart glebe grow 60");
         }
     }
 

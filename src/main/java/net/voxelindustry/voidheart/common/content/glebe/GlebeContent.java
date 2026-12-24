@@ -239,6 +239,7 @@ public final class GlebeContent
         net.voxelindustry.voidheart.common.content.covenant.Covenants.onParting(GlebeState::parted);
         Herbals.register();
         SickleSight.register();
+        BowerRests.register();
         GlebeStrikePayload.register();
         FruitBurstPayload.register();
         FruitBursts.register();
@@ -323,27 +324,20 @@ public final class GlebeContent
         return null;
     }
 
-    /** The rare gene each head mob's seed carries pure. */
-    private static @org.jspecify.annotations.Nullable Allele headSeedGene(net.minecraft.world.entity.EntityType<?> type)
-    {
-        if (type == net.voxelindustry.voidheart.common.setup.VoidHeartEntities.TREANT)
-            return Allele.CANOPY;
-        if (type == net.voxelindustry.voidheart.common.setup.VoidHeartEntities.CAP_MOTHER)
-            return Allele.PARASITIC;
-        return null;
-    }
-
     /** Now and then a head mob slain by a player who knows First Furrow leaves a seed of a strain carrying its rare gene. */
     private static void dropHeadSeed(net.minecraft.server.level.ServerLevel level, net.minecraft.world.entity.LivingEntity entity)
     {
-        var gene = headSeedGene(entity.getType());
-        if (gene == null || !(entity.getLastHurtByPlayer() instanceof net.minecraft.server.level.ServerPlayer player))
+        var seed = HeadSeed.of(BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()));
+        if (seed == null || !(entity.getLastHurtByPlayer() instanceof net.minecraft.server.level.ServerPlayer player))
+            return;
+        // A colony is one head however many bells it hangs, so only its last leaves a seed
+        if (entity instanceof net.voxelindustry.voidheart.common.content.depths.ColonyBell bell && !bell.isLastOfColony())
             return;
         if (!net.voxelindustry.voidheart.common.content.research.Knowledge.of(level.getServer(), player.getUUID()).getCompleted().contains(FIRST_FURROW))
             return;
         if (level.getRandom().nextDouble() >= GlebeBalance.HEAD_SEED_ODDS)
             return;
-        var genome = WildStock.seed(gene, new java.util.SplittableRandom(level.getRandom().nextLong()));
+        var genome = WildStock.seed(seed.gene, new java.util.SplittableRandom(level.getRandom().nextLong()));
         entity.spawnAtLocation(level, ScionItem.of(genome));
     }
 

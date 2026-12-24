@@ -227,12 +227,12 @@ public class PlayerKnowledge
         return 1 + rules.pace().steadyPerResearch() * completedOf(tree).size();
     }
 
-    /** What Thought from Outside multiplies all gathering by, growing with every discovery made. */
+    /** What Thought from Outside multiplies all gathering by, growing with every discovery made out in the void, a glebe's genes aside. */
     public double outsideFactor(KnowledgeRules rules)
     {
         if (!completed.contains(OUTSIDE_THOUGHT))
             return 1;
-        return 1 + rules.pace().outsidePerDiscovery() * discovered.size();
+        return 1 + rules.pace().outsidePerDiscovery() * discovered.stream().filter(id -> !Discovery.isGene(id)).count();
     }
 
     public int countedCogitants(KnowledgeRules rules)

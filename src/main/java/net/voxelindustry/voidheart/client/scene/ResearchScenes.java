@@ -109,6 +109,7 @@ public final class ResearchScenes
         script("sport", GlebeScenes::sport, "rogation_ash", "sour_sap");
         scripts("thorns_and_thistles", List.of(GlebeArmedScenes::heads, GlebeArmedScenes::habits));
         script("walking_garden", GlebeArmedScenes::pots, "glebe_pot");
+        script("the_bower", GlebeScenes::bower);
         script("verdant_growth", GlebeTieScenes::verdant);
         script("living_sod", GlebeTieScenes::livingSod);
         script("perennial", GlebeTieScenes::perennial, "perennial_seed");

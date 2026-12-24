@@ -99,6 +99,7 @@ public class VoidHeartJadePlugin implements IWailaPlugin
         // A cell has no block entity: Jade finds its server data by its block
         registration.registerBlockDataProvider(glebeCellData, net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock.class);
         registration.registerBlockDataProvider(new GlebeTrunkProvider.Data(), net.voxelindustry.voidheart.common.content.glebe.GlebeTrunkBlock.class);
+        registration.registerBlockDataProvider(new TrellisProvider.Data(), net.voxelindustry.voidheart.common.content.glebe.TrellisBlock.class);
         registration.registerBlockDataProvider(runePedestalProvider, net.voxelindustry.voidheart.common.content.rune.RunePedestalTile.class);
         registration.registerEntityDataProvider(abominationProvider, Abomination.class);
         registration.registerEntityDataProvider(glebePotProvider, net.voxelindustry.voidheart.common.content.glebe.GlebePot.class);

@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.content.glebe.herbal;
 
+import net.voxelindustry.voidheart.common.content.glebe.Bower;
 import net.voxelindustry.voidheart.common.content.glebe.Genome;
 import net.voxelindustry.voidheart.common.content.glebe.Harmony;
 import net.voxelindustry.voidheart.common.content.glebe.Locus;
@@ -55,6 +56,28 @@ class HerbalTest
     }
 
     @Test
+    void aBowerIsWrittenOnceAndReadByMates()
+    {
+        var herbal = new Herbal();
+        assertThat(herbal.raise(List.of(Bower.LENT, Bower.POPPIED_REST))).containsExactly(Bower.LENT, Bower.POPPIED_REST);
+        assertThat(herbal.raise(List.of(Bower.POPPIED_REST, Bower.HARVEST_HOME))).as("Only the one never raised before").containsExactly(Bower.HARVEST_HOME);
+        var page = herbal.news();
+        assertThat(page.bowers()).containsExactly(Bower.LENT, Bower.POPPIED_REST, Bower.HARVEST_HOME);
+        assertThat(herbal.news()).as("Told once").isNull();
+
+        var copy = new Herbal();
+        copy.read(page);
+        assertThat(copy.bowers()).containsExactlyElementsOf(herbal.bowers());
+        copy.read(new Herbal().whole());
+        assertThat(copy.bowers()).as("Starting over from an empty one").isEmpty();
+
+        var own = new Herbal();
+        own.raise(List.of(Bower.LONG_STEEPING));
+        assertThat(Herbal.together(own, List.of(herbal)).bowers()).containsExactly(Bower.LONG_STEEPING, Bower.LENT, Bower.POPPIED_REST, Bower.HARVEST_HOME);
+        assertThat(own.bowers()).as("Each keeps only their own").containsExactly(Bower.LONG_STEEPING);
+    }
+
+    @Test
     void aGeneIsMetOnceShownAndHiddenOnesOnlyByWhoSeesThem()
     {
         var herbal = new Herbal();
@@ -78,6 +101,85 @@ class HerbalTest
         herbal.graft(parent, parent, feeding(DARK, DARK), null, false);
         assertThat(herbal.hidden(parent, Locus.FEED, false).gene()).isEqualTo(DARK);
         assertThat(herbal.hidden(parent, Locus.FEED, false).sure()).isTrue();
+    }
+
+    @Test
+    void matesHerbalsReadAsOneWithTheirReadersOwnFirst()
+    {
+        var own = new Herbal();
+        var mate = new Herbal();
+        var shared = feeding(LIGHT, DARK);
+        var theirs = feeding(DARK, DARK);
+        own.cut(shared, Origin.wild(WildStock.Source.WEED), false);
+        own.grow(shared, false);
+        mate.grow(theirs, false);
+        mate.grow(shared, false);
+        mate.ripen(Genome.pure(SAP, SNARING));
+
+        var together = Herbal.together(own, List.of(mate));
+        assertThat(together.grown().keySet()).as("their own come last, as the newest").containsExactly(theirs, shared);
+        assertThat(together.grown().get(shared)).as("told as its reader wrote it").isEqualTo(Origin.wild(WildStock.Source.WEED));
+        assertThat(together.met()).containsKeys(LIGHT, DARK);
+        assertThat(together.met().get(LIGHT).source()).isEqualTo(WildStock.Source.WEED);
+        assertThat(together.found()).extracting(Harmony.Chord::id).containsExactly("tincture.snaring");
+        assertThat(own.grown()).as("each keeps only their own").containsOnlyKeys(shared);
+        assertThat(own.met()).doesNotContainKey(DARK);
+        assertThat(own.found()).isEmpty();
+        assertThat(mate.grown().get(shared)).isEqualTo(Origin.UNKNOWN);
+    }
+
+    @Test
+    void whatMatesGraftsProveTellsMoreTogether()
+    {
+        var own = new Herbal();
+        var mate = new Herbal();
+        var parent = feeding(LIGHT, DARK);
+        // Either graft leaves one of two, and only one is left by both
+        own.graft(parent, feeding(LIGHT, WATER), feeding(DARK, WATER), null, false);
+        mate.graft(parent, feeding(LIGHT, LEY), feeding(DARK, LEY), null, false);
+        var mine = own.hidden(parent, Locus.FEED, false);
+        var theirs = mate.hidden(parent, Locus.FEED, false);
+        var together = Herbal.together(own, List.of(mate)).hidden(parent, Locus.FEED, false);
+        assertThat(together.may()).isSubsetOf(mine.may()).isSubsetOf(theirs.may()).contains(DARK).hasSizeLessThan(mine.may().size());
+        assertThat(own.hidden(parent, Locus.FEED, false)).isEqualTo(mine);
+    }
+
+    @Test
+    void oneMatesGraftSettlesWhatAnothersLeftOpen()
+    {
+        var own = new Herbal();
+        var mate = new Herbal();
+        var mother = feeding(LIGHT, WATER);
+        var father = feeding(LIGHT, SEEP);
+        own.graft(mother, father, feeding(WATER, SEEP), null, false);
+        assertThat(own.hidden(mother, Locus.FEED, false).gene()).as("the father may hide what the child showed").isNull();
+        mate.graft(father, father, feeding(SEEP, SEEP), null, false);
+        assertThat(mate.hidden(father, Locus.FEED, false).gene()).isEqualTo(SEEP);
+
+        // As a client reads them, a whole Herbal first and then what is written since
+        var copy = new Herbal();
+        copy.read(new Herbal().whole());
+        copy.read(own.news());
+        var mates = new Herbal();
+        mates.read(mate.whole());
+        var together = Herbal.together(copy, List.of(mates));
+        assertThat(together.hidden(mother, Locus.FEED, false).gene()).as("so it came from the mother").isEqualTo(WATER);
+        assertThat(copy.hidden(mother, Locus.FEED, false).gene()).as("each keeps their own").isNull();
+        assertThat(Herbal.together(mates, List.of(copy)).hidden(mother, Locus.FEED, false).gene()).isEqualTo(WATER);
+    }
+
+    @Test
+    void aGraftThatProvesNothingYetIsStillTold()
+    {
+        var herbal = new Herbal();
+        var plain = feeding(LIGHT, LIGHT);
+        herbal.grow(plain, false);
+        herbal.graft(plain, plain, plain, null, false);
+        herbal.news();
+        herbal.graft(plain, plain, plain, null, false);
+        assertThat(herbal.news()).as("the same graft again").isNull();
+        herbal.graft(plain, plain, feeding(LIGHT, DARK), null, false);
+        assertThat(herbal.news().grafts()).hasSize(1);
     }
 
     @Test

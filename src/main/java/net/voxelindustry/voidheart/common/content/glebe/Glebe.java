@@ -257,6 +257,8 @@ public final class Glebe
     private final GlebeStoreys                    storeys   = new GlebeStoreys(this);
     private       int                             nextPlanting;
     private       int                             nextLineage;
+    /** Counts every cell that came, went or changed stage, so whoever looked over the glebe knows whether to look again. Not saved. */
+    private       int                             revision;
 
     /** Plants a scion, founding a lineage with the scion's own reach. */
     public Planting plant(Genome genome, long position)
@@ -605,7 +607,7 @@ public final class Glebe
         wake(position);
         wakeStoreys(position, plantings.get(cell.planting));
         wakeCrowded(position, plantings.get(cell.planting));
-        return new Change(position, cell.planting, cell.stage());
+        return changed(position, cell.planting, cell.stage());
     }
 
     /** The heads of an Armed planting, its ripe cells, or the one a clump that blooms bears, in order; none for any other strain. */
@@ -854,7 +856,7 @@ public final class Glebe
             till(cell.planting, position, Tilling.RIPENED);
         plantings.get(cell.planting).active.add(position);
         wake(position);
-        return new Change(position, cell.planting, cell.stage());
+        return changed(position, cell.planting, cell.stage());
     }
 
     /**
@@ -873,7 +875,7 @@ public final class Glebe
         till(cell.planting, position, Tilling.RIPENED);
         planting.active.add(position);
         wake(position);
-        return new Change(position, cell.planting, cell.stage());
+        return changed(position, cell.planting, cell.stage());
     }
 
     /**
@@ -987,7 +989,7 @@ public final class Glebe
                 {
                     if (cell.stage() == Stage.RIPE)
                         till(id, position, Tilling.RIPENED);
-                    changes.add(new Change(position, id, cell.stage()));
+                    changes.add(changed(position, id, cell.stage()));
                     wake(position);
                     if (cell.stage() == Stage.GROWN)
                         wakeStoreys(position, planting);
@@ -1034,7 +1036,8 @@ public final class Glebe
 
     /**
      * Rolls once a step for each strain of the same side this planting borders, and raises a hedge cross between it and the one that comes up, taking
-     * the place of a cell on that border. Returns null when none comes up. Of the two, only the planting founded first rolls.
+     * the place of a cell on that border. One it meets at a Trellis comes up far sooner, beside the Trellis. Returns null when none comes up. Of the two,
+     * only the planting founded first rolls.
      */
     public @Nullable Hedge hedge(int id, GlebeGround ground, RandomGenerator random)
     {
@@ -1042,7 +1045,80 @@ public final class Glebe
             return null;
         // One roll picks the neighbour too, each at the odds, so the border is only looked over when one may come up
         int pair = (int) (random.nextDouble() / GlebeBalance.HEDGE_ODDS);
-        return pair < GlebeBalance.HEDGE_PAIRS ? hedge(id, pair, ground, random) : null;
+        if (pair < GlebeBalance.HEDGE_PAIRS)
+            return hedge(id, pair, ground, random);
+        var trellises = ground.trellises();
+        return trellises.length > 0 && random.nextDouble() < GlebeBalance.HEDGE_TRAINED_ODDS ? trained(id, trellises, ground, random) : null;
+    }
+
+    /** Raises a hedge cross beside a Trellis this planting meets another strain at, one of them all picked at random, or null when it meets none. */
+    @Nullable Hedge trained(int id, long[] trellises, GlebeGround ground, RandomGenerator random)
+    {
+        var planting = plantings.get(id);
+        if (planting == null || hedgeOf(id) != null)
+            return null;
+        var places = new Int2ObjectAVLTreeMap<LongAVLTreeSet>();
+        for (long trellis : trellises)
+        {
+            var round = roundTrellis(trellis, ground);
+            for (long mine : round)
+            {
+                if (cells.get(mine).planting != id || !matured(mine))
+                    continue;
+                for (long theirs : round)
+                {
+                    int partner = cells.get(theirs).planting;
+                    if (partner <= id || !matured(theirs) || !crosses(planting, plantings.get(partner), ground) || ground.barred(mine, theirs))
+                        continue;
+                    for (long place : new long[] { mine, theirs })
+                    {
+                        if (givesWay(place, ground))
+                            places.computeIfAbsent(partner, any -> new LongAVLTreeSet()).add(place);
+                    }
+                }
+            }
+        }
+        if (places.isEmpty())
+            return null;
+        var partners = places.keySet().toIntArray();
+        return raise(planting, partners[random.nextInt(partners.length)], places, random);
+    }
+
+    /** Whether strains that would cross once ripe meet at a Trellis, one of theirs standing already or not. */
+    public boolean meet(long trellis, GlebeGround ground)
+    {
+        var round = roundTrellis(trellis, ground);
+        for (long mine : round)
+        {
+            for (long theirs : round)
+            {
+                var one = plantings.get(cells.get(mine).planting);
+                var other = plantings.get(cells.get(theirs).planting);
+                if (one.id < other.id && differ(one, other, ground) && !ground.barred(mine, theirs))
+                    return true;
+            }
+        }
+        return false;
+    }
+
+    /** The cells round a Trellis, a step up or down included, of the plantings it serves. */
+    private LongArrayList roundTrellis(long trellis, GlebeGround ground)
+    {
+        var round = new LongArrayList();
+        for (int dx = -1; dx <= 1; dx++)
+        {
+            for (int dz = -1; dz <= 1; dz++)
+            {
+                for (int dy = -1; dy <= 1; dy++)
+                {
+                    long position = BlockPos.offset(trellis, dx, dy, dz);
+                    var cell = dx == 0 && dz == 0 ? null : cells.get(position);
+                    if (cell != null && ground.trains(trellis, plantings.get(cell.planting).lineage))
+                        round.add(position);
+                }
+            }
+        }
+        return round;
     }
 
     /** Raises a hedge cross between a planting and its neighbour of that number, lowest id first, or null when it has no such neighbour. */
@@ -1072,10 +1148,14 @@ public final class Glebe
         }
         if (pair >= places.size())
             return null;
-        int partner = places.keySet().toIntArray()[pair];
+        return raise(planting, places.keySet().toIntArray()[pair], places, random);
+    }
+
+    private Hedge raise(Planting planting, int partner, Int2ObjectAVLTreeMap<LongAVLTreeSet> places, RandomGenerator random)
+    {
         var candidates = places.get(partner).toLongArray();
         long place = candidates[random.nextInt(candidates.length)];
-        var hedge = new Hedge(place, Genome.cross(planting.genome, plantings.get(partner).genome, random), id, partner);
+        var hedge = new Hedge(place, Genome.cross(planting.genome, plantings.get(partner).genome, random), planting.id, partner);
         release(place, cells.get(place));
         hedges.put(place, hedge);
         return hedge;
@@ -1084,12 +1164,16 @@ public final class Glebe
     /** Whether two plantings are different strains of one side with no hedge cross of the second's standing. A strain never crosses with its own sports. */
     private boolean crosses(Planting planting, Planting other, GlebeGround ground)
     {
-        return planting.lineage != other.lineage && !planting.genome.equals(other.genome) && ground.sameSide(planting.lineage, other.lineage)
-               && hedgeOf(other.id) == null;
+        return differ(planting, other, ground) && hedgeOf(other.id) == null;
+    }
+
+    private static boolean differ(Planting planting, Planting other, GlebeGround ground)
+    {
+        return planting.lineage != other.lineage && !planting.genome.equals(other.genome) && ground.sameSide(planting.lineage, other.lineage);
     }
 
     /** Whether a cell is as far along as it comes: ripe, or one grown while another heads its planting. */
-    private boolean matured(long position)
+    boolean matured(long position)
     {
         var cell = cells.get(position);
         return cell.stage() == Stage.RIPE || cell.stage() == Stage.GROWN && headed(plantings.get(cell.planting)) && heads(cell.planting).length > 0;
@@ -1123,7 +1207,7 @@ public final class Glebe
             return;
         planting.roots.remove(root);
         claim(root, planting, lineage);
-        changes.add(new Change(root, planting.id, Stage.SPROUT));
+        changes.add(changed(root, planting.id, Stage.SPROUT));
     }
 
     /** Whether a step brings the cell nearer to ripe: fed, beside a symbiont, or a parasite on a host. */
@@ -1366,7 +1450,7 @@ public final class Glebe
         cell.age = 0;
         sport.cells.add(position);
         sport.active.add(position);
-        changes.add(new Change(position, sport.id, cell.stage()));
+        changes.add(changed(position, sport.id, cell.stage()));
         wake(position);
         wakeStoreys(position, planting);
         wakeCrowded(position, planting);
@@ -1486,7 +1570,7 @@ public final class Glebe
                 return;
             claim(target, planting, lineage);
             lift(target, planting, ground, changes);
-            changes.add(new Change(target, planting.id, cells.get(target).stage()));
+            changes.add(changed(target, planting.id, cells.get(target).stage()));
             return;
         }
         if (defender.planting == planting.id)
@@ -1515,7 +1599,7 @@ public final class Glebe
             release(target, defender);
             claim(target, planting, lineage);
         }
-        changes.add(new Change(target, planting.id, Stage.SPROUT));
+        changes.add(changed(target, planting.id, Stage.SPROUT));
     }
 
     /** Whether a step could ever put this planting on the target as things stand, so a cell with no such side can rest. */
@@ -1544,7 +1628,7 @@ public final class Glebe
         if (!armed(planting) || !headNear(target, under, planting, ground))
             cells.get(target).age = below.age;
         if (below.stage() == Stage.RIPE)
-            changes.add(new Change(under, planting.id, Stage.GROWN));
+            changes.add(changed(under, planting.id, Stage.GROWN));
         below.age = GlebeBalance.GROWN_STEPS;
         planting.active.add(under);
         // Those that rested in its shadow may be out of it now
@@ -1654,8 +1738,21 @@ public final class Glebe
         return planting == null ? NONE : planting.lineage;
     }
 
+    /** Goes up as anything of the glebe changes, but for cells coming on within a stage. */
+    int revision()
+    {
+        return revision;
+    }
+
+    private Change changed(long position, int planting, @Nullable Stage stage)
+    {
+        revision++;
+        return new Change(position, planting, stage);
+    }
+
     private void claim(long position, Planting planting, Lineage lineage)
     {
+        revision++;
         cells.put(position, new Cell(planting.id));
         planting.cells.add(position);
         planting.active.add(position);
@@ -1665,6 +1762,7 @@ public final class Glebe
 
     private void release(long position, Cell cell)
     {
+        revision++;
         cells.remove(position);
         odd.remove(position);
         var planting = plantings.get(cell.planting);

@@ -57,6 +57,13 @@ public final class AppetiteBalance
     /** How long the scented ores show, in ticks. */
     public static final int SCENT_TICKS = 160;
 
+    /**
+     * Hungry sap: the exhaustion one bottle pays, some 900 blocks of stone, as much as five steaks feed. A small bite makes it last some hundred swings, the
+     * widest a dozen. And the share of it left under which its tooltip says so.
+     */
+    public static final float SAP_EXHAUSTION = 400;
+    public static final float SAP_THIN       = 0.25F;
+
     /** The exhaustion a starved wielder pays a heart for, once the tool eats them. */
     public static final float DEVOURED_EXHAUSTION = 8;
     /** How far from the face first struck the second mouth keeps eating, in blocks. */

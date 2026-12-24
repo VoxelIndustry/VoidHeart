@@ -71,9 +71,7 @@ class HarmonyTest
             assertThat(Harmony.WINDFALL.in(fruit) != null || Harmony.PHYSIC.in(fruit) != null).as(temper.name())
                     .isEqualTo(FruitTaste.of(fruit) != FruitTaste.of(Genome.pure(FRUIT, INERT)));
             var sap = Genome.pure(SAP, temper);
-            // No oil asks for a hungry or a nourishing sap
-            boolean brewed = SapTemper.of(sap) != SapTemper.of(Genome.pure(SAP, INERT)) && temper != HUNGRY && temper != NOURISHING;
-            assertThat(Harmony.TINCTURE.in(sap) != null).as(temper.name()).isEqualTo(brewed);
+            assertThat(Harmony.TINCTURE.in(sap) != null).as(temper.name()).isEqualTo(SapTemper.of(sap) != SapTemper.of(Genome.pure(SAP, INERT)));
         }
         assertThat(FruitTaste.of(Genome.pure(FRUIT, NOURISHING, SEEP))).isNotEqualTo(FruitTaste.of(Genome.pure(FRUIT, NOURISHING, LIGHT)));
         assertThat(Harmony.BEZOAR.in(Genome.pure(FRUIT, NOURISHING, SEEP))).isNotNull();

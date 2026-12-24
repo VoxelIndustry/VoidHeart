@@ -29,7 +29,8 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
  * What a player looking over a glebe with a sickle in hand sees of it: every cell of the planting they look at, which of them are its sports, and where
- * it meets a strain it contests ground with. The server alone knows whose a cell is, so it works it out every few ticks and tells the player as it changes.
+ * it meets a strain it contests ground with. Looking at a Trellis, they see the floor of its bower, or as much of
+ * one as was grown so far. The server alone knows whose a cell is, so it works it out every few ticks and tells the player as it changes.
  */
 public final class SickleSight
 {
@@ -117,10 +118,12 @@ public final class SickleSight
         return of(level, hit.getBlockPos());
     }
 
-    /** The glebe with a cell there, or nothing where none grows. */
+    /** The glebe with a cell there, or the floor of what stands round a Trellis there, or nothing where neither does. */
     public static List<Spot> of(ServerLevel level, BlockPos pos)
     {
         var state = GlebeState.get(level);
+        if (level.getBlockState(pos).is(GlebeContent.TRELLIS))
+            return state.bowers().floorOf(pos).stream().map(cell -> new Spot(cell, false, 0)).toList();
         var glebe = state.glebe();
         int lineage = glebe.lineageAt(pos.asLong());
         if (glebe.lineage(lineage) == null)

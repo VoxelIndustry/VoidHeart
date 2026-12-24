@@ -72,6 +72,13 @@ public final class GeneClues
             // A forced gene fills both of the child's places
             narrow(graft.child(), graft.forced(), Set.of(graft.child().expressed(graft.forced())), learned);
         }
+        settle(learned);
+        return learned;
+    }
+
+    /** Weighs every graft kept until none of them rules out more. */
+    private void settle(Set<Genome> learned)
+    {
         boolean more = true;
         while (more)
         {
@@ -81,7 +88,6 @@ public final class GeneClues
                     if (locus != kept.forced())
                         more |= weigh(kept, locus, learned);
         }
-        return learned;
     }
 
     /** Keeps, of what a graft's three strains may hide at a locus, only what fits the other two. */
@@ -189,8 +195,56 @@ public final class GeneClues
             narrowed.put(strain, fits);
     }
 
-    void takeGrafts(Collection<Graft> saved)
+    /**
+     * Rules out what others' grafts did too, then reads all their grafts again together, since what one proves may settle another's. Where two leave
+     * nothing between them, as an addon's going may do, what the first said stands.
+     */
+    static GeneClues together(Collection<GeneClues> each)
     {
-        saved.stream().limit(MOST_GRAFTS).forEach(grafts::addLast);
+        var all = new GeneClues();
+        each.forEach(all::join);
+        all.settle(new LinkedHashSet<>());
+        return all;
+    }
+
+    private void join(GeneClues other)
+    {
+        // Every one is kept, however many they are between them
+        for (var graft : other.grafts)
+            if (!grafts.contains(graft))
+                grafts.addLast(graft);
+        for (var strain : other.strains())
+        {
+            var both = new EnumMap<Locus, List<Allele>>(Locus.class);
+            both.putAll(narrowed(strain));
+            other.narrowed(strain).forEach((locus, left) ->
+            {
+                var fits = may(strain, locus).stream().filter(left::contains).toList();
+                if (!fits.isEmpty())
+                    both.put(locus, fits);
+            });
+            take(strain, both);
+        }
+    }
+
+    boolean kept(Graft graft)
+    {
+        return grafts.contains(graft);
+    }
+
+    /** Keeps grafts already read, as saved or sent, the oldest going past the most kept. */
+    void takeGrafts(Collection<Graft> read)
+    {
+        for (var graft : read)
+            if (!grafts.contains(graft))
+                grafts.addLast(graft);
+        while (grafts.size() > MOST_GRAFTS)
+            grafts.removeFirst();
+    }
+
+    void clear()
+    {
+        narrowed.clear();
+        grafts.clear();
     }
 }

@@ -93,6 +93,26 @@ class AppetiteTest
     }
 
     @Test
+    void rubbedSapPaysWhatItCanThenLeavesTheRest()
+    {
+        var sap = RubbedSap.fresh();
+        assertThat(sap.isThin()).isFalse();
+        float block = 1.5F * net.voxelindustry.voidheart.common.content.sin.SinBalance.DIGGING_EXHAUSTION_PER_HARDNESS;
+        int blocks = 0;
+        while (sap.unpaid(block) == 0)
+        {
+            sap = sap.paying(block);
+            blocks++;
+        }
+        assertThat(blocks).isBetween(850, 900);
+        assertThat(sap.isThin()).isTrue();
+        assertThat(sap.unpaid(block)).isPositive().isLessThan(block);
+        assertThat(sap.paying(block)).isEqualTo(RubbedSap.NONE);
+        assertThat(RubbedSap.NONE.isGone()).isTrue();
+        assertThat(RubbedSap.NONE.unpaid(block)).isEqualTo(block);
+    }
+
+    @Test
     void sparedChance_makesUnbreakingCountOneLevelMore()
     {
         for (int level = 0; level <= 3; level++)

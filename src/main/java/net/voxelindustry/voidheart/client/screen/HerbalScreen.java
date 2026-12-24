@@ -15,6 +15,7 @@ import net.voxelindustry.voidheart.client.glebe.ClientHerbal;
 import net.voxelindustry.voidheart.client.glebe.StrainAtlas;
 import net.voxelindustry.voidheart.client.screen.ResearchScreen.Bounds;
 import net.voxelindustry.voidheart.common.content.glebe.Allele;
+import net.voxelindustry.voidheart.common.content.glebe.Bower;
 import net.voxelindustry.voidheart.common.content.glebe.Genome;
 import net.voxelindustry.voidheart.common.content.glebe.Harmony;
 import net.voxelindustry.voidheart.common.content.glebe.Locus;
@@ -40,7 +41,7 @@ import static net.voxelindustry.voidheart.client.screen.ResearchScreen.TEXT_COLO
  * The Herbal, in the research slab's hole: on one page every strain its gardener has grown, on the other every gene there is, met ones drawn and the rest
  * dark. A tablet beside them tells of the one picked: a strain's name, which its gardener may write, where it came from and what is known of its genes, or
  * what a gene does and where it was met, or where it might be. To one who has studied how strains hide genes, a third page keeps the harmonies their strains
- * ripened with, those not found yet in the dark. Opened from the bench, it goes back to it.
+ * ripened with, those not found yet in the dark, and to one who studied bowers a fourth names them all, those that never stood with only a hint. Opened from the bench, it goes back to it.
  * <p>
  * Per frame: a blit for the slab, one for each sketch in view, at most a hundred or so, and their text. The rows out of view are skipped.
  */
@@ -48,7 +49,7 @@ public class HerbalScreen extends Screen
 {
     private enum Page
     {
-        STRAINS, GENES, HARMONIES
+        STRAINS, GENES, HARMONIES, BOWERS
     }
 
     private static final Identifier SLAB = Identifier.fromNamespaceAndPath(MODID, "dynamic/herbal_slab");
@@ -66,7 +67,7 @@ public class HerbalScreen extends Screen
     private static final int BOTTOM     = 20;
     private static final int TAB_Y      = 8;
     /** Round a tab's word, and between two tabs. */
-    private static final int TAB_PAD    = 8;
+    private static final int TAB_PAD    = 8, TAB_PAD_MIN = 3;
     private static final int TAB_GAP    = 4;
     private static final int TAB_H      = 15;
     private static final int BACK_W     = 44;
@@ -94,6 +95,7 @@ public class HerbalScreen extends Screen
     private static @Nullable Harmony harmony;
     /** Which pairing of the harmony picked is told of. */
     private static Harmony.@Nullable Chord chord;
+    private static @Nullable Bower   bower;
 
     /** A sketch on the tablet that can be clicked for its strain. */
     private record Link(Bounds at, Genome strain)
@@ -116,8 +118,9 @@ public class HerbalScreen extends Screen
     private int                    labels;
     private int                    scroll;
     private ResearchButton         strainsTab, genesTab;
-    private @Nullable ResearchButton harmoniesTab;
+    private @Nullable ResearchButton harmoniesTab, bowersTab;
     private int                    tabsEnd;
+    private int                    tabPad;
     private EditBox                name;
     private boolean                edited;
 
@@ -144,11 +147,21 @@ public class HerbalScreen extends Screen
         for (var locus : Locus.values())
             labels = Math.max(labels, font.width(HerbalWords.locus(locus)) + 5);
 
+        var shown = new ArrayList<>(List.of("strains", "genes"));
+        if (ClientHerbal.seesHidden())
+            shown.add("harmonies");
+        if (ClientHerbal.knowsBowers())
+            shown.add("bowers");
+        // On a narrow screen they draw in to leave the way back its place
+        int words = shown.stream().mapToInt(key -> font.width(Component.translatable(MODID + ".herbal." + key))).sum();
+        int spare = right - PAD - (back == null ? 0 : BACK_W + TAB_GAP) - list.x() - words - (shown.size() - 1) * TAB_GAP;
+        tabPad = Math.clamp(spare / (2L * shown.size()), TAB_PAD_MIN, TAB_PAD);
         tabsEnd = list.x() - TAB_GAP;
         strainsTab = tab("strains", Page.STRAINS);
         genesTab = tab("genes", Page.GENES);
-        harmoniesTab = ClientHerbal.seesHidden() ? tab("harmonies", Page.HARMONIES) : null;
-        if (harmoniesTab == null && page == Page.HARMONIES)
+        harmoniesTab = shown.contains("harmonies") ? tab("harmonies", Page.HARMONIES) : null;
+        bowersTab = shown.contains("bowers") ? tab("bowers", Page.BOWERS) : null;
+        if (harmoniesTab == null && page == Page.HARMONIES || bowersTab == null && page == Page.BOWERS)
             page = Page.STRAINS;
         if (back != null)
         {
@@ -178,7 +191,7 @@ public class HerbalScreen extends Screen
     {
         var word = Component.translatable(MODID + ".herbal." + key);
         int x = tabsEnd + TAB_GAP;
-        int wide = font.width(word) + 2 * TAB_PAD;
+        int wide = font.width(word) + 2 * tabPad;
         tabsEnd = x + wide;
         var tab = addRenderableWidget(new ResearchButton(x, TAB_Y, wide, TAB_H, true, pressed ->
         {
@@ -198,12 +211,17 @@ public class HerbalScreen extends Screen
         genesTab.selected = page == Page.GENES;
         if (harmoniesTab != null)
             harmoniesTab.selected = page == Page.HARMONIES;
+        if (bowersTab != null)
+            bowersTab.selected = page == Page.BOWERS;
         name.setVisible(page == Page.STRAINS && strain != null && ClientHerbal.get().grown().containsKey(strain));
         if (!name.isVisible())
             setFocused(null);
     }
 
-    /** Lists the strains grown again if the Herbal was written in: those with a name by it, then the rest, the newest first. */
+    /**
+     * Lists the strains grown again if the Herbal was written in: those with a name by it, then the rest, the newest first and the player's own before
+     * their mates'.
+     */
     private void layOut()
     {
         if (laidAt == ClientHerbal.revision())
@@ -243,6 +261,7 @@ public class HerbalScreen extends Screen
         gene = null;
         harmony = null;
         chord = null;
+        bower = null;
     }
 
     /** Picks a harmony, and of its pairings the first one found. */
@@ -317,14 +336,18 @@ public class HerbalScreen extends Screen
             return true;
         }
 
-        if (page == Page.HARMONIES)
+        if (page == Page.HARMONIES || page == Page.BOWERS)
         {
-            var all = Harmony.values();
-            int at = harmony == null ? -1 : harmony.ordinal();
-            int to = at < 0 ? 0 : along != 0 ? at + along : rowBeside(at, down, columns(), all.length);
-            if (to < 0 || to >= all.length)
+            boolean bowers = page == Page.BOWERS;
+            int size = bowers ? Bower.values().length : Harmony.values().length;
+            int at = bowers ? bower == null ? -1 : bower.ordinal() : harmony == null ? -1 : harmony.ordinal();
+            int to = at < 0 ? 0 : along != 0 ? at + along : rowBeside(at, down, columns(), size);
+            if (to < 0 || to >= size)
                 return true;
-            pick(all[to]);
+            if (bowers)
+                bower = Bower.values()[to];
+            else
+                pick(Harmony.values()[to]);
             bringIntoView(to / columns() * ROW, ROW);
             return true;
         }
@@ -396,6 +419,8 @@ public class HerbalScreen extends Screen
             return Math.ceilDiv(strains.size(), columns()) * ROW;
         if (page == Page.HARMONIES)
             return Math.ceilDiv(Harmony.values().length, columns()) * ROW;
+        if (page == Page.BOWERS)
+            return Math.ceilDiv(Bower.values().length, columns()) * ROW;
         return genesTop(Locus.values().length) - LOCUS_GAP;
     }
 
@@ -431,6 +456,15 @@ public class HerbalScreen extends Screen
                 return false;
             click();
             pick(Harmony.values()[at]);
+            return true;
+        }
+        if (page == Page.BOWERS)
+        {
+            int at = placeAt(event.x(), event.y());
+            if (at < 0 || at >= Bower.values().length)
+                return false;
+            click();
+            bower = Bower.values()[at];
             return true;
         }
         if (page == Page.STRAINS)
@@ -537,8 +571,10 @@ public class HerbalScreen extends Screen
             extractStrains(graphics, mouseX, mouseY);
         else if (page == Page.GENES)
             extractGenes(graphics, mouseX, mouseY);
-        else
+        else if (page == Page.HARMONIES)
             extractHarmonies(graphics, mouseX, mouseY);
+        else
+            extractBowers(graphics, mouseX, mouseY);
         graphics.disableScissor();
         extractScrollBar(graphics);
 
@@ -548,15 +584,24 @@ public class HerbalScreen extends Screen
             extractGene(graphics, gene, mouseX, mouseY);
         else if (page == Page.HARMONIES && harmony != null)
             extractHarmony(graphics, harmony, mouseX, mouseY);
+        else if (page == Page.BOWERS && bower != null)
+            extractBower(graphics, bower, mouseX, mouseY);
         else
             graphics.textWithWordWrap(font, Component.translatable(MODID + ".herbal.pick_" + switch (page)
             {
                 case STRAINS -> "strain";
                 case GENES -> "gene";
                 case HARMONIES -> "harmony";
+                case BOWERS -> "bower";
             }), tablet.x() + PAD, tablet.y() + PAD, tablet.width() - 2 * PAD, MUTED_COLOR, false);
 
-        String whisper = page == Page.GENES ? "genes_order" : page == Page.HARMONIES ? "harmonies_order" : strains.isEmpty() ? "none_grown" : null;
+        String whisper = switch (page)
+        {
+            case STRAINS -> strains.isEmpty() ? "none_grown" : null;
+            case GENES -> "genes_order";
+            case HARMONIES -> "harmonies_order";
+            case BOWERS -> "bowers_order";
+        };
         if (whisper != null)
             ResearchScreen.whisper(graphics, font, Component.translatable(MODID + ".herbal." + whisper), MUTED_COLOR, width / 2, height);
     }
@@ -689,6 +734,70 @@ public class HerbalScreen extends Screen
         stock(graphics, "shown_by", strains.stream().filter(one -> told.equals(shown.in(one))).toList(), x, y + 5, room, mouseX, mouseY);
     }
 
+    /** The bowers, all named, those that stood drawn by their leaves and the rest as the dark shape of the temper they ask for. */
+    private void extractBowers(GuiGraphicsExtractor graphics, int mouseX, int mouseY)
+    {
+        int columnWidth = list.width() / columns();
+        int over = placeAt(mouseX, mouseY);
+        for (var shown : Bower.values())
+        {
+            int i = shown.ordinal();
+            int x = list.x() + i % columns() * columnWidth;
+            int y = list.y() + i / columns() * ROW - scroll;
+            boolean stood = ClientHerbal.get().bowers().contains(shown);
+            graphics.fill(x, y, x + columnWidth - 4, y + ROW - 2, i == over ? HOVER_COLOR : PLATE_COLOR);
+            graphics.outline(x, y, columnWidth - 4, ROW - 2, shown == bower ? FRONTIER_COLOR : RULE_COLOR);
+            sketch(shown, stood).blit(graphics, x + 3, y + 3, 1, LIT);
+            int textX = x + SKETCH + 7;
+            int room = columnWidth - 4 - SKETCH - 10;
+            text(graphics, Component.translatable(shown.nameKey()), textX, y + 3, room, stood ? TEXT_COLOR : MUTED_COLOR);
+            text(graphics, stood ? HerbalWords.storeys(shown) : Component.translatable(MODID + ".herbal.bower.unraised"), textX, y + 12, room, READOUT_COLOR);
+        }
+    }
+
+    private static StrainAtlas.Cell sketch(Bower bower, boolean stood)
+    {
+        return stood ? StrainAtlas.strain(Genome.pure(Allele.CANOPY, bower.temper)) : StrainAtlas.veiled(bower.temper);
+    }
+
+    /** A bower's page: what it does and of what, once it stood, or a hint of it, and the strains of the gardener's that could make its leaves and stalks. */
+    private void extractBower(GuiGraphicsExtractor graphics, Bower shown, int mouseX, int mouseY)
+    {
+        int x = tablet.x() + PAD;
+        int y = tablet.y() + PAD;
+        int room = tablet.width() - 2 * PAD;
+        boolean stood = ClientHerbal.get().bowers().contains(shown);
+        frame(graphics, x, y);
+        sketch(shown, stood).blit(graphics, x, y, LARGE, LIT);
+        int besideX = x + NAME_X;
+        int beside = room - NAME_X;
+        int under = paragraph(graphics, Component.translatable(shown.nameKey()), besideX, y + 1, beside, stood ? TEXT_COLOR : MUTED_COLOR);
+        paragraph(graphics, stood ? HerbalWords.storeys(shown) : Component.translatable(MODID + ".herbal.bower.unraised"), besideX, under + 3, beside, READOUT_COLOR);
+
+        y += SKETCH * LARGE + 8;
+        if (!stood)
+        {
+            paragraph(graphics, Component.translatable(shown.hintKey()), x, y, room, MUTED_COLOR);
+            return;
+        }
+        y = paragraph(graphics, Component.translatable(shown.lineKey()), x, y, room, TEXT_COLOR) + 4;
+        var leaves = having(Allele.CANOPY, shown.temper);
+        var stalks = having(Allele.STALK, shown.yield);
+        var creepers = having(Allele.CREEPER, shown.temper);
+        if (leaves.isEmpty() && stalks.isEmpty() && creepers.isEmpty())
+            return;
+        graphics.fill(x, y, x + room, y + 1, RULE_COLOR);
+        y = stock(graphics, "bower.leaves", leaves, x, y + 5, room, mouseX, mouseY);
+        y = stock(graphics, "bower.stalks", stalks, x, y, room, mouseX, mouseY);
+        stock(graphics, "bower.creepers", creepers, x, y, room, mouseX, mouseY);
+    }
+
+    /** The strains grown of a habit that show a gene. */
+    private List<Genome> having(Allele habit, Allele gene)
+    {
+        return strains.stream().filter(one -> one.expressed(Locus.HABIT) == habit && one.expressed(gene.locus) == gene).toList();
+    }
+
     private void extractGenes(GuiGraphicsExtractor graphics, int mouseX, int mouseY)
     {
         var over = geneAt(mouseX, mouseY);
@@ -726,8 +835,9 @@ public class HerbalScreen extends Screen
             graphics.fill(besideX, y + 11, besideX + beside, y + 12, name.isFocused() ? FRONTIER_COLOR : RULE_COLOR);
         else
             text(graphics, HerbalWords.strain(shown), besideX, y + 1, beside, TEXT_COLOR);
-        extractOrigin(graphics, origin == null ? Component.translatable(MODID + ".herbal.never_grown") : HerbalWords.origin(origin), besideX, y + 15, beside,
-                mouseX, mouseY);
+        var grower = ClientHerbal.grower(shown);
+        var from = origin == null ? Component.translatable(MODID + ".herbal.never_grown") : HerbalWords.origin(origin);
+        extractOrigin(graphics, grower == null ? from : Component.translatable(MODID + ".herbal.grown_by", grower, from), besideX, y + 15, beside, mouseX, mouseY);
 
         y += SKETCH * LARGE + 6;
         if (origin != null && origin.mother() != null)
@@ -807,7 +917,9 @@ public class HerbalScreen extends Screen
             return;
         }
         y = paragraph(graphics, Component.translatable(shown.traitKey()), x, y, room, TEXT_COLOR) + 4;
-        y = paragraph(graphics, Component.translatable(MODID + ".herbal.met", HerbalWords.origin(met)), x, y, room, READOUT_COLOR) + 4;
+        var meeter = ClientHerbal.meeter(shown);
+        y = paragraph(graphics, meeter == null ? Component.translatable(MODID + ".herbal.met", HerbalWords.origin(met))
+                : Component.translatable(MODID + ".herbal.met_by", meeter, HerbalWords.origin(met)), x, y, room, READOUT_COLOR) + 4;
         graphics.fill(x, y, x + room, y + 1, RULE_COLOR);
         y += 5;
 
@@ -944,6 +1056,12 @@ public class HerbalScreen extends Screen
         return harmoniesTab == null ? null : middle(harmoniesTab);
     }
 
+    /** The bowers' tab, or null while the page is kept from its reader. */
+    public int @Nullable [] bowersTabMiddle()
+    {
+        return bowersTab == null ? null : middle(bowersTab);
+    }
+
     private static int[] middle(ResearchButton tab)
     {
         return new int[] { tab.getX() + tab.getWidth() / 2, tab.getY() + tab.getHeight() / 2 };
@@ -951,8 +1069,23 @@ public class HerbalScreen extends Screen
 
     public int[] harmonyMiddle(Harmony of)
     {
+        return placeMiddle(of.ordinal());
+    }
+
+    public int[] bowerMiddle(Bower of)
+    {
+        return placeMiddle(of.ordinal());
+    }
+
+    private int[] placeMiddle(int at)
+    {
         int columnWidth = list.width() / columns();
-        return new int[] { list.x() + of.ordinal() % columns() * columnWidth + columnWidth / 2, list.y() + of.ordinal() / columns() * ROW - scroll + ROW / 2 };
+        return new int[] { list.x() + at % columns() * columnWidth + columnWidth / 2, list.y() + at / columns() * ROW - scroll + ROW / 2 };
+    }
+
+    public @Nullable Bower pickedBower()
+    {
+        return bower;
     }
 
     public @Nullable Harmony pickedHarmony()

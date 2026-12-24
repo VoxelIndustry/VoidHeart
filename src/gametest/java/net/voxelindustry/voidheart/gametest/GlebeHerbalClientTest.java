@@ -23,6 +23,7 @@ import net.voxelindustry.voidheart.common.content.glebe.Allele;
 import net.voxelindustry.voidheart.common.content.glebe.Genome;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeBalance;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeContent;
+import net.voxelindustry.voidheart.common.content.glebe.GlebeState;
 import net.voxelindustry.voidheart.common.content.glebe.GraftingBenchTile;
 import net.voxelindustry.voidheart.common.content.glebe.Locus;
 import net.voxelindustry.voidheart.common.content.glebe.ScionItem;
@@ -34,6 +35,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.SplittableRandom;
 import java.util.UUID;
 import java.util.function.BiFunction;
@@ -44,16 +46,26 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 
 /**
  * The Herbal writes itself: a weed cut, a scion planted and a graft made each come into it on the player's own client. Opened from the hand, a strain is
- * named by typing, and its scions, its cells in Jade and the player's mates all bear the name, through a parting too. The bench opens it and is gone back
+ * named by typing, and its scions, its cells in Jade and the player's mates all bear the name, through a parting too. A mate's Herbal is read beside the
+ * player's own, telling whose each strain and gene is, for as long as they stand together. The bench opens it and is gone back
  * to, shows what may come of two parents, and tells what they hide once a graft has proved it. A reload keeps all of it. Every scion's icon is its plant.
  */
 public class GlebeHerbalClientTest implements FabricClientGameTest
 {
     private static final int  CELL = FLAT_FEET;
     private static final UUID MATE = new UUID(5, 6);
+    private static final UUID AWAY = new UUID(7, 8);
 
     /** Shows light and hides ley, which only a graft can tell. */
     private static final Genome STRAIN = Genome.carrying(new Allele[] { CARPET, RUNNER, LIGHT, GLOW, INERT, YIELDS, FIXED }, LEY);
+
+    /** What only the mate grew, and what only they bred. */
+    private static final Genome THEIRS = Genome.pure(STALK, SPORE, SEEP, SAP, SNARING, HOLDS, FIXED);
+    private static final Genome BRED   = Genome.pure(ROOT, RHIZOME, CARRION, SPORES, SNARING, HOLDS, FIXED);
+
+    /** What a mate away since before Herbals were kept had planted. */
+    private static final Genome PLANTED = Genome.pure(CREEPER, RUNNER, WATER, NOTHING, INERT, YIELDS, FIXED);
+    private static final BlockPos FAR   = new BlockPos(-6, CELL, 0);
 
     private static final BlockPos BENCH = new BlockPos(6, CELL, 0);
     private static final BlockPos SOWN  = new BlockPos(0, CELL, 0);
@@ -153,6 +165,7 @@ public class GlebeHerbalClientTest implements FabricClientGameTest
     private static void mates(ClientGameTestContext context, TestServerContext server)
     {
         expect(!"Pale Runner".equals(called(server, MATE)), "a stranger sees the strain's name");
+        server.runOnServer(minecraft -> Herbals.get(minecraft).of(MATE).grow(THEIRS, false));
         server.runOnServer(minecraft ->
         {
             var self = player(minecraft).getUUID();
@@ -160,6 +173,8 @@ public class GlebeHerbalClientTest implements FabricClientGameTest
             expect(covenants.change(book -> book.invite(self, MATE)).done() && covenants.change(book -> book.accept(MATE, self)).done(), "no covenant was founded");
         });
         expect("Pale Runner".equals(called(server, MATE)), "a mate calls the strain " + called(server, MATE));
+        shared(context, server);
+        unwritten(context, server);
 
         // A mate's later name is everyone's, and stays so once they part
         server.runOnServer(minecraft ->
@@ -168,10 +183,56 @@ public class GlebeHerbalClientTest implements FabricClientGameTest
             expect(Covenants.get(minecraft).change(book -> book.eject(player(minecraft).getUUID(), MATE)).done(), "the mate could not be sent away");
         });
         waitForClient(context, 40, "the mate's name for the strain was lost with them", minecraft -> "Dusk Runner".equals(ClientHerbal.nameOf(STRAIN)));
+        waitForClient(context, 40, "the mate's Herbal stayed once they parted", minecraft -> ClientHerbal.get().grown().keySet().equals(Set.of(STRAIN))
+                && !ClientHerbal.get().met().containsKey(SEEP) && ClientHerbal.meeter(CARRION) == null);
         context.waitTicks(2);
         server.runOnServer(minecraft -> Herbals.rename(player(minecraft), STRAIN, "Pale Runner"));
         waitForClient(context, 40, "the strain could not be renamed", minecraft -> "Pale Runner".equals(ClientHerbal.nameOf(STRAIN)));
         expect("Dusk Runner".equals(called(server, MATE)), "after parting a name given by one changed the other's to " + called(server, MATE));
+    }
+
+    /** What the mate had grown before they stood together and what they write since, both read in the player's own book and named by them. */
+    private static void shared(ClientGameTestContext context, TestServerContext server)
+    {
+        waitForClient(context, 40, "a mate's strain never came into the Herbal", minecraft -> ClientHerbal.get().grown().containsKey(THEIRS) && ClientHerbal.get().met().containsKey(SEEP));
+        server.runOnServer(minecraft -> Herbals.grafted(minecraft, MATE, BRED, BRED, BRED, null));
+        waitForClient(context, 40, "what a mate wrote since never came", minecraft -> ClientHerbal.get().met().containsKey(CARRION));
+        expectClient(context, "whose each strain and gene is was told wrong", minecraft -> ClientHerbal.grower(THEIRS) != null && ClientHerbal.grower(STRAIN) == null
+                && ClientHerbal.meeter(SEEP) != null && ClientHerbal.meeter(CARRION) != null && ClientHerbal.meeter(CARPET) == null);
+
+        context.runOnClient(minecraft -> minecraft.gui.setScreen(new HerbalScreen(null)));
+        context.waitTicks(3);
+        click(context, herbal(context, screen -> screen.strainMiddle(THEIRS)));
+        hover(context, new int[] { 200, 200 });
+        context.takeScreenshot("herbal-mate-strain");
+        click(context, herbal(context, HerbalScreen::nameMiddle));
+        context.getInput().typeChars("Fen Reed");
+        context.getInput().pressKey(InputConstants.KEY_RETURN);
+        waitFor(context, server, 40, "a mate's strain could not be named", minecraft -> "Fen Reed".equals(Herbals.nameOf(minecraft, MATE, THEIRS)));
+        click(context, herbal(context, screen -> screen.tabMiddle(true)));
+        click(context, herbal(context, screen -> screen.geneMiddle(SEEP)));
+        context.takeScreenshot("herbal-mate-gene");
+        click(context, herbal(context, screen -> screen.tabMiddle(false)));
+        context.runOnClient(minecraft -> minecraft.gui.setScreen(null));
+        context.waitTicks(3);
+        expect(server.computeOnServer(minecraft -> !Herbals.get(minecraft).of(player(minecraft).getUUID()).grown().containsKey(THEIRS)), "a mate's strain was written in the player's own Herbal");
+    }
+
+    /** A mate who planted before Herbals were kept and never came back since: theirs is started from what they planted, for the player to read. */
+    private static void unwritten(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runOnServer(minecraft ->
+        {
+            GlebeState.get(minecraft.overworld()).plant(minecraft.overworld(), PLANTED, FAR, AWAY);
+            var self = player(minecraft).getUUID();
+            var covenants = Covenants.get(minecraft);
+            expect(covenants.change(book -> book.invite(self, AWAY)).done() && covenants.change(book -> book.accept(AWAY, self)).done(), "the one away could not join");
+        });
+        waitForClient(context, 40, "what a mate away planted before Herbals never came into it", minecraft -> ClientHerbal.get().grown().containsKey(PLANTED));
+        expectClient(context, "a mate's strain left when another joined", minecraft -> ClientHerbal.get().grown().containsKey(THEIRS));
+        server.runCommand("setblock " + FAR.getX() + " " + FAR.getY() + " " + FAR.getZ() + " air");
+        server.runOnServer(minecraft -> expect(Covenants.get(minecraft).change(book -> book.eject(player(minecraft).getUUID(), AWAY)).done(), "the one away could not be sent away"));
+        waitForClient(context, 40, "the Herbal of one sent away stayed", minecraft -> !ClientHerbal.get().grown().containsKey(PLANTED));
     }
 
     private static void bench(ClientGameTestContext context, TestServerContext server)

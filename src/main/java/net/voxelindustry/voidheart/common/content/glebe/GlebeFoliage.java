@@ -115,6 +115,14 @@ public final class GlebeFoliage
     public static final Sprite BUD     = new Sprite("hedge_cross_bud", 0, 0, 4, 4);
     public static final Sprite BUD_TOP = new Sprite("hedge_cross_bud", 4, 0, 4, 4);
 
+    // What a bower hangs on its Trellis, which `glebe_bower_textures.lua` draws: a blossom's petals, the gold at their heart and a drop of dew's skin
+    public static final String BOWER       = "glebe_bower";
+    public static final Sprite BLOSSOM     = new Sprite(BOWER, 0, 0, 4, 5);
+    public static final Sprite BLOSSOM_IN  = new Sprite(BOWER, 4, 0, 3, 3);
+    public static final Sprite ANTHERS     = new Sprite(BOWER, 8, 0, 2, 3);
+    public static final Sprite DROP        = new Sprite(BOWER, 0, 6, 3, 3);
+    public static final Sprite DROP_NECK   = new Sprite(BOWER, 4, 6, 2, 2);
+
     /** The leaves and the stem of a sport's shoot, which `glebe_sport_textures.lua` draws. */
     public static final Sprite STREAKED       = new Sprite("glebe_sport", 0, 0, 5, 9);
     public static final Sprite STREAKED_SMALL = new Sprite("glebe_sport", 5, 0, 3, 5);
@@ -872,6 +880,84 @@ public final class GlebeFoliage
     {
         for (var part : grown)
             parts.add(new Part(part.from(), part.to(), part.origin(), part.pitch(), part.yaw(), part.roll(), part.faces(), tint, part.light()));
+    }
+
+    // What a Trellis wears while a bower stands round it: two crossed panels of laths, each along a diagonal of the block
+
+    /** How far a vine keeps off the panel it climbs, and the light its flowers and its dew give their own faces. */
+    private static final float VINE_OFF   = 0.9F;
+    private static final int   BOWER_LIGHT = 3;
+    /** Where a vine goes along its panel from the middle, and how high, at each of its bends. */
+    private static final float[][] BOWER_VINE = { { 2.5F, 0 }, { 7, 4 }, { 3.5F, 8 }, { 7.5F, 11.5F }, { 2.5F, 15 } };
+    /** Where each panel's flowers open: along it, how high, and on which face. */
+    private static final float[][][] BOWER_FLOWERS = { { { -6.5F, 5, 1 }, { 6, 4, -1 }, { 8.5F, 14, 1 } }, { { -6, 4.5F, -1 }, { 6.5F, 6, 1 }, { -8.5F, 14, -1 } } };
+
+    /** A point beside one of a Trellis's panels: along it from the middle, up it, and off its face. */
+    private static float[] onPanel(int panel, float along, float up, float off)
+    {
+        float diagonal = (float) Math.sqrt(0.5);
+        float across = panel == 0 ? 1 : -1;
+        return new float[] { 8 + (along + off) * diagonal, up, 8 + (along * across - off * across) * diagonal };
+    }
+
+    /** The vines that climb a bower's Trellis and the flowers open on them, one more at the crown where its panels cross, all in the bower's colour. */
+    public static List<Part> bowerVines()
+    {
+        var parts = new ArrayList<Part>();
+        var random = new SplittableRandom(0xB03E2L);
+        for (int panel = 0; panel < 2; panel++)
+        {
+            for (int half = -1; half <= 1; half += 2)
+            {
+                int face = half;
+                var from = onPanel(panel, BOWER_VINE[0][0] * half, 0, VINE_OFF * face);
+                for (int bend = 1; bend < BOWER_VINE.length; bend++)
+                {
+                    // It weaves through the laths, so its bends lie on either face in turn
+                    face = -face;
+                    var to = onPanel(panel, BOWER_VINE[bend][0] * half, BOWER_VINE[bend][1], VINE_OFF * face);
+                    parts.add(rod(from, to, VINE, Tint.FEED, false));
+                    var out = onPanel(panel, 0, 0, face);
+                    float heading = (float) Math.toDegrees(Math.atan2(out[2] - 8, out[0] - 8));
+                    parts.add(leaf(HEART, 0, HEART.h(), to, 12 + random.nextInt(24), leafward(heading + random.nextInt(61) - 30)));
+                    parts.add(leaf(LEAFLET, 0, LEAFLET.h(), onPanel(panel, (BOWER_VINE[bend][0] + 1) * half, BOWER_VINE[bend][1] - 2, VINE_OFF * -face),
+                            20 + random.nextInt(30), leafward(heading + 180 + random.nextInt(61) - 30)));
+                    from = to;
+                }
+            }
+            for (var at : BOWER_FLOWERS[panel])
+            {
+                var foot = onPanel(panel, at[0], at[1], 1.4F * at[2]);
+                var off = onPanel(panel, 0, 0, at[2]);
+                blossom(parts, Frame.along(foot, new float[] { off[0] - 8, 0.35F, off[2] - 8 }, new float[] { 0, 1, 0 }), random);
+            }
+        }
+        blossom(parts, Frame.leaning(new float[] { 8, 16, 8 }, 25, 12), random);
+        return parts;
+    }
+
+    /** A flower opened along a frame: five broad petals laid back, three small ones standing inside them and the gold at its heart. */
+    private static void blossom(List<Part> parts, Frame frame, SplittableRandom random)
+    {
+        float turn = random.nextInt(72);
+        for (int i = 0; i < 5; i++)
+            splayed(parts, frame, frame.at(0, i % 2 == 0 ? 0.2F : 0.5F, 0), BLOSSOM, BLOSSOM.h(), Math.toRadians(turn + i * 72 + random.nextInt(9) - 4),
+                    0.32F + random.nextFloat() * 0.2F, Tint.YIELD, BOWER_LIGHT);
+        for (int i = 0; i < 3; i++)
+            splayed(parts, frame, frame.at(0, 0.8F, 0), BLOSSOM_IN, BLOSSOM_IN.h(), Math.toRadians(turn + 36 + i * 120), 1.1F, Tint.YIELD, BOWER_LIGHT);
+        parts.add(lit(frame.course(2, 0.4F, 2, ANTHERS, ANTHERS, 0, true, false, Tint.NONE), BOWER_LIGHT));
+    }
+
+    /** One of the drops of dew a bower gathers, hung from its Trellis's rail between its flowers. */
+    public static List<Part> bowerDew(int drop)
+    {
+        var at = onPanel(drop % 2, drop < 2 ? 4.2F : -4.2F, 0, 0);
+        float yaw = drop * 47 + 20;
+        var parts = new ArrayList<Part>();
+        parts.add(box(new float[] { at[0], 9, at[2] }, new float[] { 3, 3, 3 }, yaw, 0, DROP, DROP, 0, Tint.NONE, CRYSTAL_LIGHT, true));
+        parts.add(box(new float[] { at[0], 12, at[2] }, new float[] { 2, 1, 2 }, yaw, 0, DROP_NECK, DROP_NECK, 0, Tint.NONE, CRYSTAL_LIGHT, false));
+        parts.add(box(new float[] { at[0], 13, at[2] }, new float[] { 1, 2, 1 }, yaw, 0, DROP_NECK, DROP_NECK, 0, Tint.NONE, CRYSTAL_LIGHT, false));
+        return parts;
     }
 
     // The shoot of streaked leaves that gives a sport away, added to the plant it sprang on whatever that yields, in its own colours whatever it feeds on

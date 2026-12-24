@@ -18,8 +18,8 @@ import java.util.TreeSet;
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * What the player remembers of the void's creatures and places, as a tablet over the map. Met ones go by name; what is still unmet shows only as one line for
- * each region it waits in, so the plate points the way without naming or counting what is there.
+ * What the player remembers of the void's creatures and places, and of the genes their glebes have ripened, as a tablet over the map. Met ones go by name;
+ * what is still unmet shows only as one line for each region it waits in, so the plate points the way without naming or counting what is there.
  */
 final class DiscoveryPlate
 {
@@ -45,14 +45,22 @@ final class DiscoveryPlate
     {
     }
 
-    /** The rows, creatures then places, each group with its met ones by name and then a line for each region still holding something unmet. */
+    /** The rows, creatures, places, then genes once any ripened, each group with its met ones by name and then a line for each region still holding something unmet. */
     private static List<Row> rows(Font font, Map<Identifier, Discovery> all, Collection<Identifier> discovered)
     {
         var rows = new ArrayList<Row>();
         int textWidth = WIDTH - PAD * 2 - MARK_GAP;
         for (var kind : Discovery.Kind.values())
         {
-            String group = kind == Discovery.Kind.SLAY ? "creatures" : "places";
+            // Genes mean nothing to someone who never kept a glebe
+            if (kind == Discovery.Kind.RIPEN && discovered.stream().noneMatch(Discovery::isGene))
+                continue;
+            String group = switch (kind)
+            {
+                case SLAY -> "creatures";
+                case VISIT -> "places";
+                case RIPEN -> "genes";
+            };
             rows.add(new Row(Component.translatable(MODID + ".research.discoveries." + group).getVisualOrderText(), HEAD_COLOR, 0, true));
 
             var met = all.entrySet().stream()

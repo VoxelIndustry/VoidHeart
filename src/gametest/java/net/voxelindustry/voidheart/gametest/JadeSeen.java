@@ -10,7 +10,7 @@ import org.jspecify.annotations.Nullable;
 public final class JadeSeen
 {
     public static volatile @Nullable BlockPos shown;
-    /** The server data a glebe cell's or trunk's tooltip was last drawn with. */
+    /** The server data a glebe cell's, trunk's or Trellis's tooltip was last drawn with. */
     public static volatile net.minecraft.nbt.@Nullable CompoundTag cellData;
     /** The Shatter Forge Jade last drew a tooltip for from the server's data, and the fault lines that tooltip told. */
     public static volatile @Nullable BlockPos forge;

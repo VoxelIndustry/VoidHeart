@@ -239,6 +239,18 @@ final class LevelGlebeGround implements GlebeGround
     }
 
     @Override
+    public long[] trellises()
+    {
+        return state.trellises();
+    }
+
+    @Override
+    public boolean trains(long trellis, int lineage)
+    {
+        return state.trellisServes(level, trellis, state.ownerOf(lineage));
+    }
+
+    @Override
     public boolean sprouts(long position)
     {
         var pos = BlockPos.of(position);
