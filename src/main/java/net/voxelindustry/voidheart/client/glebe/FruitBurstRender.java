@@ -66,8 +66,8 @@ public final class FruitBurstRender
     private static final double RUNNERS_SINK  = 2 * PIXEL;
     /** The step up or down a runner still climbs. */
     private static final double CLIMBS        = 0.6;
-    private static final int    RUNNER_COLOR  = 0xFF8C6A74;
-    private static final int    LEAF_COLOR    = 0xFFA98A5E;
+    private static final int    RUNNER_COLOR  = 0xFF7C7038;
+    private static final int    LEAF_COLOR    = 0xFF7C9A4C;
 
     // The cloud: how many puffs, half their side, how thick each is, how long it takes to spread and thin away, and how it sways
     private static final int    PUFFS         = 38;

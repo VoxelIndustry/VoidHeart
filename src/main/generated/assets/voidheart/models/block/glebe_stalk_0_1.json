@@ -7,9 +7,9 @@
           "texture": "#g0",
           "tintindex": 0,
           "uv": [
-            10.0,
             0.0,
-            12.0,
+            0.0,
+            2.0,
             16.0
           ]
         },
@@ -17,9 +17,9 @@
           "texture": "#g0",
           "tintindex": 0,
           "uv": [
-            10.0,
             0.0,
-            12.0,
+            0.0,
+            2.0,
             16.0
           ]
         },
@@ -27,9 +27,9 @@
           "texture": "#g0",
           "tintindex": 0,
           "uv": [
-            10.0,
             0.0,
-            12.0,
+            0.0,
+            2.0,
             16.0
           ]
         },
@@ -37,9 +37,9 @@
           "texture": "#g0",
           "tintindex": 0,
           "uv": [
-            10.0,
             0.0,
-            12.0,
+            0.0,
+            2.0,
             16.0
           ]
         }
@@ -58,7 +58,7 @@
     {
       "faces": {
         "down": {
-          "texture": "#g0",
+          "texture": "#g1",
           "tintindex": 0,
           "uv": [
             3.0,
@@ -68,7 +68,7 @@
           ]
         },
         "up": {
-          "texture": "#g0",
+          "texture": "#g1",
           "tintindex": 0,
           "uv": [
             3.0,
@@ -101,7 +101,8 @@
     }
   ],
   "textures": {
-    "g0": "voidheart:block/glebe_blades",
+    "g0": "voidheart:block/glebe_stems",
+    "g1": "voidheart:block/glebe_blades",
     "particle": "voidheart:block/glebe_blades"
   }
 }

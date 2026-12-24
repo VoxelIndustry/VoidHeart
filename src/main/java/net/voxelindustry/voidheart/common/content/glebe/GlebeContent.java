@@ -100,6 +100,7 @@ public final class GlebeContent
     public static void register()
     {
         Alleles.register();
+        CellTempers.Attached.register();
         GENOME = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, Identifier.fromNamespaceAndPath(MODID, "genome"),
                 DataComponentType.<Genome>builder()
                         .persistent(GlebeCodecs.GENOME)
@@ -107,7 +108,7 @@ public final class GlebeContent
                         .build());
 
         GLEBE_CARPET = registerBare("glebe_carpet", GlebeCellBlock::new, BlockBehaviour.Properties.of()
-                .mapColor(MapColor.COLOR_PURPLE)
+                .mapColor(MapColor.PLANT)
                 .lightLevel(GlebeContent::light)
                 .noCollision()
                 .noOcclusion()
@@ -116,7 +117,7 @@ public final class GlebeContent
                 .pushReaction(PushReaction.POPPED)
                 .sound(SoundType.MOSS_CARPET));
         GLEBE_STALK = registerBare("glebe_stalk", GlebeStalkBlock::new, BlockBehaviour.Properties.of()
-                .mapColor(MapColor.COLOR_PURPLE)
+                .mapColor(MapColor.PLANT)
                 .lightLevel(GlebeContent::light)
                 .noCollision()
                 .noOcclusion()
@@ -125,7 +126,7 @@ public final class GlebeContent
                 .pushReaction(PushReaction.POPPED)
                 .sound(SoundType.BAMBOO_SAPLING));
         GLEBE_CREEPER = registerBare("glebe_creeper", GlebeCreeperBlock::new, BlockBehaviour.Properties.of()
-                .mapColor(MapColor.COLOR_PURPLE)
+                .mapColor(MapColor.PLANT)
                 .lightLevel(GlebeContent::light)
                 .noCollision()
                 .noOcclusion()
@@ -134,7 +135,7 @@ public final class GlebeContent
                 .pushReaction(PushReaction.POPPED)
                 .sound(SoundType.VINE));
         GLEBE_CANOPY = registerBare("glebe_canopy", GlebeCanopyBlock::new, BlockBehaviour.Properties.of()
-                .mapColor(MapColor.COLOR_PURPLE)
+                .mapColor(MapColor.PLANT)
                 .lightLevel(GlebeContent::light)
                 .noCollision()
                 .noOcclusion()
@@ -150,12 +151,12 @@ public final class GlebeContent
                 .pushReaction(PushReaction.POPPED)
                 .sound(SoundType.ROOTED_DIRT));
         GLEBE_TRUNK = registerBare("glebe_trunk", GlebeTrunkBlock::new, BlockBehaviour.Properties.of()
-                .mapColor(MapColor.COLOR_PURPLE)
+                .mapColor(MapColor.PLANT)
                 .strength(0.8F)
                 .noLootTable()
                 .sound(SoundType.STEM));
         GLEBE_THICKET = registerBare("glebe_thicket", GlebeThicketBlock::new, BlockBehaviour.Properties.of()
-                .mapColor(MapColor.COLOR_PURPLE)
+                .mapColor(MapColor.PLANT)
                 .strength(1.5F)
                 .noOcclusion()
                 // Its planter's side stands in it unharmed, and sees out of it
@@ -173,7 +174,7 @@ public final class GlebeContent
                 .noLootTable()
                 .sound(SoundType.DECORATED_POT));
         VOID_WEED = registerBare("void_weed", VoidWeedBlock::new, BlockBehaviour.Properties.of()
-                .mapColor(MapColor.COLOR_PURPLE)
+                .mapColor(MapColor.PLANT)
                 .noCollision()
                 .noOcclusion()
                 .instabreak()
@@ -183,7 +184,7 @@ public final class GlebeContent
                 .pushReaction(PushReaction.POPPED)
                 .sound(SoundType.GRASS));
         HEDGE_CROSS = registerBare("hedge_cross", HedgeCrossBlock::new, BlockBehaviour.Properties.of()
-                .mapColor(MapColor.COLOR_PURPLE)
+                .mapColor(MapColor.PLANT)
                 .noCollision()
                 .noOcclusion()
                 .instabreak()
@@ -253,6 +254,7 @@ public final class GlebeContent
         SOUR_SAP = VoidHeartItems.registerItem("sour_sap", properties -> new Item(properties.stacksTo(16)));
 
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents.CHUNK_LOAD.register((level, chunk, generated) -> GlebeShade.chunkLoaded(level, chunk));
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents.CHUNK_LOAD.register((level, chunk, generated) -> GlebeState.chunkLoaded(level, chunk));
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents.CHUNK_UNLOAD.register(GlebeShade::chunkUnloaded);
         net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.ALLOW_DEATH.register((entity, source, amount) ->
         {
