@@ -2,6 +2,7 @@ package net.voxelindustry.voidheart.common.content.works;
 
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.voxelindustry.voidheart.common.content.essence.EssenceType;
 import net.voxelindustry.voidheart.common.content.hoard.HoardLedger;
@@ -21,8 +22,9 @@ import java.util.UUID;
 import java.util.function.Predicate;
 
 /**
- * What a player pays by hand with out of hoards, from where they stand: their own while they have a pocket, less what their rebuilds wait to lay, then
- * their covenant's if they may draw on it, whose log keeps what they took. Made for one payment or one count, and not kept.
+ * What a player pays with out of hoards, by hand from where they stand or through a machine that works for them: their own while they have a pocket,
+ * less what their rebuilds wait to lay, then their covenant's if they may draw on it, whose log keeps what they took. Made for one payment or one count,
+ * and not kept.
  */
 public final class Purse
 {
@@ -53,13 +55,22 @@ public final class Purse
      */
     public static Optional<Purse> of(ServerPlayer player)
     {
-        if (HoardReach.forbidden(player.level()))
+        return of(player.level(), player.getUUID());
+    }
+
+    /**
+     * @param level where what they pay for stands, for a machine that goes on drawing on their hoards once they have left
+     * @return the purse of a player who may be away, or nothing where hoards can't be reached or they have none to draw on
+     */
+    public static Optional<Purse> of(ServerLevel level, UUID payer)
+    {
+        if (HoardReach.forbidden(level))
             return Optional.empty();
-        var server = player.level().getServer();
+        var server = level.getServer();
         var hoards = PocketHoard.get(server);
-        var own = VoidPocketState.getVoidPocketState(player.level()).hasPocket(player.getUUID()) ? hoards.of(player.getUUID()) : null;
-        var covenant = Drawing.drawnBy(server, player.getUUID()).map(hoards::ofCovenant).orElse(null);
-        return own == null && covenant == null ? Optional.empty() : Optional.of(new Purse(server, player.getUUID(), own, covenant));
+        var own = VoidPocketState.getVoidPocketState(level).hasPocket(payer) ? hoards.of(payer) : null;
+        var covenant = Drawing.drawnBy(server, payer).map(hoards::ofCovenant).orElse(null);
+        return own == null && covenant == null ? Optional.empty() : Optional.of(new Purse(server, payer, own, covenant));
     }
 
     /** Whether there is nothing to show of it yet: no coffer, nothing kept, no vessel and no essence owed back to a reserve. */
