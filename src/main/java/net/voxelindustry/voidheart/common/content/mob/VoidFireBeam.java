@@ -30,7 +30,7 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
  * The void fire beam the Kernacian Dragoon pours from its head and the Kernacian Mess from its core: charged, then fired along a line that turns
- * slowly after its target, burning whoever it crosses every few ticks. Cover stops it and it leaves blocks be. Each shooter keeps its own count
+ * slowly after its target, burning whoever it crosses every few ticks. Cover stops it and it leaves blocks be, but for the Mess, which burns through what is built in its hall. Each shooter keeps its own count
  * of ticks, from 1 as it starts to charge, and says where the beam leaves and which way it points.
  */
 public final class VoidFireBeam
