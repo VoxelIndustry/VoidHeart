@@ -1,37 +1,46 @@
 package net.voxelindustry.voidheart.common.content.abomination;
 
 import com.mojang.serialization.Codec;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.StringRepresentable;
+import org.jspecify.annotations.Nullable;
 
-import java.util.Arrays;
-import java.util.List;
 import java.util.Locale;
 
+import static net.voxelindustry.voidheart.VoidHeart.MODID;
+
 /**
- * A place on a maker's roster, holding one body: one of each size for any calling, and those of the watch, which research opens for Medium guardians alone.
- * The first three are saved under their size's name, as rosters were before the watch.
+ * A place on a maker's roster, holding one body: one of each size for any calling, and those research opens beside them, a second Large for any calling and
+ * the watch for Medium guardians alone. One of each size is saved under their size's name, as rosters were before the watch.
  */
 public enum RosterPlace implements StringRepresentable
 {
-    SMALL(FrameSize.SMALL, false),
-    MEDIUM(FrameSize.MEDIUM, false),
-    LARGE(FrameSize.LARGE, false),
-    WATCH_1(FrameSize.MEDIUM, true),
-    WATCH_2(FrameSize.MEDIUM, true),
-    WATCH_3(FrameSize.MEDIUM, true),
-    WATCH_4(FrameSize.MEDIUM, true);
+    SMALL(FrameSize.SMALL, false, null),
+    MEDIUM(FrameSize.MEDIUM, false, null),
+    LARGE(FrameSize.LARGE, false, null),
+    LARGE_2(FrameSize.LARGE, false, "twin_giants"),
+    WATCH_1(FrameSize.MEDIUM, true, "standing_watch"),
+    WATCH_2(FrameSize.MEDIUM, true, "standing_watch"),
+    WATCH_3(FrameSize.MEDIUM, true, "full_watch"),
+    WATCH_4(FrameSize.MEDIUM, true, "full_watch");
 
     public static final Codec<RosterPlace> CODEC = StringRepresentable.fromEnum(RosterPlace::values);
-    /** The watch's places, in the order they open and fill. */
-    public static final List<RosterPlace>  WATCH = Arrays.stream(values()).filter(RosterPlace::watch).toList();
 
-    private final FrameSize size;
-    private final boolean   watch;
+    private final FrameSize            size;
+    private final boolean              watch;
+    private final @Nullable Identifier research;
 
-    RosterPlace(FrameSize size, boolean watch)
+    RosterPlace(FrameSize size, boolean watch, @Nullable String research)
     {
         this.size = size;
         this.watch = watch;
+        this.research = research == null ? null : Identifier.fromNamespaceAndPath(MODID, research);
+    }
+
+    /** The research that opens it, or null for one every maker has. */
+    public @Nullable Identifier research()
+    {
+        return research;
     }
 
     /** The size of body it holds. */

@@ -23,7 +23,6 @@ import net.voxelindustry.voidheart.common.content.abomination.FrameForm;
 import net.voxelindustry.voidheart.common.content.abomination.FrameSize;
 import net.voxelindustry.voidheart.common.content.abomination.OrganStop;
 import net.voxelindustry.voidheart.common.content.abomination.RosterPlace;
-import net.voxelindustry.voidheart.common.content.abomination.Watch;
 import net.voxelindustry.voidheart.common.content.abomination.organ.AmalgamationOrganBlock;
 import net.voxelindustry.voidheart.common.content.abomination.organ.AmalgamationOrganTile;
 import net.voxelindustry.voidheart.common.content.abomination.organ.OrganLayout;
@@ -148,9 +147,9 @@ public final class AbominationCommands
         body.form(design, player);
 
         var roster = AbominationRoster.get(level.getServer());
-        int watch = Watch.placesOf(level.getServer(), player.getUUID());
+        var open = AbominationRoster.openTo(level.getServer(), player.getUUID());
         // With no place free it takes the one its size always has, and the body there goes
-        boolean free = roster.placeFor(player.getUUID(), size, calling, watch).isPresent();
+        boolean free = roster.placeFor(player.getUUID(), size, calling, open).isPresent();
         roster.keptBy(player.getUUID(), size).filter(old -> !free).ifPresent(old ->
         {
             var previous = level.getEntity(old);
@@ -167,7 +166,7 @@ public final class AbominationCommands
             level.addFreshEntity(body);
             body.settle(level);
         }
-        if (roster.claim(player.getUUID(), size, calling, watch, body.getUUID()).isEmpty())
+        if (roster.claim(player.getUUID(), size, calling, open, body.getUUID()).isEmpty())
             roster.keep(player.getUUID(), size, body.getUUID());
         if (jar)
             body.sight(true);

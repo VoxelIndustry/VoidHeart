@@ -108,9 +108,6 @@ public final class AbominationBalance
         };
     }
 
-    /** Places of the {@link Watch} each of its two researches opens. */
-    public static final int WATCH_PLACES = 2;
-
     // Blood -----------------------------------------------------------------------------------------------------------
 
     /** The part weight a blood holds. */

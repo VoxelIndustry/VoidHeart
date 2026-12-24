@@ -291,6 +291,8 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
         nameField.setTextColor(TEXT_COLOR);
         nameField.setHint(Component.translatable(MODID + ".organ.rename.hint").withColor(MUTED_COLOR));
         nameField.setValue(typed);
+        // Every place's plates start on the first row, and would show there until the next tick
+        layRoster();
         if (renaming != null)
             placeNameField(renaming);
         else
@@ -344,6 +346,8 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
         releaseArmed = null;
         press(AmalgamationOrganTile.BUTTON_DISMISS + place.ordinal());
         menu.forgetKept(place);
+        // A place held past the viewer's research leaves the list with its creature, so the rows in sight may have to move up before they are next read
+        layRoster();
     }
 
     private void press(int id)
@@ -457,11 +461,11 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
         shape.setMessage(Component.translatable(MODID + ".abomination.shape." + menu.shape().getSerializedName()));
     }
 
-    /** The places the roster lists: one of each size, those the viewer's watch has, and any still held past them. */
+    /** The places the roster lists: one of each size, those the viewer's research opened, and any still held past them. */
     private List<RosterPlace> rosterPlaces()
     {
         return Arrays.stream(RosterPlace.values())
-                .filter(place -> !place.watch() || RosterPlace.WATCH.indexOf(place) < menu.getWatch() || keptLine(place).isPresent()).toList();
+                .filter(place -> place.research() == null || menu.getOpen().contains(place) || keptLine(place).isPresent()).toList();
     }
 
     /** The row a place is shown on, counted from the first in sight. */

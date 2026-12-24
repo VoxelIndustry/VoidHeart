@@ -8,6 +8,8 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import org.junit.jupiter.api.Test;
 
+import java.util.Arrays;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -183,11 +185,11 @@ class AbominationRosterTest
         var roster = new AbominationRoster();
 
         for (var calling : List.of(Calling.COMPANION, Calling.LABOURER, Calling.MOUNT))
-            assertThat(roster.placeFor(MAKER, FrameSize.MEDIUM, calling, 4)).contains(RosterPlace.MEDIUM);
-        assertThat(roster.placeFor(MAKER, FrameSize.LARGE, Calling.GUARDIAN, 4)).contains(RosterPlace.LARGE);
-        assertThat(roster.placeFor(MAKER, FrameSize.SMALL, Calling.GUARDIAN, 4)).contains(RosterPlace.SMALL);
+            assertThat(roster.placeFor(MAKER, FrameSize.MEDIUM, calling, watch(4))).contains(RosterPlace.MEDIUM);
+        assertThat(roster.placeFor(MAKER, FrameSize.LARGE, Calling.GUARDIAN, watch(4))).contains(RosterPlace.LARGE);
+        assertThat(roster.placeFor(MAKER, FrameSize.SMALL, Calling.GUARDIAN, watch(4))).contains(RosterPlace.SMALL);
         roster.keep(MAKER, FrameSize.LARGE, BODY);
-        assertThat(roster.placeFor(MAKER, FrameSize.LARGE, Calling.GUARDIAN, 4)).isEmpty();
+        assertThat(roster.placeFor(MAKER, FrameSize.LARGE, Calling.GUARDIAN, watch(4))).isEmpty();
     }
 
     @Test
@@ -237,6 +239,31 @@ class AbominationRosterTest
         assertThat(back.doomed(BODY)).isFalse();
     }
 
+    @Test
+    void claim_givenASecondLargePlace_thenAnyCallingTakesItOnceTheFirstIsHeld()
+    {
+        var roster = new AbominationRoster();
+        var open = EnumSet.copyOf(watch(4));
+        open.add(RosterPlace.LARGE_2);
+
+        assertThat(roster.claim(MAKER, FrameSize.LARGE, Calling.MOUNT, open, body(1))).contains(RosterPlace.LARGE);
+        assertThat(roster.claim(MAKER, FrameSize.LARGE, Calling.COMPANION, open, body(2))).contains(RosterPlace.LARGE_2);
+        assertThat(roster.claim(MAKER, FrameSize.LARGE, Calling.GUARDIAN, open, body(3))).isEmpty();
+        assertThat(roster.claim(MAKER, FrameSize.SMALL, Calling.GUARDIAN, open, body(4))).contains(RosterPlace.SMALL);
+
+        roster.release(MAKER, FrameSize.LARGE, body(1));
+        assertThat(roster.placeOf(MAKER, body(2))).contains(RosterPlace.LARGE_2);
+        assertThat(roster.claim(MAKER, FrameSize.LARGE, Calling.GUARDIAN, open, body(3))).contains(RosterPlace.LARGE);
+    }
+
+    /** The places every maker has and this many of the watch. */
+    private static Set<RosterPlace> watch(int places)
+    {
+        var open = EnumSet.of(RosterPlace.SMALL, RosterPlace.MEDIUM, RosterPlace.LARGE);
+        Arrays.stream(RosterPlace.values()).filter(RosterPlace::watch).limit(places).forEach(open::add);
+        return open;
+    }
+
     private static UUID body(int id)
     {
         return new UUID(1, id);
@@ -244,7 +271,7 @@ class AbominationRosterTest
 
     private static Optional<RosterPlace> claim(AbominationRoster roster, Calling calling, int watch, UUID body)
     {
-        return roster.claim(MAKER, FrameSize.MEDIUM, calling, watch, body);
+        return roster.claim(MAKER, FrameSize.MEDIUM, calling, watch(watch), body);
     }
 
     private static AbominationRoster.Sighting medium(Calling calling)

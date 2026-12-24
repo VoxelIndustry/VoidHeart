@@ -30,6 +30,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 
 import static net.voxelindustry.voidheart.common.content.abomination.organ.AmalgamationOrganTile.*;
 
@@ -61,15 +62,15 @@ public class AmalgamationOrganMenu extends AbstractContainerMenu
     /** The viewer's creatures as their roster last saw them when the screen opened; empty on the server. */
     @Getter
     private final List<AbominationRoster.Kept> kept;
-    /** How many places the viewer's watch has; none on the server. */
+    /** The places the viewer may fill; none on the server. */
     @Getter
-    private final int                          watch;
+    private final Set<RosterPlace>             open;
     /** Whether the client shows the roster over the organ's slots, which then neither draw nor take clicks. */
     private boolean                            rosterShown;
 
     public AmalgamationOrganMenu(int containerId, Inventory inventory, BlockPos pos)
     {
-        this(containerId, inventory, new OrganOpening(pos, List.of(), 0));
+        this(containerId, inventory, new OrganOpening(pos, List.of(), Set.of()));
     }
 
     public AmalgamationOrganMenu(int containerId, Inventory inventory, OrganOpening opening)
@@ -77,7 +78,7 @@ public class AmalgamationOrganMenu extends AbstractContainerMenu
         super(AbominationContent.AMALGAMATION_ORGAN_MENU, containerId);
         this.pos = opening.pos();
         this.kept = new ArrayList<>(opening.kept());
-        this.watch = opening.watch();
+        this.open = opening.open();
         var level = inventory.player.level();
         var tile = !level.isClientSide() && level.getBlockEntity(pos) instanceof AmalgamationOrganTile found ? found : null;
         this.organ = tile != null ? tile : new SimpleContainer(SLOTS);

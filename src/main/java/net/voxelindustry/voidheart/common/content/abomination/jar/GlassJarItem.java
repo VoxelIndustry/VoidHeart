@@ -190,11 +190,11 @@ public class GlassJarItem extends Item
     {
         /** It came out. */
         OUT,
-        /** It had no place left: its maker made another of its size while it waited. The jar empties of dust. */
+        /** It had no place left: its maker filled every one it could take while it waited. The jar empties of dust. */
         WITHERED,
         /** Its maker dismissed it from the organ. The jar empties of dust. */
         DISMISSED,
-        /** It stands in its maker's watch and won't come out in the depths; the jar stays full. */
+        /** It stands in its maker's watch, or would once out, and won't come out in the depths; the jar stays full. */
         BARRED,
         /** It couldn't come out here, or is already out; the jar stays full. */
         BLOCKED
@@ -220,16 +220,18 @@ public class GlassJarItem extends Item
             return Release.DISMISSED;
         }
         var size = jarred.design().size();
-        boolean kept = roster.placeOf(jarred.maker(), jarred.body()).isPresent();
-        int watch = Watch.placesOf(level.getServer(), jarred.maker());
-        if (!kept && roster.placeFor(jarred.maker(), size, jarred.design().calling(), watch).isEmpty())
+        var held = roster.placeOf(jarred.maker(), jarred.body());
+        var open = AbominationRoster.openTo(level.getServer(), jarred.maker());
+        // Holding none, it is given one as it comes out
+        var place = held.or(() -> roster.placeFor(jarred.maker(), size, jarred.design().calling(), open));
+        if (place.isEmpty())
         {
             level.playSound(null, where.x, where.y, where.z, SoundEvents.SAND_BREAK, SoundSource.PLAYERS, 0.8F, 0.6F);
             return Release.WITHERED;
         }
         if (level.getEntity(jarred.body()) != null)
             return Release.BLOCKED;
-        if (Watch.barred(level, jarred.maker(), jarred.body()))
+        if (Watch.barred(level, place.get()))
             return Release.BARRED;
 
         var loaded = EntityType.loadEntityRecursive(Abomination.typeOf(size), jarred.saved().copyTag(), level, EntitySpawnReason.BUCKET, entity ->
@@ -245,8 +247,8 @@ public class GlassJarItem extends Item
         body.lendTo(releaser);
         if (!level.addFreshEntity(body))
             return Release.BLOCKED;
-        if (!kept)
-            roster.claim(jarred.maker(), size, jarred.design().calling(), watch, body.getUUID());
+        if (held.isEmpty())
+            roster.claim(jarred.maker(), size, jarred.design().calling(), open, body.getUUID());
         body.settle(level);
         level.playSound(null, where.x, where.y, where.z, SoundEvents.BOTTLE_EMPTY, SoundSource.PLAYERS, 1, 0.6F);
         level.playSound(null, where.x, where.y, where.z, SoundEvents.SLIME_SQUISH, SoundSource.NEUTRAL, 0.8F, 0.6F);
