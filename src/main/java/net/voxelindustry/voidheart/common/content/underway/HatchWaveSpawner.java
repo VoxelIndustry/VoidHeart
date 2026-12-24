@@ -2,16 +2,14 @@ package net.voxelindustry.voidheart.common.content.underway;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.mob.Legionary;
+import net.voxelindustry.voidheart.common.content.mob.Resurfacing;
 import net.voxelindustry.voidheart.common.energy.siphon.DeepSiphonTile;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusMob;
 import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
@@ -22,7 +20,8 @@ import java.util.List;
 
 /**
  * Brings a wave's mobs into the world around a charging hatch. Walkers come from the rooms and corridors beyond the hatch room's walls when they can find a way in from there,
- * so they arrive through its doors; the rest, and any walker with no way in, appear along the room's walls.
+ * so they arrive through its doors; the rest, and any walker with no way in, appear along the room's walls. With those built over they come from beyond them
+ * all the same, to batter their way in, or else up beside the key, so filling the room never keeps a wave away.
  */
 final class HatchWaveSpawner
 {
@@ -98,7 +97,18 @@ final class HatchWaveSpawner
             if (mob != null)
                 return mob;
         }
-        return null;
+        for (int attempt = 0; attempt < INSIDE_TRIES && walks(kind); attempt++)
+        {
+            var mob = tryRing(level, key, type, kind, random, OUTSIDE_MIN, OUTSIDE_MAX, false);
+            if (mob != null)
+                return mob;
+        }
+        var mob = type.create(level, EntitySpawnReason.MOB_SUMMONED);
+        var spot = mob == null ? null : Resurfacing.spot(level, mob, key);
+        if (spot == null)
+            return null;
+        mob.snapTo(spot);
+        return mob;
     }
 
     /** Walkers and the wraiths, which cross walls. Crawlers, hoppers and eyes find their own way poorly through doors. */
@@ -159,8 +169,7 @@ final class HatchWaveSpawner
         mob.addTag(WAVE_TAG);
         mob.finalizeSpawn(level, level.getCurrentDifficultyAt(mob.blockPosition()), EntitySpawnReason.MOB_SUMMONED, null);
         level.addFreshEntity(mob);
-        level.sendParticles(ParticleTypes.SCULK_SOUL, mob.getX(), mob.getY() + 0.2, mob.getZ(), 8, 0.35, 0.4, 0.35, 0.03);
-        level.playSound(null, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.WARDEN_EMERGE, SoundSource.HOSTILE, 0.35F, 1.4F + level.getRandom().nextFloat() * 0.2F);
+        Resurfacing.show(level, mob);
         return new Arrival(mob, kind);
     }
 }

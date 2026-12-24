@@ -35,6 +35,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.mob.BatterGoal;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryConnections;
 import net.voxelindustry.voidheart.common.content.trawler.visitation.Glutton;
 import net.voxelindustry.voidheart.common.content.trawler.visitation.Visitation;
@@ -583,7 +584,10 @@ public class TrawlAnchorEntity extends Mob
         }
     }
 
-    /** Turns back to the anchor the mobs sent at it, unless a player has just hurt them: a defender can draw one off for a while by striking it. */
+    /**
+     * Turns back to the anchor the mobs sent at it, unless a player has just hurt them: a defender can draw one off for a while by striking it. What they
+     * are walled out by they batter down, see {@link BatterGoal}.
+     */
     private void steer(ServerLevel level)
     {
         if (visitHead != null)
@@ -600,6 +604,7 @@ public class TrawlAnchorEntity extends Mob
                 iterator.remove();
                 continue;
             }
+            BatterGoal.attach(mob, this);
             boolean distracted = mob.getLastHurtByMob() instanceof Player && mob.tickCount - mob.getLastHurtByMobTimestamp() < TrawlBalance.DISTRACTION_TICKS;
             if (mob.getTarget() != this && !distracted)
                 mob.setTarget(this);
