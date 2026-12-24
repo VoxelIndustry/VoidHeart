@@ -1,0 +1,12 @@
+{
+  "tier": 3,
+  "constellation": "abominations",
+  "icon": "voidheart:wind_chime",
+  "insight_cost": 26,
+  "knowledge_cost": 7000,
+  "knowledge_per_second": 2,
+  "strain": 25,
+  "requires": [
+    "voidheart:second_rank"
+  ]
+}

@@ -22,6 +22,8 @@ import net.voxelindustry.voidheart.common.content.abomination.Calling;
 import net.voxelindustry.voidheart.common.content.abomination.FrameForm;
 import net.voxelindustry.voidheart.common.content.abomination.FrameSize;
 import net.voxelindustry.voidheart.common.content.abomination.OrganStop;
+import net.voxelindustry.voidheart.common.content.abomination.RosterPlace;
+import net.voxelindustry.voidheart.common.content.abomination.Watch;
 import net.voxelindustry.voidheart.common.content.abomination.organ.AmalgamationOrganBlock;
 import net.voxelindustry.voidheart.common.content.abomination.organ.AmalgamationOrganTile;
 import net.voxelindustry.voidheart.common.content.abomination.organ.OrganLayout;
@@ -61,7 +63,7 @@ public final class AbominationCommands
                                                                 StringArgumentType.getString(context, "stops"))))))))
                 .then(literal("list").executes(AbominationCommands::list))
                 .then(literal("release")
-                        .then(argument("size", StringArgumentType.word()).suggests((context, suggestions) -> SharedSuggestionProvider.suggest(names(FrameSize.values()), suggestions))
+                        .then(argument("place", StringArgumentType.word()).suggests((context, suggestions) -> SharedSuggestionProvider.suggest(names(RosterPlace.values()), suggestions))
                                 .executes(AbominationCommands::release)))
                 .then(literal("organ").executes(context -> organ(context, 1))
                         .then(argument("ranks", IntegerArgumentType.integer(1, OrganLayout.MAX_RANKS))
@@ -146,7 +148,10 @@ public final class AbominationCommands
         body.form(design, player);
 
         var roster = AbominationRoster.get(level.getServer());
-        roster.keptBy(player.getUUID(), size).ifPresent(old ->
+        int watch = Watch.placesOf(level.getServer(), player.getUUID());
+        // With no place free it takes the one its size always has, and the body there goes
+        boolean free = roster.placeFor(player.getUUID(), size, calling, watch).isPresent();
+        roster.keptBy(player.getUUID(), size).filter(old -> !free).ifPresent(old ->
         {
             var previous = level.getEntity(old);
             if (previous != null)
@@ -162,7 +167,8 @@ public final class AbominationCommands
             level.addFreshEntity(body);
             body.settle(level);
         }
-        roster.keep(player.getUUID(), size, body.getUUID());
+        if (roster.claim(player.getUUID(), size, calling, watch, body.getUUID()).isEmpty())
+            roster.keep(player.getUUID(), size, body.getUUID());
         if (jar)
             body.sight(true);
         context.getSource().sendSuccess(() -> Component.literal("Formed a " + size.getSerializedName() + " " + form.getSerializedName() + " creature, seed "
@@ -176,19 +182,19 @@ public final class AbominationCommands
         var places = AbominationRoster.get(context.getSource().getServer()).placesOf(player.getUUID());
         if (places.isEmpty())
             context.getSource().sendSuccess(() -> Component.literal("No creature kept"), false);
-        places.forEach((size, body) -> context.getSource().sendSuccess(() -> Component.literal(size.getSerializedName() + ": " + body), false));
+        places.forEach((place, body) -> context.getSource().sendSuccess(() -> Component.literal(place.getSerializedName() + ": " + body), false));
         return places.size();
     }
 
     private static int release(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
     {
         var player = context.getSource().getPlayerOrException();
-        var size = parse(FrameSize.class, StringArgumentType.getString(context, "size"));
+        var place = parse(RosterPlace.class, StringArgumentType.getString(context, "place"));
         var roster = AbominationRoster.get(context.getSource().getServer());
-        var body = roster.keptBy(player.getUUID(), size);
+        var body = roster.keptBy(player.getUUID(), place);
         body.map(uuid -> context.getSource().getLevel().getEntity(uuid)).ifPresent(entity -> entity.discard());
-        boolean freed = roster.free(player.getUUID(), size);
-        context.getSource().sendSuccess(() -> Component.literal(freed ? "Released the " + size.getSerializedName() + " place" : "No place held"), false);
+        boolean freed = roster.free(player.getUUID(), place);
+        context.getSource().sendSuccess(() -> Component.literal(freed ? "Released the " + place.getSerializedName() + " place" : "No place held"), false);
         return freed ? 1 : 0;
     }
 

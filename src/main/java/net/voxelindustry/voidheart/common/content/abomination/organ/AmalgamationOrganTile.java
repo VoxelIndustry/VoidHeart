@@ -42,6 +42,7 @@ import net.voxelindustry.voidheart.common.content.abomination.FrameItem;
 import net.voxelindustry.voidheart.common.content.abomination.MakingRules;
 import net.voxelindustry.voidheart.common.content.abomination.OrganStop;
 import net.voxelindustry.voidheart.common.content.abomination.ReagentItem;
+import net.voxelindustry.voidheart.common.content.abomination.Watch;
 import net.voxelindustry.voidheart.common.content.abomination.jar.GlassJarItem;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
 import net.voxelindustry.voidheart.common.content.essence.EssenceType;
@@ -391,7 +392,8 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
         boolean present = online && (bottled || player.level() == level && player.position().distanceTo(fontCenter.subtract(0, 0.8, 0)) <= AbominationBalance.FONT_REACH);
         boolean standing = font && ranks >= (making == null ? 1 : making.size().ranks());
         // Another organ may have filled the place this making was started for: it holds rather than take that body's place
-        boolean placeFree = making == null || AbominationRoster.get(level.getServer()).keptBy(maker, making.size()).isEmpty();
+        boolean placeFree = making == null || AbominationRoster.get(level.getServer())
+                .placeFor(maker, making.size(), making.calling(), Watch.placesOf(level.getServer(), maker)).isPresent();
         boolean fed = essence >= (long) essenceNeeded * (tick + 1) / total;
 
         boolean draws = MakingRules.drawsOn(tick, draughtsNeeded, total) && draughts < draughtsNeeded;
@@ -521,7 +523,10 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
                     level.addFreshEntity(body);
                     body.settle(level);
                 }
-                AbominationRoster.get(level.getServer()).keep(maker, making.size(), body.getUUID());
+                var roster = AbominationRoster.get(level.getServer());
+                // Closed by an operator with no place left, it takes its size's own
+                if (roster.claim(maker, making.size(), making.calling(), Watch.placesOf(level.getServer(), maker), body.getUUID()).isEmpty())
+                    roster.keep(maker, making.size(), body.getUUID());
                 if (jarred)
                     body.sight(true);
             }
@@ -701,7 +706,8 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
                 known.add(part);
         if (design.biped() && !Knowledge.hasCompleted(server, player.getUUID(), IN_OUR_IMAGE))
             bits |= REFUSE_UNKNOWN_SHAPE;
-        boolean taken = AbominationRoster.get(server).keptBy(player.getUUID(), design.size()).isPresent();
+        boolean taken = AbominationRoster.get(server).placeFor(player.getUUID(), design.size(), design.calling(), Watch.placesOf(server, player.getUUID()))
+                .isEmpty();
         for (var refusal : MakingRules.check(design, ranks, known, taken, FontBlood.heldFor(design.blood(), fontBlood, fontDraughts)))
             bits |= 1 << refusal.ordinal();
         return bits;

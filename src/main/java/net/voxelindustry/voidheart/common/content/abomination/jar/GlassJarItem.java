@@ -30,6 +30,7 @@ import net.voxelindustry.voidheart.common.content.abomination.AbominationContent
 import net.voxelindustry.voidheart.common.content.abomination.AbominationDesign;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationRoster;
 import net.voxelindustry.voidheart.common.content.abomination.BodyShape;
+import net.voxelindustry.voidheart.common.content.abomination.Watch;
 import net.voxelindustry.voidheart.common.content.abomination.Wounds;
 import net.voxelindustry.voidheart.common.content.covenant.Allies;
 import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
@@ -157,6 +158,12 @@ public class GlassJarItem extends Item
         var result = release(level, jarred, where, player == null ? 0 : player.getYRot() + 180, player == null ? null : player.getUUID());
         if (result == Release.BLOCKED)
             return InteractionResult.FAIL;
+        if (result == Release.BARRED)
+        {
+            if (player != null)
+                player.sendOverlayMessage(Component.translatable("voidheart.jar.watch"));
+            return InteractionResult.FAIL;
+        }
         if (player != null)
         {
             if (result == Release.WITHERED)
@@ -187,6 +194,8 @@ public class GlassJarItem extends Item
         WITHERED,
         /** Its maker dismissed it from the organ. The jar empties of dust. */
         DISMISSED,
+        /** It stands in its maker's watch and won't come out in the depths; the jar stays full. */
+        BARRED,
         /** It couldn't come out here, or is already out; the jar stays full. */
         BLOCKED
     }
@@ -211,14 +220,17 @@ public class GlassJarItem extends Item
             return Release.DISMISSED;
         }
         var size = jarred.design().size();
-        var kept = roster.keptBy(jarred.maker(), size);
-        if (kept.isPresent() && !kept.get().equals(jarred.body()))
+        boolean kept = roster.placeOf(jarred.maker(), jarred.body()).isPresent();
+        int watch = Watch.placesOf(level.getServer(), jarred.maker());
+        if (!kept && roster.placeFor(jarred.maker(), size, jarred.design().calling(), watch).isEmpty())
         {
             level.playSound(null, where.x, where.y, where.z, SoundEvents.SAND_BREAK, SoundSource.PLAYERS, 0.8F, 0.6F);
             return Release.WITHERED;
         }
         if (level.getEntity(jarred.body()) != null)
             return Release.BLOCKED;
+        if (Watch.barred(level, jarred.maker(), jarred.body()))
+            return Release.BARRED;
 
         var loaded = EntityType.loadEntityRecursive(Abomination.typeOf(size), jarred.saved().copyTag(), level, EntitySpawnReason.BUCKET, entity ->
         {
@@ -233,8 +245,8 @@ public class GlassJarItem extends Item
         body.lendTo(releaser);
         if (!level.addFreshEntity(body))
             return Release.BLOCKED;
-        if (kept.isEmpty())
-            roster.keep(jarred.maker(), size, body.getUUID());
+        if (!kept)
+            roster.claim(jarred.maker(), size, jarred.design().calling(), watch, body.getUUID());
         body.settle(level);
         level.playSound(null, where.x, where.y, where.z, SoundEvents.BOTTLE_EMPTY, SoundSource.PLAYERS, 1, 0.6F);
         level.playSound(null, where.x, where.y, where.z, SoundEvents.SLIME_SQUISH, SoundSource.NEUTRAL, 0.8F, 0.6F);
