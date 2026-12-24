@@ -206,10 +206,10 @@ public class GraftingBenchScreen extends AbstractContainerScreen<GraftingBenchMe
         return prospects;
     }
 
-    /** How many sketches there are to show: a plant each, and a veiled one where something unknown may show. */
+    /** How many sketches there are to show: a plant each, a veiled one where something unknown may show, and a mark after them where there are too many. */
     private static int coming(Prospects prospects)
     {
-        return prospects.looks().size() + (prospects.unknown().isEmpty() ? 0 : 1);
+        return prospects.looks().size() + (prospects.unknown().isEmpty() ? 0 : 1) + (prospects.cut() ? 1 : 0);
     }
 
     private static int mostComingScroll(Prospects prospects)
@@ -244,6 +244,13 @@ public class GraftingBenchScreen extends AbstractContainerScreen<GraftingBenchMe
                 if (over)
                     hovered = List.of(Component.translatable(MODID + ".grafting_bench.may_come.unknown",
                             HerbalWords.listed(prospects.unknown().stream().map(HerbalWords::locus).toList())));
+                continue;
+            }
+            if (at - veiled >= prospects.looks().size())
+            {
+                graphics.centeredText(font, "...", x + 8, y + 4, MUTED_COLOR);
+                if (over)
+                    hovered = List.of(Component.translatable(MODID + ".grafting_bench.may_come.more"));
                 continue;
             }
             var look = prospects.looks().get(at - veiled);

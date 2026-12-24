@@ -4,6 +4,7 @@ import it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
 import net.minecraft.core.BlockPos;
@@ -25,8 +26,8 @@ import java.util.UUID;
  * What Void-fed glebes draw to grow. Out in the world, a cell still growing or ripening draws void energy from the fields covering it every tick, and a
  * ripe Essence cell draws while it pours; in a pocket no field covers, growing cells pay Void essence from the pocket owner's reserve instead. Cells
  * are grouped by what their draw takes from, regrouped each time their planting steps, and a group whose draw was met over the step counts as fed on the
- * next one. What a root carries out of the fields to a cell is drawn where the root meets them, for every cell it serves. Nothing is saved: a reloaded
- * glebe asks again from nothing.
+ * next one. What a root carries out of the fields to a cell is drawn where the root meets them, for every cell it serves, those in a field too poor to feed
+ * them included: each cell's growth is drawn at one end or the other, never both. Nothing is saved: a reloaded glebe asks again from nothing.
  */
 final class GlebeVoidDraw
 {
@@ -76,6 +77,8 @@ final class GlebeVoidDraw
      */
     void refresh(ServerLevel level, Glebe glebe, Glebe.Planting planting, GlebeGround ground, LongSet wanting)
     {
+        // What their last draws came to, before they are let go of
+        var before = byPlanting.getOrDefault(planting.id(), List.of());
         forget(planting.id());
         if (planting.genome().expressed(Locus.FEED) != Allele.VOID)
             return;
@@ -83,6 +86,14 @@ final class GlebeVoidDraw
         boolean inPocket = level.dimension() == VoidHeart.VOID_WORLD_KEY;
         var pockets = inPocket ? VoidPocketState.getVoidPocketState(level) : null;
         var groups = new HashMap<Object, Group>();
+        var starved = new LongOpenHashSet();
+        var brought = new LongOpenHashSet();
+        for (var group : before)
+        {
+            if (!group.well && group.account.asked() > 0 && !group.account.met(true))
+                starved.addAll(group.cells);
+            brought.addAll(group.carried);
+        }
         for (long position : planting.cells())
         {
             var cell = glebe.cell(position);
@@ -96,7 +107,10 @@ final class GlebeVoidDraw
             var pos = BlockPos.of(position);
             UUID owner = null;
             var key = pools(level, pos);
-            long source = key != null ? Glebe.NOWHERE : glebe.carriedFrom(position, planting, ground);
+            // A field that left it short, or gave out while a root fed it, only takes it back once it holds a whole step's worth
+            boolean poor = key != null && key != WELL && (starved.contains(position)
+                    || brought.contains(position) && VoidEnergy.availableStanding(level, pos) < brought.size() * GlebeBalance.VOID_DRAW_PER_CELL * GlebeBalance.STEP_TICKS);
+            long source = key != null && !poor ? Glebe.NOWHERE : glebe.carriedFrom(position, planting, ground);
             // A pocket no field covers pays its growth from the owner's reserve, unless that is spent and a root brings some
             if (key == null && pockets != null && !pouring)
             {
@@ -105,11 +119,14 @@ final class GlebeVoidDraw
                     owner = null;
                 key = owner;
             }
-            boolean carried = key == null && source != Glebe.NOWHERE;
+            boolean carried = (key == null || poor) && source != Glebe.NOWHERE;
             if (carried)
             {
                 pos = BlockPos.of(source);
                 key = pools(level, pos);
+                // The root may come from a part of the pocket no field covers
+                if (key == null && pockets != null && !pouring)
+                    key = owner = pockets.ownerAt(pos).orElse(null);
             }
             // Outside every field: nothing to draw, so the place alone decides
             if (key == null)
@@ -198,6 +215,9 @@ final class GlebeVoidDraw
         var group = probing ? null : byCarried.get(position);
         if (group != null && !group.well && group.account.asked() > 0)
             return group.account.met(true);
+        // Its own field was asked for this step's growth, and nothing is drawn from the root's until the next
+        if (group == null && !probing && byCell.containsKey(position))
+            return false;
         return CreativeSources.wells(level).covers(BlockPos.of(source)) || couldGive(level, BlockPos.of(source));
     }
 

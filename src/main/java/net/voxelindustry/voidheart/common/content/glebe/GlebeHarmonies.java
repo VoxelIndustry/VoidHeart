@@ -123,17 +123,24 @@ final class GlebeHarmonies
         if (cells.length == 0)
             return;
         var owner = state.ownerOf(planting.lineage());
+        var habit = planting.genome().expressed(Locus.HABIT);
         level.getEntitiesOfClass(Mob.class, round(cells, GlebeBalance.GLOW_LIGHT),
-                        mob -> mob instanceof Enemy && mob.isAlive() && !TerrainFire.shrugsOff(mob) && lit(level, cells, mob.blockPosition())
+                        mob -> mob instanceof Enemy && mob.isAlive() && !TerrainFire.shrugsOff(mob) && lit(level, cells, habit, mob)
                                && GlebeTempers.harms(level, owner, mob))
                 .forEach(GlebeTempers::drowse);
     }
 
-    /** Whether the light of one of these cells reaches a position, no wall holding it off. */
-    private static boolean lit(ServerLevel level, long[] cells, BlockPos pos)
+    /** Whether a monster stands in the light of one of the cells nearest it, no wall between them: another light may be all it stands in behind one. */
+    private static boolean lit(ServerLevel level, long[] cells, Allele habit, Mob mob)
     {
-        int nearest = Arrays.stream(cells).mapToInt(cell -> BlockPos.of(cell).distManhattan(pos)).min().orElse(Integer.MAX_VALUE);
-        return nearest < GlebeBalance.GLOW_LIGHT && level.getBrightness(LightLayer.BLOCK, pos) >= GlebeBalance.GLOW_LIGHT - nearest;
+        var at = mob.blockPosition();
+        int brightness = level.getBrightness(LightLayer.BLOCK, at);
+        return Arrays.stream(cells).mapToObj(BlockPos::of)
+                .filter(cell -> cell.distManhattan(at) < GlebeBalance.GLOW_LIGHT && brightness >= GlebeBalance.GLOW_LIGHT - cell.distManhattan(at))
+                .sorted(Comparator.comparingInt(cell -> cell.distManhattan(at)))
+                .limit(GlebeBalance.LURE_SIGHTS)
+                .map(cell -> habit == Allele.ROOT ? LevelGlebeGround.surfaceOver(level, cell) : cell)
+                .anyMatch(cell -> cell != null && GlebeStrikes.clear(level, Vec3.atCenterOf(cell), mob));
     }
 
     /** Carries a harsh temper to foes a few blocks past the ripe cells, as a grown cell's touch, but that no wall may stand between. */

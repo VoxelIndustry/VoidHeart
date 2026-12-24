@@ -34,8 +34,9 @@ public final class Herbal
      * What a copy of the Herbal has yet to hear of.
      *
      * @param whole whether it is all there is, a copy starting over from it
+     * @param gone  the strains no longer kept, to be taken out before those grown are put in
      */
-    public record Page(boolean whole, Map<Genome, Origin> grown, Map<Allele, Origin> met, Map<Genome, Map<Locus, List<Allele>>> proven,
+    public record Page(boolean whole, List<Genome> gone, Map<Genome, Origin> grown, Map<Allele, Origin> met, Map<Genome, Map<Locus, List<Allele>>> proven,
                        List<Harmony.Chord> found)
     {
     }
@@ -65,6 +66,7 @@ public final class Herbal
 
     private final LinkedHashSet<Harmony.Chord>  found = new LinkedHashSet<>();
 
+    private final Set<Genome> newlyGone   = new LinkedHashSet<>();
     private final Set<Genome> newlyGrown  = new LinkedHashSet<>();
     private final Set<Allele> newlyMet    = new LinkedHashSet<>();
     private final Set<Genome> newlyProven = new LinkedHashSet<>();
@@ -134,7 +136,8 @@ public final class Herbal
         meet(child, origin, seesHidden);
         remember(child, origin);
         newlyProven.addAll(clues.read(new GeneClues.Graft(mother, father, child, forced)));
-        clues.trim(MOST_PROVEN, grown::containsKey);
+        // Told of with nothing proven, so copies forget them too
+        newlyProven.addAll(clues.trim(MOST_PROVEN, grown::containsKey));
     }
 
     /** Writes a strain planted, false if it was grown before. */
@@ -150,15 +153,24 @@ public final class Herbal
         {
             for (var strains = grown.keySet().iterator(); strains.hasNext(); )
             {
-                if (named.containsKey(strains.next()))
+                var oldest = strains.next();
+                if (called(oldest))
                     continue;
                 strains.remove();
+                newlyGone.add(oldest);
                 break;
             }
         }
         grown.put(strain, origin);
         newlyGrown.add(strain);
         return true;
+    }
+
+    /** Whether its gardener gave the strain a name and hasn't taken it back. */
+    private boolean called(Genome strain)
+    {
+        var given = named.get(strain);
+        return given != null && !given.name().isBlank();
     }
 
     /** Writes that a strain ripened, and gives back the harmonies it shows that were never found before. */
@@ -258,13 +270,13 @@ public final class Herbal
     /** Everything in it, for a copy starting over. */
     public Page whole()
     {
-        return new Page(true, new LinkedHashMap<>(grown), new LinkedHashMap<>(met), proven(clues.strains()), List.copyOf(found));
+        return new Page(true, List.of(), new LinkedHashMap<>(grown), new LinkedHashMap<>(met), proven(clues.strains()), List.copyOf(found));
     }
 
     /** What was written since this was last asked, or null for nothing. */
     @Nullable Page news()
     {
-        if (newlyGrown.isEmpty() && newlyMet.isEmpty() && newlyProven.isEmpty() && newlyFound.isEmpty())
+        if (newlyGone.isEmpty() && newlyGrown.isEmpty() && newlyMet.isEmpty() && newlyProven.isEmpty() && newlyFound.isEmpty())
             return null;
         var strains = new LinkedHashMap<Genome, Origin>();
         for (var strain : newlyGrown)
@@ -273,7 +285,8 @@ public final class Herbal
         var genes = new LinkedHashMap<Allele, Origin>();
         for (var gene : newlyMet)
             genes.put(gene, met.get(gene));
-        var page = new Page(false, strains, genes, proven(newlyProven), List.copyOf(newlyFound));
+        var page = new Page(false, List.copyOf(newlyGone), strains, genes, proven(newlyProven), List.copyOf(newlyFound));
+        newlyGone.clear();
         newlyGrown.clear();
         newlyMet.clear();
         newlyProven.clear();
@@ -292,6 +305,7 @@ public final class Herbal
             for (var strain : new ArrayList<>(clues.strains()))
                 clues.take(strain, Map.of());
         }
+        page.gone().forEach(grown::remove);
         grown.putAll(page.grown());
         met.putAll(page.met());
         found.addAll(page.found());

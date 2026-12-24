@@ -78,8 +78,13 @@ public final class Glebe
         HEWN
     }
 
-    /** Something that befell a lineage at a position. */
-    public record Tilled(int lineage, long position, Tilling tilling)
+    /**
+     * Something that befell a lineage at a position.
+     *
+     * @param planting whose cell it was, which may have lost it or be gone altogether by the time this is read
+     * @param strain   that planting's own
+     */
+    public record Tilled(int lineage, int planting, Genome strain, long position, Tilling tilling)
     {
     }
 
@@ -598,6 +603,7 @@ public final class Glebe
         till(cell.planting, position, tilling);
         // Set back it may be taken, so rivals that rested beside it look again too
         wake(position);
+        wakeStoreys(position, plantings.get(cell.planting));
         wakeCrowded(position, plantings.get(cell.planting));
         return new Change(position, cell.planting, cell.stage());
     }
@@ -1196,7 +1202,10 @@ public final class Glebe
         planting.carried = carried;
     }
 
-    /** Has the cells a root feeds or a canopy shades look again, now that it does or no longer does. */
+    /**
+     * Has the cells a root feeds, a canopy shades, or a creeper or Symbiont holds to their ground look again, now that it does or no longer does, and the
+     * rivals beside them, which rested against it.
+     */
     private void wakeStoreys(long position, Planting planting)
     {
         var habit = planting.genome.expressed(Locus.HABIT);
@@ -1211,6 +1220,11 @@ public final class Glebe
             for (int down = 1; down <= GlebeBalance.SHADE_DEPTH; down++)
                 wake(BlockPos.offset(position, 0, -down, 0));
         }
+        else if (habit == Allele.CREEPER)
+            wake(position, 2);
+        // It tends cells two over and under it, whose rivals stand one further
+        if (planting.genome.expressed(Locus.RIVALRY) == Allele.SYMBIONT)
+            wake(position, 3);
     }
 
     /** Whether a ripe Symbiont of another planting tends the cell, whatever habit either has. */
@@ -1303,13 +1317,12 @@ public final class Glebe
             sport(planting, position, pressure, ground, random, changes);
     }
 
-    /** How many odd plants of a lineage stand for sports of too few cells to throw any themselves. */
+    /** How many strains of a lineage hold too few cells to throw any sport themselves, whether or not the odd plant each sprang as still stands. */
     int loneSports(int lineage)
     {
         int lone = 0;
-        for (long position : odd)
+        for (var planting : plantings.values())
         {
-            var planting = plantings.get(cells.get(position).planting);
             if (planting.lineage == lineage && planting.size() < GlebeBalance.SPORT_RIPE_CELLS)
                 lone++;
         }
@@ -1340,8 +1353,11 @@ public final class Glebe
             sport = new Planting(nextPlanting++, planting.lineage, genome, shaped, position);
             plantings.put(sport.id, sport);
         }
-        tilled.add(new Tilled(planting.lineage, position, Tilling.SPORTED));
-        if (!besideOwn(position, sport))
+        till(planting.id, position, Tilling.SPORTED);
+        // One that joins its kind's patch is no longer odd there, whatever sprang on it before
+        if (besideOwn(position, sport))
+            odd.remove(position);
+        else
             odd.add(position);
         var cell = cells.get(position);
         planting.cells.remove(position);
@@ -1352,6 +1368,7 @@ public final class Glebe
         sport.active.add(position);
         changes.add(new Change(position, sport.id, cell.stage()));
         wake(position);
+        wakeStoreys(position, planting);
         wakeCrowded(position, planting);
         dropIfEmpty(planting);
     }
@@ -1488,6 +1505,7 @@ public final class Glebe
             planting.cells.add(target);
             planting.active.add(target);
             wake(target);
+            wakeStoreys(target, lost);
             wakeCrowded(target, lost);
             dropIfEmpty(lost);
         }
@@ -1609,7 +1627,7 @@ public final class Glebe
     {
         var found = plantings.get(planting);
         if (found != null)
-            tilled.add(new Tilled(found.lineage, position, tilling));
+            tilled.add(new Tilled(found.lineage, planting, found.genome, position, tilling));
     }
 
     /** Hands over what befell lineages since the last call, oldest first, and forgets it. */

@@ -136,7 +136,7 @@ class GeneCluesTest
             strains.add(strain);
             clues.take(strain, Collections.singletonMap(Locus.FEED, List.of(hidden)));
         }
-        clues.trim(2, strain -> strain.equals(strains.getFirst()));
-        assertThat(clues.strains()).containsExactlyInAnyOrder(strains.getFirst(), strains.getLast());
+        assertThat(clues.trim(2, strain -> strain.equals(strains.getFirst()))).containsExactly(strains.get(1));
+        assertThat(clues.strains()).as("those kept don't take the others' room").containsExactlyInAnyOrder(strains.getFirst(), strains.get(2), strains.getLast());
     }
 }

@@ -153,6 +153,20 @@ public class GlebeHarmoniesClientTest implements FabricClientGameTest
         expect(!server.computeOnServer(minecraft -> first(minecraft, EntityTypes.HUSK).hasEffect(VoidHeartEffects.DROWSY)), "a husk out of the lamp's light grew drowsy");
         server.runCommand("kill @e[type=husk]");
         context.waitTicks(30);
+
+        // As near as the first, but walled off from the lamp and lit by a torch of its own
+        int wall = VESPER.getX() + 4;
+        server.runCommand("fill " + wall + " " + CELL + " " + (VESPER.getZ() - 6) + " " + wall + " " + (CELL + 5) + " " + (VESPER.getZ() + 6) + " stone");
+        server.runCommand("setblock " + (VESPER.getX() + 7) + " " + CELL + " " + VESPER.getZ() + " torch");
+        context.waitTicks(5);
+        server.runOnServer(minecraft -> still(minecraft, VESPER.getX() + 6.5, VESPER.getZ() + 0.5));
+        context.waitTicks(100);
+        expect(!server.computeOnServer(minecraft -> first(minecraft, EntityTypes.HUSK).hasEffect(VoidHeartEffects.DROWSY)), "the lamp lulled a husk behind a wall, lit by a torch");
+        server.runCommand("fill " + wall + " " + CELL + " " + (VESPER.getZ() - 6) + " " + wall + " " + (CELL + 5) + " " + (VESPER.getZ() + 6) + " air");
+        waitFor(context, server, 100, "the husk never grew drowsy with the wall gone", minecraft -> first(minecraft, EntityTypes.HUSK).hasEffect(VoidHeartEffects.DROWSY));
+        server.runCommand("setblock " + (VESPER.getX() + 7) + " " + CELL + " " + VESPER.getZ() + " air");
+        server.runCommand("kill @e[type=husk]");
+        context.waitTicks(30);
     }
 
     private static Husk still(MinecraftServer minecraft, double x, double z)
@@ -223,10 +237,9 @@ public class GlebeHarmoniesClientTest implements FabricClientGameTest
         // A hopper dug in under it
         server.runCommand("setblock 70 " + GROUND + " 0 hopper");
         grow(server, 100);
-        int gathered = held(server, trunk);
+        int gathered = heldWithHopper(server, trunk);
         waitFor(context, server, 200, "the hopper took nothing out of the trunk", minecraft -> count(minecraft, trunk.below(), GlebeContent.GLEBE_FRUIT) >= 3);
-        expect(held(server, trunk) + server.computeOnServer(minecraft -> count(minecraft, trunk.below(), GlebeContent.GLEBE_FRUIT)) == gathered,
-                "fruit was lost or made between the trunk and the hopper");
+        expect(heldWithHopper(server, trunk) == gathered, "fruit was lost or made between the trunk and the hopper");
         server.runCommand("setblock 70 " + GROUND + " 0 grass_block");
 
         grow(server, 1000);
@@ -344,6 +357,13 @@ public class GlebeHarmoniesClientTest implements FabricClientGameTest
             var glebe = GlebeState.get(minecraft.overworld()).glebe();
             return glebe.ripe(glebe.cell(cell.asLong()).planting()).length;
         });
+    }
+
+    /** The fruit in the trunk and the hopper under it, both asked at once, as one empties into the other every few ticks. */
+    private static int heldWithHopper(TestServerContext server, BlockPos trunk)
+    {
+        return server.computeOnServer(minecraft -> GlebeState.get(minecraft.overworld()).larderAt(minecraft.overworld(), trunk).held()
+                + count(minecraft, trunk.below(), GlebeContent.GLEBE_FRUIT));
     }
 
     private static int count(MinecraftServer minecraft, BlockPos hopper, Item item)

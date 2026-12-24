@@ -19,7 +19,7 @@ public final class StrainNames
 
     /**
      * @param name what the strain was called, or blank where its name was taken back
-     * @param at   the game time it was given
+     * @param at   when it was given: the game time, or just past the last name given if that was as late
      */
     public record Given(String name, long at)
     {
@@ -27,6 +27,18 @@ public final class StrainNames
 
     private StrainNames()
     {
+    }
+
+    /** When a name given now counts as given: past every other given, so that of two given on one tick the later still holds. */
+    static long next(long now, Collection<Map<Genome, Given>> givens)
+    {
+        long next = now;
+        for (var given : givens)
+        {
+            for (var name : given.values())
+                next = Math.max(next, name.at() + 1);
+        }
+        return next;
     }
 
     /** Every strain's latest name among several players', names taken back included, so they stay so for whoever keeps them. */

@@ -89,6 +89,22 @@ class HerbalSaveTest
     }
 
     @Test
+    void whatWasProvenWithAGeneSinceTakenOutProvesNothingAndTheRestStays()
+    {
+        var herbal = new Herbal();
+        var parent = feeding(LIGHT, DARK).with(Locus.YIELD, FRUIT, false);
+        var child = feeding(DARK, DARK).with(Locus.YIELD, FRUIT, true).with(Locus.YIELD, FRUIT, false);
+        herbal.graft(parent, parent, child, null, false);
+        assertThat(saved(herbal).hidden(parent, Locus.YIELD, false).gene()).isEqualTo(FRUIT);
+        var json = HerbalCodecs.HERBAL.encodeStart(JsonOps.INSTANCE, herbal).getOrThrow().getAsJsonObject();
+        for (var entry : json.getAsJsonArray("proven"))
+            entry.getAsJsonObject().getAsJsonObject("may").getAsJsonArray("yield").add("gone_addon:pearl_dew");
+        var back = HerbalCodecs.HERBAL.parse(JsonOps.INSTANCE, json).getOrThrow();
+        assertThat(back.hidden(parent, Locus.YIELD, false).gene()).isNull();
+        assertThat(back.hidden(parent, Locus.FEED, false).gene()).as("nothing was taken out there").isEqualTo(DARK);
+    }
+
+    @Test
     void aHarmonyTakenOutIsPassedOverAndTheRestStays()
     {
         var json = HerbalCodecs.HERBAL.encodeStart(JsonOps.INSTANCE, written()).getOrThrow().getAsJsonObject();
@@ -106,6 +122,18 @@ class HerbalSaveTest
         var buffer = Unpooled.buffer();
         HerbalCodecs.PAGE.encode(buffer, herbal.whole());
         assertThat(HerbalCodecs.PAGE.decode(buffer)).isEqualTo(herbal.whole());
+        assertThat(buffer.readableBytes()).isZero();
+
+        var random = new SplittableRandom(6);
+        while (herbal.grown().containsKey(PARENT) || herbal.grown().size() < Herbal.MOST_GROWN)
+        {
+            herbal.name(PARENT, "", 50);
+            herbal.grow(WildStock.cut(WildStock.Source.WRITHING_GROWTH, random), false);
+        }
+        var news = herbal.news();
+        assertThat(news.gone()).contains(PARENT);
+        HerbalCodecs.PAGE.encode(buffer, news);
+        assertThat(HerbalCodecs.PAGE.decode(buffer)).isEqualTo(news);
         assertThat(buffer.readableBytes()).isZero();
 
         var names = Map.of(PARENT, "é".repeat(StrainNames.LONGEST), feeding(DARK, DARK), "Dusk");

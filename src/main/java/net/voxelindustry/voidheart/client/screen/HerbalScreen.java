@@ -156,6 +156,8 @@ public class HerbalScreen extends Screen
             leave.setMessage(Component.translatable(MODID + ".herbal.back"));
         }
 
+        // A window resized lays the page out again, and keeps what was being written
+        var writing = edited ? name.getValue() : null;
         name = addRenderableWidget(new EditBox(font, tablet.x() + PAD + NAME_X, tablet.y() + PAD + 1, tablet.width() - 2 * PAD - NAME_X, font.lineHeight + 1,
                 Component.translatable(MODID + ".herbal.name")));
         name.setBordered(false);
@@ -167,6 +169,8 @@ public class HerbalScreen extends Screen
         layOut();
         pick(strain);
         show(page);
+        if (writing != null)
+            name.setValue(writing);
     }
 
     /** A page's tab, after the last one laid. */

@@ -219,6 +219,20 @@ class PressureTest
     }
 
     @Test
+    void anOddPlantThatTurnsAgainBesideItsNewKindIsOddNoMore()
+    {
+        var field = shore();
+        var glebe = grown(MOTHER, field, 200, 5);
+        throwAt(glebe, at(17, 20), Pressure.WATER, field);
+        throwAt(glebe, at(17, 21), Pressure.WATER, field);
+        var turned = throwAt(glebe, at(17, 21), Pressure.RIVAL, field);
+        assertThat(glebe.odd(at(17, 20))).isTrue();
+        assertThat(throwAt(glebe, at(17, 20), Pressure.RIVAL, field)).isSameAs(turned);
+        assertThat(glebe.odd(at(17, 20))).isFalse();
+        assertThat(glebe.odd(at(17, 21))).as("the one its new kind sprang from").isTrue();
+    }
+
+    @Test
     void aSportOfChanceKeepsWhatShapedItsMotherButGainsNothingByIt()
     {
         var field = shore();
@@ -292,14 +306,53 @@ class PressureTest
         assertThat(glebe.plantings().size()).isLessThan(4 * GlebeBalance.LONE_SPORTS);
 
         var before = glebe.plantings().stream().map(Glebe.Planting::id).toList();
-        for (long position : glebe.savedOdd())
-            glebe.remove(position);
+        for (var planting : glebe.plantings().stream().filter(planting -> planting.size() < GlebeBalance.SPORT_RIPE_CELLS).toList())
+            for (long position : planting.cells())
+                glebe.remove(position);
         assertThat(glebe.loneSports(lineage)).isZero();
         var random = new SplittableRandom(12);
         for (int step = 0; step < 400; step++)
             round(glebe, field, random);
         assertThat(glebe.loneSports(lineage)).isPositive();
         assertThat(glebe.plantings()).anyMatch(planting -> !before.contains(planting.id()));
+    }
+
+    /** A sport whose odd plant its kin took stands on, and still counts among the few a lineage bears. */
+    @Test
+    void aSportStillCountsOnceTheCellItSprangAtIsGone()
+    {
+        var field = shore();
+        var glebe = grown(MOTHER, field, 200, 8);
+        int lineage = glebe.plantings().getFirst().lineage();
+        int before = glebe.loneSports(lineage);
+        var sport = throwAt(glebe, at(17, 20), Pressure.WATER, field);
+        throwAt(glebe, at(17, 21), Pressure.WATER, field);
+        assertThat(sport.size()).isEqualTo(2);
+        assertThat(glebe.loneSports(lineage)).isEqualTo(before + 1);
+        glebe.remove(at(17, 20));
+        assertThat(glebe.odd(at(17, 20))).isFalse();
+        assertThat(glebe.loneSports(lineage)).isEqualTo(before + 1);
+        glebe.remove(at(17, 21));
+        assertThat(glebe.loneSports(lineage)).isEqualTo(before);
+    }
+
+    @Test
+    void whatRipenedIsToldAsTheStrainItWasThoughAnotherTookTheCell()
+    {
+        var field = shore();
+        var glebe = grown(MOTHER, field, 200, 8);
+        var mother = glebe.planting(glebe.cell(at(17, 20)).planting());
+        glebe.harvest(at(17, 20));
+        glebe.tilled();
+        glebe.quicken(at(17, 20), field);
+        var sport = throwAt(glebe, at(17, 20), Pressure.WATER, field);
+        assertThat(glebe.cell(at(17, 20)).planting()).isEqualTo(sport.id());
+        var ripened = glebe.tilled().stream().filter(tilled -> tilled.tilling() == Glebe.Tilling.RIPENED && tilled.position() == at(17, 20)).toList();
+        assertThat(ripened).singleElement().satisfies(tilled ->
+        {
+            assertThat(tilled.planting()).isEqualTo(mother.id());
+            assertThat(tilled.strain()).isEqualTo(MOTHER);
+        });
     }
 
     @Test

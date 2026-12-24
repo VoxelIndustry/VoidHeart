@@ -223,6 +223,24 @@ class GlebeStoreysTest
     }
 
     @Test
+    void aRivalRestingAgainstABoundCellLooksAgainOnceItsCreeperGoes()
+    {
+        long creeper = at(4, SURFACE, 0);
+        for (boolean cut : new boolean[] { true, false })
+        {
+            var glebe = laid(new Bed(strain(CARPET, LIGHT), RIPE, at(5, SURFACE, 0)), new Bed(strain(CARPET, LIGHT, OVERGROWS), RIPE, at(6, SURFACE, 0)),
+                    new Bed(strain(CREEPER, LIGHT), GROWN, creeper));
+            glebe.step(2, byAPond(glebe, 7, 1), new SplittableRandom(1));
+            assertThat(glebe.cost(2)).as("cells still looked at beside a bound one").isZero();
+            if (cut)
+                glebe.remove(creeper);
+            else
+                glebe.hew(creeper);
+            assertThat(glebe.cost(2)).as("cells looked at once the creeper is " + (cut ? "cut" : "beaten down")).isEqualTo(1);
+        }
+    }
+
+    @Test
     void aCreeperWindsRoundALoneStalkAndUpIt()
     {
         var glebe = laid(new Bed(Genome.pure(STALK, SESSILE, HOLDS, FIXED), RIPE, at(5, SURFACE, 5), at(5, SURFACE + 1, 5), at(5, SURFACE + 2, 5)),

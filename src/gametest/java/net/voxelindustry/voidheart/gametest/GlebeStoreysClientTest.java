@@ -19,6 +19,7 @@ import net.voxelindustry.voidheart.common.content.glebe.GlebeState;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeStoreys;
 import net.voxelindustry.voidheart.common.content.glebe.Locus;
 import net.voxelindustry.voidheart.common.content.glebe.ScionItem;
+import net.voxelindustry.voidheart.common.energy.VoidEnergy;
 import net.voxelindustry.voidheart.common.energy.creative.CreativeEnergyContent;
 import net.voxelindustry.voidheart.common.energy.grid.VoidGrid;
 import net.voxelindustry.voidheart.common.energy.grid.VoidGridContent;
@@ -32,7 +33,8 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
  * What strains of one side lend each other in the level. A root by a channel carries its water inland to a carpet growing over it, which one over bare
  * ground never gets, until the root is cut between them. A Dark carpet ripens at noon under a canopy and waits in the open. A creeper set on a stalk by hand
  * climbs it away from any wall, binds it, and falls with it. A root carries a pylon's field to a carpet past its edge, drawing on it where the root meets
- * the field, so the carpet stops when the field runs dry. Jade names what lends a feed.
+ * the field, so the carpet stops when the field runs dry. One in the field of a pylon nothing supplies is fed by the root all the same, and paid for where
+ * the root meets the other. A root feeds a canopy up its own trunk. Jade names what lends a feed.
  */
 public class GlebeStoreysClientTest implements FabricClientGameTest
 {
@@ -120,6 +122,20 @@ public class GlebeStoreysClientTest implements FabricClientGameTest
         context.takeScreenshot("glebe-storeys-root-lane");
         aimFrom(context, server, INLAND.getX() - 1.5, CELL + 1.5, -3.2, INLAND.getX() + 0.5, CELL, 0.5);
         context.takeScreenshot("glebe-storeys-carpet-over-root");
+
+        // A canopy's trunk stands between it and the root, which feeds it through it
+        var treetop = new BlockPos(52, CELL + 2, -5);
+        server.runCommand("fill " + (CHANNEL_X + 1) + " " + GROUND + " -5 53 " + GROUND + " -5 grass_block");
+        server.runCommand("setblock " + CHANNEL_X + " " + GROUND + " -5 water");
+        context.waitTicks(5);
+        plant(server, strain(Allele.ROOT, Allele.RUNNER, Allele.WATER, Allele.NOTHING), new BlockPos(CHANNEL_X + 1, GROUND, -5));
+        grow(server, 500);
+        plant(server, strain(Allele.CANOPY, Allele.RUNNER, Allele.WATER, Allele.NOTHING), treetop);
+        grow(server, 60);
+        context.waitTicks(5);
+        expect(server.computeOnServer(minecraft -> minecraft.overworld().getBlockState(treetop.below()).is(GlebeContent.GLEBE_TRUNK)), "no trunk stands under the canopy");
+        expect(lender(server, treetop) == GlebeStoreys.Lender.ROOT, "the canopy is fed by " + lender(server, treetop) + ", not the root under its trunk");
+        expect(age(server, treetop) == GlebeBalance.RIPE_STEPS, "the canopy over the root is only of age " + age(server, treetop));
 
         // Stone laid across the lane cuts the root in two
         server.runCommand("fill 50 " + (GROUND - 2) + " -1 50 " + GROUND + " 1 stone");
@@ -254,6 +270,25 @@ public class GlebeStoreysClientTest implements FabricClientGameTest
         waitFor(context, server, 40 * GlebeBalance.STEP_TICKS, () -> "the carpet past the field never grew on what the root carries, age " + age(server, carpet),
                 minecraft -> age(minecraft, carpet) >= GlebeBalance.GROWN_STEPS);
         expect(lender(server, carpet) == GlebeStoreys.Lender.ROOT, "the carpet past the field is fed by " + lender(server, carpet) + ", not the root");
+
+        // Another in the field of a pylon nothing supplies, too far from the first to be linked to it
+        server.runCommand("setblock " + past + " " + CELL + " 40 air");
+        var idle = new BlockPos(past + edge - PYLON.getX(), CELL, 40);
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            level.setBlockAndUpdate(idle, VoidGridContent.AZURIUM_PYLON.defaultBlockState());
+            level.setBlockAndUpdate(idle.above(), VoidHeartBlocks.LARGE_AZURIUM_BUNDLE.defaultBlockState().setValue(BlockStateProperties.FACING, Direction.UP));
+        });
+        waitFor(context, server, 200, "the idle pylon's field never rose over the carpet", minecraft -> !VoidGrid.pylonsCovering(minecraft.overworld(), carpet).isEmpty());
+        expect(server.computeOnServer(minecraft -> java.util.Collections.disjoint(VoidEnergy.drawsFrom(minecraft.overworld(), carpet),
+                VoidEnergy.drawsFrom(minecraft.overworld(), new BlockPos(edge, GROUND, 40)))), "the idle pylon is linked to the supplied one");
+        plant(server, strain(Allele.CARPET, Allele.SESSILE, Allele.VOID, Allele.NOTHING), carpet);
+        waitFor(context, server, 40 * GlebeBalance.STEP_TICKS, () -> "the carpet in an idle field never grew on what the root carries, age " + age(server, carpet),
+                minecraft -> age(minecraft, carpet) >= GlebeBalance.GROWN_STEPS);
+        expect(server.computeOnServer(minecraft -> VoidGrid.get(minecraft.overworld()).flow().pylons().stream().anyMatch(pylon ->
+                pylon.fed().entrySet().stream().anyMatch(fed -> fed.getKey().getY() == GROUND && fed.getValue() > 0))),
+                "nothing is drawn where the root meets the supplied field for the carpet in the idle one");
 
         server.runOnServer(minecraft -> minecraft.overworld().setBlockAndUpdate(WELL, Blocks.AIR.defaultBlockState()));
         context.waitTicks(2 * GlebeBalance.STEP_TICKS + 20);

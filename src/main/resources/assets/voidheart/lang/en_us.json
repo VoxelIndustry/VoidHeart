@@ -6941,6 +6941,7 @@
   "voidheart.grafting_bench.strand_hint": "Click to have the strand force this gene, again to change what it forces",
   "voidheart.grafting_bench.may_come": "May come",
   "voidheart.grafting_bench.may_come.gene": "%s: %s",
+  "voidheart.grafting_bench.may_come.more": "More may come than there is room to show",
   "voidheart.grafting_bench.may_come.unknown": "Something a parent hides may show: %s",
   "voidheart.page.herbal": "\ue101 to read of every strain you planted and every gene you met, and to name a strain for yourself and your covenant. A gene shown hides any after it in the Herbal's list, and a graft that shows what neither parent showed tells what they hid. Once The Hidden Seed is studied, it also tells what genes do together, each harmony written as a strain of yours first ripens with it. With the sickle in hand, look at a glebe to see where it ends, which of its growth are sports, and where it meets a rival.",
   "voidheart.page.grafting_bench": "Set two scions at its sides and press Graft. Each graft draws Offering through a relay, and lays a scion crossed from the two, taking one of each parent's two genes at every place. The parents stay for the next graft, until its three outputs are full. Beside them are the plants the two may give by what your Herbal knows, a veiled one standing for what it doesn't.",

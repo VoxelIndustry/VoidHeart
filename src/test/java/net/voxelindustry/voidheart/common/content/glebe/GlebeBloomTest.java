@@ -54,9 +54,10 @@ class GlebeBloomTest
     {
         var glebe = new Glebe();
         var field = new GlebeField(6, 3);
-        glebe.plant(CLUMP, at(1, 1));
-        glebe.plant(CLUMP, at(4, 1));
+        int left = glebe.plant(CLUMP, at(1, 1)).id();
+        int right = glebe.plant(CLUMP, at(4, 1)).id();
         rounds(glebe, field, 400);
+        assertThat(glebe.plantings()).extracting(Glebe.Planting::id).contains(left, right);
         assertThat(glebe.plantings()).allSatisfy(planting -> assertThat(glebe.heads(planting.id())).hasSize(1));
     }
 
