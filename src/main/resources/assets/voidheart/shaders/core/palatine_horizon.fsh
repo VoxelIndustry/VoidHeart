@@ -71,7 +71,7 @@ void main() {
     } else if (face == 0) {
         color = UNDERLIT;
     } else if (face >= 2) {
-        color = mix(color, UNDERLIT, SIDE_UNDERLIT * smoothstep(ABYSS_TOP, ABYSS_TOP - ABYSS_DEPTH, worldY));
+        color = mix(color, UNDERLIT, SIDE_UNDERLIT * (1.0 - smoothstep(ABYSS_TOP - ABYSS_DEPTH, ABYSS_TOP, worldY)));
     }
 
     float comeIn = clamp(beyond / HorizonHaze.z, 0.0, 1.0);

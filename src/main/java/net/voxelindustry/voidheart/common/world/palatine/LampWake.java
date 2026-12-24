@@ -17,6 +17,8 @@ public final class LampWake
     public static final double NEAR = 24;
     /** A lamp's body is a cube this wide. */
     public static final int BODY = 3;
+    /** One block in this many is looked at. */
+    public static final int SAMPLE = 7;
 
     /** What stands in the halls, as far as finding a lamp goes. */
     public interface Looks
@@ -48,6 +50,28 @@ public final class LampWake
             }
         }
         return null;
+    }
+
+    /**
+     * Whether a block is one of those a dark lamp is looked for at: one in seven, on a lattice that takes exactly one of any block and the six round it,
+     * so of a lamp's middle and the middles of its faces, which always stand whole.
+     */
+    public static boolean sampled(int x, int y, int z)
+    {
+        return firstSampled(x, y, z) == 0;
+    }
+
+    /** How far on from a block along x the first sampled one lies, 0 to 6. */
+    public static int firstSampled(int x, int y, int z)
+    {
+        return Math.floorMod(-(x + 2 * y + 3 * z), SAMPLE);
+    }
+
+    /** The middle block of the dark lamp a sampled block of glass is the middle of or a face's middle, so that each lamp is found at one sample alone; else null. */
+    public static int @Nullable [] lampAt(Looks looks, int x, int y, int z)
+    {
+        int[] lamp = lampOf(looks, x, y, z);
+        return lamp != null && Math.abs(lamp[0] - x) + Math.abs(lamp[1] - y) + Math.abs(lamp[2] - z) <= 1 ? lamp : null;
     }
 
     /** Whether the middle of a body and of each of its faces are glass: a corner or an edge may be lost to the dressing of what hangs beside it. */
