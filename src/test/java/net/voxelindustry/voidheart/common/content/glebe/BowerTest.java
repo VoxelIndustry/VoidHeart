@@ -206,6 +206,22 @@ class BowerTest
     }
 
     @Test
+    void creepersBetweenTwoReachesAreNeithers()
+    {
+        // A column at the very edge of what each looks over, and the creepers winding round both just past it
+        int edge = 10 + GlebeBalance.TRELLIS_REACH;
+        long second = at(edge + 2 + GlebeBalance.TRELLIS_REACH, SURFACE, 10);
+        var glebe = new Garden().bed(strain(STALK, FRUIT), RIPE, column(edge, 10, 4)).bed(strain(STALK, FRUIT), RIPE, column(edge + 2, 10, 4))
+                .bed(strain(CREEPER, SOPORIFIC), RIPE, column(edge + 1, 10, 4)).bed(strain(CREEPER, SOPORIFIC), RIPE, column(edge, 11, 4)).grown();
+        var first = look(glebe, second);
+        var other = BowerSite.look(glebe, new StoreyField(glebe, 24, 24), second, new long[] { TRELLIS });
+        assertThat(first.stalks().cells().size()).isEqualTo(4);
+        assertThat(other.stalks().cells().size()).isEqualTo(4);
+        assertThat(first.creepers().cells().size()).as("those within its reach alone").isEqualTo(4);
+        assertThat(other.creepers().cells().size()).isZero();
+    }
+
+    @Test
     void aNearerTrellisThatCannotReachACellLeavesIt()
     {
         // A row along the edge of what the first looks over, some of it nearer to a second that looks no further than the column before it

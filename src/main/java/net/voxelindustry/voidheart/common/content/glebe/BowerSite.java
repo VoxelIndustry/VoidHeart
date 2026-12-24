@@ -125,6 +125,9 @@ public record BowerSite(Storey floor, Storey roof, Storey stalks, Storey creeper
             for (int side = 0; side < 4; side++)
             {
                 long beside = BlockPos.offset(stalk, Glebe.SIDES[side][0], 0, Glebe.SIDES[side][2]);
+                // One past its reach is past any other's say too, and two Trellises would both count it
+                if (!reaches(trellis, beside))
+                    continue;
                 var creeper = grown(glebe, ground, trellis, beside, serves);
                 if (creeper != null && creeper.genome().expressed(Locus.HABIT) == Allele.CREEPER && climbed.add(beside)
                     && nearest(ground, trellis, others, beside, creeper.lineage()))
