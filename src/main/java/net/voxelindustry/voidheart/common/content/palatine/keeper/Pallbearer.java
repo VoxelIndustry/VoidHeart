@@ -103,6 +103,8 @@ public class Pallbearer extends PalatineKeeper
     private int noiseAge;
 
     private int  claw = -1;
+    /** Whether the claw's rake met salt or a drop, and so goes no further. */
+    private boolean stopped;
     private Vec3 clawFrom = Vec3.ZERO, mark = Vec3.ZERO, rakeTo = Vec3.ZERO;
     private final Set<Entity> struck = new HashSet<>();
     private @Nullable Vec3 riseAt;
@@ -508,6 +510,7 @@ public class Pallbearer extends PalatineKeeper
         if (back.horizontalDistance() < 3)
             back = Vec3.directionFromRotation(0, getYRot() + (PallbearerGait.isFront(best) ? 180 : 0));
         rakeTo = mark.add(back.normalize().scale(RAKE_LENGTH));
+        stopped = false;
         struck.clear();
         setPhase(Phase.STRIKE);
         WraithStain.under(level, mark, (float) CLAW_RADIUS, WINDUP_TICKS - 4, HOLD_TICKS + RAKE_TICKS);
@@ -534,7 +537,14 @@ public class Pallbearer extends PalatineKeeper
 
     private void strike(ServerLevel level)
     {
-        int raked = phaseTicks - WINDUP_TICKS - SLAM_TICKS - HOLD_TICKS;
+        // Salt laid on its mark while it hung over it turns it away
+        if (phaseTicks <= WINDUP_TICKS + SLAM_TICKS && saltNear(level, mark, CLAW_SALT))
+        {
+            SaltWard.crackle(level, BlockPos.containing(mark));
+            drawBack();
+            return;
+        }
+        int past = phaseTicks - WINDUP_TICKS - SLAM_TICKS - HOLD_TICKS;
         var over = mark.add(0, CLAW_LIFT, 0);
         Vec3 at;
         if (phaseTicks <= WINDUP_TICKS)
@@ -543,33 +553,38 @@ public class Pallbearer extends PalatineKeeper
             double t = Math.min(1, phaseTicks / (WINDUP_TICKS * 0.66));
             at = clawFrom.lerp(over, t * t * (3 - 2 * t)).add(0, 2 * t * (1 - t), 0);
         }
-        else if (raked <= -HOLD_TICKS)
+        else if (past <= -HOLD_TICKS)
         {
             double t = (double) (phaseTicks - WINDUP_TICKS) / SLAM_TICKS;
             at = over.lerp(mark, t * t);
-            if (raked == -HOLD_TICKS)
+            if (past == -HOLD_TICKS)
                 slam(level);
         }
-        else if (raked <= 0)
+        else if (past <= 0)
             at = mark;
         else
         {
-            var to = mark.lerp(rakeTo, Math.min(1, (double) raked / RAKE_TICKS));
+            var to = mark.lerp(rakeTo, Math.min(1, (double) past / RAKE_TICKS));
             double floor = ground.groundNear(to.x, gait.y(claw), to.z, 2);
             // It stops short of salt, and of a drop
-            at = Double.isNaN(floor) ? foot(claw) : new Vec3(to.x, floor, to.z);
-            if (raked == 1)
+            stopped |= Double.isNaN(floor);
+            at = stopped ? foot(claw) : new Vec3(to.x, floor, to.z);
+            if (past == 1)
                 sound(VoidHeartSounds.PALLBEARER_RAKE, at, 2.5F);
             tearUp(level, at, 6);
             hit(level, at, RAKE_RADIUS, RAKE_DAMAGE, rakeTo.subtract(mark).normalize().scale(0.6));
         }
         gait.hold(claw, at.x, at.y, at.z);
-        if (raked >= RAKE_TICKS)
-        {
-            dropClaw();
-            clawRest = getHealth() < getMaxHealth() / 2 ? HURT_REST_TICKS : REST_TICKS;
-            setPhase(noise == null ? Phase.PROCESSION : Phase.HUNT);
-        }
+        if (past >= RAKE_TICKS)
+            drawBack();
+    }
+
+    /** Ends its strike, the claw going back under it. */
+    private void drawBack()
+    {
+        dropClaw();
+        clawRest = getHealth() < getMaxHealth() / 2 ? HURT_REST_TICKS : REST_TICKS;
+        setPhase(noise == null ? Phase.PROCESSION : Phase.HUNT);
     }
 
     private void slam(ServerLevel level)

@@ -53,7 +53,7 @@ public final class KeeperHearing
         keepers.removeIf(keeper -> keeper.isRemoved() || keeper.level() != level);
         for (var keeper : new ArrayList<>(keepers))
         {
-            if (keeper.isAlive() && noise.carries(keeper.position().distanceToSqr(at)))
+            if (keeper.isAlive() && level.isPositionEntityTicking(keeper.blockPosition()) && noise.carries(keeper.position().distanceToSqr(at)))
                 keeper.hear(noise, at, maker);
         }
     }

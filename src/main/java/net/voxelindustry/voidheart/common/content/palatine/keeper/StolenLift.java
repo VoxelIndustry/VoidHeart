@@ -123,6 +123,9 @@ public final class StolenLift
     /** Keeps a player whose lift is gone from taking off again, on another's wings either. */
     static void hold(ServerPlayer player)
     {
+        // Nothing lifts a creature it was taken from either, whoever rides it
+        if (player.getVehicle() instanceof Abomination carrier && dropped(carrier))
+            carrier.removeEffect(MobEffects.LEVITATION);
         if (!dropped(player) || player.isCreative() || player.isSpectator())
             return;
         ground(player);

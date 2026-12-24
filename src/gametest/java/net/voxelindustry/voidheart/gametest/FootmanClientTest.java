@@ -374,6 +374,12 @@ public class FootmanClientTest implements FabricClientGameTest
         var back = from.subtract(middle).multiply(1, 0, 1).normalize();
         var eye = from.add(back.scale(4));
         server.runCommand("execute in voidheart:palatine run tp @a " + aimedPose(eye.x, eye.y + 0.5, eye.z, middle.x, middle.y + 1.2, middle.z));
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            player.getAbilities().flying = true;
+            player.onUpdateAbilities();
+        });
         context.waitTicks(2);
         shoot(context, "halls-along");
         server.runCommand("execute as @a at @s run voidheart palatine keeper footman look");
