@@ -184,7 +184,7 @@ class DungeonStairLandingTest
                                 boolean inFlight = treadAt(grid, x + fx, y + 1, z + fz, f) || treadAt(grid, x - fx, y - 1, z - fz, f);
                                 if (!inFlight)
                                     continue;
-                                boolean top = !anyTreadAround(grid, x, y + 1, z);
+                                boolean top = !leadsOn(grid, x, y, z);
                                 for (int up = 1; up <= (top ? 2 : 3); up++)
                                 {
                                     if (!grid.material(x, y + up, z).isPassable())
@@ -243,8 +243,8 @@ class DungeonStairLandingTest
                     if (!inFlight)
                         continue;
                     // A flight may turn: a tread a step up or down anywhere round this one carries it on
-                    boolean higher = anyTreadAround(grid, x, y + 1, z);
-                    boolean lower = anyTreadAround(grid, x, y - 1, z);
+                    boolean higher = leadsOn(grid, x, y, z);
+                    boolean lower = leadsHere(grid, x, y, z);
                     // Only flights a player actually walks: standing room over the tread, reached from the entry
                     if (!reached.get(DungeonPlanTest.index(grid, x, y + 1, z)))
                         continue;
@@ -288,17 +288,44 @@ class DungeonStairLandingTest
         return supports(grid.material(x, y, z)) && grid.material(x, y + 1, z).isPassable() && grid.material(x, y + 2, z).isPassable();
     }
 
-    private static boolean anyTreadAround(DungeonGrid grid, int x, int y, int z)
+    /** Whether the flight goes on up from a tread: one a step higher beside it that climbs away from it, ahead or round a turn. */
+    private static boolean leadsOn(DungeonGrid grid, int x, int y, int z)
     {
         for (int dz = -1; dz <= 1; dz++)
         {
             for (int dx = -1; dx <= 1; dx++)
             {
-                if ((dx != 0 || dz != 0) && grid.isInside(x + dx, y, z + dz) && isTread(grid.cell(x + dx, y, z + dz)))
+                if (carriesOn(grid, x, y, z, x + dx, z + dz))
                     return true;
             }
         }
         return false;
+    }
+
+    /** Whether the flight comes up to a tread from one a step lower. */
+    private static boolean leadsHere(DungeonGrid grid, int x, int y, int z)
+    {
+        for (int dz = -1; dz <= 1; dz++)
+        {
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                if (carriesOn(grid, x + dx, y - 1, z + dz, x, z))
+                    return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether the tread a step over another carries its flight on, rather than being the next lane's: it climbs away from it. */
+    private static boolean carriesOn(DungeonGrid grid, int x, int y, int z, int toX, int toZ)
+    {
+        if (!grid.isInside(x, y, z) || !grid.isInside(toX, y + 1, toZ))
+            return false;
+        short from = grid.cell(x, y, z), to = grid.cell(toX, y + 1, toZ);
+        if (!isTread(from) || !isTread(to))
+            return false;
+        var climbs = DungeonCell.facing(to);
+        return climbs.getStepX() * (toX - x) + climbs.getStepZ() * (toZ - z) > 0;
     }
 
     /**

@@ -627,7 +627,7 @@ public final class KnittingWalls
         {
             if (BlockPos.of(entry.getLongKey()).distSqr(centre) <= (double) radius * radius)
             {
-                entry.setValue(time);
+                ledger.putOff(entry.getLongKey(), time);
                 count++;
             }
         }

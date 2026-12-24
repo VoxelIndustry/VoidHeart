@@ -97,12 +97,18 @@ final class GisantPlace
         }));
     }
 
-    /** Sets its blocks back, unless somebody stands where they go or it isn't loaded. */
+    /** Sets its blocks back whole, unless somebody stands where they go, something else was built there or it isn't loaded. */
     static boolean restore(ServerLevel level, Sleeper sleeper)
     {
         var middle = middle(sleeper);
         var room = new AABB(middle.x - 1.5, middle.y, middle.z - 1.5, middle.x + 1.5, middle.y + Sleeper.HEIGHT, middle.z + 1.5);
         if (!isLoaded(level, sleeper) || !level.getEntitiesOfClass(LivingEntity.class, room, creature -> !(creature instanceof PalatineKeeper) && !creature.isSpectator()).isEmpty())
+            return false;
+        if (!sleeper.all(cell ->
+        {
+            var state = level.getBlockState(new BlockPos(cell[0], cell[1], cell[2]));
+            return state.canBeReplaced() || state.is(PalatineContent.METAL);
+        }))
             return false;
         KnittingWalls.hush(() -> sleeper.cells((x, y, z) ->
         {
