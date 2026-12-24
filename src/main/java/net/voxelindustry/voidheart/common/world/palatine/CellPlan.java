@@ -21,6 +21,8 @@ public final class CellPlan
     public final List<SealedDoor> doors;
     /** Every space but the tiers that meets the cell, as left once the floors no way joins are left out. */
     public final List<PalatineVolumes.Volume> spaces;
+    /** The figures of living metal whose front stands in the cell. */
+    public final List<Sleeper> sleepers;
     private final int[][] buckets;
 
     /**
@@ -46,7 +48,7 @@ public final class CellPlan
         }
     }
 
-    CellPlan(NodePos node, List<PlanBox> boxes, List<Spot> spots, List<Flight> flights, List<SealedDoor> doors, List<PalatineVolumes.Volume> spaces)
+    CellPlan(NodePos node, List<PlanBox> boxes, List<Spot> spots, List<Flight> flights, List<SealedDoor> doors, List<PalatineVolumes.Volume> spaces, List<Sleeper> sleepers)
     {
         this.node = node;
         this.boxes = List.copyOf(boxes);
@@ -54,6 +56,7 @@ public final class CellPlan
         this.flights = List.copyOf(flights);
         this.doors = List.copyOf(doors);
         this.spaces = List.copyOf(spaces);
+        this.sleepers = List.copyOf(sleepers);
         buckets = bucket(node, this.boxes);
     }
 

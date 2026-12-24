@@ -290,6 +290,41 @@ public class AbominationMountClientTest implements FabricClientGameTest
             expect(after.y < before.y, "Expected looking down to bring it down, moved " + after.subtract(before));
         });
 
+        // With some of its lift stolen it sinks under its rider, and with all of it its wings fold and it falls
+        look(context, 0, 0);
+        context.getInput().holdKey(options -> options.keyJump);
+        waitFor(context, server, 200, () -> "Expected it to rise further, at " + where(server, FrameSize.MEDIUM), minecraft -> body(minecraft, FrameSize.MEDIUM).getY() > FLAT_FEET + 30);
+        context.getInput().releaseKey(options -> options.keyJump);
+        context.waitTicks(40);
+        double high = server.computeOnServer(minecraft ->
+        {
+            var body = body(minecraft, FrameSize.MEDIUM);
+            body.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.voxelindustry.voidheart.common.setup.VoidHeartEffects.STOLEN_LIFT, 200, 1));
+            return body.getY();
+        });
+        context.waitTicks(20);
+        double sunk = high - server.computeOnServer(minecraft -> body(minecraft, FrameSize.MEDIUM).getY());
+        expect(sunk > 0.5, "Expected a mount with two thirds of its lift gone to sink, sank " + sunk);
+        server.runOnServer(minecraft ->
+        {
+            var body = body(minecraft, FrameSize.MEDIUM);
+            body.removeAllEffects();
+            body.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.voxelindustry.voidheart.common.setup.VoidHeartEffects.STOLEN_LIFT, 60, 2));
+            expect(!body.wingsOpen(), "Expected its wings folded with its lift gone");
+        });
+        context.waitTicks(15);
+        double fell = high - sunk - server.computeOnServer(minecraft -> body(minecraft, FrameSize.MEDIUM).getY());
+        System.out.println("Mount sank " + sunk + ", then fell " + fell);
+        expect(fell > 4, "Expected a mount with its lift gone to fall, fell " + fell);
+        server.runOnServer(minecraft ->
+        {
+            var body = body(minecraft, FrameSize.MEDIUM);
+            body.removeAllEffects();
+            body.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+            body.resetFallDistance();
+            expect(body.wingsOpen(), "Expected its wings open again with its lift back");
+        });
+
         // Unridden in the air, it glides down and lands unhurt
         server.runOnServer(minecraft ->
         {

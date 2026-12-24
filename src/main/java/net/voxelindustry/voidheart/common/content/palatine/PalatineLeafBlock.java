@@ -20,6 +20,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.voxelindustry.voidheart.common.content.palatine.keeper.Gisant;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.common.world.palatine.VoidPalatine;
 
@@ -148,6 +149,8 @@ public class PalatineLeafBlock extends ModuleBlock
                             continue;
                         var leaf = leaf(level, cursor.immutable());
                         set(level, leaf, true);
+                        if (state.getValue(WICKET))
+                            Gisant.opened(level, cursor.immutable(), player);
                         // Each of its blocks looks, so the leaf still shuts if one of them is taken out of it
                         for (var at : leaf)
                             level.scheduleTick(at, PalatineContent.LEAF, SHUT_TICKS);

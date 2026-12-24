@@ -135,6 +135,15 @@ public final class VoidHeartEffects
                     .addAttributeModifier(Attributes.JUMP_STRENGTH, Identifier.fromNamespaceAndPath(MODID, "effect.rooted"), -1,
                             AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
 
+    private static final int STOLEN_LIFT_COLOR = 0x4A3A66;
+
+    /**
+     * Stolen Lift, by a Nightjar's pass: whoever flies is weighed down by as many thirds as it is strong, and with the last gone nothing holds them up.
+     */
+    public static final Holder<MobEffect> STOLEN_LIFT = Registry.registerForHolder(BuiltInRegistries.MOB_EFFECT,
+            Identifier.fromNamespaceAndPath(MODID, "stolen_lift"),
+            new DisplayEffect(MobEffectCategory.HARMFUL, STOLEN_LIFT_COLOR));
+
     private static final int DROWSY_COLOR = 0x9AA8E8;
 
     /**

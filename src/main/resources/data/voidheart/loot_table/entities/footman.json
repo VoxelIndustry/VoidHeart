@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:entity",
+  "pools": [
+    {
+      "condition": {
+        "type": "minecraft:random_chance",
+        "chance": 0.12
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "voidheart:wraith_ink"
+        }
+      ],
+      "rolls": 1
+    }
+  ],
+  "random_sequence": "voidheart:entities/footman"
+}

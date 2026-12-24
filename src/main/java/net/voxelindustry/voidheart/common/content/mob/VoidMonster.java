@@ -133,7 +133,7 @@ public abstract class VoidMonster extends Monster
             if ((tickCount + getId()) % WARD_CHECK_TICKS == 0 && !isResting() && !isDormant())
                 leaveWard();
             if ((tickCount + getId()) % REST_CHECK_TICKS == 0)
-                resting = restsUnwatched() && level().getNearestPlayer(this, REST_RANGE) == null;
+                resting = restsUnwatched() && level().getNearestPlayer(this, restRange()) == null;
             if (isResting())
                 return;
         }
@@ -279,6 +279,12 @@ public abstract class VoidMonster extends Monster
     protected boolean restsUnwatched()
     {
         return isInDaedalus() || level().dimension() == VoidShores.WORLD_KEY;
+    }
+
+    /** How near a player must be for it not to rest: past every range it could react at, and past where resting would show. */
+    protected double restRange()
+    {
+        return REST_RANGE;
     }
 
     protected boolean isInDaedalus()

@@ -1,5 +1,10 @@
 {
   "values": [
+    "voidheart:pallbearer",
+    "voidheart:verger",
+    "voidheart:nightjar",
+    "voidheart:gisant",
+    "voidheart:handmaiden",
     "#voidheart:mobs/bosses",
     "minecraft:ender_dragon",
     "minecraft:wither",

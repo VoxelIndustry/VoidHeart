@@ -77,6 +77,7 @@ final class PalatineCommands
                 .then(literal("balcony").executes(context -> spot(context, "balcony", "On a processional's balcony, facing the Seat")))
                 .then(literal("shard").executes(context -> spot(context, "shard", "Before a fallen shard")))
                 .then(literal("confluence").executes(context -> spot(context, "confluence", "Before a confluence")))
+                .then(KeeperCommands.build())
                 .then(literal("breath").executes(PalatineCommands::breath)
                         .then(literal("free").executes(context -> holdBreath(context, -1)))
                         .then(argument("percent", DoubleArgumentType.doubleArg(0, 100))

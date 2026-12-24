@@ -20,6 +20,7 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
 
 import java.util.concurrent.CompletableFuture;
 
+import net.voxelindustry.voidheart.common.content.palatine.keeper.KeeperContent;
 import net.voxelindustry.voidheart.common.invasion.worm.WormContent;
 
 import static net.voxelindustry.voidheart.common.setup.VoidHeartEntities.*;
@@ -52,7 +53,8 @@ public class EntityTypeTagsProvider extends FabricTagsProvider.EntityTypeTagsPro
         tag(VoidHeartTags.MOBS_SANCTUM, LESSER_SHOGGOTH, VILE_FLESH_MASS);
 
         tag(VoidHeartTags.MOBS_FALLEN, FALLEN_NOVICE, FALLEN_ADEPT, FALLEN_ELDER, FALLEN_BISHOP, FALLEN_GUARD, FALLEN_HALLEBARDIER, FALLEN_KNIGHT, APOSTLE, KEEP_SAPPER);
-        tag(VoidHeartTags.MOBS_WRAITHS, WRAITH, STALKING_WRAITH, WRAITH_SCARAB, WRAITH_BEAST);
+        tag(VoidHeartTags.MOBS_WRAITHS, WRAITH, STALKING_WRAITH, WRAITH_SCARAB, WRAITH_BEAST, KeeperContent.PALLBEARER, KeeperContent.VERGER, KeeperContent.NIGHTJAR, KeeperContent.GISANT, KeeperContent.HANDMAIDEN,
+                net.voxelindustry.voidheart.common.content.palatine.footman.FootmanContent.FOOTMAN);
         tag(VoidHeartTags.MOBS_CRABS, CORRUPTED_CRAB_SMALL, CORRUPTED_CRAB_MEDIUM, CORRUPTED_CRAB_LARGE);
         tag(VoidHeartTags.MOBS_PESTS, CORRUPTED_BARNACLE)
                 .addTag(VoidHeartTags.MOBS_CRABS);
@@ -66,9 +68,9 @@ public class EntityTypeTagsProvider extends FabricTagsProvider.EntityTypeTagsPro
         tag(VoidHeartTags.MOBS_BOSSES, APOSTLE, KERNACIAN_DRAGOON, VILE_FLESH_MASS, WormContent.JORMUNGANDR, WormContent.HEART);
         // The Dragoon is left out: its own hardening against each kind of blow already holds creatures off
         tag(VoidHeartTags.SHRUGS_OFF_CREATURES, INGROWN, CONDUCTOR, CRIER, DIVER, REGISTRAR, PENDULUM, DULLAHAN, KERNACIAN_MESS, VILE_FLESH_MASS,
-                WormContent.JORMUNGANDR, WormContent.HEART, APOSTLE);
+                WormContent.JORMUNGANDR, WormContent.HEART, APOSTLE, KeeperContent.PALLBEARER, KeeperContent.VERGER, KeeperContent.NIGHTJAR, KeeperContent.GISANT, KeeperContent.HANDMAIDEN);
         // Every boss, the mod's own, vanilla's and other mods', takes a rune's pin as a brief slow
-        tag(VoidHeartTags.RUNE_BOSSES, DULLAHAN, KERNACIAN_MESS)
+        tag(VoidHeartTags.RUNE_BOSSES, DULLAHAN, KERNACIAN_MESS, KeeperContent.PALLBEARER, KeeperContent.VERGER, KeeperContent.NIGHTJAR, KeeperContent.GISANT, KeeperContent.HANDMAIDEN)
                 .addTag(VoidHeartTags.MOBS_BOSSES)
                 .add(vanilla("ender_dragon"))
                 .add(vanilla("wither"))
@@ -103,7 +105,7 @@ public class EntityTypeTagsProvider extends FabricTagsProvider.EntityTypeTagsPro
                 .addTag(VoidHeartTags.SHRUGS_OFF_CREATURES)
                 .addTag(VoidHeartTags.RUNE_BOSSES);
         // Bosses never rise for the scythe blight
-        tag(HarvestWraith.UNHARVESTABLE)
+        tag(HarvestWraith.UNHARVESTABLE, KeeperContent.PALLBEARER, KeeperContent.VERGER, KeeperContent.NIGHTJAR, KeeperContent.GISANT, KeeperContent.HANDMAIDEN)
                 .addTag(VoidHeartTags.MOBS_BOSSES)
                 .add(vanilla("ender_dragon"))
                 .add(vanilla("wither"))

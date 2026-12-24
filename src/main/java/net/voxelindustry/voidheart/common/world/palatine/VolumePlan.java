@@ -47,7 +47,7 @@ final class VolumePlan
     /** The steps of landing past the top tread of a flight alongside a deck's edge: to the edge's end, the top tread standing two in from it. */
     static final int ALONGSIDE_LANDING = 2;
     /** Piers under the decks, on one grid for the world. */
-    static final int PIER_GRID = 48;
+    static final int PIER_GRID = Palatine.DECK_PIER_GRID;
     static final int PIER = 6;
     /** How wide a bridge across a cut is. */
     static final int RIFT_SPAN = 8;
@@ -183,6 +183,7 @@ final class VolumePlan
     /** The flights planned while deciding. */
     final List<Stair> stairs = new ArrayList<>();
     final List<CellPlan.Spot> spots = new ArrayList<>();
+    final List<Sleeper> sleepers = new ArrayList<>();
     /** The flights laid. */
     final List<CellPlan.Flight> flights = new ArrayList<>();
     private final List<Stair> laid = new ArrayList<>();
@@ -851,6 +852,7 @@ final class VolumePlan
                 inside.addAll(interior.solid);
                 detail.addAll(interior.detail);
                 spots.addAll(interior.spots);
+                sleepers.addAll(interior.sleepers);
             }
         }
         for (var hanging : hangings)
@@ -1746,7 +1748,8 @@ final class VolumePlan
         var flights = plan.flights.stream().filter(flight -> meets(flight, minX, minZ, maxX, maxZ)).toList();
         var doors = plan.doors.stream().filter(door -> door.meets(minX, minZ, maxX, maxZ, 0)).toList();
         var spaces = settled.volumes().stream().filter(v -> v.kind() != Kind.TIER && v.meets(minX, minZ, maxX, maxZ, 0)).toList();
-        return new CellPlan(node, plan.boxes(), spots, flights, doors, spaces);
+        var sleepers = plan.sleepers.stream().filter(sleeper -> sleeper.x() >= minX && sleeper.x() <= maxX && sleeper.z() >= minZ && sleeper.z() <= maxZ).toList();
+        return new CellPlan(node, plan.boxes(), spots, flights, doors, spaces, sleepers);
     }
 
     private static boolean meets(CellPlan.Flight flight, int minX, int minZ, int maxX, int maxZ)

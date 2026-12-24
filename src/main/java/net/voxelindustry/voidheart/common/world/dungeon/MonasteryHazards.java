@@ -193,7 +193,22 @@ public final class MonasteryHazards
 
     private boolean canCrumble(int x, int y, int z)
     {
-        return isStandable(x, y, z) && !safe.test(x, y, z) && !safe.test(x, y + 1, z) && grid.material(x, y + 1, z).isOpen() && clearOfMobs(x, y + 1, z);
+        return isStandable(x, y, z) && !safe.test(x, y, z) && !safe.test(x, y + 1, z) && grid.material(x, y + 1, z).isOpen() && clearOfMobs(x, y + 1, z)
+               && !holdsGrowth(x, y, z);
+    }
+
+    /**
+     * Whether wild growth clings to this cell's sides or underside, which would be left hanging on nothing once it crumbled.
+     */
+    private boolean holdsGrowth(int x, int y, int z)
+    {
+        for (var side : Direction.values())
+        {
+            int nx = x + side.getStepX(), ny = y + side.getStepY(), nz = z + side.getStepZ();
+            if (grid.material(nx, ny, nz) == WILD_GROWTH && DungeonCell.facing(grid.cell(nx, ny, nz)) == side)
+                return true;
+        }
+        return false;
     }
 
     private boolean clearOfMobs(int x, int y, int z)

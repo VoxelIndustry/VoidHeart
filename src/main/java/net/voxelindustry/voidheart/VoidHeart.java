@@ -228,6 +228,7 @@ public class VoidHeart implements ModInitializer
         net.voxelindustry.voidheart.common.content.daedalus.KnittingWalls.register();
         net.voxelindustry.voidheart.common.content.daedalus.WallBurrowers.register();
         net.voxelindustry.voidheart.common.content.mob.DiverHold.register();
+        net.voxelindustry.voidheart.common.content.palatine.keeper.HandmaidenHold.register();
         net.voxelindustry.voidheart.common.content.carving.CarvingPayloads.register();
         net.voxelindustry.voidheart.common.content.rune.face.RuneRehearsals.register();
         FaceRunes.register();
@@ -308,6 +309,7 @@ public class VoidHeart implements ModInitializer
         ServerTickEvents.END_SERVER_TICK.register(ShoulderEyes::tickServer);
         ServerTickEvents.END_SERVER_TICK.register(ShieldingApparatus::tickServer);
         ServerTickEvents.END_SERVER_TICK.register(LevitationBelts::tickServer);
+        ServerTickEvents.END_SERVER_TICK.register(net.voxelindustry.voidheart.common.content.palatine.keeper.FlightWatch::tickServer);
         ServerTickEvents.END_SERVER_TICK.register(BarnacleInfection::tickServer);
         ServerTickEvents.END_SERVER_TICK.register(Knowledge::tickServer);
         ServerTickEvents.END_SERVER_TICK.register(RapierStrikes::tickServer);
