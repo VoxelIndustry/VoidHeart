@@ -179,6 +179,12 @@ public final class PalatineHorizon
             known = payload.known();
             key = payload.key();
         });
+        ClientPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.palatine.wreck.WreckSync.Mended.TYPE, (payload, context) ->
+        {
+            net.voxelindustry.voidheart.common.world.palatine.HorizonForm.mended(payload.ids());
+            if (known && !payload.ids().isEmpty())
+                dropCells();
+        });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(PalatineHorizon::clear));
     }
 

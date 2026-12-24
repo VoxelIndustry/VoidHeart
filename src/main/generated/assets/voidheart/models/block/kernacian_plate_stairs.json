@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/stairs",
+  "textures": {
+    "bottom": "voidheart:block/kernacian/plate_2_1",
+    "side": "voidheart:block/kernacian/plate_2_1",
+    "top": "voidheart:block/kernacian/plate_2_1"
+  }
+}

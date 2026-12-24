@@ -27,7 +27,7 @@ class DescentTest
 
     /**
      * Its runs climb back up a block a step with room over each tread, from a landing at each foot onto one at each top, the first onto the lowest tier,
-     * the last from a landing at the abyss's top with a socket in the wall over it; and a fair share of the wells drawn find room for it.
+     * the last from a landing at the abyss's top with a door in the wall behind it, a socket over that; and a fair share of the wells drawn find room for it.
      */
     @Test
     void windsDownToTheAbyss()
@@ -77,15 +77,23 @@ class DescentTest
                 var end = descent.spots.stream().filter(spot -> spot.kindOf().equals("descent")).findFirst().orElseThrow();
                 assertThat(region.canStand(end.x(), end.y(), end.z())).as("the last landing of " + name).isTrue();
                 int sockets = 0;
+                int dark = 0;
                 for (int x = end.x() - 8; x <= end.x() + 8; x++)
                 {
                     for (int z = end.z() - 8; z <= end.z() + 8; z++)
                     {
-                        if (region.get(x, end.y() + 3, z) == PalatineMaterial.SOCKET)
+                        if (region.get(x, end.y() + Descent.SOCKET_UP, z) == PalatineMaterial.SOCKET)
                             sockets++;
+                        for (int up = 0; up < Descent.DOOR; up++)
+                        {
+                            if (region.get(x, end.y() + up, z) == PalatineMaterial.PASSAGE)
+                                dark++;
+                        }
                     }
                 }
                 assertThat(sockets).as("the socket over the last landing of " + name).isEqualTo(1);
+                assertThat(dark).as("the door off the last landing of " + name).isEqualTo(3 * Descent.DOOR);
+                assertThat(reachesDoor(region, end)).as("the way through the door off the last landing of " + name).isTrue();
                 System.out.printf("Seed %d: %s, %d runs from %d down to %d%n", seed, name, descent.flights.size(), highest, lowest);
                 walked++;
             }
@@ -93,6 +101,23 @@ class DescentTest
         System.out.printf("%d of %d wells drawn hold a descent%n", placed, drawn);
         assertThat(walked).as("descents walked").isPositive();
         assertThat(placed).as("descents placed of %d", drawn).isGreaterThanOrEqualTo(drawn / 3);
+    }
+
+    /** Whether one can walk straight from the last landing's middle into the dark of its door. */
+    private static boolean reachesDoor(PalatineRegion region, CellPlan.Spot end)
+    {
+        for (int[] way : new int[][] { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } })
+        {
+            for (int step = 1; step < 8; step++)
+            {
+                int x = end.x() + way[0] * step, z = end.z() + way[1] * step;
+                if (region.get(x, end.y(), z) == PalatineMaterial.PASSAGE)
+                    return true;
+                if (!region.canStand(x, end.y(), z))
+                    break;
+            }
+        }
+        return false;
     }
 
     /** The height of the lowest tier, which the descent starts from. */

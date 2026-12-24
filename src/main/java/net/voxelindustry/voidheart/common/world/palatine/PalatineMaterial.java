@@ -37,6 +37,11 @@ public enum PalatineMaterial
     SHARD,
     /** A stele's script: columns of lit glyphs climbing it without end. */
     SCRIPT,
+    /** The dark a door stands open onto when it leads somewhere far from it: whoever walks into it is there. */
+    PASSAGE,
+    /** The forge's fire, and the coals it burns on. */
+    FIRE,
+    COALS,
     STAIR_NORTH,
     STAIR_EAST,
     STAIR_SOUTH,
@@ -50,7 +55,24 @@ public enum PalatineMaterial
     FALSE_NORTH,
     FALSE_EAST,
     FALSE_SOUTH,
-    FALSE_WEST;
+    FALSE_WEST,
+    /** The halls' stone where the machines broke it: cracked through, and burnt black by a lance. */
+    CRACKED,
+    SCORCHED,
+    /** A strip, glyphs and a stele's script gone dark in a disruption pylon's field. */
+    LIGHT_DEAD,
+    GLYPH_DEAD,
+    /** A machine's riveted plate, the same torn and burnt, the girders under it, the grilles of its vents and the dead glass of its eyes and core. */
+    PLATE,
+    PLATE_TORN,
+    GIRDER,
+    GRILLE,
+    EYE,
+    /** Plate split into treads. */
+    WRECK_STAIR_NORTH,
+    WRECK_STAIR_EAST,
+    WRECK_STAIR_SOUTH,
+    WRECK_STAIR_WEST;
 
     private static final PalatineMaterial[] VALUES = values();
 
@@ -66,6 +88,34 @@ public enum PalatineMaterial
         if (dx < 0)
             return STAIR_WEST;
         return dz > 0 ? STAIR_SOUTH : STAIR_NORTH;
+    }
+
+    /** A tread of split plate climbing the way given. */
+    public static PalatineMaterial wreckStair(int dx, int dz)
+    {
+        if (dx > 0)
+            return WRECK_STAIR_EAST;
+        if (dx < 0)
+            return WRECK_STAIR_WEST;
+        return dz > 0 ? WRECK_STAIR_SOUTH : WRECK_STAIR_NORTH;
+    }
+
+    /** What is left of it in a disruption pylon's field, where none of the halls' light runs. */
+    public PalatineMaterial dead()
+    {
+        return switch (this)
+        {
+            case LIGHT -> LIGHT_DEAD;
+            case GLYPH, SCRIPT -> GLYPH_DEAD;
+            case CARVED -> CARVED_DARK;
+            default -> this;
+        };
+    }
+
+    /** Whether it is only there because machines fought there: broken stone, dead lights and what is left of them. */
+    public boolean ruined()
+    {
+        return ordinal() >= CRACKED.ordinal();
     }
 
     /** A leaf that opens toward a way one step along {@code dx, dz}: a wicket, or the door the way comes out of. */
@@ -97,18 +147,18 @@ public enum PalatineMaterial
 
     public boolean isStair()
     {
-        return this == STAIR_NORTH || this == STAIR_EAST || this == STAIR_SOUTH || this == STAIR_WEST;
+        return this == STAIR_NORTH || this == STAIR_EAST || this == STAIR_SOUTH || this == STAIR_WEST || ordinal() >= WRECK_STAIR_NORTH.ordinal();
     }
 
     /** Whether it stops sight. Glass is dark but seen through. */
     public boolean isOpaque()
     {
-        return this != AIR && this != GLASS;
+        return this != AIR && this != GLASS && this != FIRE;
     }
 
     /** Whether a player can stand on its top. */
     public boolean isGround()
     {
-        return this != AIR;
+        return this != AIR && this != PASSAGE && this != FIRE;
     }
 }

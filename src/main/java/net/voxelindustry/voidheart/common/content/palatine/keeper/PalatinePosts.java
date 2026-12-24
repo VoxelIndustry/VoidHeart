@@ -39,7 +39,7 @@ public final class PalatinePosts
      *            or the way a Footman faces
      * @param run how far on that way it has room to walk, how many piers a Verger has a way over to, or how high over the floor the middle one of a roost
      *            hangs, 0 for the others, 1 for the first of two Gisants and 0 for the second, which follows it, or how high over the floor a Handmaiden's block is, or how
-     *            far before the first of a company the middle between its files lies, 0 for the rest of it
+     *            far before the first of a company the middle between its files lies, 0 for the rest of it, and -1 for one held off by a disruption field
      */
     public record Post(Kind kind, int x, int y, int z, float yaw, int run)
     {
@@ -109,7 +109,12 @@ public final class PalatinePosts
         var handmaiden = handmaiden(key, node);
         if (handmaiden != null)
             posts.add(handmaiden);
-        posts.addAll(FootmanCompanies.of(key, node, posts));
+        // None keeps an office where a disruption field bars it, so a cell's Footmen are placed for those left
+        HeldOff.leaveOut(key, node, posts);
+        var company = new ArrayList<>(FootmanCompanies.of(key, node, posts));
+        HeldOff.leaveOut(key, node, company);
+        posts.addAll(company);
+        posts.addAll(HeldOff.watch(key, node));
         return List.copyOf(posts);
     }
 

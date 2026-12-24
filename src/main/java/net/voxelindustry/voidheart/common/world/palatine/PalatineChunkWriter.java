@@ -4,6 +4,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.Heightmap;
 
+import java.util.function.LongPredicate;
+
 /**
  * Writes a chunk of the halls straight into its sections from the painted plan, skipping every section of nothing but air, which is most of them.
  */
@@ -23,7 +25,9 @@ final class PalatineChunkWriter
         int minX = chunk.getPos().getMinBlockX();
         int minZ = chunk.getPos().getMinBlockZ();
         var column = COLUMN.get();
-        PalatinePlans.paintChunk(key, minX, minZ, column);
+        // One answer for the whole chunk, or a site mended as it is written would be left half in ruins
+        var mended = MendedSites.snapshot();
+        PalatinePlans.paintChunk(key, minX, minZ, column, mended);
 
         var sections = chunk.getSections();
         int sectionOffset = (Palatine.MIN_Y - chunk.getMinY()) / SECTION;
@@ -49,7 +53,7 @@ final class PalatineChunkWriter
                     int y = i >> 8;
                     var kind = PalatineMaterial.of(material);
                     var state = PalatineBlocks.joins(kind)
-                            ? PalatineBlocks.state(kind, minX + x, baseY + y, minZ + z, (nx, ny, nz) -> neighbour(column, key, minX, minZ, nx, ny, nz))
+                            ? PalatineBlocks.state(kind, minX + x, baseY + y, minZ + z, (nx, ny, nz) -> neighbour(column, key, minX, minZ, nx, ny, nz, mended))
                             : PalatineBlocks.state(kind, minX + x, baseY + y, minZ + z);
                     section.setBlockState(x, y, z, state, false);
                     tops[i & 255] = state;
@@ -60,11 +64,12 @@ final class PalatineChunkWriter
                 section.release();
             }
         }
+        WreckBlocks.write(chunk, key, mended);
         primeHeightmaps(chunk, tops, topY);
     }
 
     /** What the plan holds at a place, read from the painted column when it lies in this chunk. */
-    private static PalatineMaterial neighbour(byte[] column, long key, int minX, int minZ, int x, int y, int z)
+    private static PalatineMaterial neighbour(byte[] column, long key, int minX, int minZ, int x, int y, int z, LongPredicate mended)
     {
         if (y < Palatine.MIN_Y || y > Palatine.MAX_Y)
             return PalatineMaterial.AIR;
@@ -72,7 +77,7 @@ final class PalatineChunkWriter
         int localZ = z - minZ;
         if (localX >= 0 && localX < SECTION && localZ >= 0 && localZ < SECTION)
             return PalatineMaterial.of(column[CellPlan.index(localX, y, localZ)]);
-        return PalatinePlans.materialAt(key, x, y, z);
+        return PalatinePlans.materialAt(key, x, y, z, mended);
     }
 
     private static boolean isAir(byte[] column, int start)

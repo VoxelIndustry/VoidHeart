@@ -8,6 +8,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.voxelindustry.voidheart.common.content.palatine.footman.FootmanContent;
 import net.voxelindustry.voidheart.common.content.palatine.keeper.HandmaidenSeat;
 import net.voxelindustry.voidheart.common.content.palatine.keeper.KeeperContent;
+import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 import net.voxelindustry.voidheart.common.content.palatine.keeper.PalatinePosts;
 
 import java.util.LinkedHashSet;
@@ -39,6 +40,27 @@ final class PalatineKeeperSpawner
     private static void spawn(WorldGenRegion region, long key, NodePos node)
     {
         var chunk = region.getCenter();
+        if (PalatineReserve.holds(node))
+            return;
+        for (var site : PalatinePlans.get(key, node).sites)
+        {
+            var walker = site.walker();
+            // A site lies in every cell its fields reach, and its walker in one of them
+            if (walker == null || !NodePos.containing(walker.x(), walker.z()).equals(node) || walker.x() >> 4 != chunk.x() || walker.z() >> 4 != chunk.z() || MendedSites.MENDED.test(site.id()))
+                continue;
+            var dragoon = VoidHeartEntities.KERNACIAN_DRAGOON.create(region.getLevel(), EntitySpawnReason.STRUCTURE);
+            if (dragoon == null)
+                continue;
+            var at = new BlockPos(walker.x(), walker.y(), walker.z());
+            var pylon = site.pylons().getFirst();
+            // Its back to the pylon it guards
+            float yaw = (float) Math.toDegrees(Math.atan2(pylon.x() - walker.x(), walker.z() - pylon.z()));
+            dragoon.snapTo(walker.x() + 0.5, walker.y(), walker.z() + 0.5, yaw, 0);
+            dragoon.finalizeSpawn(region, region.getCurrentDifficultyAt(at), EntitySpawnReason.STRUCTURE, null);
+            dragoon.guard(at, yaw);
+            dragoon.setPersistenceRequired();
+            region.addFreshEntity(dragoon);
+        }
         long pair = 0;
         for (var post : PalatinePosts.of(key, node))
         {

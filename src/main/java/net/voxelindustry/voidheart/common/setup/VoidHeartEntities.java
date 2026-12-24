@@ -1179,6 +1179,10 @@ public class VoidHeartEntities
 
         net.voxelindustry.voidheart.common.content.palatine.footman.FootmanContent.register();
         net.voxelindustry.voidheart.common.content.palatine.keeper.KeeperContent.register();
+        net.voxelindustry.voidheart.common.content.palatine.seneschal.SeneschalContent.registerEntities();
+        net.voxelindustry.voidheart.common.content.palatine.forge.ForgeContent.registerEntities();
+        net.voxelindustry.voidheart.common.content.palatine.quickening.QuickeningContent.registerEntities();
+        net.voxelindustry.voidheart.common.content.palatine.boss.PalatineBosses.registerEntities();
     }
 
     private static EntityType<CorruptedCrab> registerCrab(String name, CorruptedCrab.Size size)

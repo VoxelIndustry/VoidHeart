@@ -1,0 +1,116 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "cullface": "down",
+          "texture": "#down"
+        },
+        "east": {
+          "cullface": "east",
+          "texture": "#east"
+        },
+        "north": {
+          "cullface": "north",
+          "texture": "#north"
+        },
+        "south": {
+          "cullface": "south",
+          "texture": "#south"
+        },
+        "up": {
+          "cullface": "up",
+          "texture": "#up"
+        },
+        "west": {
+          "cullface": "west",
+          "texture": "#west"
+        }
+      },
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "cullface": "down",
+          "texture": "#down_glow"
+        },
+        "east": {
+          "cullface": "east",
+          "texture": "#east_glow"
+        },
+        "north": {
+          "cullface": "north",
+          "texture": "#north_glow"
+        },
+        "south": {
+          "cullface": "south",
+          "texture": "#south_glow"
+        },
+        "up": {
+          "cullface": "up",
+          "texture": "#up_glow"
+        },
+        "west": {
+          "cullface": "west",
+          "texture": "#west_glow"
+        }
+      },
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "light_emission": 15,
+      "shade": false,
+      "to": [
+        16,
+        16,
+        16
+      ]
+    }
+  ],
+  "textures": {
+    "down": "voidheart:block/palatine/coals",
+    "down_glow": {
+      "force_translucent": true,
+      "sprite": "voidheart:block/palatine/coals_glow"
+    },
+    "east": "voidheart:block/palatine/coals",
+    "east_glow": {
+      "force_translucent": true,
+      "sprite": "voidheart:block/palatine/coals_glow"
+    },
+    "north": "voidheart:block/palatine/coals",
+    "north_glow": {
+      "force_translucent": true,
+      "sprite": "voidheart:block/palatine/coals_glow"
+    },
+    "particle": "voidheart:block/palatine/coals",
+    "south": "voidheart:block/palatine/coals",
+    "south_glow": {
+      "force_translucent": true,
+      "sprite": "voidheart:block/palatine/coals_glow"
+    },
+    "up": "voidheart:block/palatine/coals",
+    "up_glow": {
+      "force_translucent": true,
+      "sprite": "voidheart:block/palatine/coals_glow"
+    },
+    "west": "voidheart:block/palatine/coals",
+    "west_glow": {
+      "force_translucent": true,
+      "sprite": "voidheart:block/palatine/coals_glow"
+    }
+  }
+}

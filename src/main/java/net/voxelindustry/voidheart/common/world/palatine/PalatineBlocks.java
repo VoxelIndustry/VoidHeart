@@ -10,6 +10,8 @@ import net.voxelindustry.voidheart.common.content.palatine.JoiningBlock;
 import net.voxelindustry.voidheart.common.content.palatine.ModuleBlock;
 import net.voxelindustry.voidheart.common.content.palatine.PalatineLeafBlock;
 import net.voxelindustry.voidheart.common.content.palatine.PalatineContent;
+import net.voxelindustry.voidheart.common.content.palatine.forge.ForgeContent;
+import net.voxelindustry.voidheart.common.content.palatine.wreck.WreckContent;
 
 /**
  * Turns what a plan writes into the halls' blocks. Patterned stone takes its part of the pattern from where it stands, and carved bands, glyphs and
@@ -27,6 +29,7 @@ public final class PalatineBlocks
     private static BlockState[] ashlar;
     private static BlockState[] veins;
     private static BlockState[] panels;
+    private static BlockState[] hull;
     private static volatile BlockState[] byMaterial;
 
     private PalatineBlocks()
@@ -44,6 +47,7 @@ public final class PalatineBlocks
             case GREEN -> veins[index(ModuleBlock.VEINS, x, y, z)];
             case SCRIPT -> GlyphBlock.scrolling(byMaterial[material.ordinal()], x, y, z);
             case METAL -> panels[index(ModuleBlock.PANELS, x, y, z)];
+            case PLATE -> hull[index(ModuleBlock.HULL, x, y, z)];
             case WICKET_NORTH, FALSE_NORTH -> PalatineLeafBlock.closed(Direction.NORTH, material.isWicket(), x, y, z);
             case WICKET_EAST, FALSE_EAST -> PalatineLeafBlock.closed(Direction.EAST, material.isWicket(), x, y, z);
             case WICKET_SOUTH, FALSE_SOUTH -> PalatineLeafBlock.closed(Direction.SOUTH, material.isWicket(), x, y, z);
@@ -58,8 +62,8 @@ public final class PalatineBlocks
         return switch (material)
         {
             case CARVED, CARVED_DARK -> JoiningBlock.joined(state, direction -> carved(neighbours.at(x + direction.getStepX(), y + direction.getStepY(), z + direction.getStepZ())));
-            case LIGHT -> JoiningBlock.joined(state, direction -> neighbours.at(x + direction.getStepX(), y + direction.getStepY(), z + direction.getStepZ()) == PalatineMaterial.LIGHT);
-            case GLYPH -> GlyphBlock.oriented(state, direction -> neighbours.at(x + direction.getStepX(), y + direction.getStepY(), z + direction.getStepZ()) == PalatineMaterial.GLYPH);
+            case LIGHT, LIGHT_DEAD -> JoiningBlock.joined(state, direction -> strip(neighbours.at(x + direction.getStepX(), y + direction.getStepY(), z + direction.getStepZ())));
+            case GLYPH, GLYPH_DEAD -> GlyphBlock.oriented(state, direction -> glyph(neighbours.at(x + direction.getStepX(), y + direction.getStepY(), z + direction.getStepZ())));
             default -> state;
         };
     }
@@ -67,7 +71,18 @@ public final class PalatineBlocks
     /** Whether a material's block depends on its neighbours. */
     public static boolean joins(PalatineMaterial material)
     {
-        return carved(material) || material == PalatineMaterial.GLYPH || material == PalatineMaterial.LIGHT;
+        return carved(material) || glyph(material) || strip(material);
+    }
+
+    /** Those gone dark join those still lit, across the edge of a pylon's field. */
+    private static boolean strip(PalatineMaterial material)
+    {
+        return material == PalatineMaterial.LIGHT || material == PalatineMaterial.LIGHT_DEAD;
+    }
+
+    private static boolean glyph(PalatineMaterial material)
+    {
+        return material == PalatineMaterial.GLYPH || material == PalatineMaterial.GLYPH_DEAD;
     }
 
     /** Lit and dark bands join each other, so a band may run on dark where the light stops. */
@@ -102,6 +117,7 @@ public final class PalatineBlocks
         ashlar = states(PalatineContent.STONE, ModuleBlock.ASHLAR);
         veins = states(PalatineContent.GREEN, ModuleBlock.VEINS);
         panels = states(PalatineContent.METAL, ModuleBlock.PANELS);
+        hull = states(WreckContent.PLATE, ModuleBlock.HULL);
         var built = new BlockState[PalatineMaterial.values().length];
         for (var material : PalatineMaterial.values())
         {
@@ -118,6 +134,9 @@ public final class PalatineBlocks
                 case CARVED_DARK -> PalatineContent.CARVED_DARK.defaultBlockState();
                 case SHARD -> PalatineContent.SHARD.defaultBlockState();
                 case GLYPH, SCRIPT -> PalatineContent.GLYPH.defaultBlockState();
+                case PASSAGE -> ForgeContent.PASSAGE.defaultBlockState();
+                case FIRE -> ForgeContent.FIRE.defaultBlockState();
+                case COALS -> ForgeContent.COALS.defaultBlockState();
                 case REEDED -> PalatineContent.REEDED.defaultBlockState();
                 case GLASS -> PalatineContent.GLASS.defaultBlockState();
                 case LIGHT -> PalatineContent.LIGHT.defaultBlockState();
@@ -127,10 +146,28 @@ public final class PalatineBlocks
                 case STAIR_EAST -> stair(Direction.EAST);
                 case STAIR_SOUTH -> stair(Direction.SOUTH);
                 case STAIR_WEST -> stair(Direction.WEST);
+                case CRACKED -> PalatineContent.CRACKED.defaultBlockState();
+                case SCORCHED -> PalatineContent.SCORCHED.defaultBlockState();
+                case LIGHT_DEAD -> PalatineContent.LIGHT_DARK.defaultBlockState();
+                case GLYPH_DEAD -> PalatineContent.GLYPH_DARK.defaultBlockState();
+                case PLATE -> WreckContent.PLATE.defaultBlockState();
+                case PLATE_TORN -> WreckContent.PLATE_TORN.defaultBlockState();
+                case GIRDER -> WreckContent.GIRDER.defaultBlockState();
+                case GRILLE -> WreckContent.GRILLE.defaultBlockState();
+                case EYE -> WreckContent.LENS.defaultBlockState();
+                case WRECK_STAIR_NORTH -> plate(Direction.NORTH);
+                case WRECK_STAIR_EAST -> plate(Direction.EAST);
+                case WRECK_STAIR_SOUTH -> plate(Direction.SOUTH);
+                case WRECK_STAIR_WEST -> plate(Direction.WEST);
                 case WICKET_NORTH, WICKET_EAST, WICKET_SOUTH, WICKET_WEST, FALSE_NORTH, FALSE_EAST, FALSE_SOUTH, FALSE_WEST -> PalatineContent.LEAF.defaultBlockState();
             };
         }
         byMaterial = built;
+    }
+
+    private static BlockState plate(Direction climbs)
+    {
+        return WreckContent.PLATE_STAIRS.defaultBlockState().setValue(StairBlock.FACING, climbs);
     }
 
     /** A stair whose high side faces the way it climbs. */

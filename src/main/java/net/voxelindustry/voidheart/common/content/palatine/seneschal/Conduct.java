@@ -39,6 +39,12 @@ public final class Conduct
         return broke;
     }
 
+    /** Whether the light passed them both ways and they kept the rule each time. */
+    public boolean completed()
+    {
+        return !broke && passed > 1;
+    }
+
     /** @return whether they broke the rule at this very tick */
     public boolean tick(int tick, Seen seen)
     {

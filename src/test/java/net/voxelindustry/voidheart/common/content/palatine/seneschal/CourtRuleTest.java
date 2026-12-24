@@ -31,6 +31,22 @@ class CourtRuleTest
         assertThat(LightWave.COURT.radius(LightWave.COURT.ticks())).isZero();
     }
 
+    /** Walking out of the light's way breaks nothing, but is no bow either. */
+    @Test
+    void walkingOutIsNoBow()
+    {
+        var wave = LightWave.STANDING;
+        int out = wave.passes(29, false);
+        var left = run(CourtRule.KNEEL, wave, wave.ticks() + 6, t -> new Conduct.Seen(t < out - 8 ? 29 : wave.reach() + 4, false, false, false));
+        assertThat(left.broke()).isFalse();
+        assertThat(left.completed()).isFalse();
+        for (double far : new double[] { 0, 12, 29 })
+        {
+            int passes = wave.passes(far, false);
+            assertThat(run(CourtRule.KNEEL, wave, wave.ticks() + 6, t -> new Conduct.Seen(far, Math.abs(t - passes) <= 3, false, false)).completed()).as("bowing at %s", far).isTrue();
+        }
+    }
+
     /** Kneeling as the light passes and standing as it comes back keeps the rule, anywhere in the court. */
     @Test
     void lightIsKneltToThenNot()

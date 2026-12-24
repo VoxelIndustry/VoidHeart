@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "voidheart:block/palatine_cracked_1",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/palatine_cracked_2",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/palatine_cracked_3"
+      },
+      {
+        "model": "voidheart:block/palatine_cracked_4"
+      }
+    ]
+  }
+}

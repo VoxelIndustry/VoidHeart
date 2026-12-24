@@ -43,6 +43,7 @@ import net.voxelindustry.voidheart.common.world.daedalus.DistrictPlans;
 import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
 import net.voxelindustry.voidheart.common.world.daedalus.VoidDaedalus;
 import net.voxelindustry.voidheart.common.world.daedalus.WallKnit;
+import net.voxelindustry.voidheart.common.world.palatine.MendedSites;
 import net.voxelindustry.voidheart.common.world.palatine.Palatine;
 import net.voxelindustry.voidheart.common.world.palatine.PalatineBlocks;
 import net.voxelindustry.voidheart.common.world.palatine.PalatinePlans;
@@ -307,8 +308,12 @@ public final class KnittingWalls
         if (y < Palatine.MIN_Y || y > Palatine.MAX_Y)
             return null;
         long key = Palatine.key(level.getSeed());
-        var material = PalatinePlans.materialAt(key, pos.getX(), y, pos.getZ());
-        return material.isAir() ? null : PalatineBlocks.state(material, pos.getX(), y, pos.getZ(), (x, ny, z) -> PalatinePlans.materialAt(key, x, ny, z));
+        // Nothing is mended in a disruption pylon's field, nor what the machines broke past its edge, until their site is
+        if (PalatinePlans.siteAt(key, pos.getX(), y, pos.getZ(), MendedSites.MENDED) != null)
+            return null;
+        var material = PalatinePlans.materialAt(key, pos.getX(), y, pos.getZ(), MendedSites.MENDED);
+        return material.isAir() || material.ruined() ? null
+                : PalatineBlocks.state(material, pos.getX(), y, pos.getZ(), (x, ny, z) -> PalatinePlans.materialAt(key, x, ny, z, MendedSites.MENDED));
     }
 
     private static synchronized DaedalusCanvas canvas(long seed, int chunkX, int chunkZ)
@@ -513,6 +518,18 @@ public final class KnittingWalls
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, planned), pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 6, 0.3, 0.3, 0.3, 0.02);
     }
 
+    /** Leaves a place of the plan to knit in a moment, as a wall lost there would. */
+    public static void leaveOpen(ServerLevel level, BlockPos pos)
+    {
+        ledger(level).lost(pos, level.getGameTime(), WallKnit.RETRY_TICKS);
+    }
+
+    /** Files a block of the plan something else set back as knitted, so that it drops nothing. */
+    public static void grownBack(ServerLevel level, BlockPos pos)
+    {
+        ledger(level).knitted(pos);
+    }
+
     /** Every wall still open within reach of a place, the nearest first. */
     public static List<BlockPos> openNear(ServerLevel level, Vec3 centre, double reach)
     {
@@ -588,7 +605,7 @@ public final class KnittingWalls
      * Whether a block stands as the plan has it. The halls' carved bands, light strips and glyphs join the neighbours they have now, and their stairs
      * turn their corners to them, so one whose neighbour was taken still counts as the plan's own once it differs only in how it meets them.
      */
-    static boolean asPlanned(BlockState state, @Nullable BlockState planned)
+    public static boolean asPlanned(BlockState state, @Nullable BlockState planned)
     {
         if (planned == null)
             return false;

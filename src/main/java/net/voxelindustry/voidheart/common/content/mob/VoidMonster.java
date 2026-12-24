@@ -215,7 +215,7 @@ public abstract class VoidMonster extends Monster
     /**
      * Whether this step would take it from outside a ward keeping its kind out, or the wrecked transport's reach, to inside one.
      */
-    private boolean keptOutOf(ServerLevel level, Vec3 delta)
+    protected boolean keptOutOf(ServerLevel level, Vec3 delta)
     {
         var to = position().add(delta);
         return LeyWards.entersKept(level, getType(), position(), to) || TransportWard.enters(level, position(), to);

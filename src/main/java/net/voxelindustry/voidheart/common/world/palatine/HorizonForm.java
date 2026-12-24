@@ -4,6 +4,9 @@ import it.unimi.dsi.fastutil.floats.FloatArrayList;
 import it.unimi.dsi.fastutil.ints.Int2FloatOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 
+import java.util.Collection;
+import java.util.Set;
+import java.util.function.LongPredicate;
 import java.util.Arrays;
 
 /**
@@ -208,6 +211,15 @@ public final class HorizonForm
         return x | z << 9 | y << 18 | face << 28;
     }
 
+    /** The machines' sites the server says are mended, on the client. */
+    private static volatile LongPredicate mended = id -> false;
+
+    public static void mended(Collection<Long> ids)
+    {
+        var known = Set.copyOf(ids);
+        mended = known::contains;
+    }
+
     /** Paints the cell a chunk at a time as the chunk writer does, counting each fine voxel's opaque blocks and finding the lit faces. */
     static Painted paint(CellPlan plan)
     {
@@ -224,7 +236,7 @@ public final class HorizonForm
             {
                 int blockX = node.minX() + chunkX * CHUNK;
                 int blockZ = node.minZ() + chunkZ * CHUNK;
-                plan.paintChunk(blockX, blockZ, column);
+                plan.paintChunk(blockX, blockZ, column, mended);
                 Arrays.fill(counts, 0);
                 for (int y = 0; y < Palatine.HEIGHT; y++)
                 {
@@ -240,7 +252,7 @@ public final class HorizonForm
                                 counts[countZ + x / FINE]++;
                             float share = SHARE[material];
                             if (share > 0)
-                                findLitFaces(plan, column, x, y, z, blockX, blockZ, share, litFaces, shares);
+                                findLitFaces(plan, column, x, y, z, blockX, blockZ, share, litFaces, shares, mended);
                         }
                     }
                 }
@@ -260,7 +272,7 @@ public final class HorizonForm
         return new Painted(fine, litFaces, shares);
     }
 
-    private static void findLitFaces(CellPlan plan, byte[] column, int x, int y, int z, int blockX, int blockZ, float share, IntArrayList litFaces, FloatArrayList shares)
+    private static void findLitFaces(CellPlan plan, byte[] column, int x, int y, int z, int blockX, int blockZ, float share, IntArrayList litFaces, FloatArrayList shares, LongPredicate mended)
     {
         var node = plan.node;
         for (int face = 0; face < 6; face++)
@@ -279,7 +291,7 @@ public final class HorizonForm
                 int wz = blockZ + nz;
                 if (wx < node.minX() || wx > node.maxX() || wz < node.minZ() || wz > node.maxZ())
                     continue;
-                opaque = plan.materialAt(wx, ny + Palatine.MIN_Y, wz).isOpaque();
+                opaque = plan.materialAt(wx, ny + Palatine.MIN_Y, wz, mended).isOpaque();
             }
             if (!opaque)
             {

@@ -149,6 +149,7 @@
     "client.MixinLevelRendererOculus",
     "client.MixinLevelRendererPalatineHorizon",
     "client.MixinLightmapExtractorVoidArmor",
+    "client.MixinLightmapExtractorQuickening",
     "client.MixinAvatarRendererAssaultStaff",
     "client.MixinAvatarRendererVoidArmor",
     "client.MixinFirstPersonHandsAssaultStaff",

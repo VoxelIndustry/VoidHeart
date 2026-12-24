@@ -17,7 +17,7 @@ import static net.voxelindustry.voidheart.common.world.palatine.PalatineVolumes.
 import static net.voxelindustry.voidheart.common.world.palatine.PalatineVolumes.STOREY;
 
 /**
- * What fills a hall or a court, beside its tiers: nothing, the lattice of a {@link Carceri} or the column forest of a {@link Hypostyle} in a hall,
+ * What fills a hall or a court, beside its tiers: nothing, what the Kernacian machines left where they were stopped ({@link WreckGround}), the lattice of a {@link Carceri} or the column forest of a {@link Hypostyle} in a hall,
  * the balance of a {@link WeighingHall}, or the lamps of a {@link Lampadarium} where the balance finds no room, the alcoves of a {@link SleepersCourt}, in a hall, the empty seat of an {@link Audience} or the steles of a {@link SteleField} in a court. Which one holds is drawn from the key and the space alone. A hall's tiers then shrink to ledges
  * along its walls, and the interior joins its floor to them and to whatever else hangs a floor in the hall; a tier its ways don't reach is climbed
  * to up a wall, as a bare hall's are, and a hall where even that finds no room is left bare, its tiers still ledges. A court keeps its tiers and
@@ -32,6 +32,8 @@ final class HallInterior
     enum Kind
     {
         PLAIN, CARCERI, HYPOSTYLE, AUDIENCE, WEIGHING, LAMPADARIUM, SLEEPERS, STELES, DESCENT,
+        /** Where the machines were stopped: the great stand of a court, and a hall's skirmish. */
+        STAND, SKIRMISH,
         /** A {@link Threshold}'s dais and mouth, in its own hall alone, never drawn. */
         THRESHOLD;
 
@@ -44,13 +46,18 @@ final class HallInterior
         /** Whether the space's tiers are still climbed up its walls as a bare one's, the interior joining none of them. */
         boolean keepsTiers()
         {
-            return this == AUDIENCE || this == WEIGHING || this == LAMPADARIUM || this == SLEEPERS || this == STELES || this == DESCENT || this == THRESHOLD;
+            return this == AUDIENCE || this == WEIGHING || this == LAMPADARIUM || this == SLEEPERS || this == STELES || this == DESCENT || this == THRESHOLD || wrecked();
+        }
+
+        boolean wrecked()
+        {
+            return this == STAND || this == SKIRMISH;
         }
 
         /** How many levels the space must have to stand on, its floor counted, to hold it. */
         int leastLevels()
         {
-            return this == AUDIENCE || this == LAMPADARIUM || this == STELES || this == DESCENT || this == THRESHOLD ? 1 : 2;
+            return this == AUDIENCE || this == LAMPADARIUM || this == STELES || this == DESCENT || this == THRESHOLD || wrecked() ? 1 : 2;
         }
     }
 
@@ -63,11 +70,15 @@ final class HallInterior
     /** Of the courts, the rarest of the spaces. */
     static final double AUDIENCE_ODDS = 0.2;
     static final double STELES_ODDS = 0.25;
+    /** Of the courts and halls the draw above leaves bare. */
+    static final double STAND_ODDS = 0.45;
+    static final double SKIRMISH_ODDS = 0.5;
     /** How far its tiers reach out from a hall's walls once an interior fills it. */
     static final int LEDGE_RIM = 7;
     /** How far round a hall what an interior depends on lies. */
     static final int MARGIN = 160;
     private static final long KIND_SALT = 0x696E746572696F72L;
+    private static final long WRECK_SALT = 0x7772656374416674L;
     private static final long WALL_SALT = 0x77616C6C436C696DL;
     /** The most a flight up a wall climbs, two storeys, as a bare hall's tiers stand at most that far apart. */
     private static final int MAX_WALL_RISE = 2 * STOREY;
@@ -93,10 +104,19 @@ final class HallInterior
     /** A stele field's tallest, or a weighing hall's balance. */
     @Nullable HighStele stele;
     @Nullable Balance balance;
+    /** What the machines left, what of it and of the damage always lies there, and the damage that gives way to a flight. */
+    @Nullable WreckSite wrecks;
+    final List<PlanBox> ruins = new ArrayList<>();
+    final List<Wound> wounds = new ArrayList<>();
     /** The floors it joins to the hall's own. */
     final List<Volume> joined = new ArrayList<>();
     /** The room nothing else may take: what it stands, every way and the room over them. */
     final List<int[]> rooms = new ArrayList<>();
+
+    /** Damage in a room, {x0, y0, z0, x1, y1, z1}, laid only where no flight that could stand climbs through it. */
+    record Wound(int[] room, List<PlanBox> boxes)
+    {
+    }
 
     HallInterior(Kind kind, Volume hall)
     {
@@ -118,7 +138,7 @@ final class HallInterior
         {
             if (roll < AUDIENCE_ODDS)
                 return Kind.AUDIENCE;
-            return roll < AUDIENCE_ODDS + STELES_ODDS ? Kind.STELES : Kind.PLAIN;
+            return roll < AUDIENCE_ODDS + STELES_ODDS ? Kind.STELES : wrecked(key, v, STAND_ODDS, Kind.STAND);
         }
         if (roll < CARCERI_ODDS)
             return Kind.CARCERI;
@@ -128,7 +148,13 @@ final class HallInterior
             return Kind.WEIGHING;
         if (roll < CARCERI_ODDS + HYPOSTYLE_ODDS + WEIGHING_ODDS + LAMPADARIUM_ODDS)
             return Kind.LAMPADARIUM;
-        return roll < CARCERI_ODDS + HYPOSTYLE_ODDS + WEIGHING_ODDS + LAMPADARIUM_ODDS + SLEEPERS_ODDS ? Kind.SLEEPERS : Kind.PLAIN;
+        return roll < CARCERI_ODDS + HYPOSTYLE_ODDS + WEIGHING_ODDS + LAMPADARIUM_ODDS + SLEEPERS_ODDS ? Kind.SLEEPERS : wrecked(key, v, SKIRMISH_ODDS, Kind.SKIRMISH);
+    }
+
+    /** Whether the machines were stopped in a space the draw leaves bare, on a draw of its own. */
+    private static Kind wrecked(long key, Volume v, double odds, Kind kind)
+    {
+        return PalatineRandom.unit(PalatineRandom.hash(key, WRECK_SALT, v.hash())) < odds ? kind : Kind.PLAIN;
     }
 
     static void clear()
@@ -176,6 +202,7 @@ final class HallInterior
             case STELES -> SteleField.plan(site);
             case DESCENT -> Descent.plan(site);
             case THRESHOLD -> Threshold.plan(site);
+            case STAND, SKIRMISH -> WreckGround.plan(site, kind);
             case PLAIN -> null;
         };
     }

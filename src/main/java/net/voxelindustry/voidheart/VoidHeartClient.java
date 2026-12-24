@@ -246,6 +246,8 @@ public class VoidHeartClient implements ClientModInitializer
         BlockEntityRenderers.register(VoidHeartTiles.BLESSED_CRADLE, ctx -> new FloatingItemRender<BlessedCradleTile>(ctx, BlessedCradleTile::getContents, 0.85));
         BlockEntityRenderers.register(RuneContent.RUNE_PEDESTAL_TILE, RunePedestalRender::new);
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.underway.convoy.pylon.PylonContent.CONTRAVOID_PYLON_TILE, net.voxelindustry.voidheart.client.render.underway.ContravoidPylonRender::new);
+        BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.palatine.wreck.WreckContent.WRECK_TILE, net.voxelindustry.voidheart.client.render.palatine.wreck.WreckRender::new);
+        BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.palatine.wreck.WreckContent.PYLON_TILE, net.voxelindustry.voidheart.client.render.palatine.wreck.DisruptionPylonRender::new);
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.energy.fold.FoldContent.REVERSE_FIELD_FOLD_TILE, net.voxelindustry.voidheart.client.render.fold.ReverseFieldFoldRender::new);
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.invasion.cannon.CannonContent.CONTRAVOID_CANNON_TILE, net.voxelindustry.voidheart.client.render.invasion.ContravoidCannonRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.SHROUD_ALTAR, ShroudAltarRender::new);
@@ -423,10 +425,13 @@ public class VoidHeartClient implements ClientModInitializer
         net.voxelindustry.voidheart.client.shores.ShoresClient.register();
         net.voxelindustry.voidheart.client.render.palatine.PalatineHorizon.register();
         net.voxelindustry.voidheart.client.palatine.PalatineBreathClient.register();
+        net.voxelindustry.voidheart.client.palatine.QuickeningDarkClient.register();
         net.voxelindustry.voidheart.client.render.palatine.ConduitLightRender.register();
         net.voxelindustry.voidheart.client.palatine.SocketWakeClient.register();
         net.voxelindustry.voidheart.client.render.palatine.SocketWakeRender.register();
         net.voxelindustry.voidheart.client.palatine.ReliquaryClient.register();
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.palatine.boss.BossPayloads.Offer.TYPE,
+                (offer, context) -> net.voxelindustry.voidheart.client.screen.WarpBlightScreen.receive(offer));
         net.voxelindustry.voidheart.client.render.palatine.ReliquaryRender.register();
         net.voxelindustry.voidheart.client.palatine.SteleReading.register();
         net.voxelindustry.voidheart.client.palatine.BalanceClient.register();

@@ -71,6 +71,8 @@ public final class HorizonKey
     {
         var level = player.level();
         boolean inHalls = level.dimension() == VoidPalatine.WORLD_KEY;
+        if (inHalls)
+            net.voxelindustry.voidheart.common.content.palatine.wreck.WreckSync.send(level, player);
         ServerPlayNetworking.send(player, new Sync(inHalls, inHalls ? Palatine.key(level.getSeed()) : 0));
     }
 

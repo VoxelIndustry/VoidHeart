@@ -24,6 +24,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.core.Direction;
+import net.voxelindustry.voidheart.common.content.palatine.seneschal.Courts;
+import net.voxelindustry.voidheart.common.content.palatine.wreck.DisruptionFields;
 import net.voxelindustry.voidheart.common.content.mob.VoidMonster;
 import net.voxelindustry.voidheart.common.content.palatine.footman.MaskTilt.Kind;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
@@ -58,9 +61,12 @@ public class Footman extends VoidMonster
     private static final EntityDataAccessor<Integer> DATA_COCK    = SynchedEntityData.defineId(Footman.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_WATCHED = SynchedEntityData.defineId(Footman.class, EntityDataSerializers.INT);
 
-    private static final TargetingConditions SEEN     = TargetingConditions.forCombat().range(NOTICE);
+    private static final TargetingConditions SEEN     = TargetingConditions.forCombat().range(NOTICE).selector((seen, level) -> !DisruptionFields.shelters(seen));
+    private static final TargetingConditions SHELTERED = TargetingConditions.forCombat().range(NOTICE);
     private static final TargetingConditions FAR_SEEN = TargetingConditions.forCombat().range(GLANCE);
     private static final int    SEEK_TICKS = 5;
+    /** One look in this many, one cocks its mask at somebody it can't come to, and how often one finds itself held off. */
+    private static final int    HELD_ODDS = 24, OUST_TICKS = 10;
     private static final double AT_POST    = 0.7;
     private static final float  FACE_TURN  = 12;
     /** How soon a mask cocked again goes from where it was to where it is drawn. */
@@ -237,6 +243,8 @@ public class Footman extends VoidMonster
         // Made by hand, it keeps where it first stands
         if (post == null && onGround())
             setPost(blockPosition(), getYRot());
+        if ((tickCount + getId()) % OUST_TICKS == 0)
+            keepOut(level);
         // Struck, it is set on whoever did by VoidMonster
         if (getTarget() != null && phase() != Phase.HUNT)
             rouse(level, getTarget());
@@ -245,6 +253,45 @@ public class Footman extends VoidMonster
             case POST -> keepPost(level);
             case LOOK -> look(level);
             case HUNT -> hunt(level);
+        }
+    }
+
+    /** It steps into no disruption field either, though it may step out of one. */
+    @Override
+    protected boolean keptOutOf(ServerLevel level, Vec3 delta)
+    {
+        if (super.keptOutOf(level, delta))
+            return true;
+        // Its weight pulls each step down into the floor that holds it up, which would put one just past a field's edge outside it
+        return !DisruptionFields.shelters(this) && (DisruptionFields.holds(level, position().add(delta)) || DisruptionFields.holds(level, position().add(delta.x, 0, delta.z)));
+    }
+
+    /** Caught in a disruption field, it runs to ink and rises past the edge, the nearest way out there is ground, its post still where it was. */
+    private void keepOut(ServerLevel level)
+    {
+        var field = DisruptionFields.at(level, position());
+        if (field == null)
+            return;
+        var out = position().subtract(field.middle());
+        double start = Math.atan2(out.z, out.x), high = getY() - field.middle().y;
+        double across = Math.sqrt(Math.max(1, field.radius() * field.radius() - high * high)) + 1.5;
+        for (int n = 0; n < 16; n++)
+        {
+            double angle = start + (n % 2 == 0 ? n : -n - 1) / 2 * Math.PI / 8;
+            double x = field.middle().x + Math.cos(angle) * across, z = field.middle().z + Math.sin(angle) * across;
+            for (int up = 2; up >= -2; up--)
+            {
+                var at = BlockPos.containing(x, getY() + up, z);
+                if (!level.isLoaded(at) || !level.getBlockState(at.below()).isFaceSturdy(level, at.below(), Direction.UP) || !level.getBlockState(at).isAir() || !level.getBlockState(at.above()).isAir()
+                        || DisruptionFields.holds(level, Vec3.atBottomCenterOf(at)))
+                    continue;
+                var stood = post;
+                float faced = postYaw;
+                riseAt(level, Vec3.atBottomCenterOf(at), (float) Math.toDegrees(Math.atan2(at.getX() + 0.5 - field.middle().x, field.middle().z - at.getZ() - 0.5)), null);
+                if (stood != null && !DisruptionFields.holds(level, Vec3.atBottomCenterOf(stood)))
+                    setPost(stood, faced);
+                return;
+            }
         }
     }
 
@@ -265,6 +312,14 @@ public class Footman extends VoidMonster
             if (seen != null)
             {
                 lookAt(seen);
+                return;
+            }
+            // One in a disruption field it can only look at
+            var sheltered = level.getNearestPlayer(SHELTERED, this);
+            if (sheltered != null)
+            {
+                if (!isCocked() && random.nextInt(HELD_ODDS) == 0)
+                    cock(Kind.GLANCE, sheltered);
                 return;
             }
         }
@@ -348,7 +403,7 @@ public class Footman extends VoidMonster
     private boolean mayHunt(LivingEntity foe)
     {
         return foe.isAlive() && foe.level() == level() && canAttack(foe) && !(foe instanceof Player player && (player.isCreative() || player.isSpectator()))
-                && (post == null || foe.distanceToSqr(Vec3.atBottomCenterOf(post)) < LEASH * LEASH);
+                && !DisruptionFields.shelters(foe) && !Courts.holds(level(), foe.position()) && (post == null || foe.distanceToSqr(Vec3.atBottomCenterOf(post)) < LEASH * LEASH);
     }
 
     private void hunt(ServerLevel level)
@@ -419,6 +474,9 @@ public class Footman extends VoidMonster
     @Override
     public boolean hurtServer(ServerLevel level, DamageSource source, float damage)
     {
+        // Nothing that shelters where it can't come reaches it either
+        if (DisruptionFields.shelters(source.getEntity()) && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY))
+            return false;
         boolean hurt = super.hurtServer(level, source, damage);
         // Struck with its glaive up, it is out of the volley
         if (hurt && isAlive() && phase() == Phase.HUNT)

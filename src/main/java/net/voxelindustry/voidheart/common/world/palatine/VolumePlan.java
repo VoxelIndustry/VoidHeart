@@ -15,6 +15,7 @@ import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 
@@ -216,6 +217,9 @@ final class VolumePlan
     private final List<PlanBox> statues = new ArrayList<>();
     /** Every flight that could cut into one laid in the cell, laid or not: what nothing standing on a floor may take room from. */
     private final List<Stair> considered = new ArrayList<>();
+    /** The machines' sites near the cell and what they broke, written over everything until they are mended. */
+    final List<WreckSite> sites = new ArrayList<>();
+    private final List<List<PlanBox>> ruins = new ArrayList<>();
     final List<Processional.Colossus> colossi = new ArrayList<>();
     final List<Reliquary> reliquaries = new ArrayList<>();
     /** The balconies past the processionals' ends toward the Seat, {x0, z0, x1, z1}, kept clear of the lattice. */
@@ -906,6 +910,12 @@ final class VolumePlan
         }
         for (var volume : volumes)
         {
+            var interior = interiors.get(volume);
+            if (interior != null && interior.wrecks != null)
+                wreck(volume, interior);
+        }
+        for (var volume : volumes)
+        {
             if (volume.floored() && near(volume, 0))
                 piers(volume, ornament);
         }
@@ -934,6 +944,15 @@ final class VolumePlan
         ornament.rooms(detail);
         for (var flight : flights)
             flightLights(flight);
+    }
+
+    /** What each of the {@link #sites} broke and left, cut to the cell. */
+    private List<List<PlanBox>> ruins()
+    {
+        var cut = new ArrayList<List<PlanBox>>();
+        for (var broken : ruins)
+            cut.add(broken.stream().map(box -> box.clip(minX, minZ, maxX, maxZ)).filter(Objects::nonNull).toList());
+        return cut;
     }
 
     /** Every box laid, in the order they are written, cut to the cell. */
@@ -1258,10 +1277,57 @@ final class VolumePlan
                     piers.add(PlanBox.of(x - h, surface + 1, z - h, x + h - 1, under, z + h - 1, STONE));
                     ornament.deckPier(x, z, surface + 1, under, h, detail);
                 }
+                if (ground != null && snapped(ground, x, z, surface + 1, under))
+                    continue;
                 if (ground != null)
                     kneel(ground, x, z, surface + 1, under);
             }
         }
+    }
+
+    /** Keeps a machines' site whose hall or field meets the cell, with what it broke there but where a flight could climb through it. */
+    private void wreck(Volume hall, HallInterior interior)
+    {
+        var site = interior.wrecks;
+        if (!near(hall, WALL) && !site.meets(minX, Palatine.MIN_Y, minZ, maxX, Palatine.MAX_Y, maxZ))
+            return;
+        var broken = new ArrayList<>(interior.ruins);
+        for (var wound : interior.wounds)
+        {
+            int[] room = wound.room();
+            if (!near(room[0], room[2], room[3], room[5], 0) || onConsidered(room))
+                continue;
+            broken.addAll(wound.boxes());
+            spots.removeIf(spot -> HallWays.meets(new int[] { spot.x(), spot.y() - 1, spot.z(), spot.x(), spot.y() + 1, spot.z() }, room));
+        }
+        if (site.titan() != null)
+        {
+            var rooms = site.titan().rooms();
+            spots.removeIf(spot -> !interior.spots.contains(spot)
+                    && rooms.stream().anyMatch(room -> HallWays.meets(new int[] { spot.x(), spot.y(), spot.z(), spot.x(), spot.y() + 1, spot.z() }, room)));
+            flights.add(site.titan().flight());
+        }
+        sites.add(site);
+        ruins.add(broken);
+    }
+
+    /**
+     * A pier standing on the floor of a machines' site inside its fields, which holds no kneeling place, and may be snapped through: a stump, its top left
+     * hanging from the deck, and rubble round its foot.
+     */
+    private boolean snapped(Volume ground, int x, int z, int floor, int top)
+    {
+        var interior = interiors.get(ground);
+        if (interior == null || interior.wrecks == null || !interior.wrecks.holds(x, floor, z))
+            return false;
+        int index = sites.indexOf(interior.wrecks);
+        if (index >= 0)
+        {
+            var wound = WreckGround.snap(seed, x, z, floor, top, PIER / 2, (cx, cz) -> floorAt(ground, cx, cz));
+            if (wound != null && !onConsidered(wound.room()))
+                ruins.get(index).addAll(wound.boxes());
+        }
+        return true;
     }
 
     /**
@@ -1712,6 +1778,9 @@ final class VolumePlan
     /** The cell of a node, laid from the volumes within {@code context} of it, which tests widen to show nothing further changes it. */
     static CellPlan cell(long key, NodePos node, int context)
     {
+        var reserved = PalatineReserve.cell(key, node);
+        if (reserved != null)
+            return reserved;
         int minX = node.minX();
         int minZ = node.minZ();
         int maxX = node.maxX();
@@ -1758,7 +1827,11 @@ final class VolumePlan
         var reliquaries = plan.reliquaries.stream().map(Reliquary::site).filter(site -> site.x() >= minX && site.x() <= maxX && site.z() >= minZ && site.z() <= maxZ).toList();
         var steles = plan.steles.stream().filter(stele -> stele.x() >= minX && stele.x() <= maxX && stele.z() >= minZ && stele.z() <= maxZ).toList();
         var balances = plan.balances.stream().filter(balance -> balance.meets(minX, minZ, maxX, maxZ)).toList();
-        return new CellPlan(node, plan.boxes(), spots, flights, doors, spaces, sleepers, reliquaries, steles, balances);
+        var worn = plan.colossi.stream().map(Processional.Colossus::statue).filter(statue -> {
+            double[] middle = statue.at(0, 0, 0);
+            return middle[0] >= minX && middle[0] < maxX + 1 && middle[2] >= minZ && middle[2] < maxZ + 1;
+        }).toList();
+        return new CellPlan(node, plan.boxes(), spots, flights, doors, spaces, sleepers, reliquaries, steles, balances, worn, plan.sites, plan.ruins());
     }
 
     private static boolean meets(CellPlan.Flight flight, int minX, int minZ, int maxX, int maxZ)

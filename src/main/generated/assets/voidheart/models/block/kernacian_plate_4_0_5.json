@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "down": "voidheart:block/kernacian/plate_4_2",
+    "east": "voidheart:block/kernacian/plate_2_3",
+    "north": "voidheart:block/kernacian/plate_3_3",
+    "particle": "voidheart:block/kernacian/plate_1_1",
+    "south": "voidheart:block/kernacian/plate_4_3",
+    "up": "voidheart:block/kernacian/plate_4_1",
+    "west": "voidheart:block/kernacian/plate_5_3"
+  }
+}

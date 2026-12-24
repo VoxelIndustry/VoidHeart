@@ -1,0 +1,2112 @@
+{
+  "variants": {
+    "scroll=0,upright=false": [
+      {
+        "model": "voidheart:block/palatine_glyph_dark_blank",
+        "weight": 7
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_1",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_2",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_3",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_4",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_5",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_6",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_7",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_8",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_9",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_10",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_11",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_12",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_13",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_14",
+        "weight": 6
+      }
+    ],
+    "scroll=0,upright=true": [
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_blank",
+        "weight": 7
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_1",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_2",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_3",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_4",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_5",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_6",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_7",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_8",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_9",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_10",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_11",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_12",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_13",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_14",
+        "weight": 6
+      }
+    ],
+    "scroll=1,upright=false": [
+      {
+        "model": "voidheart:block/palatine_glyph_dark_blank",
+        "weight": 7
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_1",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_2",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_3",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_4",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_5",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_6",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_7",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_8",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_9",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_10",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_11",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_12",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_13",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_14",
+        "weight": 6
+      }
+    ],
+    "scroll=1,upright=true": [
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_blank",
+        "weight": 7
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_1",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_2",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_3",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_4",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_5",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_6",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_7",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_8",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_9",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_10",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_11",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_12",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_13",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_14",
+        "weight": 6
+      }
+    ],
+    "scroll=10,upright=false": [
+      {
+        "model": "voidheart:block/palatine_glyph_dark_blank",
+        "weight": 7
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_1",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_2",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_3",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_4",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_5",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_6",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_7",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_8",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_9",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_10",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_11",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_12",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_13",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_14",
+        "weight": 6
+      }
+    ],
+    "scroll=10,upright=true": [
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_blank",
+        "weight": 7
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_1",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_2",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_3",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_4",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_5",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_6",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_7",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_8",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_9",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_10",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_11",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_12",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_13",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_14",
+        "weight": 6
+      }
+    ],
+    "scroll=11,upright=false": [
+      {
+        "model": "voidheart:block/palatine_glyph_dark_blank",
+        "weight": 7
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_1",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_2",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_3",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_4",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_5",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_6",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_7",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_8",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_9",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_10",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_11",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_12",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_13",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_14",
+        "weight": 6
+      }
+    ],
+    "scroll=11,upright=true": [
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_blank",
+        "weight": 7
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_1",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_2",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_3",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_4",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_5",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_6",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_7",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_8",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_9",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_10",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_11",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_12",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_13",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_14",
+        "weight": 6
+      }
+    ],
+    "scroll=12,upright=false": [
+      {
+        "model": "voidheart:block/palatine_glyph_dark_blank",
+        "weight": 7
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_1",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_2",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_3",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_4",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_5",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_6",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_7",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_8",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_9",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_10",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_11",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_12",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_13",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_14",
+        "weight": 6
+      }
+    ],
+    "scroll=12,upright=true": [
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_blank",
+        "weight": 7
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_1",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_2",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_3",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_4",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_5",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_6",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_7",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_8",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_9",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_10",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_11",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_12",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_13",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_14",
+        "weight": 6
+      }
+    ],
+    "scroll=13,upright=false": [
+      {
+        "model": "voidheart:block/palatine_glyph_dark_blank",
+        "weight": 7
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_1",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_2",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_3",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_4",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_5",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_6",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_7",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_8",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_9",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_10",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_11",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_12",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_13",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_14",
+        "weight": 6
+      }
+    ],
+    "scroll=13,upright=true": [
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_blank",
+        "weight": 7
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_1",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_2",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_3",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_4",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_5",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_6",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_7",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_8",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_9",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_10",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_11",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_12",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_13",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_14",
+        "weight": 6
+      }
+    ],
+    "scroll=14,upright=false": [
+      {
+        "model": "voidheart:block/palatine_glyph_dark_blank",
+        "weight": 7
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_1",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_2",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_3",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_4",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_5",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_6",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_7",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_8",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_9",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_10",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_11",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_12",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_13",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_14",
+        "weight": 6
+      }
+    ],
+    "scroll=14,upright=true": [
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_blank",
+        "weight": 7
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_1",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_2",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_3",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_4",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_5",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_6",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_7",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_8",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_9",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_10",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_11",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_12",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_13",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_14",
+        "weight": 6
+      }
+    ],
+    "scroll=15,upright=false": [
+      {
+        "model": "voidheart:block/palatine_glyph_dark_blank",
+        "weight": 7
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_1",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_2",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_3",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_4",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_5",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_6",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_7",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_8",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_9",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_10",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_11",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_12",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_13",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_14",
+        "weight": 6
+      }
+    ],
+    "scroll=15,upright=true": [
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_blank",
+        "weight": 7
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_1",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_2",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_3",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_4",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_5",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_6",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_7",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_8",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_9",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_10",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_11",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_12",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_13",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_14",
+        "weight": 6
+      }
+    ],
+    "scroll=16,upright=false": [
+      {
+        "model": "voidheart:block/palatine_glyph_dark_blank",
+        "weight": 7
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_1",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_2",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_3",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_4",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_5",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_6",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_7",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_8",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_9",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_10",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_11",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_12",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_13",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_14",
+        "weight": 6
+      }
+    ],
+    "scroll=16,upright=true": [
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_blank",
+        "weight": 7
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_1",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_2",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_3",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_4",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_5",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_6",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_7",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_8",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_9",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_10",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_11",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_12",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_13",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_14",
+        "weight": 6
+      }
+    ],
+    "scroll=2,upright=false": [
+      {
+        "model": "voidheart:block/palatine_glyph_dark_blank",
+        "weight": 7
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_1",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_2",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_3",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_4",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_5",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_6",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_7",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_8",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_9",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_10",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_11",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_12",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_13",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_14",
+        "weight": 6
+      }
+    ],
+    "scroll=2,upright=true": [
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_blank",
+        "weight": 7
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_1",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_2",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_3",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_4",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_5",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_6",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_7",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_8",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_9",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_10",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_11",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_12",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_13",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_14",
+        "weight": 6
+      }
+    ],
+    "scroll=3,upright=false": [
+      {
+        "model": "voidheart:block/palatine_glyph_dark_blank",
+        "weight": 7
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_1",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_2",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_3",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_4",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_5",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_6",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_7",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_8",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_9",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_10",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_11",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_12",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_13",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_14",
+        "weight": 6
+      }
+    ],
+    "scroll=3,upright=true": [
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_blank",
+        "weight": 7
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_1",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_2",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_3",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_4",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_5",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_6",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_7",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_8",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_9",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_10",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_11",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_12",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_13",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_14",
+        "weight": 6
+      }
+    ],
+    "scroll=4,upright=false": [
+      {
+        "model": "voidheart:block/palatine_glyph_dark_blank",
+        "weight": 7
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_1",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_2",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_3",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_4",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_5",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_6",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_7",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_8",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_9",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_10",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_11",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_12",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_13",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_14",
+        "weight": 6
+      }
+    ],
+    "scroll=4,upright=true": [
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_blank",
+        "weight": 7
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_1",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_2",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_3",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_4",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_5",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_6",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_7",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_8",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_9",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_10",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_11",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_12",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_13",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_14",
+        "weight": 6
+      }
+    ],
+    "scroll=5,upright=false": [
+      {
+        "model": "voidheart:block/palatine_glyph_dark_blank",
+        "weight": 7
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_1",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_2",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_3",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_4",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_5",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_6",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_7",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_8",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_9",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_10",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_11",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_12",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_13",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_14",
+        "weight": 6
+      }
+    ],
+    "scroll=5,upright=true": [
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_blank",
+        "weight": 7
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_1",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_2",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_3",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_4",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_5",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_6",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_7",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_8",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_9",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_10",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_11",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_12",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_13",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_14",
+        "weight": 6
+      }
+    ],
+    "scroll=6,upright=false": [
+      {
+        "model": "voidheart:block/palatine_glyph_dark_blank",
+        "weight": 7
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_1",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_2",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_3",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_4",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_5",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_6",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_7",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_8",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_9",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_10",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_11",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_12",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_13",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_14",
+        "weight": 6
+      }
+    ],
+    "scroll=6,upright=true": [
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_blank",
+        "weight": 7
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_1",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_2",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_3",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_4",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_5",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_6",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_7",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_8",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_9",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_10",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_11",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_12",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_13",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_14",
+        "weight": 6
+      }
+    ],
+    "scroll=7,upright=false": [
+      {
+        "model": "voidheart:block/palatine_glyph_dark_blank",
+        "weight": 7
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_1",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_2",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_3",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_4",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_5",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_6",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_7",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_8",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_9",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_10",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_11",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_12",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_13",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_14",
+        "weight": 6
+      }
+    ],
+    "scroll=7,upright=true": [
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_blank",
+        "weight": 7
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_1",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_2",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_3",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_4",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_5",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_6",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_7",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_8",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_9",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_10",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_11",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_12",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_13",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_14",
+        "weight": 6
+      }
+    ],
+    "scroll=8,upright=false": [
+      {
+        "model": "voidheart:block/palatine_glyph_dark_blank",
+        "weight": 7
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_1",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_2",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_3",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_4",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_5",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_6",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_7",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_8",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_9",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_10",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_11",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_12",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_13",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_14",
+        "weight": 6
+      }
+    ],
+    "scroll=8,upright=true": [
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_blank",
+        "weight": 7
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_1",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_2",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_3",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_4",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_5",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_6",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_7",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_8",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_9",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_10",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_11",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_12",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_13",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_14",
+        "weight": 6
+      }
+    ],
+    "scroll=9,upright=false": [
+      {
+        "model": "voidheart:block/palatine_glyph_dark_blank",
+        "weight": 7
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_1",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_2",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_3",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_4",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_5",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_6",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_7",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_8",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_9",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_10",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_11",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_12",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_13",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_14",
+        "weight": 6
+      }
+    ],
+    "scroll=9,upright=true": [
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_blank",
+        "weight": 7
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_1",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_2",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_3",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_4",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_5",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_6",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_7",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_8",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_9",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_10",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_11",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_12",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_13",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_dark_col_14",
+        "weight": 6
+      }
+    ]
+  }
+}

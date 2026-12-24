@@ -37,6 +37,7 @@ import net.voxelindustry.voidheart.client.render.palatine.LampWakeRender;
 import net.voxelindustry.voidheart.client.render.palatine.ShardDriftRender;
 import net.voxelindustry.voidheart.common.content.daedalus.KnittingWalls;
 import net.voxelindustry.voidheart.common.content.palatine.PalatineContent;
+import net.voxelindustry.voidheart.common.content.palatine.forge.ForgeContent;
 import net.voxelindustry.voidheart.common.content.palatine.JoiningBlock;
 import net.voxelindustry.voidheart.common.content.palatine.GlyphBlock;
 import net.voxelindustry.voidheart.common.content.palatine.ModuleBlock;
@@ -47,6 +48,7 @@ import net.voxelindustry.voidheart.common.world.palatine.CellPlan;
 import net.voxelindustry.voidheart.common.world.palatine.NodePos;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import net.voxelindustry.voidheart.common.world.palatine.Palatine;
+import net.voxelindustry.voidheart.common.world.dungeon.DungeonTeleportLock;
 import net.voxelindustry.voidheart.common.world.palatine.AbyssFall;
 import net.voxelindustry.voidheart.common.world.palatine.PalatineAbyss;
 import net.voxelindustry.voidheart.common.world.palatine.SealedDoor;
@@ -848,8 +850,9 @@ public class PalatineClientTest implements FabricClientGameTest
                 var end = spotIn(server, hall, "descent");
                 expect(end != null, "The descent should end on a landing");
                 stoodOn(context, world, server, end, "the descent's last landing");
-                var socket = nearest(server, end, 3, 6, PalatineContent.SOCKET);
-                expect(socket != null, "A socket should be set in the wall over the descent's last landing at " + end[0] + " " + end[1] + " " + end[2]);
+                expect(nearest(server, end, 1, 6, ForgeContent.PASSAGE) != null, "A dark door should stand behind the descent's last landing");
+                var socket = nearest(server, end, 6, 6, PalatineContent.SOCKET);
+                expect(socket != null, "A socket should be set in the wall over the door off the descent's last landing at " + end[0] + " " + end[1] + " " + end[2]);
                 look(context, server, end, socket[0], socket[1], socket[2], "palatine-descent-socket");
                 look(context, server, end, hall.centreX() + 0.5, end[1] + 70, hall.centreZ() + 0.5, "palatine-descent-climb");
             }
@@ -1254,6 +1257,7 @@ public class PalatineClientTest implements FabricClientGameTest
         {
             var player = player(minecraft);
             sinking.set(player);
+            expect(DungeonTeleportLock.isLocked(player), "Teleporting should be refused in the halls");
             player.teleportTo(feet[0], Palatine.MIN_Y - 1, feet[2]);
         });
         waitFor(context, server, SWALLOW_TIMEOUT_TICKS, "The abyss should swallow whoever sinks past its floor", minecraft -> sinking.get().isDeadOrDying());
@@ -2140,7 +2144,7 @@ public class PalatineClientTest implements FabricClientGameTest
         return true;
     }
 
-    /** Every block of the chunk the player stands in is what the cell's plan paints there. */
+    /** Every block of the chunk the player stands in is what the cell's plan paints there with what a machines' site stands over it. */
     private static void checkChunkMatchesThePlan(MinecraftServer minecraft)
     {
         var player = player(minecraft);
@@ -2148,6 +2152,17 @@ public class PalatineClientTest implements FabricClientGameTest
         long key = Palatine.key(level.getSeed());
         int minX = player.getBlockX() & ~15;
         int minZ = player.getBlockZ() & ~15;
+        // Laid as the chunk is written: the machines over the stone, and their light only where nothing stands
+        var wrecks = new java.util.HashMap<BlockPos, net.minecraft.world.level.block.state.BlockState>();
+        for (var site : PalatinePlans.get(key, NodePos.containing(minX, minZ)).sites)
+        {
+            net.voxelindustry.voidheart.common.world.palatine.WreckBlocks.each(site, wrecks::put);
+            net.voxelindustry.voidheart.common.world.palatine.WreckBlocks.glowIn(key, site, minX >> 4, minZ >> 4, (pos, light) ->
+            {
+                if (PalatinePlans.materialAt(key, pos.getX(), pos.getY(), pos.getZ()).isAir())
+                    wrecks.putIfAbsent(pos, light);
+            });
+        }
         int checked = 0;
         for (int y = level.getMinY(); y <= level.getMaxY(); y++)
         {
@@ -2155,7 +2170,9 @@ public class PalatineClientTest implements FabricClientGameTest
             {
                 for (int x = minX; x < minX + 16; x++)
                 {
-                    var expected = PalatineBlocks.state(PalatinePlans.materialAt(key, x, y, z), x, y, z, (nx, ny, nz) -> PalatinePlans.materialAt(key, nx, ny, nz));
+                    var stands = wrecks.get(new BlockPos(x, y, z));
+                    var expected = stands != null ? stands
+                            : PalatineBlocks.state(PalatinePlans.materialAt(key, x, y, z), x, y, z, (nx, ny, nz) -> PalatinePlans.materialAt(key, nx, ny, nz));
                     var actual = level.getBlockState(new BlockPos(x, y, z));
                     if (actual != expected)
                         throw new AssertionError("At " + x + " " + y + " " + z + " the halls hold " + actual + " where the plan paints " + expected);
