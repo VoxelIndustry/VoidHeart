@@ -36,10 +36,16 @@ public final class GlebeFoliage
     public static final int[] BULB_HEIGHT = { 1, 4, 6 };
 
     public static final String LEAVES    = "glebe_leaves";
+    /** The leaves standing over a bed's others, the ones their feed is known by, which carry its trim. */
+    public static final String CROWN     = "glebe_crown";
     public static final String BLADES    = "glebe_blades";
     public static final String BULB      = "glebe_bulb";
     public static final String ORNAMENTS = "glebe_ornaments";
     public static final String SOIL      = "glebe_root_dirt_top_0";
+
+    /** The sheets painted anew for every feed, in its green, its cut of leaf and its trim, and those of them that carry the trim. */
+    public static final List<String> PAINTED = List.of(LEAVES, CROWN);
+    public static final List<String> TRIMMED = List.of(CROWN);
 
     /** A rectangle of a sheet, in texels, which `glebe_textures.lua` draws at the same place. */
     public record Sprite(String sheet, int u, int v, int w, int h)
@@ -52,6 +58,8 @@ public final class GlebeFoliage
     public static final Sprite MEDIUM = new Sprite(LEAVES, 0, 10, 7, 6);
     public static final Sprite SMALL  = new Sprite(LEAVES, 7, 10, 5, 5);
     public static final Sprite SPROUT = new Sprite(LEAVES, 12, 10, 3, 3);
+    public static final Sprite GROWN_CROWN = new Sprite(CROWN, 0, 0, 11, 14);
+    public static final Sprite YOUNG_CROWN = new Sprite(CROWN, 11, 0, 5, 7);
     // The blades' sheet: long strap leaves tip up, a stalk's drooping frond, its stem's skin and the ring at its node
     public static final Sprite STRAP  = new Sprite(BLADES, 0, 0, 3, 11);
     public static final Sprite RIBBON = new Sprite(BLADES, 3, 0, 2, 10);
@@ -257,7 +265,7 @@ public final class GlebeFoliage
         {
             int age = stage == 0 ? (r == 0 ? 0 : -1) : stage == 1 ? (r < 2 ? 1 : 0) : 2;
             if (age >= 0)
-                rosette(parts, hearts[r], age, new SplittableRandom(0x50E77EL + shape * 131L + r * 17L));
+                rosette(parts, hearts[r], age, r == 0, new SplittableRandom(0x50E77EL + shape * 131L + r * 17L));
         }
         if (stage == 2)
             ornaments(parts, yield, hearts, false, 0, new SplittableRandom(0x0A7E5L + shape * 977L + seed(yield) * 31L));
@@ -757,7 +765,9 @@ public final class GlebeFoliage
             float bestGap = -1;
             for (int attempt = 0; attempt < 24; attempt++)
             {
-                var at = new float[] { 5.5F + random.nextInt(6), 0, 5.5F + random.nextInt(6) };
+                // The first, the bed's crown, keeps near the middle, for its leaves reach furthest
+                var at = i == 0 ? new float[] { 7.5F + random.nextInt(2) * 0.5F, 0, 7.5F + random.nextInt(2) * 0.5F }
+                        : new float[] { 5.5F + random.nextInt(6), 0, 5.5F + random.nextInt(6) };
                 float gap = Float.MAX_VALUE;
                 for (int j = 0; j < i; j++)
                     gap = Math.min(gap, (float) Math.hypot(at[0] - hearts[j][0], at[2] - hearts[j][2]));
@@ -772,8 +782,11 @@ public final class GlebeFoliage
         return hearts;
     }
 
-    /** A rosette of leaves round one heart, each drawn the same at every age, only more and larger as it grows. */
-    private static void rosette(List<Part> parts, float[] heart, int age, SplittableRandom random)
+    /**
+     * A rosette of leaves round one heart, each drawn the same at every age, only more and larger as it grows. A bed's crown is the one that carries its
+     * feed's trim.
+     */
+    private static void rosette(List<Part> parts, float[] heart, int age, boolean crown, SplittableRandom random)
     {
         float turn = random.nextInt(360);
         int count = age == 0 ? 3 : 4;
@@ -792,9 +805,11 @@ public final class GlebeFoliage
             switch (age)
             {
                 case 0 -> parts.add(leaf(SPROUT, 0, SPROUT.h(), heart, 48 + lifts[i] * 12, yaw));
-                case 1 -> parts.add(leaf(MEDIUM, 0, MEDIUM.h(), heart, 30 + lifts[i] * 15, yaw));
-                // Broad leaves rising from the heart, their tips bowed over
-                default -> arch(parts, i % 2 == 0 ? BROAD : WIDE, 4, heart, 32 + lifts[i] * 20, -5 + droops[i] * 13, yaw);
+                case 1 -> parts.add(crown ? leaf(YOUNG_CROWN, 0, YOUNG_CROWN.h(), heart, 34 + lifts[i] * 12, yaw)
+                        : leaf(MEDIUM, 0, MEDIUM.h(), heart, 30 + lifts[i] * 15, yaw));
+                // Broad leaves rising from the heart, their tips bowed over, a crown's the longest and over all of them
+                default -> arch(parts, crown ? GROWN_CROWN : i % 2 == 0 ? BROAD : WIDE, crown ? 8 : 4, heart, crown ? 52 + lifts[i] * 9 : 32 + lifts[i] * 20,
+                        crown ? 6 + droops[i] * 14 : -5 + droops[i] * 13, yaw);
             }
         }
         // Younger leaves stand steeper in the middle, raised on the older ones' stems
@@ -802,7 +817,8 @@ public final class GlebeFoliage
             parts.add(leaf(SMALL, 0, SMALL.h(), new float[] { heart[0], 1, heart[2] }, 60, turn + 180 / count));
         if (age == 2)
             for (int i = 0; i < 2; i++)
-                parts.add(leaf(MEDIUM, 0, MEDIUM.h(), new float[] { heart[0], 2, heart[2] }, 60 + lifts[i] * 8, turn + 45 + i * 180));
+                parts.add(leaf(crown ? YOUNG_CROWN : MEDIUM, 0, crown ? YOUNG_CROWN.h() : MEDIUM.h(), new float[] { heart[0], crown ? 1 : 2, heart[2] },
+                        60 + lifts[i] * 8, turn + 45 + i * 180));
     }
 
     /**
@@ -824,7 +840,7 @@ public final class GlebeFoliage
             heart[0] += random.nextInt(3) - 1;
             heart[2] += random.nextInt(3) - 1;
             var rosette = new ArrayList<Part>();
-            rosette(rosette, heart, 1, new SplittableRandom(random.nextLong()));
+            rosette(rosette, heart, 1, false, new SplittableRandom(random.nextLong()));
             tinted(parts, rosette, Tint.UNDER);
         }
         return parts;

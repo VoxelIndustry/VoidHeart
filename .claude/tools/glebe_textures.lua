@@ -32,7 +32,7 @@ local function cell(habit, stage, v, draw)
   save(body, "glebe_" .. habit .. "_" .. stage .. "_" .. v)
 end
 
--- A carpet's litter, under its leaves: tufts clumped by a coarse noise, covering more as it ripens
+-- A carpet's litter, under its leaves and darker than they are, so their cut reads over it: tufts clumped by a coarse noise, covering more as it ripens
 for stage = 0, 2 do
   for v = 0, VARIANTS - 1 do
     cell("carpet", stage, v, function(body, salt)
@@ -42,8 +42,8 @@ for stage = 0, 2 do
           local coarse = (hash(x // 3, y // 3, 7 + stage + salt) + hash(x, y, 11 + salt)) / 2
           if coarse < cover then
             local shade = hash(x, y, 23 + stage + salt)
-            local i = 2 + math.floor(shade * 3)
-            if hash(x, y - 1, 7 + salt) > cover then i = math.min(5, i + 1) end
+            local i = 1 + math.floor(shade * 2.4)
+            if hash(x, y - 1, 7 + salt) > cover then i = math.min(4, i + 1) end
             if shade < 0.12 then i = 1 end
             body:drawPixel(x, y, GREY[i])
           end
@@ -165,16 +165,6 @@ local function leafSprite(img, x0, y0, rows, salt)
     end
   end
 end
-
--- The carpet's leaves: broad and lobed, wide, and the smaller ones of young rosettes
-local leaves = Image(16, 16, ColorMode.RGB)
-leafSprite(leaves, 0, 0, { "....#....", "...###...", "..#####..", ".#######.", ".#######.", "#########", "#########", "#########", "####.####",
-  ".##...##." }, 211)
-leafSprite(leaves, 9, 0, { "...#...", "..###..", ".#####.", ".#####.", "#######", "#######", "#######", "#######", ".#####.", "...#..." }, 223)
-leafSprite(leaves, 0, 10, { "...#...", ".#####.", "#######", "#######", ".#####.", "...#..." }, 227)
-leafSprite(leaves, 7, 10, { "..#..", ".###.", "#####", ".###.", "..#.." }, 229)
-leafSprite(leaves, 12, 10, { ".#.", "###", ".#." }, 233)
-save(leaves, "glebe_leaves")
 
 -- Blades: a root's strap leaves, a stalk's long drooping frond, its cane's skin and the ring at its node
 local blades = Image(16, 16, ColorMode.RGB)

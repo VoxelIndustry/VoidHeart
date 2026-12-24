@@ -20,19 +20,21 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * A glebe cell's colours: its body, drawn pale, takes its feed's hue, as the Grafting Bench's sketches colour a strain, and its glints and ripe seeds take
- * its yield's, so two strains growing side by side read apart.
+ * A glebe cell's colours. Its leaves are painted in their feed's own ({@link GlebeSheets}); what is drawn pale, its stems, its litter and its bulb, takes
+ * the feed's plain green here, and its glints and ripe seeds take its yield's, so two strains growing side by side read apart.
  */
 public final class GlebeTints
 {
     /** What a wilted potted plant's leaves and yield brown to. */
     private static final int WILTED       = 0xFFA8925E;
     private static final int WILTED_YIELD = 0xFF7A5A40;
+    /** What its painted leaves do, over their own greens. */
+    private static final int WILTED_PAINT = 0xFFE0A070;
 
-    /** What a wilted potted plant's tinted faces brown to: its body the first layer, its yield any other. */
+    /** What a wilted potted plant's tinted faces brown to: its body the first layer, its painted leaves, its yield any other. */
     public static int wilted(int layer)
     {
-        return layer == 0 ? WILTED : WILTED_YIELD;
+        return layer == 0 ? WILTED : layer == GlebeSheets.PAINTED ? WILTED_PAINT : WILTED_YIELD;
     }
 
     /** A plant drawn out of the world by its block, browned if it has wilted. It is itself the level its tints are asked of. */
@@ -45,19 +47,20 @@ public final class GlebeTints
     {
     }
 
+    /** A feed's green, over what is drawn in middling greys. */
     public static int feed(Allele feed)
     {
         return switch (feed.kind())
         {
-            case LIGHT -> 0xFFC6A6DC;
-            case WATER -> 0xFF86AADA;
-            case DARK -> 0xFF7E5496;
-            case LEY -> 0xFF5ED8C2;
-            case VOID -> 0xFFA868F6;
-            case SEEP -> 0xFFA83A44;
-            case CARRION -> 0xFFC8AA90;
-            case BLOOD -> 0xFF5C2436;
-            default -> 0xFF9C6EA2;
+            case LIGHT -> 0xFF95EE59;
+            case WATER -> 0xFF56B36A;
+            case DARK -> 0xFF4E9851;
+            case LEY -> 0xFF64E45A;
+            case VOID -> 0xFF315944;
+            case SEEP -> 0xFF899D41;
+            case CARRION -> 0xFFC5CA72;
+            case BLOOD -> 0xFF438951;
+            default -> 0xFF80C080;
         };
     }
 
@@ -152,14 +155,38 @@ public final class GlebeTints
         @Override
         public int colorInWorld(BlockState state, BlockAndTintGetter level, BlockPos pos)
         {
-            var near = new BlockPos.MutableBlockPos();
-            for (var offset : AROUND)
-            {
-                var carpet = level.getBlockState(near.setWithOffset(pos, offset[0], 0, offset[1]));
-                if (carpet.is(GlebeContent.GLEBE_CARPET))
-                    return feed(Allele.of(Locus.FEED).get(carpet.getValue(GlebeCellBlock.FEED)));
-            }
-            return color(state);
+            return feed(Allele.of(Locus.FEED).get(feedBeside(level, pos)));
+        }
+    }
+
+    /** The feed of the carpet growing beside a place, a side first and then a corner, as its place among the feeds; the plain one's beside none. */
+    static int feedBeside(BlockAndTintGetter level, BlockPos pos)
+    {
+        var near = new BlockPos.MutableBlockPos();
+        for (var offset : Undergrowth.AROUND)
+        {
+            var carpet = level.getBlockState(near.setWithOffset(pos, offset[0], 0, offset[1]));
+            if (carpet.is(GlebeContent.GLEBE_CARPET))
+                return carpet.getValue(GlebeCellBlock.FEED);
+        }
+        return Allele.of(Locus.FEED).indexOf(Allele.LIGHT);
+    }
+
+    /** A painted leaf's, which has colours of its own: none, but for the brown of a wilted plant. */
+    private enum Painted implements BlockTintSource
+    {
+        INSTANCE;
+
+        @Override
+        public int color(BlockState state)
+        {
+            return 0xFFFFFFFF;
+        }
+
+        @Override
+        public int colorInWorld(BlockState state, BlockAndTintGetter level, BlockPos pos)
+        {
+            return level instanceof Wilting plant && plant.wilted ? WILTED_PAINT : 0xFFFFFFFF;
         }
     }
 
@@ -167,11 +194,14 @@ public final class GlebeTints
     {
         var feed = new Layer(GlebeCellBlock.FEED, true);
         var yield = new Layer(GlebeCellBlock.YIELD, false);
-        BlockColorRegistry.register(List.of(feed, yield), GlebeContent.GLEBE_CARPET, GlebeContent.GLEBE_CANOPY, GlebeContent.GLEBE_ROOT);
-        BlockColorRegistry.register(List.of(feed, yield, new Undergrowth()), GlebeContent.GLEBE_STALK, GlebeContent.GLEBE_CREEPER);
-        BlockColorRegistry.register(List.of(new Half(HedgeCrossBlock.MOTHER), new Half(HedgeCrossBlock.FATHER)), GlebeContent.HEDGE_CROSS);
+        var under = new Undergrowth();
+        var plain = BlockTintSources.constant(0xFFFFFFFF);
+        // The fourth is every painted leaf's, whatever its block
+        BlockColorRegistry.register(List.of(feed, yield, under, Painted.INSTANCE), GlebeContent.GLEBE_CARPET, GlebeContent.GLEBE_CANOPY, GlebeContent.GLEBE_ROOT,
+                GlebeContent.GLEBE_STALK, GlebeContent.GLEBE_CREEPER);
+        BlockColorRegistry.register(List.of(new Half(HedgeCrossBlock.MOTHER), new Half(HedgeCrossBlock.FATHER), plain, Painted.INSTANCE), GlebeContent.HEDGE_CROSS);
         BlockColorRegistry.register(List.of(BlockTintSources.constant(BOWER_VINES), Blossom.INSTANCE), GlebeContent.TRELLIS);
         // A trunk yields nothing, so its second layer is left plain
-        BlockColorRegistry.register(List.of(feed, BlockTintSources.constant(0xFFFFFFFF), new Undergrowth()), GlebeContent.GLEBE_TRUNK);
+        BlockColorRegistry.register(List.of(feed, plain, under, Painted.INSTANCE), GlebeContent.GLEBE_TRUNK);
     }
 }
