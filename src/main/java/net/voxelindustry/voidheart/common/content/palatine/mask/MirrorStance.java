@@ -24,6 +24,12 @@ public final class MirrorStance
         return blows > 0 && blows % EVERY == 0;
     }
 
+    /** Whether a blow is let pass: on another foe in the very tick a blow was counted, as a sweep's are, so that one swing counts once. */
+    public static boolean passes(boolean sameFoe, long sinceCounted)
+    {
+        return !sameFoe && sinceCounted == 0;
+    }
+
     /** How far from the foe's middle it stands, its wearer standing so far from it. */
     public static double off(double wearer, double foeRadius)
     {

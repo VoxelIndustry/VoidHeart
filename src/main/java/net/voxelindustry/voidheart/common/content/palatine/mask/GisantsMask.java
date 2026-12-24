@@ -23,6 +23,9 @@ public final class GisantsMask
     {
         private @Nullable SteelReflection reflection;
         private int blows;
+        /** The foe the last blow counted fell on, and when. */
+        private int foe;
+        private long countedAt = -1;
     }
 
     private static final Map<UUID, Pair> PAIRS = new HashMap<>();
@@ -45,6 +48,11 @@ public final class GisantsMask
                 || !KeeperMasks.wears(wearer, KeeperMask.GISANT) || !KeeperMasks.mayStrike((ServerLevel) wearer.level(), wearer, foe, true))
             return;
         var pair = PAIRS.computeIfAbsent(wearer.getUUID(), id -> new Pair());
+        long now = wearer.level().getGameTime();
+        if (MirrorStance.passes(pair.foe == foe.getId(), now - pair.countedAt))
+            return;
+        pair.foe = foe.getId();
+        pair.countedAt = now;
         if (pair.reflection == null || pair.reflection.isRemoved())
             pair.blows = 0;
         if (pair.reflection == null || !pair.reflection.faces(foe))

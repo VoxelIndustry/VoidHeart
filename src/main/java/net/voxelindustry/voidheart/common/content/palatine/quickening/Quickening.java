@@ -828,13 +828,14 @@ public class Quickening extends PalatineKeeper implements PartyBoss
                 sound(VoidHeartSounds.QUICKENING_RING, position().add(0, 4, 0), 2);
             return false;
         }
-        float most = getMaxHealth() * GAPE_SHARE - gaped, before = getHealth();
+        // Told in shares of its health, since someone joining the fight on this very blow changes how much it has
+        float most = (GAPE_SHARE - gaped) * getMaxHealth(), before = getHealth() / getMaxHealth();
         boolean hurt = super.hurtServer(level, source, Math.min(damage, most));
         if (!hurt)
             return false;
         joins(source);
-        gaped += before - getHealth();
-        if (isAlive() && gaped >= getMaxHealth() * GAPE_SHARE - 0.5F)
+        gaped += before - getHealth() / getMaxHealth();
+        if (isAlive() && gaped >= GAPE_SHARE - 0.5F / getMaxHealth())
             shut();
         return true;
     }

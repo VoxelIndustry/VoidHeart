@@ -14,6 +14,7 @@ import net.minecraft.world.item.consume_effects.TeleportRandomlyConsumeEffect;
 import net.minecraft.world.level.Level;
 import net.voxelindustry.voidheart.common.item.VoidPearlItem;
 import net.voxelindustry.voidheart.common.world.daedalus.VoidDaedalus;
+import net.voxelindustry.voidheart.common.world.palatine.VoidPalatine;
 import net.voxelindustry.voidheart.common.world.shores.VoidShores;
 
 import java.util.HashMap;
@@ -23,7 +24,7 @@ import java.util.UUID;
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * Nothing teleports a player inside a dungeon, the Daedalus or the Shores, whichever way it is attempted. Commands and creative players stay free, for building and review.
+ * Nothing teleports a player inside a dungeon, the Daedalus, the Shores or the palatine halls, whichever way it is attempted. Commands and creative players stay free, for building and review.
  */
 public final class DungeonTeleportLock
 {
@@ -40,8 +41,8 @@ public final class DungeonTeleportLock
     public static boolean isLocked(Player player)
     {
         var dimension = player.level().dimension();
-        return (dimension.equals(VoidDungeons.WORLD_KEY) || dimension.equals(VoidDaedalus.WORLD_KEY) || dimension.equals(VoidShores.WORLD_KEY)) && !player.isCreative()
-               && !player.isSpectator();
+        return (dimension.equals(VoidDungeons.WORLD_KEY) || dimension.equals(VoidDaedalus.WORLD_KEY) || dimension.equals(VoidShores.WORLD_KEY)
+                || dimension.equals(VoidPalatine.WORLD_KEY)) && !player.isCreative() && !player.isSpectator();
     }
 
     /**

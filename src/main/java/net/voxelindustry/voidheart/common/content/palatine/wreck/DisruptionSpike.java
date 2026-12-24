@@ -12,6 +12,8 @@ import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrowableIt
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -49,6 +51,22 @@ public class DisruptionSpike extends ThrowableItemProjectile
     {
         super.defineSynchedData(builder);
         builder.define(DATA_PLANTED, 0);
+    }
+
+    @Override
+    protected void addAdditionalSaveData(ValueOutput output)
+    {
+        super.addAdditionalSaveData(output);
+        output.putBoolean("Planted", isPlanted());
+        output.putInt("Stood", stood);
+    }
+
+    @Override
+    protected void readAdditionalSaveData(ValueInput input)
+    {
+        super.readAdditionalSaveData(input);
+        entityData.set(DATA_PLANTED, input.getBooleanOr("Planted", false) ? 1 : 0);
+        stood = input.getIntOr("Stood", 0);
     }
 
     @Override

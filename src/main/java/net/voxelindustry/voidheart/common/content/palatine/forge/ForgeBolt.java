@@ -212,7 +212,8 @@ public class ForgeBolt extends Projectile
         discard();
     }
 
-    private void snap(ServerLevel level)
+    /** Comes undone, letting go of whomever it ties down. */
+    void snap(ServerLevel level)
     {
         level.sendParticles(ParticleTypes.SQUID_INK, getX(), getY() + 0.3, getZ(), 8, 0.1, 0.3, 0.1, 0.03);
         level.playSound(null, getX(), getY(), getZ(), VoidHeartSounds.FORGE_MASTER_SNAP, SoundSource.HOSTILE, 1.5F, 1);

@@ -624,7 +624,8 @@ public class HighSeneschal extends PalatineKeeper implements PartyBoss
             {
             }
         }
-        if (phase() != Phase.RECEIVE && phase() != Phase.PASS && phase() != Phase.WAIT)
+        // Come down out of its last statue this very tick, it is no longer seated
+        if (phase().worn() && phase() != Phase.RECEIVE && phase() != Phase.PASS && phase() != Phase.WAIT)
             seat();
     }
 

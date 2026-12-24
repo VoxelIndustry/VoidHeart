@@ -76,7 +76,7 @@ public class HighSeneschalClientTest implements FabricClientGameTest
                 received(context, server, statue);
                 refused(context, server, statue);
                 broken(context, world, server, statue);
-                standing(context, server);
+                standing(context, world, server);
                 fallen(context, server);
                 server.runCommand("gamemode creative @a");
                 server.runCommand("execute as @a run voidheart palatine leave");
@@ -411,10 +411,7 @@ public class HighSeneschalClientTest implements FabricClientGameTest
 
     private static void broken(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server, Statue statue)
     {
-        tell(server, HighSeneschal::receiveNow);
-        waitForPhase(context, server, LAY_TICKS + 60, Phase.RECEIVE);
-        server.runOnServer(minecraft -> held(minecraft).hurtServer(halls(minecraft), halls(minecraft).damageSources().playerAttack(player(minecraft)), 1000));
-        expect(ask(server, HighSeneschal::phase) == Phase.SPENT, "Struck enough its statue should break");
+        strike(context, server);
         float left = ask(server, seneschal -> seneschal.getHealth() / seneschal.getMaxHealth());
         expect(Math.abs(left - BREAKS[0]) < 0.01, "However hard it is struck only one statue should break, left " + left);
         context.waitTicks(SPENT_TICKS - 12);
@@ -441,10 +438,28 @@ public class HighSeneschalClientTest implements FabricClientGameTest
         });
     }
 
-    private static void standing(ClientGameTestContext context, TestServerContext server)
+    /** Breaks the statue it wears. */
+    private static void strike(ClientGameTestContext context, TestServerContext server)
     {
-        server.runOnServer(minecraft -> held(minecraft).standNow(halls(minecraft)));
+        tell(server, HighSeneschal::receiveNow);
+        waitForPhase(context, server, LAY_TICKS + 60, Phase.RECEIVE);
+        server.runOnServer(minecraft -> held(minecraft).hurtServer(halls(minecraft), halls(minecraft).damageSources().playerAttack(player(minecraft)), 1000));
+        expect(ask(server, HighSeneschal::phase) == Phase.SPENT, "Struck enough its statue should break");
+    }
+
+    private static void standing(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server)
+    {
+        strike(context, server);
+        waitForPhase(context, server, 200, Phase.PASS);
+        var last = ask(server, HighSeneschal::statue);
+        go(context, server, in(last, 0, OUT, 0), in(last, 0, 14, 60));
+        waitForLand(context, world, server);
+        waitForPhase(context, server, PASS_TICKS + ARRIVE_TICKS + 40, Phase.HOLD);
+        strike(context, server);
+        waitForPhase(context, server, SPENT_TICKS + 40, Phase.GATHER);
         context.waitTicks(GATHER_TICKS / 2);
+        double foot = in(last, 0, OUT, 0).y, stands = ask(server, seneschal -> seneschal.getY());
+        expect(Math.abs(stands - foot) < 2, "Out of its last statue it should stand at its foot at " + foot + ", it is at " + stands);
         shootFrom(context, server, "gathering", beside(server, 14, 6, 6), beside(server, 0, 0, 5));
         waitForPhase(context, server, GATHER_TICKS, Phase.STRIDE);
         heal(server);

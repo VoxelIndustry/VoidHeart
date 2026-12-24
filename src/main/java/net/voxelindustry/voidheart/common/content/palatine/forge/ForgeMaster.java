@@ -1017,6 +1017,8 @@ public class ForgeMaster extends PalatineKeeper implements PartyBoss, BlightWiel
         if (spear != null)
             spear.discard();
         spear = null;
+        if (level() instanceof ServerLevel level)
+            bolts(level).forEach(bolt -> bolt.snap(level));
     }
 
     // The pike

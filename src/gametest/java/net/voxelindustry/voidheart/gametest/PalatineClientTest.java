@@ -48,6 +48,7 @@ import net.voxelindustry.voidheart.common.world.palatine.CellPlan;
 import net.voxelindustry.voidheart.common.world.palatine.NodePos;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import net.voxelindustry.voidheart.common.world.palatine.Palatine;
+import net.voxelindustry.voidheart.common.world.dungeon.DungeonTeleportLock;
 import net.voxelindustry.voidheart.common.world.palatine.AbyssFall;
 import net.voxelindustry.voidheart.common.world.palatine.PalatineAbyss;
 import net.voxelindustry.voidheart.common.world.palatine.SealedDoor;
@@ -1253,6 +1254,7 @@ public class PalatineClientTest implements FabricClientGameTest
         {
             var player = player(minecraft);
             sinking.set(player);
+            expect(DungeonTeleportLock.isLocked(player), "Teleporting should be refused in the halls");
             player.teleportTo(feet[0], Palatine.MIN_Y - 1, feet[2]);
         });
         waitFor(context, server, SWALLOW_TIMEOUT_TICKS, "The abyss should swallow whoever sinks past its floor", minecraft -> sinking.get().isDeadOrDying());

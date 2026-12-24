@@ -52,6 +52,10 @@ class KeeperMaskRulesTest
         assertFalse(MirrorStance.strikes(2));
         assertTrue(MirrorStance.strikes(3));
         assertTrue(MirrorStance.strikes(6));
+        // A sweep's blows on others count with the one that swung it
+        assertTrue(MirrorStance.passes(false, 0));
+        assertFalse(MirrorStance.passes(true, 0));
+        assertFalse(MirrorStance.passes(false, 1));
         assertEquals(2, MirrorStance.off(2, 0.3), 1e-9);
         assertEquals(0.3 + MirrorStance.NEAREST, MirrorStance.off(0.2, 0.3), 1e-9);
         // Never within a foe however wide
