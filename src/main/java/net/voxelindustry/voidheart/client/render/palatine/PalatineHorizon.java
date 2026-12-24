@@ -277,7 +277,7 @@ public final class PalatineHorizon
 
         if (!swallowed)
         {
-            var wanted = wantedCells(cameraX, cameraZ, landReach);
+            var wanted = wantedCells(cameraX, cameraZ);
             for (var iterator = MESHES.entrySet().iterator(); iterator.hasNext(); )
             {
                 var entry = iterator.next();
@@ -381,8 +381,11 @@ public final class PalatineHorizon
         FRAME_DRAWS.clear();
     }
 
-    /** Every cell within reach not wholly inside the loaded land, with the scale it should be drawn at. */
-    private static Map<NodePos, Integer> wantedCells(double cameraX, double cameraZ, float landReach)
+    /**
+     * Every cell within reach, with the scale it should be drawn at, those the camera stands in and by among them: what reaches the world's top or bottom
+     * in one runs on far past the land.
+     */
+    private static Map<NodePos, Integer> wantedCells(double cameraX, double cameraZ)
     {
         var wanted = new HashMap<NodePos, Integer>();
         int lowI = Palatine.nodeOf((int) Math.floor(cameraX) - RADIUS);
@@ -395,9 +398,7 @@ public final class PalatineHorizon
             {
                 var node = new NodePos(i, j);
                 double near = nearest(node, cameraX, cameraZ);
-                double farX = Math.max(Math.abs(node.minX() - cameraX), Math.abs(node.maxX() + 1 - cameraX));
-                double farZ = Math.max(Math.abs(node.minZ() - cameraZ), Math.abs(node.maxZ() + 1 - cameraZ));
-                if (near > RADIUS || Math.max(farX, farZ) < landReach)
+                if (near > RADIUS)
                     continue;
                 wanted.put(node, scaleFor(near, MESHES.get(node)));
             }

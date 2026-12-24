@@ -6,6 +6,7 @@ import net.minecraft.client.particle.SingleQuadParticle;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.palatine.PalatineBreathClient;
 import net.voxelindustry.voidheart.common.world.palatine.AbyssMotes;
 import net.voxelindustry.voidheart.common.world.palatine.PalatineBreath;
@@ -97,10 +98,7 @@ public class PalatineMoteParticle extends SingleQuadParticle
     /** Right against the eye a mote would swell into a blob. */
     private float cameraFade()
     {
-        var player = Minecraft.getInstance().player;
-        if (player == null)
-            return 1;
-        double distance = Math.sqrt(player.distanceToSqr(x, y - player.getEyeHeight(), z));
+        double distance = Minecraft.getInstance().gameRenderer.mainCamera().position().distanceTo(new Vec3(x, y, z));
         return (float) Mth.clamp((distance - CAMERA_FADE_START) / CAMERA_FADE_RANGE, 0, 1);
     }
 

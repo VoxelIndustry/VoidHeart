@@ -11,7 +11,7 @@ import java.util.function.Consumer;
 
 /**
  * Finds a lampadarium's dark lamps hanging round a point in what is loaded. Only sections whose palette holds the halls' glass are looked through, and
- * of those one block in 27, the one of each lamp's cube lying on a grid as wide as it, so a wide reach costs little.
+ * of those one block in seven ({@link LampWake#sampled}), one of which each lamp always has, so a wide reach costs little.
  */
 public final class PalatineLamps
 {
@@ -23,12 +23,13 @@ public final class PalatineLamps
     public static void near(Level level, Vec3 centre, double reach, Consumer<BlockPos> found)
     {
         double reachSq = reach * reach;
-        int minSection = Math.max(SectionPos.blockToSectionCoord(Math.floor(centre.y - reach)), level.getMinSectionY());
-        int maxSection = Math.min(SectionPos.blockToSectionCoord(Math.floor(centre.y + reach)), level.getMaxSectionY());
-        int lowX = SectionPos.blockToSectionCoord(Math.floor(centre.x - reach));
-        int highX = SectionPos.blockToSectionCoord(Math.floor(centre.x + reach));
-        int lowZ = SectionPos.blockToSectionCoord(Math.floor(centre.z - reach));
-        int highZ = SectionPos.blockToSectionCoord(Math.floor(centre.z + reach));
+        // A lamp just within reach may be sampled at a face just past it
+        int minSection = Math.max(SectionPos.blockToSectionCoord(Math.floor(centre.y - reach - 1)), level.getMinSectionY());
+        int maxSection = Math.min(SectionPos.blockToSectionCoord(Math.floor(centre.y + reach + 1)), level.getMaxSectionY());
+        int lowX = SectionPos.blockToSectionCoord(Math.floor(centre.x - reach - 1));
+        int highX = SectionPos.blockToSectionCoord(Math.floor(centre.x + reach + 1));
+        int lowZ = SectionPos.blockToSectionCoord(Math.floor(centre.z - reach - 1));
+        int highZ = SectionPos.blockToSectionCoord(Math.floor(centre.z + reach + 1));
         var looks = new Looks(level);
         for (int cx = lowX; cx <= highX; cx++)
         {
@@ -45,15 +46,15 @@ public final class PalatineLamps
                     int x0 = SectionPos.sectionToBlockCoord(cx);
                     int y0 = SectionPos.sectionToBlockCoord(sy);
                     int z0 = SectionPos.sectionToBlockCoord(cz);
-                    for (int y = Math.floorMod(-y0, LampWake.BODY); y < 16; y += LampWake.BODY)
+                    for (int y = 0; y < 16; y++)
                     {
-                        for (int z = Math.floorMod(-z0, LampWake.BODY); z < 16; z += LampWake.BODY)
+                        for (int z = 0; z < 16; z++)
                         {
-                            for (int x = Math.floorMod(-x0, LampWake.BODY); x < 16; x += LampWake.BODY)
+                            for (int x = LampWake.firstSampled(x0, y0 + y, z0 + z); x < 16; x += LampWake.SAMPLE)
                             {
                                 if (!section.getBlockState(x, y, z).is(PalatineContent.GLASS))
                                     continue;
-                                int[] lamp = LampWake.lampOf(looks, x0 + x, y0 + y, z0 + z);
+                                int[] lamp = LampWake.lampAt(looks, x0 + x, y0 + y, z0 + z);
                                 if (lamp != null && centre.distanceToSqr(lamp[0] + 0.5, lamp[1] + 0.5, lamp[2] + 0.5) <= reachSq)
                                     found.accept(new BlockPos(lamp[0], lamp[1], lamp[2]));
                             }

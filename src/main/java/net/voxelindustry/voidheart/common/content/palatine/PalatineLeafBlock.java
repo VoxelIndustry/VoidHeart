@@ -148,7 +148,9 @@ public class PalatineLeafBlock extends ModuleBlock
                             continue;
                         var leaf = leaf(level, cursor.immutable());
                         set(level, leaf, true);
-                        level.scheduleTick(leaf.iterator().next(), PalatineContent.LEAF, SHUT_TICKS);
+                        // Each of its blocks looks, so the leaf still shuts if one of them is taken out of it
+                        for (var at : leaf)
+                            level.scheduleTick(at, PalatineContent.LEAF, SHUT_TICKS);
                     }
                 }
             }

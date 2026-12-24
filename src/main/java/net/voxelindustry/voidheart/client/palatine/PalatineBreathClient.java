@@ -63,6 +63,9 @@ public final class PalatineBreathClient
 
     private static void tick(Minecraft minecraft)
     {
+        // Whoever leaves the halls and comes back finds them breathing again
+        if (minecraft.level != null && minecraft.level.dimension() != VoidPalatine.WORLD_KEY)
+            held = -1;
         var player = minecraft.player;
         if (player == null || !inHalls(minecraft) || held >= 0)
         {

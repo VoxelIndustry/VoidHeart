@@ -31,7 +31,7 @@ class LampWakeTest
         };
     }
 
-    /** Looking at one block in 27, every dark lamp planned whole in a lampadarium is found once, at its middle, and nothing else of the hall is. */
+    /** Looking at one block in seven, every dark lamp planned whole in a lampadarium is found once, at its middle, and nothing else of the hall is. */
     @Test
     void findsEveryDarkLampOnce()
     {
@@ -54,13 +54,13 @@ class LampWakeTest
                         planned.add(at(box.minX() + 1, box.minY() + 1, box.minZ() + 1));
                 }
                 var seen = new HashSet<Long>();
-                for (int y = Math.ceilDiv(hall.y0(), 3) * 3; y <= hall.y1(); y += 3)
+                for (int y = hall.y0(); y <= hall.y1(); y++)
                 {
-                    for (int x = Math.ceilDiv(hall.x0(), 3) * 3; x <= hall.x1(); x += 3)
+                    for (int z = hall.z0(); z <= hall.z1(); z++)
                     {
-                        for (int z = Math.ceilDiv(hall.z0(), 3) * 3; z <= hall.z1(); z += 3)
+                        for (int x = hall.x0() + LampWake.firstSampled(hall.x0(), y, z); x <= hall.x1(); x += LampWake.SAMPLE)
                         {
-                            int[] lamp = looks.glass(x, y, z) ? LampWake.lampOf(looks, x, y, z) : null;
+                            int[] lamp = looks.glass(x, y, z) ? LampWake.lampAt(looks, x, y, z) : null;
                             if (lamp == null)
                                 continue;
                             assertThat(planned).as("the lamp found at %d %d %d of key %d", lamp[0], lamp[1], lamp[2], key).contains(at(lamp[0], lamp[1], lamp[2]));
@@ -74,6 +74,53 @@ class LampWakeTest
             }
         }
         assertThat(found).isPositive();
+    }
+
+    /** Wherever a lamp hangs, and whichever of its corners and edges are lost, it is found at exactly one sampled block. */
+    @Test
+    void findsALampMissingItsCornersOnce()
+    {
+        for (int at = 0; at < LampWake.SAMPLE * LampWake.SAMPLE * LampWake.SAMPLE; at++)
+        {
+            int mx = at % LampWake.SAMPLE;
+            int my = at / LampWake.SAMPLE % LampWake.SAMPLE;
+            int mz = at / LampWake.SAMPLE / LampWake.SAMPLE;
+            for (boolean whole : new boolean[] { true, false })
+            {
+                var looks = new LampWake.Looks()
+                {
+                    @Override
+                    public boolean glass(int x, int y, int z)
+                    {
+                        int dx = Math.abs(x - mx);
+                        int dy = Math.abs(y - my);
+                        int dz = Math.abs(z - mz);
+                        return whole ? Math.max(dx, Math.max(dy, dz)) <= 1 : dx + dy + dz <= 1;
+                    }
+
+                    @Override
+                    public boolean steel(int x, int y, int z)
+                    {
+                        return y == my - 2 && x == mx && z == mz || y == my + 2 && Math.abs(x - mx) <= 1 && Math.abs(z - mz) <= 1;
+                    }
+                };
+                int times = 0;
+                for (int y = my - 3; y <= my + 3; y++)
+                {
+                    for (int z = mz - 3; z <= mz + 3; z++)
+                    {
+                        for (int x = mx - 3; x <= mx + 3; x++)
+                        {
+                            assertThat(LampWake.firstSampled(x, y, z)).isBetween(0, LampWake.SAMPLE - 1);
+                            assertThat(LampWake.sampled(x + LampWake.firstSampled(x, y, z), y, z)).isTrue();
+                            if (LampWake.sampled(x, y, z) && looks.glass(x, y, z) && LampWake.lampAt(looks, x, y, z) != null)
+                                times++;
+                        }
+                    }
+                }
+                assertThat(times).as("times the lamp at %d %d %d is found", mx, my, mz).isEqualTo(1);
+            }
+        }
     }
 
     private static HallInterior lamps(long key, Volume hall)

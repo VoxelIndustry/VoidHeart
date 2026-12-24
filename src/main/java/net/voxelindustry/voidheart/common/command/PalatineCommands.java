@@ -192,8 +192,11 @@ final class PalatineCommands
         }
         double seconds = PalatineBreath.seconds(level.getGameTime(), 0);
         double next = Double.MAX_VALUE;
-        for (double head : ConduitLight.heads(front, seconds))
+        var heads = ConduitLight.heads(front, seconds);
+        for (int i = -1; i < heads.length; i++)
         {
+            // The first still to come down out of the world's top as well
+            double head = i < 0 ? heads[0] + ConduitLight.SPACING : heads[i];
             if (head >= y + 1.6)
                 next = Math.min(next, (head - y - 1.6) / ConduitLight.FALL);
         }

@@ -91,14 +91,19 @@ record NarrowWay(SealedDoor door, List<int[]> squares, Volume target, int axis, 
     private static final int SHARD_TIP = 32;
     /** How far a processional's balcony reaches past its end. */
     private static final int BALCONY = 32;
-    private static final Cache<SealedDoor, Optional<NarrowWay>> WAYS = CacheBuilder.newBuilder().maximumSize(256).build();
+    /** A door in the halls of one key: two worlds may hold the same door with other spaces round it. */
+    private record WayKey(long key, SealedDoor door)
+    {
+    }
+
+    private static final Cache<WayKey, Optional<NarrowWay>> WAYS = CacheBuilder.newBuilder().maximumSize(256).build();
 
     /** The way behind a door, or null if none finds room. */
     static @Nullable NarrowWay of(long key, SealedDoor door)
     {
         try
         {
-            return WAYS.get(door, () -> Optional.ofNullable(new Planner(key, door).plan())).orElse(null);
+            return WAYS.get(new WayKey(key, door), () -> Optional.ofNullable(new Planner(key, door).plan())).orElse(null);
         }
         catch (ExecutionException e)
         {
@@ -110,10 +115,13 @@ record NarrowWay(SealedDoor door, List<int[]> squares, Volume target, int axis, 
     static List<NarrowWay> near(long key, int minX, int minZ, int maxX, int maxZ)
     {
         var ways = new ArrayList<NarrowWay>();
-        int reach = REACH + PITCH + WALL;
-        for (int rz = PalatineReach.regionOf(minZ - reach); rz <= PalatineReach.regionOf(maxZ + reach); rz++)
+        // A way's last landing lies within its reach of the first, the far door a stub and two walls past it
+        int reach = REACH + PITCH + 2 * WALL + CLEAR + STUB + WIDE + BEFORE;
+        // A door is settled by the region its gallery's middle lies in, which may be far along the gallery from it
+        int asked = reach + VolumePlan.STAIR_REACH;
+        for (int rz = PalatineReach.regionOf(minZ - asked); rz <= PalatineReach.regionOf(maxZ + asked); rz++)
         {
-            for (int rx = PalatineReach.regionOf(minX - reach); rx <= PalatineReach.regionOf(maxX + reach); rx++)
+            for (int rx = PalatineReach.regionOf(minX - asked); rx <= PalatineReach.regionOf(maxX + asked); rx++)
             {
                 for (var door : PalatineReach.of(key, rx, rz).doors())
                 {

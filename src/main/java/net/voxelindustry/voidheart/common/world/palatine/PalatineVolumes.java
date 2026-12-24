@@ -167,9 +167,16 @@ public final class PalatineVolumes
             return y1 + ROOF;
         }
 
+        /** The lowest its deck or its air goes: open to the abyss, it is carved down to the world's floor. */
         public int bottom()
         {
-            return floored ? y0 - DECK : y0;
+            return floored ? y0 - DECK : Palatine.MIN_Y;
+        }
+
+        /** The lowest of its air. */
+        public int airBottom()
+        {
+            return floored ? y0 : Palatine.MIN_Y;
         }
 
         /** The lowest its shell goes: its deck's underside, or the world's floor. */
@@ -780,9 +787,9 @@ public final class PalatineVolumes
             int along1 = axis == X ? maxX : maxZ;
             int across0 = axis == X ? minZ : minX;
             int across1 = axis == X ? maxZ : maxX;
-            for (int j = Math.floorDiv(along0 - PROCESSIONAL_PITCH, PROCESSIONAL_PITCH); j <= Math.floorDiv(along1, PROCESSIONAL_PITCH); j++)
+            for (int j = Math.floorDiv(along0 - WALL - PROCESSIONAL_PITCH, PROCESSIONAL_PITCH); j <= Math.floorDiv(along1 + WALL, PROCESSIONAL_PITCH); j++)
             {
-                for (int i = Math.floorDiv(across0 - PROCESSIONAL_PITCH, PROCESSIONAL_PITCH); i <= Math.floorDiv(across1, PROCESSIONAL_PITCH); i++)
+                for (int i = Math.floorDiv(across0 - WALL - PROCESSIONAL_PITCH, PROCESSIONAL_PITCH); i <= Math.floorDiv(across1 + WALL, PROCESSIONAL_PITCH); i++)
                 {
                     var processional = processional(axis, i, j);
                     if (processional != null)

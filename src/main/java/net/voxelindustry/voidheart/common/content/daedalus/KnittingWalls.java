@@ -359,10 +359,10 @@ public final class KnittingWalls
             knit(level);
     }
 
-    /** Lays the walls lost this tick against whoever dug them. */
+    /** Lays the walls lost this tick against whoever dug them, in the Daedalus alone, whose losses are all the ledger here holds. */
     private static void hear(ServerLevel level)
     {
-        if (DUG.isEmpty())
+        if (DUG.isEmpty() || level.dimension() != VoidDaedalus.WORLD_KEY)
             return;
         var dug = List.copyOf(DUG);
         DUG.clear();
