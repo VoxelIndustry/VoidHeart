@@ -205,10 +205,25 @@ public class GlebeBowerLookClientTest implements FabricClientGameTest
     private static void jade(ClientGameTestContext context, TestServerContext server, BlockPos trellis, String bower, String picture)
     {
         look(context, server, trellis);
-        context.waitFor(minecraft -> trellis.equals(JadeSeen.shown) && JadeSeen.cellData != null && JadeSeen.cellData.getStringOr("bowers", "").startsWith(bower), 400);
+        seen(context, trellis, "the bower " + bower, data -> data.getStringOr("bowers", "").startsWith(bower));
         expect(!JadeSeen.cellData.getBooleanOr("asleep", true), "Jade was told a bower on a Dark carpet sleeps");
         context.waitTicks(5);
         context.takeScreenshot(picture);
+    }
+
+    /** Waits until Jade shows the Trellis with what is looked for, telling what it showed instead when it never does. */
+    private static void seen(ClientGameTestContext context, BlockPos trellis, String what, java.util.function.Predicate<net.minecraft.nbt.CompoundTag> data)
+    {
+        try
+        {
+            context.waitFor(minecraft -> trellis.equals(JadeSeen.shown) && JadeSeen.cellData != null && data.test(JadeSeen.cellData), 400);
+        }
+        catch (AssertionError error)
+        {
+            throw new AssertionError("Jade never told " + what + " at " + trellis + ", it showed "
+                    + context.computeOnClient(minecraft -> (JadeSeen.shown == null ? "nothing" : JadeSeen.shown + " " + minecraft.level.getBlockState(JadeSeen.shown))
+                    + ", told " + JadeSeen.cellData), error);
+        }
     }
 
     private static void look(ClientGameTestContext context, TestServerContext server, BlockPos trellis)
@@ -224,6 +239,8 @@ public class GlebeBowerLookClientTest implements FabricClientGameTest
     {
         var trellis = trellis(GARDENS.size());
         ground(context, server, trellis);
+        // Bare where the Trellis is looked at from, or now and then a stalk comes up in the way
+        server.runCommand("fill " + trellis.getX() + " " + GROUND + " " + (trellis.getZ() - 2) + " " + trellis.getX() + " " + GROUND + " " + (trellis.getZ() - 1) + " smooth_stone");
         server.runOnServer(minecraft ->
         {
             var level = minecraft.overworld();
@@ -263,7 +280,7 @@ public class GlebeBowerLookClientTest implements FabricClientGameTest
                 !GlebeState.get(minecraft.overworld()).bowers().told(asleep).awake());
         expect(server.computeOnServer(minecraft -> !GlebeState.get(minecraft.overworld()).bowers().told(asleep).does().isEmpty()), "its water gone the bower no longer stands");
         look(context, server, asleep);
-        context.waitFor(minecraft -> asleep.equals(JadeSeen.shown) && JadeSeen.cellData != null && JadeSeen.cellData.getBooleanOr("asleep", false), 400);
+        seen(context, asleep, "that the bower sleeps", data -> data.getBooleanOr("asleep", false));
         context.waitTicks(5);
         context.takeScreenshot("glebe-bower-jade-asleep");
     }
@@ -278,7 +295,7 @@ public class GlebeBowerLookClientTest implements FabricClientGameTest
         look(context, server, trellis);
         waitFor(context, server, 3 * GlebeBalance.STEP_TICKS, () -> "a garden lacking " + lack + " tells " + told(server, trellis), minecraft ->
                 GlebeState.get(minecraft.overworld()).bowers().told(trellis).lacks().stream().anyMatch(one -> one.name().equalsIgnoreCase(lack)));
-        context.waitFor(minecraft -> trellis.equals(JadeSeen.shown) && JadeSeen.cellData != null && JadeSeen.cellData.getStringOr("lacks", "").contains(lack), 400);
+        seen(context, trellis, "a garden lacking " + lack, data -> data.getStringOr("lacks", "").contains(lack));
         context.waitTicks(5);
         context.takeScreenshot(picture);
     }

@@ -126,7 +126,8 @@ public record BowerSite(Storey floor, Storey roof, Storey stalks, Storey creeper
             {
                 long beside = BlockPos.offset(stalk, Glebe.SIDES[side][0], 0, Glebe.SIDES[side][2]);
                 var creeper = grown(glebe, ground, trellis, beside, serves);
-                if (creeper != null && creeper.genome().expressed(Locus.HABIT) == Allele.CREEPER && climbed.add(beside))
+                if (creeper != null && creeper.genome().expressed(Locus.HABIT) == Allele.CREEPER && climbed.add(beside)
+                    && nearest(ground, trellis, others, beside, creeper.lineage()))
                     creepers.add(beside, glebe.matured(beside), creeper.genome().expressed(Locus.TEMPER));
             }
         }

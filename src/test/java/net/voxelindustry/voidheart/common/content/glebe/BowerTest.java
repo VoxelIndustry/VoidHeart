@@ -191,6 +191,21 @@ class BowerTest
     }
 
     @Test
+    void creepersBetweenTwoStalksGoToTheNearerTrellis()
+    {
+        long second = at(15, SURFACE, 10);
+        var glebe = new Garden().bed(strain(STALK, FRUIT), RIPE, column(11, 10, 4)).bed(strain(STALK, FRUIT), RIPE, column(13, 10, 4))
+                .bed(strain(CREEPER, SOPORIFIC), RIPE, column(12, 10, 4)).grown();
+        var first = look(glebe, second);
+        var other = BowerSite.look(glebe, new StoreyField(glebe, 24, 24), second, new long[] { TRELLIS });
+        assertThat(first.stalks().cells().size()).isEqualTo(4);
+        assertThat(other.stalks().cells().size()).isEqualTo(4);
+        assertThat(first.creepers().cells().size()).isEqualTo(4);
+        assertThat(other.creepers().cells().size()).as("climbing its stalk too, but nearer to the first").isZero();
+        assertThat(BowerSite.look(glebe, new StoreyField(glebe, 24, 24), second, ALONE).creepers().cells().size()).isEqualTo(4);
+    }
+
+    @Test
     void aNearerTrellisThatCannotReachACellLeavesIt()
     {
         // A row along the edge of what the first looks over, some of it nearer to a second that looks no further than the column before it
