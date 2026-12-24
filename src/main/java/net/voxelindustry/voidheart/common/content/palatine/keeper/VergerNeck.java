@@ -27,10 +27,16 @@ public final class VergerNeck
             if (Math.hypot(joint[0] - x, joint[2] - z) > VergerBalance.COIL + 0.5)
                 continue;
             if (Math.abs(turn(Math.atan2(joint[2] - z, joint[0] - x), toward)) < Math.toRadians(75)
-                    && PierCrossing.distance(joint, goal) < holding * VergerBalance.SPACING * 0.97)
+                    && reaches(joint, holding, goal))
                 return holding;
         }
         return 0;
+    }
+
+    /** Whether the joints ahead of one still holding are long enough together to bring the first of them to a place. */
+    static boolean reaches(double[] joint, int holding, double[] goal)
+    {
+        return PierCrossing.distance(joint, goal) < holding * VergerBalance.SPACING * 0.97;
     }
 
     /** The way the front of it lies once it has come to a place, from there back to the joint still holding. */

@@ -106,6 +106,8 @@ public class Pallbearer extends PalatineKeeper
     private Vec3 clawFrom = Vec3.ZERO, mark = Vec3.ZERO, rakeTo = Vec3.ZERO;
     private final Set<Entity> struck = new HashSet<>();
     private @Nullable Vec3 riseAt;
+    /** Which way it was found to have room to rise there. */
+    private float riseYaw;
 
     /** Client only: when it last changed phase, by its own tick count. */
     public int phaseChangedTick = -1000;
@@ -735,6 +737,7 @@ public class Pallbearer extends PalatineKeeper
             if (!PallbearerBody.fits(ground, x, floor, z, yaw) || saltNear(level, at, SALT_REACH))
                 continue;
             riseAt = at;
+            riseYaw = (float) yaw;
             sinkRest = SINK_REST;
             setPhase(Phase.SINK);
             WraithStain.under(level, position(), 7, SINK_TICKS / 2, SINK_TICKS / 2);
@@ -748,9 +751,8 @@ public class Pallbearer extends PalatineKeeper
     {
         if (phaseTicks < SINK_TICKS || riseAt == null)
             return;
-        var toward = noise == null ? riseAt.add(Vec3.directionFromRotation(0, getYRot())) : noise;
         setPos(riseAt);
-        float yaw = (float) yawTo(toward.x, toward.z);
+        float yaw = riseYaw;
         setYRot(yaw);
         setYBodyRot(yaw);
         setYHeadRot(yaw);

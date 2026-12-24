@@ -126,7 +126,7 @@ class ThresholdTest
             for (int across = -60; across <= 60; across += 20)
             {
                 all++;
-                var hit = cast(region, threshold, spot, PalatineSeat.DISTANCE, across * PalatineSeat.UNIT, up * PalatineSeat.UNIT, 3000);
+                var hit = cast(region, threshold, spot, PalatineSeat.DISTANCE, across * PalatineSeat.UNIT, up * PalatineSeat.UNIT, PalatineSeat.DISTANCE);
                 if (!hit.missed())
                     hidden.add(up + "/" + across + " by " + hit.material() + " at " + (int) hit.distance() + " (" + hit.x() + " " + hit.y() + " " + hit.z() + ")");
             }

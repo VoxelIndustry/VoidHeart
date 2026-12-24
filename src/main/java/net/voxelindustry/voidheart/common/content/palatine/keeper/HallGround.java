@@ -29,18 +29,23 @@ public interface HallGround
     {
         int blockX = (int) Math.floor(x), blockZ = (int) Math.floor(z);
         int under = (int) Math.ceil(y - 0.001) - 1;
+        double nearest = Double.NaN;
         for (int step = 0; step <= span * 2; step++)
         {
             int at = under + (step % 2 == 0 ? -step / 2 : (step + 1) / 2);
+            // Nothing this far off or further lies nearer than what was found, a top standing within its block
+            if (!Double.isNaN(nearest) && (step + 1) / 2 - 1 > Math.abs(nearest - y))
+                break;
             if (!solid(blockX, at, blockZ) || barred(blockX, at + 1, blockZ))
                 continue;
             boolean clear = true;
             for (int over = 1; over <= CLEAR && clear; over++)
                 clear = !solid(blockX, at + over, blockZ);
-            if (clear)
-                return top(blockX, at, blockZ);
+            double top = clear ? top(blockX, at, blockZ) : Double.NaN;
+            if (clear && Math.abs(top - y) <= span && (Double.isNaN(nearest) || Math.abs(top - y) < Math.abs(nearest - y)))
+                nearest = top;
         }
-        return Double.NaN;
+        return nearest;
     }
 
     /** Where a foot may stand at a place or as near it as there is ground, within {@code stray} blocks of it, or null. */

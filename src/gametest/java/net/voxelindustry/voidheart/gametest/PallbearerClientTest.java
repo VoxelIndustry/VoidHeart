@@ -235,7 +235,6 @@ public class PallbearerClientTest implements FabricClientGameTest
         tp(server, 30, FLAT_FEET, 40);
         before = health(server);
         context.waitTicks(WINDUP_TICKS + SLAM_TICKS + 2);
-        server.runCommand("gamemode spectator @a");
         server.runCommand("tick freeze");
         shootFrom(context, server, "claw-down", 22, 6, 26);
         server.runCommand("tick unfreeze");

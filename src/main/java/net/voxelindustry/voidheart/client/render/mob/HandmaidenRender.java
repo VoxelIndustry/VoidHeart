@@ -128,7 +128,7 @@ public class HandmaidenRender extends MobRenderer<Handmaiden, HandmaidenRenderSt
         if (!state.whole || state.presence <= 0)
             return;
         super.submit(state, poseStack, collector, camera);
-        if (state.busy > 0.05F && state.presence > 0.9F && state.seat != null)
+        if (!state.isInvisible && state.busy > 0.05F && state.presence > 0.9F && state.seat != null)
             threads(state, state.seat, poseStack, collector, camera);
     }
 
