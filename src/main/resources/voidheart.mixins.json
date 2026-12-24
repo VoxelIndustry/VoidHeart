@@ -158,6 +158,7 @@
     "client.MixinGameRendererKleinDim",
     "client.MixinGameRendererSingingBlur",
     "client.MixinCameraSinging",
+    "client.MixinClientUtilGeckoClock",
     "client.MixinSoundEngineSinging",
     "client.MixinSoundEngineDeafened",
     "client.MixinSubtitleOverlayDeafened",
