@@ -169,6 +169,12 @@ public final class VoidPalatine
         }, interior);
     }
 
+    /** Whether a space is a hall newcomers enter the halls by. */
+    public static boolean isThreshold(long key, PalatineVolumes.Volume space)
+    {
+        return HallInterior.kindOf(key, space) == HallInterior.Kind.THRESHOLD;
+    }
+
     private static String nameOf(HallInterior.Kind kind)
     {
         return kind.name().toLowerCase(java.util.Locale.ROOT);

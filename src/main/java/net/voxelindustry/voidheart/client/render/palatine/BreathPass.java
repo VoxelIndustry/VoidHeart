@@ -28,7 +28,8 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
  * The halls' breath on the loaded land: one pass over the drawn world before the hand, see {@code palatine_breath.fsh}, brightening the green lines of
- * light where a wave is passing or a flare runs out of a confluence or a fallen shard, found from each pixel's depth. It runs only while either lies within the land's reach, never past where the land is wholly fogged,
+ * light where a wave is passing or a flare runs out of a confluence or a fallen shard, and putting them out round a keeper ({@link KeeperShades}), found
+ * from each pixel's depth. It runs only while any of them lies within the land's reach, never past where the land is wholly fogged,
  * where the horizon breathes in its own shader, and not at all under Iris, whose pipeline replaces vanilla's.
  */
 public final class BreathPass
@@ -37,7 +38,7 @@ public final class BreathPass
     private static final String     UNIFORMS = "PalatineBreath";
     /** The flares' shape, then each one's place and fronts. */
     static final int                FLARES_SIZE  = 16 * (1 + 2 * PalatineFlaresClient.MOST);
-    private static final int        UNIFORM_SIZE = new Std140SizeCalculator().putMat4f().putVec4().putVec4().putVec4().get() + FLARES_SIZE;
+    private static final int        UNIFORM_SIZE = new Std140SizeCalculator().putMat4f().putVec4().putVec4().putVec4().get() + FLARES_SIZE + KeeperShades.SIZE;
 
     private static boolean failed;
     /** Where the land was wholly fogged last frame, spherically and cylindrically, as the horizon read it. */
@@ -45,6 +46,7 @@ public final class BreathPass
     private static float cylindricalEnd;
     private static boolean ran;
     private static boolean flaring;
+    private static boolean shading;
 
     private BreathPass()
     {
@@ -69,10 +71,17 @@ public final class BreathPass
         return flaring;
     }
 
+    /** Whether a keeper darkened the lines near it on the last frame, for tests. */
+    public static boolean shading()
+    {
+        return shading;
+    }
+
     public static void apply(GameRenderer renderer, GraphicsResourceAllocator pool)
     {
         ran = false;
         flaring = false;
+        shading = false;
         var minecraft = Minecraft.getInstance();
         if (failed || minecraft.level == null || IrisCompat.useIris() || sphericalEnd <= 0)
             return;
@@ -86,7 +95,9 @@ public final class BreathPass
             return;
         var flares = PalatineFlaresClient.now(position.x, position.y, position.z, partialTick);
         flaring = PalatineFlaresClient.within(flares, reach);
-        if (!flaring && !PalatineBreath.glowsWithin(phase, reach / PalatineBreath.WAVELENGTH))
+        var shades = KeeperShades.near(minecraft.level, position, reach, partialTick);
+        shading = !shades.isEmpty();
+        if (!flaring && !shading && !PalatineBreath.glowsWithin(phase, reach / PalatineBreath.WAVELENGTH))
             return;
 
         try
@@ -95,7 +106,7 @@ public final class BreathPass
             if (chain == null)
                 return;
             var inverse = camera.getViewRotationProjectionMatrix(new Matrix4f()).invert();
-            setUniforms(chain, inverse, travel(phase), flares);
+            setUniforms(chain, inverse, travel(phase), flares, shades);
             chain.process(renderer.mainRenderTarget(), pool);
             ran = true;
         }
@@ -135,7 +146,7 @@ public final class BreathPass
         }
     }
 
-    private static void setUniforms(PostChain chain, Matrix4f inverse, float[] travel, List<PalatineFlaresClient.Flare> flares)
+    private static void setUniforms(PostChain chain, Matrix4f inverse, float[] travel, List<PalatineFlaresClient.Flare> flares, List<KeeperShades.Shade> shades)
     {
         for (var pass : ((KleinDimPostChainAccessor) chain).voidheart$passes())
         {
@@ -150,6 +161,7 @@ public final class BreathPass
                         .putVec4((float) PalatineBreath.SWELL, (float) PalatineBreath.EBB, PalatineBreath.LIFT, PalatineBreath.FLARE)
                         .putVec4(sphericalEnd, cylindricalEnd, 0, 0);
                 putFlares(builder, flares);
+                KeeperShades.put(builder, shades);
                 var data = builder.get();
                 var old = uniforms.put(UNIFORMS, RenderSystem.getDevice().createBuffer(() -> "Halls breath", GpuBuffer.USAGE_UNIFORM, data));
                 if (old != null)

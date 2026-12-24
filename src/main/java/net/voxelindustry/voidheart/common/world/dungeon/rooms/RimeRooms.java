@@ -231,6 +231,9 @@ final class RimeRooms
                         support(c, c.alongX ? u : v, tread, c.alongX ? v : u);
                     }
                 }
+                // The flight tops out beside the wall walk rather than onto it ahead, so the walk beside the top tread is its landing
+                for (int y = top; y <= top + TOP_HEADROOM; y++)
+                    c.keepUV(from + step * top, y, thickness);
                 return;
             }
         }

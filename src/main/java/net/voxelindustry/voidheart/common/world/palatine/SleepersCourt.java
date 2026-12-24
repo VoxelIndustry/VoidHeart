@@ -22,14 +22,13 @@ final class SleepersCourt
     static final int HEIGHT = 9;
     static final int DEPTH = 3;
     /** A figure's height, standing on the alcove's floor. */
-    static final int FIGURE = 8;
+    static final int FIGURE = Sleeper.HEIGHT;
     /** How far from the hall's corners the alcoves keep. */
     private static final int CORNER = 4;
 
     private final HallInterior.Site site;
     private final Volume hall;
     private final HallInterior interior;
-    private int sleepers;
 
     private SleepersCourt(HallInterior.Site site)
     {
@@ -46,7 +45,7 @@ final class SleepersCourt
             for (int wall = 0; wall < 4; wall++)
                 court.wall(wall, level);
         }
-        return court.sleepers > 0 ? court.interior : null;
+        return !court.interior.sleepers.isEmpty() ? court.interior : null;
     }
 
     /** The alcoves along one wall at a level: wall 0 and 1 the low and high x, 2 and 3 the low and high z. */
@@ -86,12 +85,13 @@ final class SleepersCourt
         interior.detail.add(PlanBox.of(frame[0], frame[1], frame[2], frame[3], frame[4], frame[5], CARVED_DARK, PlanBox.DRESS_STONE));
         int[] lintel = cell(wall, a + 2, a + 2, y + HEIGHT, y + HEIGHT, 1, 1);
         interior.detail.add(PlanBox.of(lintel[0], lintel[1], lintel[2], lintel[3], lintel[4], lintel[5], CARVED, PlanBox.DRESS_STONE));
-        if (sleepers == 0)
+        if (interior.sleepers.isEmpty())
         {
             int[] spot = cell(wall, a + 2, a + 2, y, y, -4, -4);
             interior.spots.add(new CellPlan.Spot(spot[0], y, spot[2], "sleeper"));
         }
-        sleepers++;
+        int[] front = cell(wall, a + 2, a + 2, y, y, DEPTH - 1, DEPTH - 1);
+        interior.sleepers.add(new Sleeper(front[0], y, front[2], wall == 0 ? 1 : wall == 1 ? -1 : 0, wall == 2 ? 1 : wall == 3 ? -1 : 0, false));
     }
 
     private void add(List<PlanBox> list, int[] b, PalatineMaterial material)

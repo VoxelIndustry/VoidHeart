@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.world.palatine;
 
+import net.voxelindustry.voidheart.common.content.palatine.keeper.PalatinePosts;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -59,6 +60,30 @@ class ProcessionalTest
                 assertThat(PalatineVolumes.scatter(seed, v.x0() - 8, v.z0() - 8, v.x0() + 8, v.z0() + 8).volumes()).contains(v);
             }
         }
+    }
+
+    /** A company of Footmen keeping a processional is twice as long as any other, its files wide apart. */
+    @Test
+    void longCompaniesKeepTheProcessional()
+    {
+        long seed = SEEDS[0];
+        int kept = 0, cells = 0;
+        for (var node : cellsOf(nearest(seed)))
+        {
+            cells++;
+            // Those watching a disruption field from its edge stand in no company
+            var company = PalatinePosts.of(seed, node).stream().filter(post -> post.kind() == PalatinePosts.Kind.FOOTMAN && post.run() >= 0).toList();
+            if (company.size() < 16)
+                continue;
+            kept++;
+            assertThat(company).hasSizeLessThanOrEqualTo(24);
+            assertThat(company.getFirst().run()).isEqualTo(8);
+            // Its files run down the processional's length
+            int axis = PalatineSeat.axis(seed);
+            assertThat(company.stream().map(post -> axis == PalatineVolumes.X ? post.z() : post.x()).distinct()).hasSize(2);
+        }
+        System.out.println("Long companies in " + kept + " of the " + cells + " cells of a processional");
+        assertThat(kept).isPositive();
     }
 
     /** Along the whole of a processional, colossi stand whole on both sides of every cell's edge, faced with a socket, and one can stand before each. */

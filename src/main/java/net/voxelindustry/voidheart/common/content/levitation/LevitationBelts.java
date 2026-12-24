@@ -19,6 +19,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.voxelindustry.voidheart.common.content.armor.ArmorBalance;
 import net.voxelindustry.voidheart.common.content.armor.ArmorWear;
+import net.voxelindustry.voidheart.common.content.palatine.keeper.StolenLift;
 import net.voxelindustry.voidheart.common.energy.VoidEnergy;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
@@ -154,6 +155,13 @@ public final class LevitationBelts
             powered = state.granted();
         else
             powered = VoidEnergy.available(level, player.blockPosition(), player) >= FLIGHT_COST;
+        // With their lift stolen nothing holds them up, nor lets them down gently
+        boolean dropped = StolenLift.dropped(player);
+        if (dropped)
+        {
+            powered = false;
+            fadeSince = -1;
+        }
 
         boolean granted = state.granted();
         // Flight given by anything else stays theirs to take back
@@ -169,7 +177,7 @@ public final class LevitationBelts
         }
         else if (!powered && granted)
         {
-            if (abilities.flying && player.isAlive() && !held(player))
+            if (abilities.flying && player.isAlive() && !held(player) && !dropped)
                 fadeSince = now;
             abilities.mayfly = false;
             abilities.flying = false;

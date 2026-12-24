@@ -72,6 +72,7 @@ public class LevitationBeltClientTest implements FabricClientGameTest
                 fadesOutOfField(context, server, Y + 24, true);
                 fadesOutOfField(context, server, Y + 4, false);
                 caughtAgain(context, server);
+            robbed(context, server);
             }
             finally
             {
@@ -346,6 +347,17 @@ public class LevitationBeltClientTest implements FabricClientGameTest
             expect(!LevitationBelts.state(player).fading(), "A caught wearer should no longer fade");
             expect(player.getY() > CHAIN_3.getY(), "The wearer should be caught in the air, is at " + player.getY());
         });
+    }
+
+    /** With their lift stolen the belt lets its wearer fall at once, with no drift, and lifts them again once it is back. */
+    private static void robbed(ClientGameTestContext context, TestServerContext server)
+    {
+        fly(context, server, FIELD_X, Y + 2, FIELD_Z);
+        server.runCommand("effect give @a voidheart:stolen_lift 3 2 true");
+        waitFor(context, server, 5, "The belt should let go of a wearer whose lift is gone", minecraft -> !player(minecraft).getAbilities().flying && !player(minecraft).getAbilities().mayfly);
+        server.runOnServer(minecraft -> expect(!LevitationBelts.state(player(minecraft)).fading(), "Lift stolen should not fade, but go"));
+        waitForClient(context, 10, "The client should let go too", minecraft -> !minecraft.player.getAbilities().flying);
+        waitFor(context, server, 100, "In the field the belt should give flight again once the lift is back", minecraft -> player(minecraft).getAbilities().mayfly);
     }
 
     /**

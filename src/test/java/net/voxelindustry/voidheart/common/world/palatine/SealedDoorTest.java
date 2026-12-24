@@ -95,7 +95,12 @@ class SealedDoorTest
                 for (int u = m - half - 1; u <= m + half; u++)
                 {
                     for (int y = f; y <= f + SealedDoor.HEIGHT; y++)
-                        assertThat(at(region, door, u, y, face)).as("the doorway's face at %d %d of %s", u, y, where).isEqualTo(PalatineMaterial.AIR);
+                    {
+                        // Nothing stands in it but the figures by its wicket
+                        int x = door.x(u, face), z = door.z(u, face), up = y;
+                        boolean figure = PalatinePlans.get(seed, NodePos.containing(x, z)).sleepers.stream().anyMatch(sleeper -> sleeper.door() && sleeper.holds(x, up, z));
+                        assertThat(at(region, door, u, y, face)).as("the doorway's face at %d %d of %s", u, y, where).isEqualTo(figure ? PalatineMaterial.METAL : PalatineMaterial.AIR);
+                    }
                 }
                 assertThat(at(region, door, m - half + 4, f + 40, leaves)).as("a leaf of " + where).isEqualTo(PalatineMaterial.METAL);
                 assertThat(at(region, door, m + half - 4, f + 90, leaves)).as("a leaf of " + where).isEqualTo(PalatineMaterial.METAL);

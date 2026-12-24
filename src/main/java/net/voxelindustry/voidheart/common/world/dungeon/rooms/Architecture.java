@@ -230,7 +230,8 @@ final class Architecture
 
     private static void climb(RoomCanvas c, int top)
     {
-        int near = GALLERY_WIDTH + 2;
+        // Right against the gallery's edge, so a flight climbing back toward it tops out straight onto the gallery, not a block short of it
+        int near = GALLERY_WIDTH + 1;
         boolean forward = true;
         for (int y = 0; y < top; y += STOREY)
         {

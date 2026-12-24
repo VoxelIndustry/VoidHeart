@@ -17,6 +17,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.attribute.AmbientMoodSettings;
 import net.minecraft.world.attribute.EnvironmentAttributes;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.block.Block;
@@ -87,7 +88,8 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
  * scala and seen from their lookouts in the dark and with night vision; every block of the chunk underfoot is what the plan says; and a wall broken
  * there drops its block, knits back as the plan has it, and broken again drops nothing. The halls breathe: a wave held in view brightens the lines of the
  * land and the horizon, held between two waves it leaves them still, and let go it sounds its swell as the next wave reaches the player, in the halls'
- * own air. Drops of light fall down the conduits, caught passing the eyes and gone again, and motes gather over the abyss, brighter at the breath's crest.
+ * own air. Night vision lights the stone and leaves the haze dark. Drops of light fall down the conduits, caught passing the eyes and gone again, and
+ * motes gather over the abyss, brighter at the breath's crest.
  */
 public class PalatineClientTest implements FabricClientGameTest
 {
@@ -1149,7 +1151,7 @@ public class PalatineClientTest implements FabricClientGameTest
             expect(context.computeOnClient(minecraft -> BreathPass.ran()), "A wave held " + BREATH_ON_LAND + " blocks down the gallery should be drawn on the land");
             holdBreath(context, server, 0.5);
             look(context, server, feet, feet[0] + dx * 300, eye + 4, feet[2] + dz * 300, "palatine-breath-gallery-still");
-            expect(!context.computeOnClient(minecraft -> BreathPass.ran() && !BreathPass.flaring()), "Held between two waves, the land's breath should not be drawn");
+            expect(!context.computeOnClient(minecraft -> BreathPass.ran() && !BreathPass.flaring() && !BreathPass.shading()), "Held between two waves, the land's breath should not be drawn");
 
             context.runOnClient(PalatineClientTest::checkSoundsResolve);
             var ambience = VoidHeartSounds.PALATINE;
@@ -1985,6 +1987,7 @@ public class PalatineClientTest implements FabricClientGameTest
         context.waitTicks(2);
         var stats = context.computeOnClient(minecraft -> PalatineHorizon.stats());
         System.out.printf("Palatine horizon: %d cells held, %d drawn with %d quads looking along the void%n", stats.cells(), stats.drawnCells(), stats.drawnQuads());
+        nightVisionHaze(context, server);
         double sweptShown = sweepMillis(context);
         context.runOnClient(minecraft -> PalatineHorizon.hide(true));
         double sweptHidden = sweepMillis(context);
@@ -2063,6 +2066,31 @@ public class PalatineClientTest implements FabricClientGameTest
         look(context, server, feet, feet[0] + 1000, eye, feet[2] + 1000, "palatine-horizon-across-far");
         fps = context.computeOnClient(minecraft -> minecraft.getFps());
         System.out.printf("Palatine horizon performance: %d fps at %d view chunks%n", fps, VIEW_CHUNKS);
+    }
+
+    /** Night vision lights the land's stone, but the haze it and the horizon fade into stays as dark as without it. */
+    private static void nightVisionHaze(ClientGameTestContext context, TestServerContext server)
+    {
+        float before = strongestHaze(context);
+        server.runCommand("effect give @a minecraft:night_vision 600 0 true");
+        waitForClient(context, 100, "Night vision should reach the player", minecraft -> minecraft.player.hasEffect(MobEffects.NIGHT_VISION));
+        context.waitTicks(2);
+        context.takeScreenshot("palatine-horizon-along-night-vision");
+        float after = strongestHaze(context);
+        server.runCommand("effect clear @a");
+        waitForClient(context, 100, "Night vision should wear off", minecraft -> !minecraft.player.hasEffect(MobEffects.NIGHT_VISION));
+        context.waitTicks(2);
+        System.out.printf("Palatine haze: strongest at %.3f, %.3f under night vision%n", before, after);
+        expect(after <= before + 0.01F, "Night vision should leave the halls' haze dark, its strongest part went from " + before + " to " + after);
+    }
+
+    private static float strongestHaze(ClientGameTestContext context)
+    {
+        return context.computeOnClient(minecraft ->
+        {
+            var haze = minecraft.gameRenderer.gameRenderState().levelRenderState.cameraRenderState.fogData.color;
+            return Math.max(haze.x, Math.max(haze.y, haze.z));
+        });
     }
 
     /** Degrees the camera turns between the captures that judge how steady far lit lines stay. */

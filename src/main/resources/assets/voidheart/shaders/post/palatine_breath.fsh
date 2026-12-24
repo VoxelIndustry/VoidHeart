@@ -6,6 +6,9 @@
 // The halls' breath on the loaded land: the lines of light swell as a wave or a flare reaches them and ebb after it, each pixel finding where it lies from the depth.
 // Only the halls' green light is touched, picked by its hue; the horizon past where the land is wholly fogged breathes in its own shader.
 
+// The keepers darkening the lines near them
+const int SHADES = 8;
+
 uniform sampler2D InSampler;
 uniform sampler2D DepthSampler;
 
@@ -29,6 +32,10 @@ layout(std140) uniform PalatineBreath {
     vec4 FlareShape;
     vec4 FlarePlaces[FLARES];
     vec4 FlareFronts[FLARES];
+    // x: how near a keeper the lines are out, y: how far off they are whole, z: how much of them is left, w: how many keepers there are
+    vec4 ShadeShape;
+    // xyz: where each is from the camera, w: how much of it is out of the stone
+    vec4 Shades[SHADES];
 };
 
 layout(location = 0) out vec4 fragColor;
@@ -59,5 +66,10 @@ void main() {
     for (int n = 0; n < int(FlareShape.w); n++) {
         glow = max(glow, flareGlow(offset, FlareShape, FlarePlaces[n], FlareFronts[n]));
     }
-    fragColor = vec4(mix(color.rgb, breathe(color.rgb, glow, Shape), amount), 1.0);
+    float left = 1.0;
+    for (int n = 0; n < int(ShadeShape.w); n++) {
+        float dark = 1.0 - smoothstep(ShadeShape.x, ShadeShape.y, distance(offset, Shades[n].xyz));
+        left = min(left, 1.0 - (1.0 - ShadeShape.z) * dark * Shades[n].w);
+    }
+    fragColor = vec4(mix(color.rgb, breathe(color.rgb, glow * left, Shape) * left, amount), 1.0);
 }
