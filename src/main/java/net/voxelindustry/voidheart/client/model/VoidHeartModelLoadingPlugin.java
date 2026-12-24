@@ -4,6 +4,8 @@ import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.client.resources.model.sprite.MaterialBaker;
 import net.minecraft.world.level.block.Block;
+import net.voxelindustry.voidheart.client.glebe.GlebeCellModel;
+import net.voxelindustry.voidheart.client.glebe.GlebeSheets;
 import net.voxelindustry.voidheart.client.model.conduit.ConduitBakedModel;
 import net.voxelindustry.voidheart.client.model.conduit.ConduitSpriteManager;
 import net.voxelindustry.voidheart.client.model.monolith.VoidMonolithBakedModel;
@@ -11,6 +13,7 @@ import net.voxelindustry.voidheart.client.model.monolith.VoidMonolithSpriteManag
 import net.voxelindustry.voidheart.client.model.portalframe.PortalFrameBakedModel;
 import net.voxelindustry.voidheart.client.model.portalframe.PortalFrameCoreBakedModel;
 import net.voxelindustry.voidheart.client.model.portalframe.PortalFrameVeinSpriteManager;
+import net.voxelindustry.voidheart.common.content.glebe.GlebeContent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 
 import java.util.Map;
@@ -31,12 +34,16 @@ public class VoidHeartModelLoadingPlugin implements ModelLoadingPlugin
                 VoidHeartBlocks.VOID_CONDUIT, ConduitBakedModel::new
         );
 
+        var glebe = java.util.Set.of(GlebeContent.GLEBE_CARPET, GlebeContent.GLEBE_STALK, GlebeContent.GLEBE_CREEPER, GlebeContent.GLEBE_CANOPY,
+                GlebeContent.GLEBE_ROOT, GlebeContent.GLEBE_TRUNK, GlebeContent.HEDGE_CROSS);
+
         pluginContext.modifyBlockModelAfterBake().register((model, context) ->
         {
             // Any door a Void Key can link may be drawn as a void door
             if (net.voxelindustry.voidheart.client.render.door.DoorGuise.turns(context.state()))
                 return new net.voxelindustry.voidheart.client.render.door.DoorGuiseModel(model);
-            var wrapper = wrappers.get(context.state().getBlock());
+            Function<BlockStateModel, BlockStateModel> wrapper = glebe.contains(context.state().getBlock()) ? GlebeCellModel::new
+                    : wrappers.get(context.state().getBlock());
             if (wrapper == null)
                 return model;
 
@@ -53,6 +60,7 @@ public class VoidHeartModelLoadingPlugin implements ModelLoadingPlugin
         VoidMonolithSpriteManager.loadSprites(materials);
         PortalFrameVeinSpriteManager.loadSprites(materials);
         ConduitSpriteManager.loadSprites(materials);
+        GlebeSheets.loadSprites(materials);
         spritesLoadedFrom = materials;
     }
 }

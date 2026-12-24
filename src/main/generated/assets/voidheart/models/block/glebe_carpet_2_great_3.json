@@ -1752,7 +1752,7 @@
     {
       "faces": {
         "east": {
-          "texture": "#g1",
+          "texture": "#g4",
           "tintindex": 1,
           "uv": [
             9.0,
@@ -1762,7 +1762,7 @@
           ]
         },
         "north": {
-          "texture": "#g1",
+          "texture": "#g4",
           "tintindex": 1,
           "uv": [
             9.0,
@@ -1772,7 +1772,7 @@
           ]
         },
         "south": {
-          "texture": "#g1",
+          "texture": "#g4",
           "tintindex": 1,
           "uv": [
             9.0,
@@ -1782,7 +1782,7 @@
           ]
         },
         "up": {
-          "texture": "#g1",
+          "texture": "#g4",
           "tintindex": 1,
           "uv": [
             9.0,
@@ -1792,7 +1792,7 @@
           ]
         },
         "west": {
-          "texture": "#g1",
+          "texture": "#g4",
           "tintindex": 1,
           "uv": [
             9.0,
@@ -1914,9 +1914,10 @@
   ],
   "textures": {
     "g0": "voidheart:block/glebe_carpet_2_1",
-    "g1": "voidheart:block/glebe_thistle_leaf",
+    "g1": "voidheart:block/glebe_spined",
     "g2": "voidheart:block/glebe_thistle_cup",
     "g3": "voidheart:block/glebe_burr_great",
+    "g4": "voidheart:block/glebe_thistle_leaf",
     "particle": "voidheart:block/glebe_carpet_2_1"
   }
 }

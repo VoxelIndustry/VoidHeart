@@ -14,8 +14,8 @@ import net.voxelindustry.voidheart.common.content.glebe.WildStock;
 public final class GeneSketch
 {
     private static final int   SIZE  = StrainSketch.SIZE;
-    private static final int[] OWN   = { 0xFF145037, 0xFF277D63, 0xFF36C5B0 };
-    private static final int[] RIVAL = { 0xFF3A2C4E, 0xFF5E4C78, 0xFF8A7A99 };
+    private static final int[] OWN   = { 0xFF2C5230, 0xFF3F7038, 0xFF5E9648 };
+    private static final int[] RIVAL = { 0xFF4A4A2E, 0xFF76744A, 0xFFA8A472 };
     private static final int[] GOLD  = { 0xFF5C4420, 0xFF9A7A34, 0xFFF4D670 };
     private static final int[] ROSE  = { 0xFF4E2230, 0xFF9A4A5C, 0xFFEF8A98 };
     private static final int   STONE = 0xFFB4ABBE;
@@ -81,7 +81,11 @@ public final class GeneSketch
             for (int x = BUSH_INSET[row]; x < SIZE - BUSH_INSET[row]; x++)
             {
                 int tone = row + x / 3 + (x * 7 + row * 11) % 5 - 2;
-                pixels[BUSH_TOP + row][x] = body[tone < 4 ? 2 : tone < 9 ? 1 : 0];
+                int colour = tone < 4 ? 2 : tone < 9 ? 1 : 0;
+                // A feed's own trim on the leaves the light falls on, when its colours hold one
+                if (body.length > 3 && (tone < 2 || tone < 9 && (x * 3 + row * 5) % 7 == 0))
+                    colour = 3;
+                pixels[BUSH_TOP + row][x] = body[colour];
             }
         return pixels;
     }

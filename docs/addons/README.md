@@ -343,7 +343,7 @@ registrar.glebeYield("pearl_dew", new YieldDefinition(2, Identifier.fromNamespac
 - **Weight:** what the gene weighs against its strain's vigour while it shows. VoidHeart's own weigh 1 to 3.
 - **Research:** what a player needs before a strain showing the gene takes for them.
 - **Mutagens:** an item tag. Its items force the gene at the Grafting Bench. VoidHeart's own mutagens keep their meaning, and REI doesn't list an addon's.
-- **Colour:** marks the gene in the strain's sketch, and a temper in its spore clouds.
+- **Colour:** marks the gene in the strain's sketch, and a temper in its spore clouds and on the plant.
 
 **Dominance:** an addon's gene is recessive to all of VoidHeart's own at its place, so a strain shows it only once it carries nothing else there. Sports, rare weeds and a Strand of Creation can also give it.
 
@@ -359,7 +359,7 @@ VoidHeart never calls it for anyone the strain may not harm, such as a player wh
 - **`ripe`:** called every glebe step, eight seconds, for each ripe cell whose feed is met.
 - **`harvest`:** a player used an item or an empty hand on a ripe cell. The items you return drop there and the cell has to ripen again. Return nothing to leave it ripe.
 
-**Look:** ripe cells of every addon's yield share one look, pale puffballs.
+**Look:** ripe cells of every addon's yield share one look, pale puffballs. Plants with an addon's temper bear small knobs on their stems, in its colour.
 
 **Text:** `<modid>.glebe.allele.<path>` is the gene's name and `<modid>.glebe.trait.<path>` is what it does, shown on a scion. `<modid>.glebe.hint.<path>` is optional: one line saying where the gene might be found, which the Herbal shows a player who hasn't met it yet. Without it, the Herbal says nothing tells where it grows.
 

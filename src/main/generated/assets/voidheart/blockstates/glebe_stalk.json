@@ -1793,6 +1793,280 @@
     {
       "apply": [
         {
+          "model": "voidheart:block/glebe_stalk_marks_1_0"
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_marks_1_0",
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_marks_1_0",
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_marks_1_0",
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_marks_1_1"
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_marks_1_1",
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_marks_1_1",
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_marks_1_1",
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_marks_1_2"
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_marks_1_2",
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_marks_1_2",
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_marks_1_2",
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_marks_1_3"
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_marks_1_3",
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_marks_1_3",
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_marks_1_3",
+          "y": 270
+        }
+      ],
+      "when": {
+        "stage": "1",
+        "top": "false"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/glebe_stalk_marks_2_0"
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_marks_2_0",
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_marks_2_0",
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_marks_2_0",
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_marks_2_1"
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_marks_2_1",
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_marks_2_1",
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_marks_2_1",
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_marks_2_2"
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_marks_2_2",
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_marks_2_2",
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_marks_2_2",
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_marks_2_3"
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_marks_2_3",
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_marks_2_3",
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_marks_2_3",
+          "y": 270
+        }
+      ],
+      "when": {
+        "stage": "2",
+        "top": "false",
+        "yield": "0|1|2|3|4|5|6|7|9"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/glebe_stalk_top_marks_1_0"
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_top_marks_1_0",
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_top_marks_1_0",
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_top_marks_1_0",
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_top_marks_1_1"
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_top_marks_1_1",
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_top_marks_1_1",
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_top_marks_1_1",
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_top_marks_1_2"
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_top_marks_1_2",
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_top_marks_1_2",
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_top_marks_1_2",
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_top_marks_1_3"
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_top_marks_1_3",
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_top_marks_1_3",
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_top_marks_1_3",
+          "y": 270
+        }
+      ],
+      "when": {
+        "stage": "1",
+        "top": "true"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/glebe_stalk_top_marks_2_0"
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_top_marks_2_0",
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_top_marks_2_0",
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_top_marks_2_0",
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_top_marks_2_1"
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_top_marks_2_1",
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_top_marks_2_1",
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_top_marks_2_1",
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_top_marks_2_2"
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_top_marks_2_2",
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_top_marks_2_2",
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_top_marks_2_2",
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_top_marks_2_3"
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_top_marks_2_3",
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_top_marks_2_3",
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/glebe_stalk_top_marks_2_3",
+          "y": 270
+        }
+      ],
+      "when": {
+        "stage": "2",
+        "top": "true",
+        "yield": "0|1|2|3|4|5|6|7|9"
+      }
+    },
+    {
+      "apply": [
+        {
           "model": "voidheart:block/glebe_undergrowth_0"
         },
         {
