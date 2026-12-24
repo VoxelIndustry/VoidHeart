@@ -101,14 +101,18 @@ public final class GlebeFoliage
     public static final Sprite STEM    = new Sprite(ORNAMENTS, 6, 4, 1, 8);
     public static final Sprite CLOD    = new Sprite(SOIL, 0, 0, 16, 16);
 
-    // The marks a strain's temper shows, which `glebe_marks.lua` draws in their own colours: a spike, the green stem a mark stands on, a tendril and a
-    // small one, a bell and its brim, a petal and the gold at its heart, a trap's lobe from inside and from behind, and an addon's knob, pale for its tint
+    // The marks a strain's temper shows, which `glebe_marks.lua` draws in their own colours: a spike and its foot, the green stem a mark stands on, a
+    // tendril, the coil it ends in and a small one with their edges, a bell and its brim, a petal and the gold at its heart, a trap's lobe from inside and
+    // from behind, and an addon's knob, pale for its tint
     public static final String TEMPERS       = "glebe_marks";
     public static final Sprite MARK_SPIKE    = new Sprite(TEMPERS, 0, 0, 1, 8);
     public static final Sprite MARK_STEM     = new Sprite(TEMPERS, 1, 0, 1, 8);
-    public static final Sprite SPIKE_FOOT    = new Sprite(TEMPERS, 4, 12, 2, 2);
-    public static final Sprite TENDRIL       = new Sprite(TEMPERS, 2, 0, 6, 8);
-    public static final Sprite SMALL_TENDRIL = new Sprite(TEMPERS, 0, 12, 4, 4);
+    public static final Sprite SPIKE_FOOT    = new Sprite(TEMPERS, 4, 12, 2, 4);
+    public static final Sprite TENDRIL       = new Sprite(TEMPERS, 15, 6, 1, 8);
+    public static final Sprite COIL          = new Sprite(TEMPERS, 2, 0, 5, 5);
+    public static final Sprite SMALL_COIL    = new Sprite(TEMPERS, 0, 12, 4, 4);
+    public static final Sprite COIL_TOP      = new Sprite(TEMPERS, 2, 6, 3, 1);
+    public static final Sprite COIL_SIDE     = new Sprite(TEMPERS, 7, 12, 1, 3);
     public static final Sprite BELL          = new Sprite(TEMPERS, 8, 0, 3, 3);
     public static final Sprite BRIM_EDGE     = new Sprite(TEMPERS, 11, 0, 5, 1);
     public static final Sprite BRIM          = new Sprite(TEMPERS, 11, 1, 5, 5);
@@ -1541,6 +1545,9 @@ public final class GlebeFoliage
     private static final int[] MARK_STANDS = { 0, 4, 6 };
     private static final int[] MARK_JUTS   = { 0, 1, 2 };
 
+    /** How thick a Snaring strain's coils are. */
+    private static final float COIL_THICK = 1;
+
     /** A carpet's marks, standing round its middle out of its leaves. */
     public static List<Part> carpetMarks(int stage, int shape, Tint temper)
     {
@@ -1645,7 +1652,7 @@ public final class GlebeFoliage
     }
 
     /**
-     * One mark, growing from a frame's foot the way it points: a clump of thorns; two tendrils coiled at their ends; a bell nodding from a crook, always
+     * One mark, growing from a frame's foot the way it points: a clump of thorns; a tendril coiled at its end; a bell nodding from a crook, always
      * mouth down; an open blossom; a trap of two toothed lobes; or, for an addon's temper, a cluster of knobs.
      */
     private static void mark(List<Part> parts, Tint temper, Frame frame, int stem, SplittableRandom random)
@@ -1655,20 +1662,21 @@ public final class GlebeFoliage
         {
             case THORNED ->
             {
-                // Each stepped to a point from a foot twice as wide, or it reads as a stick
-                int foot = stem >= MARK_STANDS[1] ? 2 : 1;
+                int tall = stem >= MARK_STANDS[1] ? stem + 1 : stem + 2;
                 for (int i = 0; i < 3; i++)
                 {
+                    // Each stepped to a point from a foot twice as wide and half as tall as it is, or it reads as a peg
+                    int height = i == 0 ? tall : Math.max(2, tall - 2);
+                    int foot = height / 2;
                     var spike = fanned(frame, turn + i * 120, i == 0 ? 0.12F : 0.6F);
                     parts.add(spike.course(2, 0, foot, SPIKE_FOOT, SPIKE_FOOT, 0, true, false, temper));
-                    parts.add(spike.course(1, foot, i == 0 ? stem : Math.max(1, stem - 2), MARK_SPIKE, MARK_SPIKE, 0, true, false, temper));
+                    parts.add(spike.course(1, foot, height - foot, MARK_SPIKE, MARK_SPIKE, 0, true, false, temper));
                 }
             }
             case SNARING ->
             {
-                var sprite = stem >= MARK_STANDS[1] ? TENDRIL : SMALL_TENDRIL;
-                for (int i = 0; i < 2; i++)
-                    parts.add(fanned(frame, turn + i * 160, 0.3F).plane(Direction.Axis.Z, new float[] { 0, sprite.h() / 2F, 0 }, sprite, sprite.h() / 2F, temper));
+                boolean stands = stem >= MARK_STANDS[1];
+                tendril(parts, temper, frame, stands ? stem : stem + 1, stem >= MARK_STANDS[2] ? COIL : SMALL_COIL, inward(frame, turn));
             }
             case SOPORIFIC -> bell(parts, temper, frame, stem, turn);
             case NOURISHING ->
@@ -1689,6 +1697,53 @@ public final class GlebeFoliage
         }
     }
 
+    /**
+     * A tendril bowed away from the side it curls to, ending in a tight coil a pixel thick like a young fern's, so that it reads as one from any side and
+     * from afar, where a loose one drawn as a line on a sheet is only a scribble.
+     */
+    private static void tendril(List<Part> parts, Tint temper, Frame frame, int stem, Sprite coil, float[] side)
+    {
+        var y = frame.y;
+        // Its breadth lies toward the side it curls to
+        var curled = Frame.along(frame.foot, y, new float[] { side[1] * y[2] - side[2] * y[1], side[2] * y[0] - side[0] * y[2], side[0] * y[1] - side[1] * y[0] });
+        var bow = curled.at(-stem / 4F, stem / 2F, 0);
+        parts.add(rod(frame.foot, bow, TENDRIL, temper, false));
+        parts.add(rod(bow, curled.at(0, stem, 0), TENDRIL, temper, false));
+
+        float half = coil.w() / 2F, inner = half - 1;
+        var middle = new float[] { half - 0.5F, stem + inner, 0 };
+        var broad = new EnumMap<Direction, Face>(Direction.class);
+        broad.put(Direction.SOUTH, whole(coil, false));
+        broad.put(Direction.NORTH, whole(coil, true));
+        parts.add(curled.part(middle, new float[] { half, half, COIL_THICK / 2 }, broad, temper));
+        // Its edges, leaving out the corners its round cuts off
+        var sides = new EnumMap<Direction, Face>(Direction.class);
+        var upright = new Face(COIL_SIDE.sheet(), COIL_SIDE.u(), COIL_SIDE.v(), COIL_SIDE.u() + COIL_THICK, COIL_SIDE.v() + inner * 2);
+        sides.put(Direction.EAST, upright);
+        sides.put(Direction.WEST, upright);
+        parts.add(curled.part(middle, new float[] { half, inner, COIL_THICK / 2 }, sides, temper));
+        var ends = new EnumMap<Direction, Face>(Direction.class);
+        var level = new Face(COIL_TOP.sheet(), COIL_TOP.u(), COIL_TOP.v(), COIL_TOP.u() + inner * 2, COIL_TOP.v() + COIL_THICK);
+        ends.put(Direction.UP, level);
+        ends.put(Direction.DOWN, level);
+        parts.add(curled.part(middle, new float[] { inner, half, COIL_THICK / 2 }, ends, temper));
+    }
+
+    /** A side of a frame for its mark to lean to: any for one jutting out, and for one that stands never outward, where it would reach past its block. */
+    private static float[] inward(Frame frame, float turn)
+    {
+        double angle = Math.toRadians(turn);
+        if (frame.y[1] > 0.8F)
+        {
+            angle = Math.atan2(frame.y[2], frame.y[0]) + Math.toRadians(90 + Math.floorMod((int) turn, 360) / 2F);
+            return new float[] { (float) Math.cos(angle), 0, (float) Math.sin(angle) };
+        }
+        var side = new float[3];
+        for (int axis = 0; axis < 3; axis++)
+            side[axis] = frame.x[axis] * (float) Math.cos(angle) + frame.z[axis] * (float) Math.sin(angle);
+        return side;
+    }
+
     /** A bell hung from the end of its stem, which bends over at its top when it stands, so the bell clears it. */
     private static void bell(List<Part> parts, Tint temper, Frame frame, int stem, float turn)
     {
@@ -1698,9 +1753,7 @@ public final class GlebeFoliage
         var away = new float[] { frame.y[0], 0, frame.y[2] };
         if (upright)
         {
-            // Never outward, where it would reach too far past its block
-            double nod = Math.atan2(frame.y[2], frame.y[0]) + Math.toRadians(90 + turn / 2);
-            away = new float[] { (float) Math.cos(nod), 0, (float) Math.sin(nod) };
+            away = inward(frame, turn);
             var bent = new float[] { end[0] + away[0] * 2.5F, end[1] + 1, end[2] + away[2] * 2.5F };
             parts.add(markStem(end, bent, temper));
             end = bent;
