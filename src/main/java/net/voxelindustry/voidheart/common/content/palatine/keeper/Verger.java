@@ -429,12 +429,14 @@ public class Verger extends PalatineKeeper
     private void face(Entity whom)
     {
         var pier = held();
+        // Its neck leaves the pier along the coil itself, not along where it leant last
+        trail.joints(SPACING, joints);
         double bearing = Math.atan2(whom.getZ() - pier.z(), whom.getX() - pier.x());
         double height = Mth.clamp(whom.getEyeY() + 5, pier.track().low() + 1, pier.track().high());
         var goal = new double[] { pier.x() + Math.cos(bearing) * LEAN, height, pier.z() + Math.sin(bearing) * LEAN };
         if (out <= 0)
         {
-            holding = joints[0] == null ? 0 : VergerNeck.reach(joints, pier.x(), pier.z(), goal, LEAN_MOST);
+            holding = VergerNeck.reach(joints, pier.x(), pier.z(), goal, LEAN_MOST);
             if (holding == 0)
             {
                 go(PROWL_SPEED);
@@ -595,6 +597,7 @@ public class Verger extends PalatineKeeper
     {
         int down = phaseTicks - WINDUP_TICKS, drawn = down - LUNGE_TICKS - HOLD_TICKS;
         var toward = PierTrack.between(rear, mark);
+        trail.joints(SPACING, joints);
         if (down <= 0)
         {
             out = Math.min(1, phaseTicks / (WINDUP_TICKS * 0.7));

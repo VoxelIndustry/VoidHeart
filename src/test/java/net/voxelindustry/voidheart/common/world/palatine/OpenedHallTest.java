@@ -13,7 +13,7 @@ class OpenedHallTest
     private static final int REACH = 2048;
     private static final int HALLS = 6;
     /** How far apart the columns looked down are, and how far in from the walls, past their tiers. */
-    private static final int STEP = 4;
+    private static final int STEP = 2;
     private static final int IN = 24;
 
     /** A hall whose floor the regions take out is open down to the abyss, but where something else hangs under it. */
@@ -35,12 +35,23 @@ class OpenedHallTest
                 assertThat(opened.bottom()).isEqualTo(Palatine.MIN_Y);
                 int columns = 0;
                 int solid = 0;
+                int over = 0;
+                int decked = 0;
                 for (int x = hall.x0() + IN; x <= hall.x1() - IN; x += STEP)
                 {
                     for (int z = hall.z0() + IN; z <= hall.z1() - IN; z += STEP)
                     {
                         int px = x;
                         int pz = z;
+                        if (volumes.stream().noneMatch(other -> other != hall && other.covers(px, pz) && other.shellBottom() < hall.y0() && other.roof() >= hall.y0() - Palatine.DECK))
+                        {
+                            over++;
+                            boolean floor = false;
+                            for (int y = hall.y0() - Palatine.DECK; y < hall.y0(); y++)
+                                floor |= !region.isAir(x, y, z);
+                            if (floor)
+                                decked++;
+                        }
                         if (volumes.stream().anyMatch(other -> other != hall && other.covers(px, pz) && other.shellBottom() < hall.y0()))
                             continue;
                         columns++;
@@ -55,12 +66,15 @@ class OpenedHallTest
                             solid++;
                     }
                 }
-                if (columns < 4)
+                if (over < 4)
                     continue;
                 here++;
-                System.out.printf("Opened %s of seed %d at %d %d %d: %d of %d columns under it solid%n", hall.kind(), seed, hall.centreX(), hall.y0(), hall.centreZ(), solid, columns);
-                assertThat(solid).as("columns left solid under the opened %s at %d %d %d of seed %d", hall.kind(), hall.centreX(), hall.y0(), hall.centreZ(), seed)
-                        .isLessThanOrEqualTo(columns / 4);
+                System.out.printf("Opened %s of seed %d at %d %d %d: %d of %d columns under it solid, %d of %d still floored%n", hall.kind(), seed, hall.centreX(), hall.y0(), hall.centreZ(), solid, columns, decked, over);
+                if (columns >= 4)
+                    assertThat(solid).as("columns left solid under the opened %s at %d %d %d of seed %d", hall.kind(), hall.centreX(), hall.y0(), hall.centreZ(), seed)
+                            .isLessThanOrEqualTo(columns / 4);
+                assertThat(decked).as("columns still floored in the opened %s at %d %d %d of seed %d", hall.kind(), hall.centreX(), hall.y0(), hall.centreZ(), seed)
+                        .isLessThanOrEqualTo(over / 4);
             }
             halls += here;
         }
