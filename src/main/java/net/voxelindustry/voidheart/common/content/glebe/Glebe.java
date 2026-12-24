@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.function.IntPredicate;
+import java.util.function.LongConsumer;
 import java.util.function.LongPredicate;
 import java.util.random.RandomGenerator;
 
@@ -259,6 +260,9 @@ public final class Glebe
     private       int                             nextLineage;
     /** Counts every cell that came, went or changed stage, so whoever looked over the glebe knows whether to look again. Not saved. */
     private       int                             revision;
+    private       LongConsumer                    watcher  = position ->
+    {
+    };
 
     /** Plants a scion, founding a lineage with the scion's own reach. */
     public Planting plant(Genome genome, long position)
@@ -1448,6 +1452,7 @@ public final class Glebe
         planting.active.remove(position);
         cell.planting = sport.id;
         cell.age = 0;
+        watcher.accept(position);
         sport.cells.add(position);
         sport.active.add(position);
         changes.add(changed(position, sport.id, cell.stage()));
@@ -1586,6 +1591,7 @@ public final class Glebe
             odd.remove(target);
             defender.planting = planting.id;
             defender.age = 0;
+            watcher.accept(target);
             planting.cells.add(target);
             planting.active.add(target);
             wake(target);
@@ -1738,6 +1744,12 @@ public final class Glebe
         return planting == null ? NONE : planting.lineage;
     }
 
+    /** Whoever is told of each cell that is claimed, changes hands or is given up, by its position, once it has. */
+    void watch(LongConsumer watcher)
+    {
+        this.watcher = watcher;
+    }
+
     /** Goes up as anything of the glebe changes, but for cells coming on within a stage. */
     int revision()
     {
@@ -1754,6 +1766,7 @@ public final class Glebe
     {
         revision++;
         cells.put(position, new Cell(planting.id));
+        watcher.accept(position);
         planting.cells.add(position);
         planting.active.add(position);
         lineage.count++;
@@ -1764,6 +1777,7 @@ public final class Glebe
     {
         revision++;
         cells.remove(position);
+        watcher.accept(position);
         odd.remove(position);
         var planting = plantings.get(cell.planting);
         planting.cells.remove(position);

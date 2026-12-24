@@ -4,6 +4,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -17,6 +18,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.voxelindustry.voidheart.api.glebe.TemperContact;
 import net.voxelindustry.voidheart.common.content.glebe.Allele;
+import net.voxelindustry.voidheart.common.content.glebe.CellTempers;
 import net.voxelindustry.voidheart.common.content.glebe.Alleles;
 import net.voxelindustry.voidheart.common.content.glebe.Genome;
 import net.voxelindustry.voidheart.common.content.glebe.Glebe;
@@ -27,6 +29,7 @@ import net.voxelindustry.voidheart.common.content.glebe.GlebeState;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeStudies;
 import net.voxelindustry.voidheart.common.content.glebe.Locus;
 import net.voxelindustry.voidheart.testmod.TestAddon;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Set;
 
@@ -84,6 +87,10 @@ public class AddonGeneClientTest implements FabricClientGameTest
                 var cell = glebe.cell(DEW.asLong());
                 expect(cell != null && glebe.planting(cell.planting()).genome().equals(strain), "the addon's strain should come back with the world");
             });
+            // Nothing saves what a chunk shows: the glebe has to tell it again
+            context.waitFor(minecraft -> shown(minecraft, DEW) == brackish);
+            world.getServer().runOnServer(minecraft -> minecraft.overworld().destroyBlock(DEW, false));
+            context.waitFor(minecraft -> shown(minecraft, DEW) == null);
         }
     }
 
@@ -109,6 +116,7 @@ public class AddonGeneClientTest implements FabricClientGameTest
             expect(TestAddon.DEW_TENDED.get() > 0, "the addon should be called for its ripe cell");
         });
         context.waitTicks(20);
+        expect(context.computeOnClient(minecraft -> shown(minecraft, DEW)) == brackish, "a client should be told the cell's temper, to draw its marks");
         context.takeScreenshot("addon-gene-ripe");
 
         // The planter's side is served and a foe soaked by the same touch
@@ -162,6 +170,13 @@ public class AddonGeneClientTest implements FabricClientGameTest
         });
         waitFor(context, server, 20000, () -> "spores to bring the temper, came from " + TestAddon.BRACKISH_FROM,
                 minecraft -> TestAddon.BRACKISH_FROM.contains(TemperContact.Source.SPORES) && first(minecraft, EntityTypes.HUSK).entityTags().contains(TestAddon.SOAKED));
+    }
+
+    /** The temper a client knows a cell by. */
+    private static @Nullable Allele shown(Minecraft minecraft, BlockPos pos)
+    {
+        var tempers = minecraft.level.getChunkAt(pos).getAttached(CellTempers.Attached.SHOWN);
+        return tempers == null ? null : tempers.temper(pos.getX(), pos.getY(), pos.getZ());
     }
 
     private static void harvest(MinecraftServer minecraft, ItemStack held, int shards)

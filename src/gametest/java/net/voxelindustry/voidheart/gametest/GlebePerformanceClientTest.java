@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.gametest;
 
+import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -8,12 +9,15 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.voxelindustry.voidheart.common.content.glebe.Allele;
+import net.voxelindustry.voidheart.common.content.glebe.Alleles;
 import net.voxelindustry.voidheart.common.content.glebe.Bower;
 import net.voxelindustry.voidheart.common.content.glebe.BowerGarden;
+import net.voxelindustry.voidheart.common.content.glebe.CellTempers;
 import net.voxelindustry.voidheart.common.content.glebe.Genome;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeContent;
@@ -25,6 +29,7 @@ import net.voxelindustry.voidheart.common.content.glebe.Locus;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 
 import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
@@ -129,7 +134,7 @@ public class GlebePerformanceClientTest implements FabricClientGameTest
                 .setValue(GlebeCellBlock.YIELD, Allele.of(Locus.YIELD).indexOf(yield));
     }
 
-    /** Lays the field: mostly ripe carpet, with root patches, stalk columns, canopies and a creeper wall along its far side. */
+    /** Lays the field: mostly ripe carpet, with root patches, stalk columns, canopies and a creeper wall along its far side, its strains of every temper. */
     private static void plant(TestServerContext server)
     {
         server.runOnServer(minecraft ->
@@ -175,7 +180,23 @@ public class GlebePerformanceClientTest implements FabricClientGameTest
                     else
                         level.setBlock(at, cell(GlebeContent.GLEBE_CARPET, 2, feed, yield), Block.UPDATE_CLIENTS);
                 }
+            mark(level);
         });
+    }
+
+    /** Tells the clients a temper for every cell laid, in patches, since no planting stands behind these to tell theirs. */
+    private static void mark(ServerLevel level)
+    {
+        var tempers = Allele.of(Locus.TEMPER);
+        var shown = new HashMap<ChunkPos, Int2IntOpenHashMap>();
+        for (var at : BlockPos.betweenClosed(X0, FLAT_GROUND, Z0, X0 + SIZE + 1, FLAT_FEET + 5, Z0 + SIZE))
+        {
+            var temper = tempers.get(((at.getX() - X0) / 5 + (at.getZ() - Z0) / 5) % tempers.size());
+            if (level.getBlockState(at).hasProperty(GlebeCellBlock.FEED) && temper != Allele.INERT)
+                shown.computeIfAbsent(ChunkPos.containing(at), _ -> new Int2IntOpenHashMap())
+                        .put(CellTempers.key(at.getX(), at.getY(), at.getZ()), Alleles.rawId(temper));
+        }
+        shown.forEach((chunk, cells) -> level.getChunk(chunk.x(), chunk.z()).setAttached(CellTempers.Attached.SHOWN, new CellTempers(cells)));
     }
 
     /**
