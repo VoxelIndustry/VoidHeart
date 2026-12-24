@@ -27,7 +27,7 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
  * A player who studied Impure Reincarnation and dies with no second heart to fire stands up out of one of their Medium or Large creatures nearby, which
- * bursts into flesh around them and is gone for good. See {@link ReincarnationRules}.
+ * bursts into flesh around them and is gone for good, those of the {@link Watch} aside. See {@link ReincarnationRules}.
  */
 public final class ImpureReincarnation
 {
@@ -61,7 +61,8 @@ public final class ImpureReincarnation
         var level = player.level();
         var candidates = new ArrayList<ReincarnationRules.Candidate<Abomination>>();
         for (var body : level.getEntitiesOfClass(Abomination.class, player.getBoundingBox().inflate(ReincarnationRules.REACH), Abomination::isAlive))
-            candidates.add(new ReincarnationRules.Candidate<>(body, body.design().size(), body.distanceTo(player), body.answersTo(player)));
+            candidates.add(new ReincarnationRules.Candidate<>(body, body.design().size(), body.distanceTo(player), body.answersTo(player)
+                    && !Watch.holds(level.getServer(), body.makerId(), body.getUUID())));
         return ReincarnationRules.pick(candidates).orElse(null);
     }
 

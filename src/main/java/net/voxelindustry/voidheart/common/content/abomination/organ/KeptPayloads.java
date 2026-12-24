@@ -10,20 +10,20 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.voxelindustry.voidheart.common.content.abomination.Abomination;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationRoster;
-import net.voxelindustry.voidheart.common.content.abomination.FrameSize;
+import net.voxelindustry.voidheart.common.content.abomination.RosterPlace;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /** What the organ's Kept roster sends besides its plates' presses, which carry no text. */
 public final class KeptPayloads
 {
-    /** A name given from the roster to the viewer's creature of this size, empty to take its name away. */
-    public record Rename(FrameSize size, String name) implements CustomPacketPayload
+    /** A name given from the roster to the viewer's creature in this place, empty to take its name away. */
+    public record Rename(RosterPlace place, String name) implements CustomPacketPayload
     {
         public static final Type<Rename> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "kept_rename"));
 
         public static final StreamCodec<RegistryFriendlyByteBuf, Rename> STREAM_CODEC = StreamCodec.composite(
-                ByteBufCodecs.fromCodec(FrameSize.CODEC), Rename::size,
+                ByteBufCodecs.fromCodec(RosterPlace.CODEC), Rename::place,
                 ByteBufCodecs.stringUtf8(AbominationRoster.NAME_LENGTH * 4), Rename::name,
                 Rename::new);
 
@@ -35,7 +35,7 @@ public final class KeptPayloads
 
         public static void handle(Rename rename, ServerPlayNetworking.Context context)
         {
-            KeptPayloads.rename(context.player(), rename.size(), rename.name());
+            KeptPayloads.rename(context.player(), rename.place(), rename.name());
         }
     }
 
@@ -43,13 +43,13 @@ public final class KeptPayloads
     {
     }
 
-    /** Names the viewer's creature of this size from an organ they have open: at once if it is loaded anywhere, else the next time it is found. */
-    static void rename(ServerPlayer viewer, FrameSize size, String name)
+    /** Names the viewer's creature in this place from an organ they have open: at once if it is loaded anywhere, else the next time it is found. */
+    static void rename(ServerPlayer viewer, RosterPlace place, String name)
     {
         if (!(viewer.containerMenu instanceof AmalgamationOrganMenu))
             return;
         var server = viewer.level().getServer();
-        AbominationRoster.get(server).rename(viewer.getUUID(), size, name).ifPresent(body ->
+        AbominationRoster.get(server).rename(viewer.getUUID(), place, name).ifPresent(body ->
         {
             for (var level : server.getAllLevels())
                 if (level.getEntity(body) instanceof Abomination creature && creature.isAlive())

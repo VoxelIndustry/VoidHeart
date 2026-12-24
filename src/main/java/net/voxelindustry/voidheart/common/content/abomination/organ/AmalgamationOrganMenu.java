@@ -23,12 +23,14 @@ import net.voxelindustry.voidheart.common.content.abomination.FrameItem;
 import net.voxelindustry.voidheart.common.content.abomination.FrameSize;
 import net.voxelindustry.voidheart.common.content.abomination.OrganStop;
 import net.voxelindustry.voidheart.common.content.abomination.ReagentItem;
+import net.voxelindustry.voidheart.common.content.abomination.RosterPlace;
 import net.voxelindustry.voidheart.common.content.abomination.jar.GlassJarItem;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 
 import static net.voxelindustry.voidheart.common.content.abomination.organ.AmalgamationOrganTile.*;
 
@@ -60,12 +62,15 @@ public class AmalgamationOrganMenu extends AbstractContainerMenu
     /** The viewer's creatures as their roster last saw them when the screen opened; empty on the server. */
     @Getter
     private final List<AbominationRoster.Kept> kept;
+    /** The places the viewer may fill; none on the server. */
+    @Getter
+    private final Set<RosterPlace>             open;
     /** Whether the client shows the roster over the organ's slots, which then neither draw nor take clicks. */
     private boolean                            rosterShown;
 
     public AmalgamationOrganMenu(int containerId, Inventory inventory, BlockPos pos)
     {
-        this(containerId, inventory, new OrganOpening(pos, List.of()));
+        this(containerId, inventory, new OrganOpening(pos, List.of(), Set.of()));
     }
 
     public AmalgamationOrganMenu(int containerId, Inventory inventory, OrganOpening opening)
@@ -73,6 +78,7 @@ public class AmalgamationOrganMenu extends AbstractContainerMenu
         super(AbominationContent.AMALGAMATION_ORGAN_MENU, containerId);
         this.pos = opening.pos();
         this.kept = new ArrayList<>(opening.kept());
+        this.open = opening.open();
         var level = inventory.player.level();
         var tile = !level.isClientSide() && level.getBlockEntity(pos) instanceof AmalgamationOrganTile found ? found : null;
         this.organ = tile != null ? tile : new SimpleContainer(SLOTS);
@@ -200,17 +206,17 @@ public class AmalgamationOrganMenu extends AbstractContainerMenu
     }
 
     /** Shows a new name on a creature's line of the roster, as the server gives it; a line with no sighting has nowhere to show it. */
-    public void renameKept(FrameSize size, String name)
+    public void renameKept(RosterPlace place, String name)
     {
         var clean = AbominationRoster.cleanName(name);
-        kept.replaceAll(line -> line.size() == size && line.seen().isPresent()
-                                ? new AbominationRoster.Kept(size, line.seen().map(seen -> seen.named(clean)), line.borrower(), line.graven(), line.fallow()) : line);
+        kept.replaceAll(line -> line.place() == place && line.seen().isPresent()
+                                ? new AbominationRoster.Kept(place, line.seen().map(seen -> seen.named(clean)), line.borrower(), line.graven(), line.fallow()) : line);
     }
 
     /** Drops a dismissed creature's line from the roster shown, as the server frees its place. */
-    public void forgetKept(FrameSize size)
+    public void forgetKept(RosterPlace place)
     {
-        kept.removeIf(line -> line.size() == size);
+        kept.removeIf(line -> line.place() == place);
     }
 
     /** How many reagent slots the frame laid opens, a Small frame's three while none is laid. */
@@ -370,10 +376,10 @@ public class AmalgamationOrganMenu extends AbstractContainerMenu
     @Override
     public boolean clickMenuButton(Player player, int id)
     {
-        if (id >= AmalgamationOrganTile.BUTTON_DISMISS && id < AmalgamationOrganTile.BUTTON_DISMISS + FrameSize.values().length)
+        if (id >= AmalgamationOrganTile.BUTTON_DISMISS && id < AmalgamationOrganTile.BUTTON_DISMISS + RosterPlace.values().length)
         {
             if (player instanceof ServerPlayer viewer)
-                dismiss(viewer, FrameSize.values()[id - AmalgamationOrganTile.BUTTON_DISMISS]);
+                dismiss(viewer, RosterPlace.values()[id - AmalgamationOrganTile.BUTTON_DISMISS]);
             return true;
         }
         if (player instanceof ServerPlayer serverPlayer && organ instanceof AmalgamationOrganTile tile)
@@ -381,11 +387,11 @@ public class AmalgamationOrganMenu extends AbstractContainerMenu
         return true;
     }
 
-    /** Frees the viewer's place of this size and ends its creature: now if it is loaded anywhere, else the moment it or its jar is found. */
-    private static void dismiss(ServerPlayer viewer, FrameSize size)
+    /** Frees one of the viewer's places and ends its creature: now if it is loaded anywhere, else the moment it or its jar is found. */
+    private static void dismiss(ServerPlayer viewer, RosterPlace place)
     {
         var server = viewer.level().getServer();
-        AbominationRoster.get(server).dismiss(viewer.getUUID(), size).ifPresent(body ->
+        AbominationRoster.get(server).dismiss(viewer.getUUID(), place).ifPresent(body ->
         {
             for (var level : server.getAllLevels())
                 if (level.getEntity(body) instanceof Abomination creature)

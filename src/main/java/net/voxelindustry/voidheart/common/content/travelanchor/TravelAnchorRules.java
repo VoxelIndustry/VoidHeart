@@ -1,6 +1,14 @@
 package net.voxelindustry.voidheart.common.content.travelanchor;
 
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.Level;
+import net.voxelindustry.voidheart.common.world.daedalus.VoidDaedalus;
+import net.voxelindustry.voidheart.common.world.dungeon.VoidDungeons;
+import net.voxelindustry.voidheart.common.world.palatine.VoidPalatine;
+import net.voxelindustry.voidheart.common.world.shores.VoidShores;
+
 import java.util.List;
+import java.util.Set;
 
 /**
  * The rules of the Travel Anchor, kept apart from the game so they can be tested. Every way into the depths is a portal of some kind, and a player
@@ -9,6 +17,10 @@ import java.util.List;
  */
 public final class TravelAnchorRules
 {
+    /** The depths an anchor draws its holder out of. */
+    public static final Set<ResourceKey<Level>> DEPTHS = Set.of(VoidDungeons.WORLD_KEY, VoidDaedalus.WORLD_KEY, VoidShores.WORLD_KEY,
+            VoidPalatine.WORLD_KEY);
+
     /** How long the anchor takes to draw its holder home once used, three seconds. */
     public static final int    OPENING_TICKS  = 60;
     /** How long it rests after drawing someone home, a minute. */
@@ -23,6 +35,11 @@ public final class TravelAnchorRules
 
     private TravelAnchorRules()
     {
+    }
+
+    public static boolean inDepths(ResourceKey<Level> dimension)
+    {
+        return DEPTHS.contains(dimension);
     }
 
     /**

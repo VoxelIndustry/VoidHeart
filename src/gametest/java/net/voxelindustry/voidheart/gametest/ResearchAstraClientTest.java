@@ -70,6 +70,9 @@ public class ResearchAstraClientTest implements FabricClientGameTest
 
             server.runCommand("execute as @a run voidheart research grant voidheart:the_shores");
             server.runCommand("execute as @a run voidheart research grant voidheart:rubicon");
+            // What the Abomination Factory hangs from, so only its breakthrough is lacking
+            for (var research : List.of("third_rank", "twin_giants"))
+                server.runCommand("execute as @a run voidheart research grant voidheart:" + research);
             server.runCommand("execute as @a run voidheart research insights 400");
             int insights = server.computeOnServer(minecraft -> knowledge(minecraft).getInsights());
 

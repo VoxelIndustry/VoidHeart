@@ -16,12 +16,17 @@ import net.minecraft.util.StringUtil;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
+import net.voxelindustry.voidheart.common.config.VoidHeartConfig;
+import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.content.rune.Rune;
 import net.voxelindustry.voidheart.common.content.rune.mark.BodyMarks;
 import net.voxelindustry.voidheart.common.content.rune.mark.MarkRules;
+import net.voxelindustry.voidheart.common.content.travelanchor.TravelAnchorRules;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -33,15 +38,15 @@ import java.util.UUID;
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * Which body of each size every maker keeps, so a maker keeps one Small, one Medium and one Large at a time. A place frees when its body dies or is otherwise
- * removed for good; an operator can free a place whose body was lost some other way. Each kept body's last sighting is kept beside it for the organ's roster,
+ * Which body stands in each {@link RosterPlace} of every maker: one Small, one Medium and one Large at a time, and those research opens beside them, a second
+ * Large and the guardians of their {@link Watch}. A place frees when its body dies or is otherwise removed for good; an operator can free a place whose body was lost some other way. Each kept body's last sighting is kept beside it for the organ's roster,
  * and rosters saved before sightings load with none. A maker may also dismiss a body from the organ: its place frees at once and the body is doomed, dying
  * the moment it is found loaded, in the world or in a jar, wherever that is. A name given from the organ waits here for its body, which takes it the next
  * time it is found loaded.
  */
 public final class AbominationRoster extends SavedData
 {
-    private static final Codec<Map<FrameSize, UUID>> PLACES = Codec.unboundedMap(FrameSize.CODEC, UUIDUtil.STRING_CODEC);
+    private static final Codec<Map<RosterPlace, UUID>> PLACES = Codec.unboundedMap(RosterPlace.CODEC, UUIDUtil.STRING_CODEC);
 
     public static final Codec<AbominationRoster> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.unboundedMap(UUIDUtil.STRING_CODEC, PLACES).fieldOf("kept").forGetter(roster -> roster.kept),
@@ -64,7 +69,7 @@ public final class AbominationRoster extends SavedData
             CODEC,
             null);
 
-    private final Map<UUID, Map<FrameSize, UUID>> kept;
+    private final Map<UUID, Map<RosterPlace, UUID>> kept;
     private final Map<UUID, Sighting>             seen;
     private final Set<UUID>                       doomed;
     /** Names given from the organ to bodies not loaded then, an empty one taking its name away. */
@@ -83,7 +88,7 @@ public final class AbominationRoster extends SavedData
         this(Map.of(), Map.of(), List.of(), Map.of(), Map.of(), Map.of(), Map.of(), 0);
     }
 
-    private AbominationRoster(Map<UUID, Map<FrameSize, UUID>> kept, Map<UUID, Sighting> seen, List<UUID> doomed, Map<UUID, String> named,
+    private AbominationRoster(Map<UUID, Map<RosterPlace, UUID>> kept, Map<UUID, Sighting> seen, List<UUID> doomed, Map<UUID, String> named,
                               Map<UUID, BodyMarks> graven, Map<UUID, Integer> seeds, Map<UUID, net.minecraft.world.item.component.CustomData> fallow,
                               int lastSeed)
     {
@@ -94,7 +99,7 @@ public final class AbominationRoster extends SavedData
         this.kept = new HashMap<>();
         kept.forEach((maker, places) ->
         {
-            var copy = new EnumMap<FrameSize, UUID>(FrameSize.class);
+            var copy = new EnumMap<RosterPlace, UUID>(RosterPlace.class);
             copy.putAll(places);
             this.kept.put(maker, copy);
         });
@@ -109,19 +114,103 @@ public final class AbominationRoster extends SavedData
         return server.overworld().getDataStorage().computeIfAbsent(TYPE);
     }
 
-    public Optional<UUID> keptBy(UUID maker, FrameSize size)
+    public Optional<UUID> keptBy(UUID maker, RosterPlace place)
     {
-        return Optional.ofNullable(kept.getOrDefault(maker, Map.of()).get(size));
+        return Optional.ofNullable(kept.getOrDefault(maker, Map.of()).get(place));
     }
 
-    public Map<FrameSize, UUID> placesOf(UUID maker)
+    /** The body in the place every maker has for this size, those research opens aside. */
+    public Optional<UUID> keptBy(UUID maker, FrameSize size)
+    {
+        return keptBy(maker, RosterPlace.of(size));
+    }
+
+    /** The place this body holds on its maker's roster, if it still holds one. */
+    public Optional<RosterPlace> placeOf(UUID maker, UUID body)
+    {
+        return kept.getOrDefault(maker, Map.of()).entrySet().stream().filter(entry -> entry.getValue().equals(body)).map(Map.Entry::getKey).findFirst();
+    }
+
+    /** Whether this body holds one of its maker's places for its size. */
+    private boolean holds(UUID maker, FrameSize size, UUID body)
+    {
+        return placeOf(maker, body).filter(place -> place.size() == size).isPresent();
+    }
+
+    /** The places a maker may fill, whether or not they are online: those every maker has and those their research has opened. */
+    public static Set<RosterPlace> openTo(MinecraftServer server, UUID maker)
+    {
+        if (!VoidHeartConfig.get().researchGating)
+            return EnumSet.allOf(RosterPlace.class);
+        // Read once, as a playing organ asks every tick and each reading settles the maker's knowledge over the whole tree
+        var completed = Knowledge.of(server, maker).getCompleted();
+        var open = EnumSet.noneOf(RosterPlace.class);
+        for (var place : RosterPlace.values())
+            if (place.research() == null || completed.contains(place.research()))
+                open.add(place);
+        return open;
+    }
+
+    /**
+     * The place a new body would take: a Medium guardian the watch's first free one, then any body the first free one of its size. Another Medium body finds
+     * the Medium place free too while a guardian out of the depths that could stand in the watch instead holds it, see {@link #claim}.
+     *
+     * @param open the places its maker may fill, see {@link #openTo}
+     */
+    public Optional<RosterPlace> placeFor(UUID maker, FrameSize size, Calling calling, Set<RosterPlace> open)
+    {
+        var post = size == FrameSize.MEDIUM ? freePlace(maker, size, true, open) : Optional.<RosterPlace>empty();
+        if (post.isPresent() && RosterPlace.mayWatch(size, calling))
+            return post;
+        var free = freePlace(maker, size, false, open);
+        if (free.isPresent())
+            return free;
+        var own = RosterPlace.of(size);
+        return post.isPresent() && keptBy(maker, own).filter(this::mayMoveToWatch).isPresent() ? Optional.of(own) : Optional.empty();
+    }
+
+    private Optional<RosterPlace> freePlace(UUID maker, FrameSize size, boolean watch, Set<RosterPlace> open)
+    {
+        return Arrays.stream(RosterPlace.values()).filter(place -> place.size() == size && place.watch() == watch && open.contains(place))
+                .filter(place -> keptBy(maker, place).isEmpty()).findFirst();
+    }
+
+    /** A guardian last seen in the depths keeps its place, or its jar would shut on it down there. */
+    private boolean mayMoveToWatch(UUID body)
+    {
+        return lastSeen(body).filter(seen -> RosterPlace.mayWatch(seen.design().size(), seen.design().calling()))
+                .filter(seen -> !TravelAnchorRules.inDepths(seen.dimension())).isPresent();
+    }
+
+    /** Gives a body the place {@link #placeFor} finds it, first moving a guardian holding that place into the watch; the place, or empty with none free. */
+    public Optional<RosterPlace> claim(UUID maker, FrameSize size, Calling calling, Set<RosterPlace> open, UUID body)
+    {
+        var place = placeFor(maker, size, calling, open);
+        place.ifPresent(found ->
+        {
+            keptBy(maker, found).ifPresent(guardian -> freePlace(maker, size, true, open).ifPresent(post ->
+            {
+                kept.get(maker).remove(found);
+                kept.get(maker).put(post, guardian);
+            }));
+            keep(maker, found, body);
+        });
+        return place;
+    }
+
+    public Map<RosterPlace, UUID> placesOf(UUID maker)
     {
         return Map.copyOf(kept.getOrDefault(maker, Map.of()));
     }
 
     public void keep(UUID maker, FrameSize size, UUID body)
     {
-        var previous = kept.computeIfAbsent(maker, key -> new EnumMap<>(FrameSize.class)).put(size, body);
+        keep(maker, RosterPlace.of(size), body);
+    }
+
+    public void keep(UUID maker, RosterPlace place, UUID body)
+    {
+        var previous = kept.computeIfAbsent(maker, key -> new EnumMap<>(RosterPlace.class)).put(place, body);
         if (previous != null && !previous.equals(body))
         {
             seen.remove(previous);
@@ -136,7 +225,7 @@ public final class AbominationRoster extends SavedData
     /** Notes where a body was last seen and how, if it still holds its maker's place. */
     public void sight(UUID maker, FrameSize size, UUID body, Sighting sighting)
     {
-        if (!body.equals(kept.getOrDefault(maker, Map.of()).get(size)) || sighting.equals(seen.get(body)))
+        if (!holds(maker, size, body) || sighting.equals(seen.get(body)))
             return;
         seen.put(body, sighting);
         setDirty();
@@ -147,17 +236,17 @@ public final class AbominationRoster extends SavedData
         return Optional.ofNullable(seen.get(body));
     }
 
-    /** Every place this maker holds, smallest first, with its last sighting and the name of whoever has it on loan. */
+    /** Every place this maker holds, smallest first and the watch last, with its last sighting and the name of whoever has it on loan. */
     public List<Kept> keptOf(MinecraftServer server, UUID maker)
     {
         var lines = new ArrayList<Kept>();
-        placesOf(maker).forEach((size, body) ->
+        placesOf(maker).forEach((place, body) ->
         {
             var sighting = lastSeen(body);
             var borrower = sighting.flatMap(Sighting::borrower).map(id -> nameOf(server, id)).orElse("");
-            lines.add(new Kept(size, sighting, borrower, marksOf(body), isFallow(body)));
+            lines.add(new Kept(place, sighting, borrower, marksOf(body), isFallow(body)));
         });
-        lines.sort((first, second) -> first.size().compareTo(second.size()));
+        lines.sort((first, second) -> first.place().compareTo(second.place()));
         return lines;
     }
 
@@ -172,25 +261,19 @@ public final class AbominationRoster extends SavedData
     /** Frees the place this body held, if it still holds it. */
     public void release(UUID maker, FrameSize size, UUID body)
     {
-        var places = kept.get(maker);
-        if (places == null || !body.equals(places.get(size)))
-            return;
-        places.remove(size);
-        if (places.isEmpty())
-            kept.remove(maker);
-        seen.remove(body);
-        named.remove(body);
-        graven.remove(body);
-        seeds.remove(body);
-        fallow.remove(body);
-        setDirty();
+        placeOf(maker, body).filter(place -> place.size() == size).ifPresent(place -> free(maker, place));
     }
 
     /** Frees a place whatever holds it. */
     public boolean free(UUID maker, FrameSize size)
     {
+        return free(maker, RosterPlace.of(size));
+    }
+
+    public boolean free(UUID maker, RosterPlace place)
+    {
         var places = kept.get(maker);
-        var body = places == null ? null : places.remove(size);
+        var body = places == null ? null : places.remove(place);
         if (body == null)
             return false;
         if (places.isEmpty())
@@ -204,13 +287,13 @@ public final class AbominationRoster extends SavedData
         return true;
     }
 
-    /** Frees the place of a maker's body of this size and dooms the body, wherever it is; the body freed, if there was one. */
-    public Optional<UUID> dismiss(UUID maker, FrameSize size)
+    /** Frees one of a maker's places and dooms its body, wherever it is; the body freed, if there was one. */
+    public Optional<UUID> dismiss(UUID maker, RosterPlace place)
     {
-        var body = keptBy(maker, size);
+        var body = keptBy(maker, place);
         body.ifPresent(id ->
         {
-            free(maker, size);
+            free(maker, place);
             doomed.add(id);
             setDirty();
         });
@@ -252,7 +335,7 @@ public final class AbominationRoster extends SavedData
      */
     public boolean layFallow(UUID maker, FrameSize size, UUID body, net.minecraft.world.item.component.CustomData whole)
     {
-        if (!seeds.containsKey(body) || !body.equals(kept.getOrDefault(maker, Map.of()).get(size)))
+        if (!seeds.containsKey(body) || !holds(maker, size, body))
             return false;
         fallow.put(body, whole);
         graven.remove(body);
@@ -287,12 +370,12 @@ public final class AbominationRoster extends SavedData
     }
 
     /**
-     * Gives a maker's body of this size a name, shown on the roster at once and taken by the body the next time it is found loaded; an empty name takes
+     * Gives the body in one of a maker's places a name, shown on the roster at once and taken by the body the next time it is found loaded; an empty name takes
      * its name away. The body named, if the place is held.
      */
-    public Optional<UUID> rename(UUID maker, FrameSize size, String name)
+    public Optional<UUID> rename(UUID maker, RosterPlace place, String name)
     {
-        var body = keptBy(maker, size);
+        var body = keptBy(maker, place);
         body.ifPresent(id ->
         {
             var clean = cleanName(name);
@@ -329,7 +412,7 @@ public final class AbominationRoster extends SavedData
     /** Graves a mark into this body's hide, if it still holds its maker's place. */
     public boolean engrave(UUID maker, FrameSize size, UUID body, Rune mark)
     {
-        if (!body.equals(kept.getOrDefault(maker, Map.of()).get(size)))
+        if (!holds(maker, size, body))
             return false;
         graven.put(body, graven.getOrDefault(body, BodyMarks.NONE).with(mark));
         setDirty();
@@ -385,10 +468,10 @@ public final class AbominationRoster extends SavedData
     }
 
     /** A place on a maker's roster as the organ shows it, with the Graven Marks in its body's hide, oldest first, and whether it lies fallow. */
-    public record Kept(FrameSize size, Optional<Sighting> seen, String borrower, List<Rune> graven, boolean fallow)
+    public record Kept(RosterPlace place, Optional<Sighting> seen, String borrower, List<Rune> graven, boolean fallow)
     {
         public static final StreamCodec<RegistryFriendlyByteBuf, Kept> STREAM_CODEC = StreamCodec.composite(
-                ByteBufCodecs.fromCodec(FrameSize.CODEC), Kept::size,
+                ByteBufCodecs.fromCodec(RosterPlace.CODEC), Kept::place,
                 ByteBufCodecs.optional(ByteBufCodecs.fromCodecWithRegistries(Sighting.CODEC)), Kept::seen,
                 ByteBufCodecs.STRING_UTF8, Kept::borrower,
                 BodyMarks.STREAM_CODEC.map(BodyMarks::marks, BodyMarks::new), Kept::graven,
@@ -398,6 +481,11 @@ public final class AbominationRoster extends SavedData
         public Kept
         {
             graven = List.copyOf(graven);
+        }
+
+        public FrameSize size()
+        {
+            return place.size();
         }
     }
 }

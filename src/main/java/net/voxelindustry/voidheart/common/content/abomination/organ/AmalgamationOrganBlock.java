@@ -97,7 +97,8 @@ public class AmalgamationOrganBlock extends Block implements EntityBlock
                 public OrganOpening getScreenOpeningData(ServerPlayer player)
                 {
                     var server = player.level().getServer();
-                    return new OrganOpening(pos, AbominationRoster.get(server).keptOf(server, player.getUUID()));
+                    return new OrganOpening(pos, AbominationRoster.get(server).keptOf(server, player.getUUID()),
+                            AbominationRoster.openTo(server, player.getUUID()));
                 }
 
                 @Override
