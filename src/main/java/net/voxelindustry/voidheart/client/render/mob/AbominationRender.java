@@ -6,7 +6,10 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.entity.state.ArmedEntityRenderState;
+import net.minecraft.client.renderer.item.ItemModelResolver;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -14,10 +17,12 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
 import net.voxelindustry.voidheart.client.model.abomination.AbominationModel;
 import net.voxelindustry.voidheart.client.render.state.AbominationRenderState;
 import net.voxelindustry.voidheart.common.content.abomination.Abomination;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationDesign;
+import net.voxelindustry.voidheart.common.content.abomination.BipedArms;
 import net.voxelindustry.voidheart.common.content.abomination.BloodTier;
 import net.voxelindustry.voidheart.common.content.abomination.Calling;
 import net.voxelindustry.voidheart.common.content.abomination.FrameForm;
@@ -137,6 +142,8 @@ public class AbominationRender extends MobRenderer<Abomination, AbominationRende
         }));
     }
 
+    private final ItemModelResolver itemModelResolver;
+
     public AbominationRender(EntityRendererProvider.Context context, FrameSize size)
     {
         super(context, model(new AbominationDesign(size, FrameForm.FLESH, BloodTier.MAKER, List.of(), Set.of(), Calling.COMPANION, 0)), switch (size)
@@ -145,6 +152,9 @@ public class AbominationRender extends MobRenderer<Abomination, AbominationRende
             case MEDIUM -> 0.6F;
             case LARGE -> 0.9F;
         });
+        itemModelResolver = context.getItemModelResolver();
+        // Only an upright body ever holds anything
+        addLayer(new ItemInHandLayer<>(this));
         addLayer(new RenderLayer<>(this)
         {
             @Override
@@ -286,8 +296,14 @@ public class AbominationRender extends MobRenderer<Abomination, AbominationRende
     public void extractRenderState(Abomination abomination, AbominationRenderState state, float partialTicks)
     {
         super.extractRenderState(abomination, state, partialTicks);
+        ArmedEntityRenderState.extractArmedEntityRenderState(abomination, state, itemModelResolver, partialTicks);
         state.design = abomination.design();
+        boolean bow = BipedArms.isBow(abomination.getMainHandItem());
         state.attackTime = abomination.getSwingAnimation(partialTicks);
+        state.guarding = abomination.isUsingItem() && abomination.getUsedItemHand() == InteractionHand.OFF_HAND;
+        // A foe too near to shoot is struck with the bow, or met with the shield
+        state.aiming = bow && !state.guarding && state.attackTime <= 0 && (abomination.isUsingItem() || abomination.isAggressive());
+        state.ready = abomination.isAggressive() && !bow && !abomination.getMainHandItem().isEmpty();
         state.wingSpread = abomination.wingSpread(partialTicks);
         state.ramming = abomination.isRamming();
         state.bellow = abomination.bellow(partialTicks);

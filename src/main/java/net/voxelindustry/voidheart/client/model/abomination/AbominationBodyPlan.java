@@ -15,7 +15,7 @@ import java.util.Random;
  * under the chest, hooks on its feet, fins on its back and flanks, wings folded along its flanks, a seat over its back, horns, ears, a throat gland,
  * eyes on its face, quills down its back), and lumps, stones or plates by its form, or a banded carapace, kept clear of the seat. The seed
  * stretches and squeezes each piece within its size's bounds, so that no two bodies look alike, and the same design always looks the same. Pure, in model
- * pixels with y down and the feet at {@link #GROUND}, the head toward -z.
+ * pixels with y down and the feet at {@link #GROUND}, the head toward -z. An upright body is laid out by {@link BipedBodyPlan} from the same pieces.
  * <p>
  * Pieces whose size varies sample a texture region of one even material, so any box laid anywhere in it reads right; teeth and claws keep one size and a
  * painted place of their own. Every box sinks into the piece it grows from, so no two faces share a plane.
@@ -55,6 +55,10 @@ public final class AbominationBodyPlan
         /** One eye of two pixels square, its front face the four texels a pixel in from the region's corner. */
         EYE(112, 144, 8, 4),
         SEAM(0, 160, 64, 16),
+        /** A sunken eye of an upright body, its front face up to three pixels square and a pixel in from the region's corner. */
+        PIT(0, 176, 8, 4),
+        /** An upright body's slack mouth, its front face up to eight pixels by two. */
+        GAPE(8, 176, 24, 4),
         /** A graft's growth, drawn by a model of its own over the body from the graft sheet rather than the form's skin. */
         GROWTH(64, 160, 64, 32);
 
@@ -97,6 +101,13 @@ public final class AbominationBodyPlan
         /** A bellows' sac at the side of the throat, swelling as it calls. */
         THROAT_SAC,
         CARAPACE,
+        /** The top of an upright body's trunk, undoing its stoop for the arms and head that hang from it. */
+        SHOULDERS,
+        /** An upright body's arm, which holds things. */
+        HELD_ARM,
+        HELD_FOREARM,
+        SHIN,
+        FOOT,
         /** A graft's growth: a mantle, a trail, a frond or a crown, held still. */
         GROWTH
     }
@@ -120,7 +131,8 @@ public final class AbominationBodyPlan
      * A jointed piece of the body.
      *
      * @param parent the bone it hangs from, or null for the body's root
-     * @param phase  for a leg, where in the stride it moves; for a tail, its link from the root
+     * @param phase  for a leg, where in the stride it moves; for a tail, its link from the root; for an upright body's forearm, how far down it its hand
+     *               closes; for its head, 1 when sunk in the chest
      * @param side   for a leg, arm, wing or fin, -1 on the left and 1 on the right
      * @param roll   its turn about the body's length at rest, for a flank fin leaning down from the flank
      */
@@ -143,7 +155,7 @@ public final class AbominationBodyPlan
     }
 
     /** A frame's dimensions before the seed stretches them. */
-    private record Frame(float length, float width, float height, float legLength, float legThick, float head, float tooth, float claw)
+    record Frame(float length, float width, float height, float legLength, float legThick, float head, float tooth, float claw)
     {
         static Frame of(FrameSize size)
         {
@@ -162,6 +174,8 @@ public final class AbominationBodyPlan
 
     public static Plan of(AbominationDesign design)
     {
+        if (design.biped())
+            return BipedBodyPlan.of(design);
         var random = new Random(design.seed() * 31 + design.size().ordinal());
         var frame = Frame.of(design.size());
         var bones = new ArrayList<Bone>();
@@ -179,7 +193,7 @@ public final class AbominationBodyPlan
                 length)), 0, 0));
 
         legs(design, frame, bones, length, width, height, legLength, legThick);
-        var head = head(design, frame, random, bones, length, width, height);
+        var head = head(design, frame, random, bones, length, width, height, null);
         if (design.has(AbominationPart.HORNS))
             horns(random, bones, head);
         if (design.has(AbominationPart.EARS))
@@ -194,8 +208,8 @@ public final class AbominationBodyPlan
         if (design.has(AbominationPart.POUCH))
             flank = sacs(random, bones, length, width, height);
         if (design.has(AbominationPart.ARMS))
-            arms(frame, random, bones, length, width, height, legLength, legThick);
-        tail(random, bones, length, width, height);
+            arms(frame, random, bones, length, width, height, legLength, legThick, Float.NaN, 0);
+        tail(random, bones, length, width, height, length / 2 - 1, 0);
         // The seat takes the middle of the back; trims and a dorsal fin keep behind or before it
         float[] seat = design.has(AbominationPart.SADDLE_BACK) ? saddle(random, bones, length, width, height) : null;
         if (design.has(AbominationPart.FINS))
@@ -250,7 +264,7 @@ public final class AbominationBodyPlan
         }
     }
 
-    private static Cube cuff(float width, float depth, float from, float proud)
+    static Cube cuff(float width, float depth, float from, float proud)
     {
         return new Cube(Region.SEAM, -width / 2 - proud, from, -depth / 2 - proud, width + 2 * proud, SEAM_BAND, depth + 2 * proud);
     }
@@ -271,7 +285,7 @@ public final class AbominationBodyPlan
     /**
      * A hooked spur out of the back of the foot, sunk half a pixel into it, lifted off the ground and off the claws' planes, to hold a wall by.
      */
-    private static void hook(Frame frame, List<Cube> cubes, float thick, float legLength)
+    static void hook(Frame frame, List<Cube> cubes, float thick, float legLength)
     {
         float reach = frame.claw() - 0.5F;
         cubes.add(new Cube(Region.CLAW, -0.5F, legLength - 1.95F, thick / 2 - 0.5F, 1, 1, reach + 0.5F));
@@ -280,11 +294,23 @@ public final class AbominationBodyPlan
     }
 
     /** The head's box in its bone's frame: its front face at {@code front}, its top at {@code top}, its back at 1. */
-    private record Head(float width, float height, float depth, float top, float front, boolean maw)
+    record Head(float width, float height, float depth, float top, float front, boolean maw)
     {
     }
 
-    private static Head head(AbominationDesign design, Frame frame, Random random, List<Bone> bones, float length, float width, float height)
+    /**
+     * Where an upright body's head sits, in its shoulders' frame.
+     *
+     * @param chin    the height of its underside
+     * @param z       its middle, or its face when {@code sunk} in the chest
+     * @param cocked  how far it tilts to one side
+     */
+    record Neck(float x, float chin, float z, boolean sunk, float cocked)
+    {
+    }
+
+    /** The head and what it wears, grown out of the torso's front, or set on an upright body's neck. */
+    static Head head(AbominationDesign design, Frame frame, Random random, List<Bone> bones, float length, float width, float height, @Nullable Neck neck)
     {
         boolean maw = design.has(AbominationPart.MAW);
         float size = frame.head() * vary(random, 0.85F, 1.15F);
@@ -309,7 +335,11 @@ public final class AbominationBodyPlan
             eyes(random, headCubes, shape);
         if (design.has(AbominationPart.FEEDING_MOUTH))
             feedingMouth(frame, headCubes, shape);
-        bones.add(new Bone("head", "torso", Role.HEAD, 0, -lift, -length / 2, 0, List.copyOf(headCubes), 0, 0));
+        if (neck == null)
+            bones.add(new Bone("head", "torso", Role.HEAD, 0, -lift, -length / 2, 0, List.copyOf(headCubes), 0, 0));
+        else
+            bones.add(new Bone("head", "shoulders", Role.HEAD, neck.x() + 0.09F, neck.chin() - headHeight / 2 + 0.5F,
+                    neck.sunk() ? neck.z() + headDepth - 1 : neck.z() + headDepth / 2 - 1, 0, List.copyOf(headCubes), neck.sunk() ? 1 : 0, 0, neck.cocked()));
 
         if (!maw)
             return shape;
@@ -322,9 +352,11 @@ public final class AbominationBodyPlan
         cubes.add(new Cube(Region.HIDE, -jawWidth / 2, -0.5F, -jawDepth, jawWidth, jawHeight, jawDepth - 0.5F));
         float tooth = frame.tooth();
         int teeth = Math.max(2, (int) (jawWidth / 2));
+        // A narrow jaw's teeth stand out past it rather than in each other
+        float row = Math.max(jawWidth - 1 - tooth, (teeth - 1) * (tooth + 0.23F));
         for (int i = 0; i < teeth; i++)
         {
-            float x = -jawWidth / 2 + 0.5F + i * (jawWidth - 1 - tooth) / Math.max(1, teeth - 1);
+            float x = -(row + tooth) / 2 + i * row / Math.max(1, teeth - 1);
             cubes.add(new Cube(Region.TOOTH, x, -2 * tooth + 0.5F, -jawDepth + 0.5F, tooth, 2 * tooth, tooth));
         }
         bones.add(new Bone("jaw", "head", Role.JAW, 0, headHeight / 2 - 0.5F, 1, 0, cubes, 0, 0));
@@ -384,7 +416,7 @@ public final class AbominationBodyPlan
         }
     }
 
-    private static void horns(Random random, List<Bone> bones, Head head)
+    static void horns(Random random, List<Bone> bones, Head head)
     {
         float size = Math.min(head.width(), head.depth());
         float thick = Math.max(1.5F, Math.round(size * 0.25F * 2) / 2F) + 0.1F;
@@ -409,7 +441,7 @@ public final class AbominationBodyPlan
     /**
      * A flared ear at each back corner of the head, a thin leaf of membrane rising out and back, its narrower top a third of a pixel inside it.
      */
-    private static void ears(Random random, List<Bone> bones, Head head)
+    static void ears(Random random, List<Bone> bones, Head head)
     {
         float tall = Math.max(2.5F, Math.round(head.height() * vary(random, 0.7F, 1F))) + 0.2F;
         float broad = Math.max(2, Math.round(head.depth() * vary(random, 0.35F, 0.5F))) + 0.3F;
@@ -426,7 +458,7 @@ public final class AbominationBodyPlan
         }
     }
 
-    private static void gland(Random random, List<Bone> bones, Head head)
+    static void gland(Random random, List<Bone> bones, Head head)
     {
         float across = Math.clamp(Math.round(head.width() * vary(random, 0.45F, 0.6F)), 2, 6) + 0.15F;
         float hang = Math.clamp(Math.round(head.height() * vary(random, 0.35F, 0.5F)), 2, 5) + 0.25F;
@@ -436,13 +468,13 @@ public final class AbominationBodyPlan
                 List.of(new Cube(Region.GLAND, -across / 2, 0, -along / 2, across, hang, along)), 0, 0));
     }
 
-    private static final long BELLOWS_SALT = 0xB3_770F_5ACL;
+    static final long BELLOWS_SALT = 0xB3_770F_5ACL;
 
     /**
      * The bellows: a sac either side of the throat, hung from the head's flanks near its back and sunk into them, bulging out past them and sagging below
      * the jaw line. Each pivots at its inner top back corner, so it swells outward, forward and down.
      */
-    private static void throatSacs(Random random, List<Bone> bones, Head head)
+    static void throatSacs(Random random, List<Bone> bones, Head head)
     {
         // Odd fractions keep its faces off the head's, the torso's and the collar's planes
         float across = Math.clamp(Math.round(head.width() * vary(random, 0.25F, 0.35F)), 1, 3) + 0.27F;
@@ -454,7 +486,7 @@ public final class AbominationBodyPlan
                     List.of(new Cube(Region.SAC, side > 0 ? 0 : -across, 0, -along, across, hang, along)), 0, side));
     }
 
-    private static final long GROWTH_SALT = 0x5EED_6A4FL;
+    static final long GROWTH_SALT = 0x5EED_6A4FL;
 
     /**
      * A graft's growth by its habit: a carpet lies as a mantle of moss along the back, in overlapping lengths; a creeper trails down both flanks below
@@ -462,7 +494,7 @@ public final class AbominationBodyPlan
      * hide, laid by the renderer. In flesh the growth is knotted into the meat: a creeper's trails swell into knots along their length, and a root raises
      * lumps along the back and flanks over its veins. Each box sits at its own odd offset off the body's faces, so none shares their planes or another's.
      */
-    private static void growth(net.voxelindustry.voidheart.common.content.glebe.Allele habit, FrameSize size, Random random, List<Bone> bones, float length,
+    static void growth(net.voxelindustry.voidheart.common.content.glebe.Allele habit, FrameSize size, Random random, List<Bone> bones, float length,
                                float width, float height, Head head, float @Nullable [] seat, boolean flesh)
     {
         var cubes = new ArrayList<Cube>();
@@ -575,7 +607,7 @@ public final class AbominationBodyPlan
      * Quills in two rows down the back, either side of its line, none over the seat. Each is its own bone so it can lie back at rest and stand up when
      * struck; they lean apart at the roots, so none lies in another's planes.
      */
-    private static void spines(FrameSize size, Random random, List<Bone> bones, float length, float width, float height, float @Nullable [] seat)
+    static void spines(FrameSize size, Random random, List<Bone> bones, float length, float width, float height, float @Nullable [] seat)
     {
         float quill = size == FrameSize.LARGE ? 1 : size == FrameSize.MEDIUM ? 0.8F : 0.6F;
         int perRow = Math.max(2, Math.round(length / 4));
@@ -603,7 +635,7 @@ public final class AbominationBodyPlan
      * Bands of shell across the back, each overhanging the flanks and hanging a third of the way down them, each overlapping the next a little, none over
      * the seat. Neighbours differ in width and height, so their faces keep apart, and both are off the head's grid, whose back sinks under the first.
      */
-    private static void carapace(List<Bone> bones, float length, float width, float height, float @Nullable [] seat)
+    static void carapace(List<Bone> bones, float length, float width, float height, float @Nullable [] seat)
     {
         int bands = Math.max(3, Math.round(length / 5));
         float step = (length - 1) / bands;
@@ -723,8 +755,12 @@ public final class AbominationBodyPlan
      * A pair of jointed arms folded under the chest, between the forelegs: an upper arm reaching down and forward, a thinner forearm bent further forward,
      * and fingers a pixel thick from its end, the middle one longest. Its root sinks a pixel into the torso, and thicknesses and offsets keep every face out
      * of the torso's, the legs' and the head's planes.
+     *
+     * @param at   where along the torso they grow, or not a number for a beast's place at its front
+     * @param turn how much further back they reach, for a torso stood on end
      */
-    private static void arms(Frame frame, Random random, List<Bone> bones, float length, float width, float height, float legLength, float legThick)
+    static void arms(Frame frame, Random random, List<Bone> bones, float length, float width, float height, float legLength, float legThick,
+                     float at, float turn)
     {
         float thick = Math.max(1.5F, legThick - 0.5F);
         float foreThick = thick - 0.4F;
@@ -732,10 +768,14 @@ public final class AbominationBodyPlan
         float fore = Math.max(3, Math.round(legLength * vary(random, 0.65F, 0.8F)));
         float finger = Math.min(3, frame.claw());
         int fingers = foreThick >= 2.5F ? 3 : 2;
-        float x = Math.min(width / 2 - thick / 2 - 0.7F, thick / 2 + 0.35F + width * 0.1F);
-        float z = -length / 2 + thick / 2 + 0.85F;
+        // Never into each other, however narrow the body
+        float x = Math.max(thick / 2 + 0.23F, Math.min(width / 2 - thick / 2 - 0.7F, thick / 2 + 0.35F + width * 0.1F));
+        // Nor their cuffs' flanks in the torso's
+        if (Math.abs(x + thick / 2 + SEAM_PROUD - 0.03F - width / 2) < 0.08F)
+            x += 0.17F;
+        float z = Float.isNaN(at) ? -length / 2 + thick / 2 + 0.85F : at;
         // Reaching down and forward, the forearm bent further forward so the hands show past the chin
-        float pitch = (float) Math.toRadians(vary(random, -50, -38));
+        float pitch = (float) Math.toRadians(vary(random, -50, -38)) + turn;
         float bend = (float) Math.toRadians(vary(random, -40, -25));
         for (int side = -1; side <= 1; side += 2)
         {
@@ -759,12 +799,13 @@ public final class AbominationBodyPlan
         }
     }
 
-    private static void tail(Random random, List<Bone> bones, float length, float width, float height)
+    /** @param lift how much further its root turns up, for a torso stood on end */
+    static void tail(Random random, List<Bone> bones, float length, float width, float height, float root, float lift)
     {
         int links = random.nextInt(4);
         float thick = Math.max(1, Math.round(Math.min(width, height) * 0.4F));
         String parent = "torso";
-        float pivotZ = length / 2 - 1;
+        float pivotZ = root;
         float pivotY = vary(random, -0.25F, 0.15F) * height;
         for (int link = 0; link < links; link++)
         {
@@ -779,7 +820,9 @@ public final class AbominationBodyPlan
                 float collar = linkThick + 2 * SEAM_PROUD;
                 cubes.add(new Cube(Region.SEAM, -collar / 2, -collar / 2, 1.2F, collar, collar, SEAM_BAND));
             }
-            bones.add(new Bone(name, parent, Role.TAIL, 0, pivotY, pivotZ, (float) Math.toRadians(vary(random, -25, 10)), List.copyOf(cubes), link, 0));
+            // Off an upright body's middle, clear of the planes of what grows down its back
+            bones.add(new Bone(name, parent, Role.TAIL, link == 0 && lift != 0 ? 0.11F : 0, pivotY, pivotZ, (float) Math.toRadians(vary(random, -25, 10)) + (link == 0 ? lift : 0),
+                    List.copyOf(cubes), link, 0));
             parent = name;
             pivotY = 0;
             pivotZ = linkLength;
@@ -787,7 +830,7 @@ public final class AbominationBodyPlan
     }
 
     /** Swellings for Flesh, boulders for Earth and plates for Metal, along the back, none under the seat; an addon's form lays its own, see BodyContributors. */
-    private static void trims(FrameForm form, Random random, List<Bone> bones, float length, float width, float height, float @Nullable [] seat)
+    static void trims(FrameForm form, Random random, List<Bone> bones, float length, float width, float height, float @Nullable [] seat)
     {
         var cubes = new ArrayList<Cube>();
         switch (form.kind())
@@ -850,7 +893,7 @@ public final class AbominationBodyPlan
     /**
      * Rounds to the half pixel. Trims stand on this grid, each set off by its index, so two never share a plane by chance.
      */
-    private static float half(float value)
+    static float half(float value)
     {
         return Math.round(value * 2) / 2F;
     }
@@ -861,7 +904,7 @@ public final class AbominationBodyPlan
         return Math.max(-span / 2 + 0.5F, Math.min(span / 2 - 1.5F, corner));
     }
 
-    private static float vary(Random random, float low, float high)
+    static float vary(Random random, float low, float high)
     {
         return low + random.nextFloat() * (high - low);
     }

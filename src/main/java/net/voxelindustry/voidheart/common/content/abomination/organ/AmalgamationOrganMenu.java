@@ -17,6 +17,7 @@ import net.voxelindustry.voidheart.common.content.abomination.AbominationContent
 import net.voxelindustry.voidheart.common.content.abomination.AbominationDesign;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationPart;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationRoster;
+import net.voxelindustry.voidheart.common.content.abomination.BodyShape;
 import net.voxelindustry.voidheart.common.content.abomination.Calling;
 import net.voxelindustry.voidheart.common.content.abomination.FrameItem;
 import net.voxelindustry.voidheart.common.content.abomination.FrameSize;
@@ -87,8 +88,8 @@ public class AmalgamationOrganMenu extends AbstractContainerMenu
                         return tile.refusalsFor(viewer) & 0xFFFF;
                     if (index == DATA_REFUSALS_HIGH)
                         return tile.refusalsFor(viewer) >>> 16;
-                    if (index == DATA_STATE && tile.makes(viewer))
-                        return shared.get(index) | STATE_VIEWER_MAKES;
+                    if (index == DATA_STATE)
+                        return shared.get(index) | tile.viewerState(viewer);
                     return shared.get(index);
                 }
 
@@ -233,6 +234,12 @@ public class AmalgamationOrganMenu extends AbstractContainerMenu
         return (data.get(DATA_STATE) & STATE_VIEWER_MAKES) != 0;
     }
 
+    /** Whether the viewer has studied how to stand a body upright, and so may turn the shape plate. */
+    public boolean viewerStandsBodies()
+    {
+        return (data.get(DATA_STATE) & AmalgamationOrganTile.STATE_VIEWER_STANDS) != 0;
+    }
+
     /** The blood the making under way is made with. */
     public net.voxelindustry.voidheart.common.content.abomination.BloodTier playingBlood()
     {
@@ -298,6 +305,11 @@ public class AmalgamationOrganMenu extends AbstractContainerMenu
         return callings[Math.clamp(data.get(DATA_CALLING), 0, callings.length - 1)];
     }
 
+    public BodyShape shape()
+    {
+        return data.get(AmalgamationOrganTile.DATA_SHAPE) == BodyShape.BIPED.ordinal() ? BodyShape.BIPED : BodyShape.BEAST;
+    }
+
     /** The bottled blood standing in the font, empty when it holds none. */
     public FontBlood fontBlood()
     {
@@ -347,7 +359,7 @@ public class AmalgamationOrganMenu extends AbstractContainerMenu
         for (var stop : OrganStop.values())
             if (hasStop(stop))
                 stops.add(stop);
-        return new AbominationDesign(frame.size(), frame.form(), fontBlood().tier(), parts, stops, calling(), seed(), graft);
+        return new AbominationDesign(frame.size(), frame.form(), fontBlood().tier(), parts, stops, calling(), seed(), graft, shape());
     }
 
     public ItemStack frame()

@@ -310,6 +310,25 @@ public final class AbominationBalance
     public static final double FOLLOW_RANGE         = 16;
     public static final double VIGIL_FOLLOW_RANGE   = 24;
 
+    // Upright bodies --------------------------------------------------------------------------------------------------
+
+    /** What standing upright leaves of a body's health, the price of its hands. */
+    public static final double BIPED_HEALTH         = 0.65;
+    /** Ticks between an upright body's blows: its weapon's own pace, kept within these. */
+    public static final int    BIPED_BLOW_MIN       = 10;
+    public static final int    BIPED_BLOW_MAX       = 34;
+    /** Share of its own blow an upright body puts behind each arrow. */
+    public static final double BIPED_ARROW_SHARE    = 0.25;
+    /** How near a foe comes before a body with a bow strikes it rather than shoots, and how far it must be before it shoots again. */
+    public static final double BIPED_CLOSE          = 3;
+    public static final double BIPED_OPEN           = 5;
+    public static final double BIPED_BOW_RANGE      = 15;
+    public static final int    BIPED_BOW_DRAW       = 20;
+    public static final int    BIPED_BOW_REST       = 20;
+    /** How near a foe must be for it to raise its shield, and how many ticks before its next blow it lowers it. */
+    public static final double BIPED_SHIELD_RANGE   = 8;
+    public static final int    BIPED_SHIELD_DROP    = 4;
+
     // Companions ------------------------------------------------------------------------------------------------------
 
     /** A companion walks back to its maker past the first distance and is drawn to their side past the second. */

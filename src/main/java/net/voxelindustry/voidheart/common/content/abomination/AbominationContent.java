@@ -235,6 +235,7 @@ public final class AbominationContent
         GravenHide.register();
         Indwelling.register();
         Grafts.register();
+        BipedArms.register();
         Registry.register(BuiltInRegistries.LOOT_CONDITION_TYPE, Identifier.fromNamespaceAndPath(MODID, "knows_research"), KnowsResearchCondition.MAP_CODEC);
     }
 

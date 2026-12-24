@@ -17,6 +17,7 @@ import net.voxelindustry.voidheart.common.content.abomination.AbominationDesign;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationPart;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationRoster;
 import net.voxelindustry.voidheart.common.content.abomination.BloodTier;
+import net.voxelindustry.voidheart.common.content.abomination.BodyShape;
 import net.voxelindustry.voidheart.common.content.abomination.Calling;
 import net.voxelindustry.voidheart.common.content.abomination.FrameForm;
 import net.voxelindustry.voidheart.common.content.abomination.FrameSize;
@@ -90,7 +91,7 @@ public final class AbominationCommands
     /**
      * Forms a creature for the caller, its parts and stops written joined by '+', such as {@code legs+maw}. A calling's name among the stops gives it that
      * calling, a blood's name, {@code quickened} or {@code ichor}, makes it with that blood, and {@code jar} hands it over in a glass jar instead of setting
-     * it down. A {@code graft} grows the strain of the scion held in the off hand.
+     * it down; {@code biped} stands it upright. A {@code graft} grows the strain of the scion held in the off hand.
      */
     private static int spawn(CommandContext<CommandSourceStack> context, String parts, String stops) throws CommandSyntaxException
     {
@@ -114,12 +115,15 @@ public final class AbominationCommands
         var calling = Calling.COMPANION;
         var blood = BloodTier.MAKER;
         boolean jar = false;
+        var shape = BodyShape.BEAST;
         for (var name : stops.split("\\+"))
         {
             if (name.isBlank() || name.equals("none"))
                 continue;
             if (name.equals("jar"))
                 jar = true;
+            else if (Arrays.stream(BodyShape.values()).anyMatch(value -> value.getSerializedName().equals(name)))
+                shape = parse(BodyShape.class, name);
             else if (Arrays.stream(Calling.values()).anyMatch(value -> value.getSerializedName().equals(name)))
                 calling = parse(Calling.class, name);
             else if (Arrays.stream(BloodTier.values()).anyMatch(value -> value.getSerializedName().equals(name)))
@@ -133,7 +137,7 @@ public final class AbominationCommands
         var offhand = player.getOffhandItem();
         var graft = offhand.is(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.SCION)
                     ? net.voxelindustry.voidheart.common.content.glebe.ScionItem.genome(offhand) : null;
-        var design = new AbominationDesign(size, form, blood, partList, stopSet, calling, level.getRandom().nextInt(1 << 30), graft);
+        var design = new AbominationDesign(size, form, blood, partList, stopSet, calling, level.getRandom().nextInt(1 << 30), graft, shape);
         var body = Abomination.typeOf(size).create(level, EntitySpawnReason.COMMAND);
         if (body == null)
             return 0;

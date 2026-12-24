@@ -29,12 +29,12 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
-import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.ai.navigation.WallClimberNavigation;
@@ -94,6 +94,8 @@ import java.util.UUID;
  * A mount with a saddle back carries its maker or their mates, one on a Medium frame and two on a Large; the first steers it as a horse is steered, and
  * unridden it follows its maker. Hooked legs climb walls as a spider does. Fins breathe water, and a ridden finned mount swims where its rider looks.
  * Wings carry a ridden mount where its rider looks, jump to rise, and let an unridden body glide; in the dungeons and the Daedalus they stay folded.
+ * <p>
+ * An upright body is frailer, carries nobody, and fights with what its maker puts in its hands, see {@link BipedArms}.
  */
 public class Abomination extends PathfinderMob implements OwnableEntity
 {
@@ -111,6 +113,11 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     private static final EntityDataAccessor<Boolean> DATA_STUNNED = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_RAMMING = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> DATA_PATCHED = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.INT);
+    /** Its maker and the mate it is lent to, synced so their clients know a click that arms it, see {@link #armedBy}. */
+    private static final EntityDataAccessor<Optional<EntityReference<LivingEntity>>> DATA_MAKER    = SynchedEntityData.defineId(Abomination.class,
+            EntityDataSerializers.OPTIONAL_LIVING_ENTITY_REFERENCE);
+    private static final EntityDataAccessor<Optional<EntityReference<LivingEntity>>> DATA_BORROWER = SynchedEntityData.defineId(Abomination.class,
+            EntityDataSerializers.OPTIONAL_LIVING_ENTITY_REFERENCE);
 
     private static final int REGEN_INTERVAL       = 20;
     private static final int CHIME_CHECK_INTERVAL = 40;
@@ -302,8 +309,10 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     {
         // The size comes from the entity type; a design saved under another size keeps the body's own
         this.design = design.size() == sizeOf(getType()) ? design : new AbominationDesign(sizeOf(getType()), design.form(), design.blood(), design.parts(),
-                design.stops(), design.calling(), design.seed(), design.graft());
+                design.stops(), design.calling(), design.seed(), design.graft(), design.shape());
         stats = AbominationStats.of(this.design);
+        setLeftHanded(this.design.biped() && BipedBuild.leftHanded(this.design.seed()));
+        refreshDimensions();
         navigation = this.design.has(AbominationPart.HOOKED_LEGS) ? new WallClimberNavigation(this, level()) : new GroundPathNavigation(this, level());
         navigation.setCanFloat(floats());
         entityData.set(DATA_DESIGN, this.design.pack());
@@ -352,6 +361,8 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         builder.define(DATA_STUNNED, false);
         builder.define(DATA_RAMMING, false);
         builder.define(DATA_PATCHED, 0);
+        builder.define(DATA_MAKER, Optional.empty());
+        builder.define(DATA_BORROWER, Optional.empty());
     }
 
     @Override
@@ -363,7 +374,21 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         {
             design = AbominationDesign.unpack(entityData.get(DATA_DESIGN), entityData.get(DATA_PARTS), entityData.get(DATA_SEED), entityData.get(DATA_GRAFT));
             stats = AbominationStats.of(design);
+            refreshDimensions();
         }
+    }
+
+    /** The room a body of this design takes, before Bulk swells it. */
+    public static EntityDimensions dimensionsOf(AbominationDesign design)
+    {
+        return design.biped() ? BipedArms.dimensions(design) : typeOf(design.size()).getDimensions();
+    }
+
+    @Override
+    protected EntityDimensions getDefaultDimensions(Pose pose)
+    {
+        // Asked for while the entity is still being built, before it has a design
+        return design == null ? super.getDefaultDimensions(pose) : dimensionsOf(design);
     }
 
     // Maker -----------------------------------------------------------------------------------------------------------
@@ -394,6 +419,13 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     public boolean answersTo(Player player)
     {
         return player.getUUID().equals(makerId()) || player.getUUID().equals(borrower);
+    }
+
+    /** On a client, whether this player may arm it, as {@link #answersTo} says on the server. */
+    private boolean armedBy(Player player)
+    {
+        return entityData.get(DATA_MAKER).filter(maker -> maker.getUUID().equals(player.getUUID())).isPresent()
+               || entityData.get(DATA_BORROWER).filter(borrower -> borrower.getUUID().equals(player.getUUID())).isPresent();
     }
 
     /** Whom it follows and defends: the mate it is lent to, or else its maker, while they are in the game. */
@@ -667,7 +699,8 @@ public class Abomination extends PathfinderMob implements OwnableEntity
             }
         });
         goalSelector.addGoal(1, new AbominationGoals.Ram(this));
-        goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.2, true));
+        goalSelector.addGoal(1, new BipedArms.Shoot(this));
+        goalSelector.addGoal(2, new BipedArms.Strike(this));
         goalSelector.addGoal(3, new AbominationGoals.Labour(this));
         goalSelector.addGoal(3, new AbominationGoals.Graze(this));
         goalSelector.addGoal(4, new AbominationGoals.FollowMaker(this));
@@ -800,10 +833,16 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         ramCooldown = AbominationBalance.RAM_COOLDOWN;
     }
 
+    /** The strength of its own blow, without what an upright body's weapon adds: its horns and its spit are no sharper for a sword in its hand. */
+    private double ownDamage()
+    {
+        return getAttributeValue(Attributes.ATTACK_DAMAGE) - (design.biped() ? BipedArms.weaponDamage(getMainHandItem()) : 0);
+    }
+
     /** Strikes a foe with its lowered head, throwing it on along the way it ran. */
     void ramInto(ServerLevel level, LivingEntity foe, Vec3 heading)
     {
-        float amount = (float) (getAttributeValue(Attributes.ATTACK_DAMAGE) * AbominationBalance.RAM_DAMAGE);
+        float amount = (float) (ownDamage() * AbominationBalance.RAM_DAMAGE);
         var source = damageSources().mobAttack(this);
         if (foe.hurtServer(level, source, amount))
         {
@@ -961,7 +1000,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
 
     private void spit(ServerLevel level, Vec3 from, Vec3 toward, float inaccuracy)
     {
-        var gob = new AcidGob(level, this, from, (float) (getAttributeValue(Attributes.ATTACK_DAMAGE) * AbominationBalance.SPIT_DAMAGE), design.size().ordinal());
+        var gob = new AcidGob(level, this, from, (float) (ownDamage() * AbominationBalance.SPIT_DAMAGE), design.size().ordinal());
         gob.shoot(toward.x, toward.y, toward.z, AbominationBalance.SPIT_SPEED, inaccuracy);
         level.addFreshEntity(gob);
         playSound(VoidHeartSounds.ABOMINATION_SPIT, 1, getVoicePitch());
@@ -1034,10 +1073,10 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         return design.calling() == Calling.MOUNT;
     }
 
-    /** How many riders it carries: one on a Medium mount and two on a Large, none without a saddle back. */
+    /** How many riders it carries: one on a Medium mount and two on a Large, none without a saddle back or upright. */
     public int seats()
     {
-        if (!isMount() || !design.has(AbominationPart.SADDLE_BACK))
+        if (!isMount() || design.biped() || !design.has(AbominationPart.SADDLE_BACK))
             return 0;
         return switch (design.size())
         {
@@ -1158,6 +1197,11 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         else if (stunGrace > 0)
             stunGrace--;
         super.tick();
+        if (!level().isClientSide())
+        {
+            entityData.set(DATA_MAKER, Optional.ofNullable(maker));
+            entityData.set(DATA_BORROWER, borrower == null ? Optional.empty() : Optional.of(EntityReference.of(borrower)));
+        }
         if (level() instanceof ServerLevel level && isAlive())
         {
             weaponsTick(level);
@@ -1446,11 +1490,15 @@ public class Abomination extends PathfinderMob implements OwnableEntity
             {
                 if (biteCooldown > 0)
                     return 0;
-                biteCooldown = IndwellingRules.BITE_INTERVAL;
+                // An upright body swings what it holds, at its pace
+                int interval = design.biped() ? BipedArms.blowInterval(getMainHandItem()) : IndwellingRules.BITE_INTERVAL;
+                biteCooldown = interval;
+                if (design.biped())
+                    swingForAttack(InteractionHand.MAIN_HAND);
                 var foe = biteTarget(level, aimed);
                 if (foe != null)
                     doHurtTarget(level, foe);
-                return IndwellingRules.BITE_INTERVAL;
+                return interval;
             }
             case RAM ->
             {
@@ -1617,7 +1665,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         float before = target instanceof LivingEntity living ? living.getHealth() : 0;
         boolean hurt = super.doHurtTarget(level, target);
         if (hurt)
-            playSound(VoidHeartSounds.ABOMINATION_BITE, 1, getVoicePitch());
+            playSound(design.biped() ? SoundEvents.PLAYER_ATTACK_STRONG : VoidHeartSounds.ABOMINATION_BITE, 1, getVoicePitch());
         if (hurt && stats.biteMend() > 0 && target instanceof LivingEntity living)
             heal((float) (Math.max(0, before - living.getHealth()) * stats.biteMend()));
         if (hurt && target instanceof LivingEntity living)
@@ -1688,8 +1736,14 @@ public class Abomination extends PathfinderMob implements OwnableEntity
                 return InteractionResult.SUCCESS;
             }
         }
+        // Its player's client claims the click that arms it, or it would go on to use the item held and then try the off hand
+        if (level().isClientSide() && design.biped() && !player.isSecondaryUseActive() && armedBy(player)
+            && (BipedArms.give(this, player, hand) || stack.isEmpty() && BipedArms.take(this, player, hand)))
+            return InteractionResult.SUCCESS;
         if (!answersTo(player))
             return super.mobInteract(player, hand);
+        if (design.biped() && !player.isSecondaryUseActive() && BipedArms.give(this, player, hand))
+            return InteractionResult.SUCCESS;
 
         // A Void Armor's wearer holds only its racks, so the frame reaches into their pack for a nugget, unless they sneak to ask how it stands
         var nugget = design.form() != FrameForm.METAL || getHealth() >= getMaxHealth() ? ItemStack.EMPTY
@@ -1714,6 +1768,8 @@ public class Abomination extends PathfinderMob implements OwnableEntity
                 player.sendOverlayMessage(standing());
             return InteractionResult.SUCCESS;
         }
+        if (stack.isEmpty() && design.biped() && BipedArms.take(this, player, hand))
+            return InteractionResult.SUCCESS;
         return super.mobInteract(player, hand);
     }
 
@@ -1791,6 +1847,13 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         if (sensedFor != null && !sensed.isEmpty())
             CreatureSenses.send(sensedFor, this, List.of());
         super.remove(reason);
+    }
+
+    /** Its bow never runs out of plain arrows. */
+    @Override
+    public ItemStack getProjectile(ItemStack weapon)
+    {
+        return design.biped() && BipedArms.isBow(weapon) ? new ItemStack(Items.ARROW) : super.getProjectile(weapon);
     }
 
     @Override

@@ -89,7 +89,10 @@ public final class Perennials
         var roster = AbominationRoster.get(level.getServer());
         if (roster.fallowBody(seed.body()).isEmpty() || !roster.seedLives(seed.body(), seed.number()) || level.getEntity(seed.body()) != null)
             return false;
-        var room = Abomination.typeOf(seed.size()).getDimensions().makeBoundingBox(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+        // An upright body needs its own height
+        var dimensions = roster.fallowBody(seed.body()).flatMap(whole -> whole.copyTag().read("Design", AbominationDesign.CODEC)).map(Abomination::dimensionsOf)
+                .orElseGet(() -> Abomination.typeOf(seed.size()).getDimensions());
+        var room = dimensions.makeBoundingBox(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
         for (var at : net.minecraft.core.BlockPos.betweenClosed(net.minecraft.util.Mth.floor(room.minX), net.minecraft.util.Mth.floor(room.minY),
                 net.minecraft.util.Mth.floor(room.minZ), net.minecraft.util.Mth.floor(room.maxX - 1E-4), net.minecraft.util.Mth.floor(room.maxY - 1E-4),
                 net.minecraft.util.Mth.floor(room.maxZ - 1E-4)))
