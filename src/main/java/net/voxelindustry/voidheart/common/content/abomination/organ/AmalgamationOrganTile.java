@@ -35,6 +35,7 @@ import net.voxelindustry.voidheart.common.content.abomination.AbominationDesign;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationPart;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationRoster;
 import net.voxelindustry.voidheart.common.content.abomination.BloodTier;
+import net.voxelindustry.voidheart.common.content.abomination.BodyShape;
 import net.voxelindustry.voidheart.common.content.abomination.Calling;
 import net.voxelindustry.voidheart.common.content.abomination.FrameForm;
 import net.voxelindustry.voidheart.common.content.abomination.FrameItem;
@@ -89,7 +90,10 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
     public static final int DATA_STOPS           = 9;
     /** Why the laid making can't be played, as bits: {@link MakingRules.Refusal} ordinals, then the organ's own from {@link #REFUSE_NO_FRAME}. */
     public static final int DATA_REFUSALS        = 10;
-    /** 0 while idle, 1 while the hymn plays on, 2 while it holds its note; the blood over that, then {@link #STATE_VIEWER_MAKES} for each viewer. */
+    /**
+     * 0 while idle, 1 while the hymn plays on, 2 while it holds its note; the blood over that, then {@link #STATE_VIEWER_MAKES} and {@link #STATE_VIEWER_STANDS} for each
+     * viewer.
+     */
     public static final int DATA_STATE           = 11;
     public static final int DATA_HELD            = 12;
     public static final int DATA_CALLING         = 13;
@@ -97,25 +101,31 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
     public static final int DATA_FONT            = 14;
     /** The refusal bits past the sixteen {@link #DATA_REFUSALS} carries, as a menu's data travels in shorts. */
     public static final int DATA_REFUSALS_HIGH   = 15;
-    public static final int DATA_COUNT           = 16;
+    public static final int DATA_SHAPE           = 16;
+    public static final int DATA_COUNT           = 17;
 
-    // Past the rules' twelve refusals; the menu sends them in two shorts, DATA_REFUSALS and DATA_REFUSALS_HIGH
-    public static final int REFUSE_NO_FRAME       = 1 << 12;
-    public static final int REFUSE_NO_FONT        = 1 << 13;
-    public static final int REFUSE_STRAY_REAGENT  = 1 << 14;
-    public static final int REFUSE_NOT_RESEARCHED = 1 << 15;
-    public static final int REFUSE_PLAYING        = 1 << 16;
-    public static final int REFUSE_NO_JAR         = 1 << 17;
+    // Past the rules' thirteen refusals; the menu sends them in two shorts, DATA_REFUSALS and DATA_REFUSALS_HIGH
+    public static final int REFUSE_NO_FRAME       = 1 << 13;
+    public static final int REFUSE_NO_FONT        = 1 << 14;
+    public static final int REFUSE_STRAY_REAGENT  = 1 << 15;
+    public static final int REFUSE_NOT_RESEARCHED = 1 << 16;
+    public static final int REFUSE_PLAYING        = 1 << 17;
+    public static final int REFUSE_NO_JAR         = 1 << 18;
+    /** The laid body is to stand upright, which its maker hasn't studied. */
+    public static final int REFUSE_UNKNOWN_SHAPE  = 1 << 19;
 
     public static final int BUTTON_STOP   = 0;
     public static final int BUTTON_RECAST = 10;
     public static final int BUTTON_CALLING = 20;
+    public static final int BUTTON_SHAPE  = 21;
     public static final int BUTTON_PLAY   = 30;
     public static final int BUTTON_BREAK  = 40;
     /** The roster's dismissals, one per frame size, handled by the menu since they act on the viewer's roster rather than the organ. */
     public static final int BUTTON_DISMISS = 50;
 
     public static final int STATE_VIEWER_MAKES = 1 << 4;
+    /** The viewer has studied how to stand a body upright. */
+    public static final int STATE_VIEWER_STANDS = 1 << 5;
 
     /** Sent to clients as the hymn closes, so they draw the body into the jar. */
     public static final int EVENT_CLOSE = 1;
@@ -133,6 +143,8 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
     private static final int SEED_BITS = 15;
     private static final int SEED_MASK = (1 << SEED_BITS) - 1;
 
+    /** What stands a body upright. */
+    public static final Identifier  IN_OUR_IMAGE  = Identifier.fromNamespaceAndPath(MODID, "in_our_image");
     private static final Identifier MAKER_OF_LIFE = Identifier.fromNamespaceAndPath(MODID, "maker_of_life");
     private static final Identifier SHOULDER_EYE  = Identifier.fromNamespaceAndPath(MODID, "shoulder_eye");
     private static final Identifier QUICKENED     = Identifier.fromNamespaceAndPath(MODID, "quickened_blood");
@@ -144,6 +156,7 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
     private final Set<OrganStop> stops   = EnumSet.noneOf(OrganStop.class);
     private       int            seed;
     private       Calling        calling = Calling.COMPANION;
+    private       BodyShape      shape   = BodyShape.BEAST;
 
     // The making under way, if any
     private @Nullable UUID               maker;
@@ -194,6 +207,7 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
                 case DATA_STATE -> (isPlaying() ? (holding ? 2 : 1) : 0) | playingBlood().ordinal() << 2;
                 case DATA_HELD -> held;
                 case DATA_CALLING -> calling.ordinal();
+                case DATA_SHAPE -> shape.ordinal();
                 case DATA_FONT -> packFont(fontBlood, fontDraughts);
                 default -> 0;
             };
@@ -229,6 +243,13 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
     public boolean makes(Player player)
     {
         return player.getUUID().equals(maker);
+    }
+
+    /** What the state carries for one viewer alone, as {@link #DATA_STATE} bits. */
+    public int viewerState(ServerPlayer viewer)
+    {
+        return (makes(viewer) ? STATE_VIEWER_MAKES : 0)
+               | (Knowledge.hasCompleted(viewer.level().getServer(), viewer.getUUID(), IN_OUR_IMAGE) ? STATE_VIEWER_STANDS : 0);
     }
 
     public int ranks()
@@ -570,6 +591,8 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
             seed = newSeed(level);
         else if (button == BUTTON_CALLING)
             calling = nextCalling(calling);
+        else if (button == BUTTON_SHAPE)
+            shape = shape == BodyShape.BEAST ? BodyShape.BIPED : BodyShape.BEAST;
         else if (button == BUTTON_PLAY)
             start(player);
         setChanged();
@@ -645,7 +668,7 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
             }
             parts.add(part);
         }
-        return new AbominationDesign(frame.size(), frame.form(), fontBlood.tier(), parts, stops, calling, seed, graft);
+        return new AbominationDesign(frame.size(), frame.form(), fontBlood.tier(), parts, stops, calling, seed, graft, shape);
     }
 
     /** Why this player can't play what is laid, as {@link #DATA_REFUSALS} bits, none when they can. */
@@ -676,6 +699,8 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
         for (var part : AbominationPart.values())
             if (Knowledge.hasCompleted(server, player.getUUID(), part.research()))
                 known.add(part);
+        if (design.biped() && !Knowledge.hasCompleted(server, player.getUUID(), IN_OUR_IMAGE))
+            bits |= REFUSE_UNKNOWN_SHAPE;
         boolean taken = AbominationRoster.get(server).keptBy(player.getUUID(), design.size()).isPresent();
         for (var refusal : MakingRules.check(design, ranks, known, taken, FontBlood.heldFor(design.blood(), fontBlood, fontDraughts)))
             bits |= 1 << refusal.ordinal();
@@ -959,6 +984,7 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
                 stops.add(stop);
         seed = tag.getIntOr("seed", 0) & (1 << 2 * SEED_BITS) - 1;
         calling = tag.read("calling", Calling.CODEC).filter(Calling::built).orElse(Calling.COMPANION);
+        shape = tag.read("shape", BodyShape.CODEC).orElse(BodyShape.BEAST);
 
         maker = tag.read("maker", UUIDUtil.CODEC).orElse(null);
         making = tag.read("making", AbominationDesign.CODEC).orElse(null);
@@ -998,6 +1024,7 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
         tag.putInt("stops", stopBits());
         tag.putInt("seed", seed);
         tag.store("calling", Calling.CODEC, calling);
+        tag.store("shape", BodyShape.CODEC, shape);
         tag.putInt("preview_ranks", previewRanks);
         tag.putLong("preview_until", previewUntil);
         if (maker != null)

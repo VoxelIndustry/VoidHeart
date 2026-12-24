@@ -36,6 +36,21 @@ class AbominationStatsTest
     }
 
     @Test
+    void of_givenAnUprightBody_thenFrailerAndOtherwiseTheSame()
+    {
+        for (var size : FrameSize.values())
+        {
+            var design = new AbominationDesign(size, FrameForm.FLESH, BloodTier.ICHOR, List.of(AbominationPart.CLAWS), Set.of(), Calling.COMPANION, 0);
+            var beast = AbominationStats.of(design);
+            var upright = AbominationStats.of(design.withShape(BodyShape.BIPED));
+
+            assertThat(upright.health()).isCloseTo(beast.health() * AbominationBalance.BIPED_HEALTH, within(1e-9));
+            assertThat(upright.damage()).isEqualTo(beast.damage());
+            assertThat(upright.speed()).isEqualTo(beast.speed());
+        }
+    }
+
+    @Test
     void of_givenRicherBlood_thenStrengthensMoreThanItQuickens()
     {
         var maker = stats(FrameSize.SMALL, FrameForm.FLESH, BloodTier.MAKER, List.of(), Set.of());

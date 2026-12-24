@@ -86,6 +86,7 @@
       "net.voxelindustry.voidheart.gametest.AbominationMountClientTest",
       "net.voxelindustry.voidheart.gametest.AbominationOrganLooksClientTest",
       "net.voxelindustry.voidheart.gametest.AbominationPartsClientTest",
+      "net.voxelindustry.voidheart.gametest.AbominationBipedClientTest",
       "net.voxelindustry.voidheart.gametest.ChthonianArmorClientTest",
       "net.voxelindustry.voidheart.gametest.AbominationScenesClientTest",
       "net.voxelindustry.voidheart.gametest.LevitationBeltClientTest",

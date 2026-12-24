@@ -111,7 +111,7 @@ public class AbominationProvider implements StreamServerDataProvider<EntityAcces
             var design = body.design();
             tooltip.add(Component.translatable("voidheart.jade.abomination.kind",
                     Component.translatable(design.form().translationKey()),
-                    Component.translatable("voidheart.abomination.calling." + design.calling().name().toLowerCase(Locale.ROOT))).withStyle(ChatFormatting.GRAY));
+                    net.voxelindustry.voidheart.common.content.abomination.BodyShape.roleOf(design)).withStyle(ChatFormatting.GRAY));
             tooltip.add(Component.translatable(design.blood() == BloodTier.MAKER ? "voidheart.jade.abomination.maker_blood" : "voidheart.blood." + design.blood().name().toLowerCase(Locale.ROOT))
                     .withStyle(design.blood() == BloodTier.MAKER ? ChatFormatting.RED : ChatFormatting.GOLD));
             var graft = design.graft();

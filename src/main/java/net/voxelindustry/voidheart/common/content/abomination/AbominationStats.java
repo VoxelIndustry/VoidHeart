@@ -107,6 +107,9 @@ public record AbominationStats(double health, double damage, double speed, doubl
             speed *= HASTE_SPEED;
             health *= HASTE_HEALTH;
         }
+        // Standing upright is paid for in health
+        if (design.biped())
+            health *= BIPED_HEALTH;
         if (design.has(OrganStop.FEROCITY))
         {
             edge += FEROCITY_DAMAGE - 1;

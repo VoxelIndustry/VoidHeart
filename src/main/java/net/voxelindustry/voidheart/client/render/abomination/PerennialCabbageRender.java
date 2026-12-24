@@ -118,7 +118,7 @@ public class PerennialCabbageRender implements BlockEntityRenderer<PerennialCabb
     private static void curled(State state, PoseStack poseStack, SubmitNodeCollector collector)
     {
         var design = state.design;
-        var dimensions = Abomination.typeOf(design.size()).getDimensions();
+        var dimensions = Abomination.dimensionsOf(design);
         float fit = Math.min(CURLED_WIDTH / dimensions.width(), CURLED_HEIGHT / dimensions.height());
         float grown = Mth.lerp(state.peeled, fit, Math.min(OPEN_GROWN / dimensions.width(), OPEN_GROWN / dimensions.height()) * 0.6F);
         var body = new AbominationRenderState();

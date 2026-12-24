@@ -29,6 +29,7 @@ import net.voxelindustry.voidheart.common.content.abomination.Abomination;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationContent;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationDesign;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationRoster;
+import net.voxelindustry.voidheart.common.content.abomination.BodyShape;
 import net.voxelindustry.voidheart.common.content.abomination.Wounds;
 import net.voxelindustry.voidheart.common.content.covenant.Allies;
 import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
@@ -309,7 +310,7 @@ public class GlassJarItem extends Item
         var design = jarred.design();
         tooltip.accept(Component.translatable("voidheart.jar.body",
                 Component.translatable(design.form().translationKey()),
-                Component.translatable("voidheart.abomination.calling." + design.calling().getSerializedName())).withStyle(ChatFormatting.GRAY));
+                BodyShape.roleOf(design)).withStyle(ChatFormatting.GRAY));
         // Told only while there is something to mend
         int wound = jarred.saved().isEmpty() ? 0 : Wounds.stage(jarred.health(), jarred.mostHealth());
         if (wound > 0)

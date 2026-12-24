@@ -20,6 +20,7 @@ import net.voxelindustry.voidheart.client.model.abomination.AbominationModel;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationDesign;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationPart;
 import net.voxelindustry.voidheart.common.content.abomination.BloodTier;
+import net.voxelindustry.voidheart.common.content.abomination.BodyShape;
 import net.voxelindustry.voidheart.common.content.abomination.Calling;
 import net.voxelindustry.voidheart.common.content.abomination.FrameForm;
 import net.voxelindustry.voidheart.common.content.abomination.FrameSize;
@@ -253,6 +254,42 @@ class MobModelGeometryTest
                     var plan = AbominationBodyPlan.of(design);
                     kits.add(new Model("abomination_mouth_%s_%s_%d".formatted(size.getSerializedName(), form.getSerializedName(), seed),
                             () -> AbominationModel.layer(plan), "abomination/" + form.getSerializedName()));
+                }
+        // The upright bodies, every part they take alone, then crowded together, over all three builds
+        var uprightSets = new ArrayList<List<AbominationPart>>();
+        uprightSets.add(List.of());
+        for (var part : AbominationPart.values())
+            if (part != AbominationPart.SADDLE_BACK && part != AbominationPart.GRAFT)
+                uprightSets.add(List.of(part));
+        uprightSets.add(List.of(AbominationPart.LEGS, AbominationPart.CLAWS, AbominationPart.MAW, AbominationPart.HORNS));
+        uprightSets.add(List.of(AbominationPart.SPINES, AbominationPart.CARAPACE, AbominationPart.SPIT, AbominationPart.EYES, AbominationPart.EARS,
+                AbominationPart.FEEDING_MOUTH));
+        uprightSets.add(List.of(AbominationPart.WINGS, AbominationPart.FINS, AbominationPart.ARMS, AbominationPart.POUCH, AbominationPart.HOOKED_LEGS));
+        uprightSets.add(List.of(AbominationPart.BELLOWS, AbominationPart.MAW, AbominationPart.CARAPACE, AbominationPart.WINGS, AbominationPart.CLAWS));
+        for (var size : FrameSize.values())
+            for (var form : FrameForm.values())
+                for (int seed = 0; seed < uprightSets.size() * 6; seed++)
+                {
+                    var design = new AbominationDesign(size, form, BloodTier.MAKER, uprightSets.get(seed % uprightSets.size()), Set.of(), Calling.COMPANION,
+                            seed * 15485863L + size.ordinal() * 23 + form.index() + 7).withShape(BodyShape.BIPED);
+                    var plan = AbominationBodyPlan.of(design);
+                    kits.add(new Model("abomination_upright_%s_%s_%d".formatted(size.getSerializedName(), form.getSerializedName(), seed),
+                            () -> AbominationModel.layer(plan), "abomination/" + form.getSerializedName()));
+                }
+        for (var size : FrameSize.values())
+            for (var habit : grafts)
+                for (int seed = 0; seed < 12; seed++)
+                {
+                    var strain = net.voxelindustry.voidheart.common.content.glebe.Genome.pure(habit, net.voxelindustry.voidheart.common.content.glebe.Allele.RUNNER,
+                            net.voxelindustry.voidheart.common.content.glebe.Allele.LIGHT, net.voxelindustry.voidheart.common.content.glebe.Allele.NOTHING,
+                            net.voxelindustry.voidheart.common.content.glebe.Allele.INERT, net.voxelindustry.voidheart.common.content.glebe.Allele.YIELDS,
+                            net.voxelindustry.voidheart.common.content.glebe.Allele.FIXED);
+                    var parts = seed % 2 == 0 ? List.of(AbominationPart.GRAFT) : List.of(AbominationPart.GRAFT, AbominationPart.CARAPACE, AbominationPart.WINGS);
+                    var design = new AbominationDesign(size, FrameForm.EARTH, BloodTier.MAKER, parts, Set.of(), Calling.COMPANION,
+                            seed * 32452843L + size.ordinal() * 13 + habit.index(), strain).withShape(BodyShape.BIPED);
+                    var plan = AbominationBodyPlan.of(design);
+                    kits.add(new Model("abomination_upright_graft_%s_%s_%d".formatted(size.getSerializedName(), habit.name().toLowerCase(), seed),
+                            () -> AbominationModel.layer(plan, AbominationModel.Which.ALL), "abomination/earth"));
                 }
         // The bellows' sacs on their own seeds, beside everything else on the head and the throat
         var bellowsSets = List.of(List.of(AbominationPart.BELLOWS),

@@ -4,7 +4,8 @@
 --   entity/abomination/flesh.png, earth.png, metal.png   128x192 sheets of even materials, one per region of AbominationBodyPlan.Region:
 --       HIDE (0,0,128,64), LIMB (0,64,64,32), TRIM (64,64,64,32), TOOTH (0,96,4,3), CLAW (8,96,8,4), SAC (32,96,48,32),
 --       WING (80,96,48,32), FIN (0,104,32,24), SADDLE (0,128,64,32), CARAPACE (64,128,56,16), HORN (64,144,16,16), SPINE (80,144,8,16),
---       GLAND (88,144,24,16), EYE (112,144,8,4), SEAM (0,160,64,16); everything else stays clear.
+--       GLAND (88,144,24,16), EYE (112,144,8,4), SEAM (0,160,64,16), PIT (0,176,8,4), GAPE (8,176,24,4);
+--       everything else stays clear.
 --       Boxes of any size sample HIDE, LIMB and TRIM anywhere, so each region is one material tiling on its own period, lit per feature
 --       (a sinew, a pebble, a plate's edge) rather than per face. TOOTH and CLAW are painted face by face from their 1x2x1 and 1x1x3 unwraps.
 --   block/amalgamation_organ_front.png, _side.png, _top.png   the defiled organ's console: dark wood, muted bronze, a little creeping flesh
@@ -1069,6 +1070,29 @@ local function seamRegion(img, name)
   end
 end
 
+-- PIT (0,176,8,4) and GAPE (8,176,24,4): an upright body's face. PIT is a 3x3x1 box's unwrap, a smaller pit showing its top left corner, a socket with
+-- something wet at the bottom of it. GAPE is a slack mouth of any width up to eight and two high, a few teeth left along its upper lip.
+local function faceRegion(img, name)
+  local C = ({
+    flesh = { rim = hex("#3A1016"), deep = hex("#120308"), wet = hex("#C8A890"), dim = hex("#5A1A20"), tooth = hex("#CDB48C"), stain = hex("#8A6A4C") },
+    earth = { rim = hex("#1E1610"), deep = hex("#090605"), wet = hex("#B08840"), dim = hex("#3A2A1C"), tooth = hex("#9A8A70"), stain = hex("#6A5A44") },
+    metal = { rim = hex("#262A34"), deep = hex("#07080C"), wet = hex("#8FBFB4"), dim = hex("#343A48"), tooth = hex("#B4BAC4"), stain = hex("#6E7480") },
+  })[name]
+  for y = 176, 179 do
+    for x = 0, 31 do img:drawPixel(x, y, C.rim) end
+  end
+  for y = 0, 2 do
+    for x = 0, 2 do img:drawPixel(1 + x, 177 + y, C.deep) end
+  end
+  img:drawPixel(2, 178, C.wet)
+  img:drawPixel(3, 179, C.dim)
+  local teeth = { "tooth", nil, "stain", "tooth", nil, nil, "tooth", "stain" }
+  for x = 0, 7 do
+    img:drawPixel(9 + x, 177, teeth[x + 1] and C[teeth[x + 1]] or C.deep)
+    img:drawPixel(9 + x, 178, x % 3 == 2 and C.dim or C.deep)
+  end
+end
+
 -- The bottled bloods' veins, the same on every form's sheet: branching lines wrapping on HIDE's and LIMB's periods, so a box cut anywhere from either
 -- carries whole veins. A trunk is two pixels thick, its upper or left pixel the swollen crest lit from the top left, and a branch one pixel; each
 -- casts a shadow below or right of it. Returns the kind of each marked pixel by its index on the 128-wide sheet.
@@ -1161,6 +1185,7 @@ for name, paint in pairs({ flesh = fleshSheet, earth = earthSheet, metal = metal
   moverRegions(img, name)
   partRegions(img, name)
   seamRegion(img, name)
+  faceRegion(img, name)
   if name == "flesh" then fleshShape = img end
   save(img, "entity/abomination/" .. name .. ".png")
   save(bloodSheet(img, VEINS, VEIN_QUICKENED), "entity/abomination/" .. name .. "_quickened.png")

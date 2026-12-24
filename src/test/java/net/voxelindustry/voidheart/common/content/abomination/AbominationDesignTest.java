@@ -58,6 +58,24 @@ class AbominationDesignTest
     }
 
     @Test
+    void shape_givenAnUprightBody_thenKeptPackedAndSavedApartFromTheRest()
+    {
+        for (var size : FrameSize.values())
+            for (var form : FrameForm.values())
+                for (var calling : Calling.values())
+                {
+                    var beast = new AbominationDesign(size, form, BloodTier.ICHOR, List.of(AbominationPart.CLAWS), Set.of(OrganStop.VIGIL), calling, 99L);
+                    var upright = beast.withShape(BodyShape.BIPED);
+
+                    assertThat(beast.biped()).isFalse();
+                    assertThat(upright.pack()).isNotEqualTo(beast.pack());
+                    assertThat(AbominationDesign.unpack(upright.pack(), upright.partBits(), 99L)).isEqualTo(upright);
+                    var json = AbominationDesign.CODEC.encodeStart(JsonOps.INSTANCE, upright).getOrThrow();
+                    assertThat(AbominationDesign.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow()).isEqualTo(upright);
+                }
+    }
+
+    @Test
     void codec_givenFullDesign_thenRoundTrips()
     {
         var design = new AbominationDesign(FrameSize.MEDIUM, FrameForm.METAL, BloodTier.QUICKENED, List.of(AbominationPart.MAW, AbominationPart.LEGS),
