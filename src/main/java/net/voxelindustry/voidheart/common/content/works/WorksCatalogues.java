@@ -3,6 +3,8 @@ package net.voxelindustry.voidheart.common.content.works;
 import net.minecraft.server.MinecraftServer;
 import net.voxelindustry.voidheart.common.content.hoard.HoardKey;
 import net.voxelindustry.voidheart.common.content.hoard.PocketHoard;
+import net.voxelindustry.voidheart.common.content.research.Knowledge;
+import net.voxelindustry.voidheart.common.content.shatterforge.ShatterForgeTile;
 import net.voxelindustry.voidheart.common.recipe.ShatterForgeRecipe;
 
 import java.util.EnumSet;
@@ -65,9 +67,10 @@ public final class WorksCatalogues
             if (kind != null)
                 kinds.add(kind);
             if (kind == StationKind.FORGE)
-                forgeRecipes.addAll(officiant.forgeRecipes());
+                officiant.forgeRecipes().stream().filter(recipe -> Knowledge.canUse(server, researcher, recipe.getId())).forEach(forgeRecipes::add);
         }
-        var stations = kinds.hashCode() * 31 + forgeRecipes.size();
+        // The recipes themselves, not how many: a forge rebuilt may run as many others
+        var stations = kinds.hashCode() * 31 + forgeRecipes.stream().map(ShatterForgeRecipe::getId).collect(java.util.stream.Collectors.toSet()).hashCode();
         var now = server.overworld().getGameTime();
         var setAside = java.util.List.copyOf(WorksState.get(server).owner(researcher).setAside());
 
@@ -84,7 +87,9 @@ public final class WorksCatalogues
 
         var stock = Drawing.stock(server, scope, researcher);
         var view = stock == null ? hoard.view() : stock.view();
-        var catalogue = WorksCatalogue.of(server, researcher, kinds, forgeRecipes, view, new java.util.LinkedHashSet<>(setAside));
+        var idleForge = ShatterForgeTile.everyRecipe().stream()
+                .filter(recipe -> !forgeRecipes.contains(recipe) && Knowledge.canUse(server, researcher, recipe.getId())).toList();
+        var catalogue = WorksCatalogue.of(server, researcher, kinds, forgeRecipes, idleForge, view, new java.util.LinkedHashSet<>(setAside));
         CACHE.put(key, new Cached(catalogue, version, stations, setAside, now));
         return catalogue;
     }

@@ -7,12 +7,15 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.equipment.ArmorType;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.voxelindustry.voidheart.common.content.rune.Glyph;
 import net.voxelindustry.voidheart.common.content.rune.RuneCarrier;
 import net.voxelindustry.voidheart.common.content.rune.RuneContent;
@@ -21,7 +24,11 @@ import net.voxelindustry.voidheart.common.content.rune.mark.GravenMarks;
 import net.voxelindustry.voidheart.VoidHeart;
 import net.voxelindustry.voidheart.client.render.oculus.ReckoningHologram;
 import net.voxelindustry.voidheart.client.screen.HoardScreen;
+import net.voxelindustry.voidheart.common.content.beam.ForgeFrame;
+import net.voxelindustry.voidheart.common.content.chthonian.ChthonianContent;
 import net.voxelindustry.voidheart.common.content.crystal.BundleSize;
+import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
+import net.voxelindustry.voidheart.common.content.essence.RavenousCollectorTile;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalBundles;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalKind;
 import net.voxelindustry.voidheart.common.content.hoard.HoardContent;
@@ -29,16 +36,20 @@ import net.voxelindustry.voidheart.common.content.hoard.HoardCofferTile;
 import net.voxelindustry.voidheart.common.content.hoard.PocketHoard;
 import net.voxelindustry.voidheart.common.content.oculus.OculusTableStructure;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
+import net.voxelindustry.voidheart.common.content.shatterforge.ShatterForgeLayout;
 import net.voxelindustry.voidheart.common.content.works.OfficiantTile;
+import net.voxelindustry.voidheart.common.content.works.WorksCatalogues;
 import net.voxelindustry.voidheart.common.content.works.WorksContent;
 import net.voxelindustry.voidheart.common.content.works.WorksState;
 import net.voxelindustry.voidheart.common.energy.creative.CreativeEnergyContent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
+import net.voxelindustry.voidheart.common.setup.VoidHeartRecipes;
 import net.voxelindustry.voidheart.common.world.VoidPocketState;
 
 import java.util.List;
 import net.voxelindustry.voidheart.common.content.works.WorksGraph;
+import net.voxelindustry.voidheart.common.content.works.WorksPlan;
 import java.util.function.Function;
 
 import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
@@ -57,6 +68,7 @@ public class ReckoningClientTest implements FabricClientGameTest
             new BlockPos(-1, 0, 3), new BlockPos(1, 0, 3), new BlockPos(1, 0, -3), new BlockPos(-1, 0, -3),
             new BlockPos(3, 0, -1), new BlockPos(3, 0, 1), new BlockPos(-3, 0, -1), new BlockPos(-3, 0, 1));
     private static final BlockPos OCULUS = new BlockPos(-6, FLAT_FEET, -6);
+    private static final BlockPos FORGE  = new BlockPos(-9, FLAT_FEET, 10);
 
     private static final ItemVariant PEARL = ItemVariant.of(VoidHeartItems.VOID_PEARL);
     private static final ItemVariant SHARD = ItemVariant.of(VoidHeartItems.ENDER_SHARD);
@@ -91,6 +103,7 @@ public class ReckoningClientTest implements FabricClientGameTest
             checkCraftLeftoversNotFromHoard(server);
             checkRoster(context, server);
             checkUnservedTable(context, server);
+            checkUnfitForge(context, server);
             checkHoardTab(context, server);
             takeLensBack(context, server);
             server.runCommand("gamemode creative @a");
@@ -534,7 +547,11 @@ public class ReckoningClientTest implements FabricClientGameTest
                 && screen.getMenu().getRoster().stream().noneMatch(station -> station.station() == table));
         // What only the table makes leaves the list before the plates are aimed at
         waitOnScreen(context, 100, "the ender shards are still offered without a table", screen -> !screen.getMenu().getMakeable().contains(SHARD));
-        // Lets the list settle before its plates are aimed at
+        // They are still listed, greyed out, saying why under the cursor
+        expect(onScreen(context, screen -> screen.getMenu().getBlocked().containsKey(SHARD)), "the ender shards are not listed as waiting on a table");
+        expect(onScreen(context, screen -> screen.worksWhy(SHARD)).equals(List.of("No table Officiant")),
+                "the ender shards say " + onScreen(context, screen -> screen.worksWhy(SHARD)));
+        hover(context, onScreen(context, screen -> screen.makeableCenter(SHARD)));
         shot(context, "reckoning-unserved-list");
         var aim = onScreen(context, screen -> screen.makeableCenter(PEARL));
         expect(aim != null, "the Void Pearl is not offered without a table: " + onScreen(context, screen -> screen.getMenu().getMakeable().size()));
@@ -568,6 +585,140 @@ public class ReckoningClientTest implements FabricClientGameTest
         });
         waitOnScreen(context, 60, "the orders were never cancelled", screen -> screen.getMenu().getJobs().isEmpty());
         server.runOnServer(minecraft -> minecraft.overworld().setBlockAndUpdate(TABLE, Blocks.CRAFTING_TABLE.defaultBlockState()));
+    }
+
+    private static String waitedOn(ClientGameTestContext context, ItemVariant item)
+    {
+        return onScreen(context, screen -> String.join(", ", screen.worksWhy(item)));
+    }
+
+    /**
+     * With no Officiant serving a forge, an athanor or a smithing table, what they make is greyed out for want of one. Under a forge one pair short,
+     * Arrogant Iron says so instead, in the list, in its plan and on an order for it; under a longer one it is offered, while Listless Lead lacks the
+     * Stillness a Fiery beam can't give and an upgraded plate still lacks pairs.
+     */
+    private static void checkUnfitForge(ClientGameTestContext context, TestServerContext server)
+    {
+        var iron = ItemVariant.of(VoidHeartItems.ARROGANT_IRON_INGOT);
+        var lead = ItemVariant.of(VoidHeartItems.LISTLESS_LEAD_INGOT);
+        var chestplate = ItemVariant.of(ChthonianContent.CHTHONIAN_ARMOR.get(ArmorType.CHESTPLATE));
+        var oil = new ItemVariant[1];
+        server.runOnServer(minecraft ->
+        {
+            for (var recipe : List.of("shatterforge/arrogant_iron_ingot_from_iron_ingot", "shatterforge/listless_lead_ingot_from_iron_block", "athanor/arcane_oil"))
+                Knowledge.lockOf(minecraft.registryAccess(), id(recipe)).ifPresent(knowledge(minecraft)::grant);
+            knowledge(minecraft).grant(id("chthonian_armor"));
+            oil[0] = VoidHeartRecipes.ATHANOR_CATEGORY.getRecipe(id("athanor/arcane_oil")).map(recipe -> ItemVariant.of(recipe.getOutput())).orElseThrow();
+            // Any change to the hoard has the catalogue built again, with the research just granted
+            hoard(minecraft).insert(ItemVariant.of(Items.IRON_INGOT), 4);
+        });
+        waitOnScreen(context, 260, "what a forge, an athanor and a smithing table make was never greyed out", screen ->
+                screen.getMenu().getBlocked().keySet().containsAll(List.of(iron, oil[0], chestplate)));
+        expect(waitedOn(context, iron).equals("No forge Officiant"), "without a forge Arrogant Iron says " + waitedOn(context, iron));
+        expect(waitedOn(context, oil[0]).equals("No athanor Officiant"), "without an athanor its oil says " + waitedOn(context, oil[0]));
+        expect(waitedOn(context, chestplate).equals("No smithing table Officiant"), "without a smithing table the chestplate says " + waitedOn(context, chestplate));
+        hover(context, onScreen(context, screen -> screen.makeableCenter(oil[0])));
+        shot(context, "reckoning-no-athanor");
+
+        server.runOnServer(minecraft -> buildForge(minecraft, 1));
+        waitOnScreen(context, 200, "Arrogant Iron never said the forge is short", screen -> screen.worksWhy(iron).equals(List.of("Forge has 2 of 3 column pairs")));
+        expect(onScreen(context, screen -> !screen.getMenu().getMakeable().contains(iron)), "Arrogant Iron is offered by a forge too short for it");
+        checkForgeWays(server);
+        hover(context, onScreen(context, screen -> screen.makeableCenter(iron)));
+        shot(context, "reckoning-forge-short");
+
+        click(context, onScreen(context, screen -> screen.makeableCenter(iron)));
+        waitOnScreen(context, 40, "no plan came for Arrogant Iron", screen -> screen.getMenu().getPlan() != null && screen.getMenu().getPlan().item().equals(iron));
+        expect(onScreen(context, HoardScreen::worksWhisper).equals("Forge has 2 of 3 column pairs"), "the plan says " + onScreen(context, HoardScreen::worksWhisper));
+        waitOnScreen(context, 20, "a plan the forge can't run offers Begin", screen -> screen.worksControlText("begin").equals("Queue anyway"));
+        hover(context, onScreen(context, screen -> screen.nodeCenter(0)));
+        shot(context, "reckoning-forge-short-plan");
+        clickControl(context, "begin");
+        waitOnScreen(context, 60, "the order for Arrogant Iron never showed", screen -> screen.getMenu().getJobs().size() == 1);
+        hover(context, onScreen(context, screen -> screen.jobCenter(0)));
+        shot(context, "reckoning-forge-short-order");
+        server.runOnServer(minecraft ->
+        {
+            expect(WorksContent.orderIfMakeable(minecraft, player(minecraft).getUUID(), iron, 1, java.util.Map.of()) == 0,
+                    "a rebuild would queue Arrogant Iron at a forge that can't run it");
+            var works = WorksState.get(minecraft).edit(player(minecraft).getUUID());
+            works.jobs().forEach(job -> works.cancel(job.id()));
+            clearForge(minecraft, 1);
+            buildForge(minecraft, 2);
+        });
+
+        waitOnScreen(context, 200, "the longer forge never offered Arrogant Iron", screen -> screen.getMenu().getMakeable().contains(iron));
+        expect(!onScreen(context, screen -> screen.getMenu().getBlocked().containsKey(iron)), "Arrogant Iron is both offered and greyed out");
+        waitOnScreen(context, 40, "Listless Lead never said its beam lacks Stillness", screen -> screen.worksWhy(lead).size() == 1
+                && screen.worksWhy(lead).getFirst().startsWith("Forge beam lacks") && screen.worksWhy(lead).getFirst().endsWith("Stillness"));
+        hover(context, onScreen(context, screen -> screen.makeableCenter(lead)));
+        shot(context, "reckoning-forge-lacks-stillness");
+        server.runOnServer(minecraft -> clearForge(minecraft, 2));
+        waitOnScreen(context, 200, "Arrogant Iron is still offered with its forge gone", screen -> !screen.getMenu().getMakeable().contains(iron));
+    }
+
+    /**
+     * Under the forge too short, with a table served: a few nuggets short of an ingot don't hide the forge from the plan for Ravenous Gold, nor does an
+     * iron block whose unpacking is set aside from Arrogant Iron's; with the forge's way set aside too, it is offered so its ways can be brought back.
+     */
+    private static void checkForgeWays(TestServerContext server)
+    {
+        server.runOnServer(minecraft ->
+        {
+            var owner = player(minecraft).getUUID();
+            var hoard = hoard(minecraft);
+            var gold = ItemVariant.of(VoidHeartItems.RAVENOUS_GOLD_INGOT);
+            var goldWay = "voidheart:shatterforge/ravenous_gold_ingot_from_gold_ingot";
+            Knowledge.lockOf(minecraft.registryAccess(), id("shatterforge/ravenous_gold_ingot_from_gold_ingot")).ifPresent(knowledge(minecraft)::grant);
+            var nugget = ItemVariant.of(VoidHeartItems.RAVENOUS_GOLD_NUGGET);
+            hoard.insert(nugget, 4);
+            var catalogue = WorksCatalogues.of(minecraft, owner, hoard);
+            expect(catalogue.blocked().containsKey(gold) && catalogue.blocked().get(gold).recipe().equals(goldWay), "four nuggets in, Ravenous Gold waits on "
+                    + catalogue.blocked().get(gold));
+            var plan = WorksPlan.plan(catalogue.lookupFor(gold), hoard.view(), gold, 1);
+            expect(plan.nodes().get(gold).recipe().id().equals(goldWay), "four nuggets in, the plan makes Ravenous Gold by " + plan.nodes().get(gold).recipe());
+            hoard.extract(nugget, 4);
+
+            var iron = ItemVariant.of(VoidHeartItems.ARROGANT_IRON_INGOT);
+            var block = ItemVariant.of(VoidHeartBlocks.ARROGANT_IRON_BLOCK);
+            var setAside = WorksState.get(minecraft).owner(owner).setAside();
+            hoard.insert(block, 1);
+            setAside.add("voidheart:arrogant_iron_ingot");
+            var unpackAside = WorksCatalogues.of(minecraft, owner, hoard);
+            expect(!unpackAside.outputs().contains(iron) && unpackAside.blocked().containsKey(iron), "Arrogant Iron is offered with only the forge's way left");
+            hoard.extract(block, 1);
+            setAside.clear();
+            setAside.add("voidheart:shatterforge/arrogant_iron_ingot_from_iron_ingot");
+            var forgeAside = WorksCatalogues.of(minecraft, owner, hoard);
+            expect(forgeAside.outputs().contains(iron) && !forgeAside.blocked().containsKey(iron), "Arrogant Iron waits on " + forgeAside.blocked().get(iron)
+                    + " with the forge's way set aside");
+            setAside.clear();
+        });
+    }
+
+    /** A forge with its Officiant, its beam tuned to Fiery. */
+    private static void buildForge(MinecraftServer minecraft, int pairs)
+    {
+        var level = minecraft.overworld();
+        level.setBlockAndUpdate(FORGE, VoidHeartBlocks.SHATTER_FORGE.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_AXIS, Direction.Axis.Z));
+        for (var expected : ShatterForgeLayout.expected(FORGE, Direction.NORTH, pairs, ForgeFrame.GRAVEN))
+            level.setBlockAndUpdate(expected.pos(), (expected.part() == ShatterForgeLayout.Part.PILLAR ? VoidHeartBlocks.VOID_PILLAR : VoidHeartBlocks.VOID_CONDUIT)
+                    .defaultBlockState());
+        for (var spot : ShatterForgeLayout.optionalCollectors(FORGE, Direction.NORTH, pairs, ForgeFrame.GRAVEN))
+        {
+            level.setBlockAndUpdate(spot, VoidHeartBlocks.RAVENOUS_COLLECTOR.defaultBlockState());
+            ((RavenousCollectorTile) level.getBlockEntity(spot)).storage().attune(EssenceRegistry.FIERY);
+        }
+        officiant(level, ShatterForgeLayout.endSlot(FORGE, Direction.NORTH, pairs, ForgeFrame.GRAVEN).below(), minecraft);
+    }
+
+    private static void clearForge(MinecraftServer minecraft, int pairs)
+    {
+        var level = minecraft.overworld();
+        level.removeBlock(ShatterForgeLayout.endSlot(FORGE, Direction.NORTH, pairs, ForgeFrame.GRAVEN).below(), false);
+        ShatterForgeLayout.optionalCollectors(FORGE, Direction.NORTH, pairs, ForgeFrame.GRAVEN).forEach(spot -> level.removeBlock(spot, false));
+        ShatterForgeLayout.expected(FORGE, Direction.NORTH, pairs, ForgeFrame.GRAVEN).forEach(expected -> level.removeBlock(expected.pos(), false));
+        level.removeBlock(FORGE, false);
     }
 
     /**
