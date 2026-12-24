@@ -151,7 +151,9 @@ public class PalatineLeafBlock extends ModuleBlock
                         set(level, leaf, true);
                         if (state.getValue(WICKET))
                             Gisant.opened(level, cursor.immutable(), player);
-                        level.scheduleTick(leaf.iterator().next(), PalatineContent.LEAF, SHUT_TICKS);
+                        // Each of its blocks looks, so the leaf still shuts if one of them is taken out of it
+                        for (var at : leaf)
+                            level.scheduleTick(at, PalatineContent.LEAF, SHUT_TICKS);
                     }
                 }
             }

@@ -493,7 +493,8 @@ public class HandmaidenClientTest implements FabricClientGameTest
         double off = server.computeOnServer(minecraft -> player(minecraft).position().distanceTo(home.middle()));
         expect(home.isWall() && off < 16, "One should be in the wall its post says, it is in " + home + " " + off + " off");
         System.out.println("Handmaiden posted in " + home);
-        expect(ask(server, Handmaiden::goTend), "Nothing should keep it from its wall");
+        // It may have gone to its wall by itself on the way here, and is sent only from its stone
+        waitFor(context, server, TEND_TICKS + 120, "Nothing should keep it from its wall", minecraft -> one(minecraft).phase() == Phase.TEND || one(minecraft).goTend());
         waitForPhase(context, server, 80, Phase.TEND);
         context.waitTicks(40);
         var tended = ask(server, Handmaiden::seat);

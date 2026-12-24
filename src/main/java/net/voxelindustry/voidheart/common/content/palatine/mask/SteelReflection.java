@@ -69,7 +69,9 @@ public class SteelReflection extends Entity
     void struck(float blow)
     {
         idle = 0;
-        owed = blow;
+        // One with nothing to strike never takes back what is still owed
+        if (blow > 0)
+            owed = blow;
     }
 
     void sink()

@@ -504,7 +504,9 @@ public class WellHeartTile extends TileBase
             return Problem.IN_DEPTHS;
         for (var part : WellLayout.parts())
         {
-            if (!(level.getBlockState(worldPosition.offset(part.offset(facing()))).getBlock() instanceof WellPartBlock block) || block.kind() != part.kind())
+            var pos = worldPosition.offset(part.offset(facing()));
+            var state = level.getBlockState(pos);
+            if (!(state.getBlock() instanceof WellPartBlock block) || block.kind() != part.kind() || block.isHeldByAnother(level, pos, state, worldPosition))
                 return Problem.INCOMPLETE;
         }
         return Problem.NONE;

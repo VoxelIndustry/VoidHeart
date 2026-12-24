@@ -121,8 +121,9 @@ public final class NightjarsMask
         var behind = at.subtract(step).add(0, wearer.getBbHeight() / 2, 0);
         level.sendParticles(ParticleTypes.SMOKE, behind.x, behind.y, behind.z, 3, 0.25, 0.3, 0.25, 0);
         // A tick ahead too, so that they are through a foe before they land beside it
-        var swept = wearer.getBoundingBox().move(step.scale(-1)).expandTowards(step.scale(2)).inflate(MaskStoop.WIDE, 0.2, MaskStoop.WIDE);
-        for (var foe : level.getEntitiesOfClass(LivingEntity.class, swept, found -> KeeperMasks.mayStrike(level, wearer, found) && !way.through.contains(found.getUUID())))
+        var swept = wearer.getBoundingBox().move(step.scale(-1)).expandTowards(step.scale(2)).inflate(MaskStoop.WIDE, MaskStoop.HIGH, MaskStoop.WIDE);
+        for (var foe : level.getEntitiesOfClass(LivingEntity.class, swept, found -> !way.through.contains(found.getUUID())
+                && MaskStoop.passes(wearer.getBoundingBox(), step, found.getBoundingBox()) && KeeperMasks.mayStrike(level, wearer, found)))
         {
             if (level.clip(new ClipContext(wearer.getEyePosition(), foe.getBoundingBox().getCenter(), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, wearer))
                     .getType() != HitResult.Type.MISS)

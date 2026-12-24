@@ -1,5 +1,7 @@
 package net.voxelindustry.voidheart.common.content.palatine.footman;
 
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
@@ -34,11 +36,33 @@ final class FootmanFight
     private final Map<Footman, Vec3>  places  = new IdentityHashMap<>();
     private List<Footman>             ring    = List.of();
     private List<Footman>             raising = List.of();
-    private long                      ticked  = Long.MIN_VALUE;
+    private long                      ticked;
     private int                       age, alone;
 
     private FootmanFight()
     {
+    }
+
+    static void register()
+    {
+        ServerTickEvents.END_SERVER_TICK.register(server ->
+        {
+            // Nobody hunts them any more, and whatever was still raised comes down. Held by its Footmen, a foe would never be let go of otherwise
+            FIGHTS.entrySet().removeIf(entry -> entry.getValue().isLeftOff(entry.getKey().level().getGameTime()));
+        });
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> FIGHTS.clear());
+    }
+
+    /** Whether none of its Footmen has asked after it for a while, which ends it. */
+    private boolean isLeftOff(long now)
+    {
+        boolean leftOff = now - ticked > PLACE_TICKS || now < ticked;
+        if (leftOff)
+        {
+            raising.forEach(Footman::bringDown);
+            raising = List.of();
+        }
+        return leftOff;
     }
 
     /** The fight against a foe, moved on to this tick by whichever of its Footmen asks first. */
@@ -48,15 +72,6 @@ final class FootmanFight
         long now = level.getGameTime();
         if (fight.ticked != now)
         {
-            // Left off a while, it starts over
-            boolean stale = now - fight.ticked > PLACE_TICKS || now < fight.ticked;
-            if (stale)
-            {
-                fight.age = 0;
-                fight.alone = 0;
-                fight.ring = List.of();
-                fight.raising = List.of();
-            }
             fight.ticked = now;
             fight.tick(level, foe);
         }

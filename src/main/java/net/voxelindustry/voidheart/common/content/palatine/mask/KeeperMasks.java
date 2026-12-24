@@ -14,6 +14,7 @@ import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.voxelindustry.voidheart.common.content.fight.PartyBoss;
+import net.voxelindustry.voidheart.common.content.oil.OilCoating;
 import net.voxelindustry.voidheart.common.content.palatine.keeper.PalatineKeeper;
 import net.voxelindustry.voidheart.common.content.rune.RuneAct;
 import net.voxelindustry.voidheart.common.content.rune.RuneAllies;
@@ -95,10 +96,11 @@ public final class KeeperMasks
         return VergersMask.weigh(level, struck, source, PallbearersMask.weigh(level, struck, source, amount));
     }
 
-    /** Whether a blow was struck by hand, at someone else. */
+    /** Whether a blow was struck by hand, at someone else, and not in its striker's name by a relic, a mask or thorns. */
     static boolean byHand(DamageSource source, LivingEntity struck)
     {
-        return source.getEntity() instanceof Player striker && source.getDirectEntity() == striker && striker != struck && !source.is(DamageTypes.THORNS);
+        return source.getEntity() instanceof Player striker && source.getDirectEntity() == striker && striker != struck && !source.is(DamageTypes.THORNS)
+                && !OilCoating.isBladeless();
     }
 
     /** Whether what a mask does may strike a creature: a foe of players', or a player its wearer may harm. */

@@ -76,14 +76,33 @@ final class SteleField
                 if (box[0] < x0 || box[2] > x1 || box[1] < z0 || box[3] > z1 || !stele(box, height, alongX))
                     continue;
                 if (best == null || height > best[2])
-                    best = new int[] { alongX ? x : x - 4, alongX ? z - 4 : z, height };
+                    best = new int[] { x, z, height, alongX ? 1 : 0 };
             }
         }
         if (best != null)
-            interior.spots.add(new CellPlan.Spot(best[0], site.floorY, best[1], "stele"));
+        {
+            // Before the tallest, or behind it where another stands in the way
+            for (int off : new int[] { -4, THIN + 3 })
+            {
+                int x = best[0] + (best[3] == 0 ? off : 0);
+                int z = best[1] + (best[3] == 0 ? 0 : off);
+                if (free(x, z))
+                {
+                    interior.spots.add(new CellPlan.Spot(x, site.floorY, z, "stele"));
+                    break;
+                }
+            }
+        }
         for (var stele : steles)
             bands(stele, stele == tallest ? CARVED : CARVED_DARK);
         interior.stele = tallest;
+    }
+
+    /** Whether one can stand in a column of the floor clear of every stele. */
+    private boolean free(int x, int z)
+    {
+        int y = site.floorY;
+        return site.floorAt(court, x, z) && !site.blocked(x, y, z, x, y + 1, z) && !interior.takes(x, y, z, x, y + 1, z);
     }
 
     /** A stele over a footprint {x0, z0, x1, z1}, if the floor under it is whole and nothing passes through it or round it. */

@@ -4,15 +4,21 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.level.ChunkPos;
 import net.voxelindustry.voidheart.common.content.palatine.footman.FootmanContent;
 import net.voxelindustry.voidheart.common.content.palatine.keeper.HandmaidenSeat;
 import net.voxelindustry.voidheart.common.content.palatine.keeper.KeeperContent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 import net.voxelindustry.voidheart.common.content.palatine.keeper.PalatinePosts;
 
+import java.util.LinkedHashSet;
+
 /** Stands a chunk's share of the palatine halls' keepers and their foot soldiers at their posts, once, as the chunk first generates ({@link PalatinePosts}). */
 final class PalatineKeeperSpawner
 {
+    /** How far from its post one may be set down: a Gisant in the middle of its figure, a Handmaiden's body behind its stain. */
+    private static final int OFF_POST = 4;
+
     private PalatineKeeperSpawner()
     {
     }
@@ -20,15 +26,27 @@ final class PalatineKeeperSpawner
     static void spawn(WorldGenRegion region)
     {
         var chunk = region.getCenter();
-        int middleX = chunk.getMiddleBlockX(), middleZ = chunk.getMiddleBlockZ();
         long key = Palatine.key(region.getSeed());
-        var node = NodePos.containing(middleX, middleZ);
+        var nodes = new LinkedHashSet<NodePos>();
+        for (int x : new int[] { chunk.getMinBlockX() - OFF_POST, chunk.getMaxBlockX() + OFF_POST })
+        {
+            for (int z : new int[] { chunk.getMinBlockZ() - OFF_POST, chunk.getMaxBlockZ() + OFF_POST })
+                nodes.add(NodePos.containing(x, z));
+        }
+        for (var node : nodes)
+            spawn(region, key, node);
+    }
+
+    private static void spawn(WorldGenRegion region, long key, NodePos node)
+    {
+        var chunk = region.getCenter();
         if (PalatineReserve.holds(node))
             return;
         for (var site : PalatinePlans.get(key, node).sites)
         {
             var walker = site.walker();
-            if (walker == null || walker.x() >> 4 != chunk.x() || walker.z() >> 4 != chunk.z() || MendedSites.MENDED.test(site.id()))
+            // A site lies in every cell its fields reach, and its walker in one of them
+            if (walker == null || !NodePos.containing(walker.x(), walker.z()).equals(node) || walker.x() >> 4 != chunk.x() || walker.z() >> 4 != chunk.z() || MendedSites.MENDED.test(site.id()))
                 continue;
             var dragoon = VoidHeartEntities.KERNACIAN_DRAGOON.create(region.getLevel(), EntitySpawnReason.STRUCTURE);
             if (dragoon == null)
@@ -49,7 +67,9 @@ final class PalatineKeeperSpawner
             // The second of two Gisants follows the first, wherever each stands
             if (post.kind() == PalatinePosts.Kind.GISANT && post.run() > 0)
                 pair = BlockPos.asLong(post.x(), post.y(), post.z());
-            if (post.x() >> 4 != chunk.x() || post.z() >> 4 != chunk.z())
+            // Set down off its post it may lie in the next chunk, and one laid in a chunk already written would be lost
+            boolean offPost = post.kind() == PalatinePosts.Kind.GISANT || post.kind() == PalatinePosts.Kind.HANDMAIDEN;
+            if (!near(chunk, post.x(), post.z(), offPost ? OFF_POST : 0))
                 continue;
             var pos = new BlockPos(post.x(), post.y(), post.z());
             if (post.kind() == PalatinePosts.Kind.VERGER)
@@ -79,6 +99,8 @@ final class PalatineKeeperSpawner
                 if (gisant == null || sleeper == null)
                     continue;
                 gisant.standFor(sleeper, pair);
+                if (!near(chunk, gisant.getBlockX(), gisant.getBlockZ(), 0))
+                    continue;
                 gisant.finalizeSpawn(region, region.getCurrentDifficultyAt(pos), EntitySpawnReason.STRUCTURE, null);
                 region.addFreshEntity(gisant);
                 continue;
@@ -89,6 +111,8 @@ final class PalatineKeeperSpawner
                 if (handmaiden == null)
                     continue;
                 handmaiden.standIn(HandmaidenSeat.inWall(pos, Direction.fromYRot(post.yaw())));
+                if (!near(chunk, handmaiden.getBlockX(), handmaiden.getBlockZ(), 0))
+                    continue;
                 handmaiden.finalizeSpawn(region, region.getCurrentDifficultyAt(pos), EntitySpawnReason.STRUCTURE, null);
                 region.addFreshEntity(handmaiden);
                 continue;
@@ -116,5 +140,10 @@ final class PalatineKeeperSpawner
             bearer.setHome(pos);
             region.addFreshEntity(bearer);
         }
+    }
+
+    private static boolean near(ChunkPos chunk, int x, int z, int reach)
+    {
+        return x >= chunk.getMinBlockX() - reach && x <= chunk.getMaxBlockX() + reach && z >= chunk.getMinBlockZ() - reach && z <= chunk.getMaxBlockZ() + reach;
     }
 }

@@ -245,13 +245,13 @@ public class FootmanClientTest implements FabricClientGameTest
         waitRaised(context, server);
         int raised = raised(server);
         expect(raised >= 4 && raised <= RING, "Four to six should strike at once, " + raised + " do");
-        context.waitTicks(6);
+        context.waitTicks(4);
         shoot(context, "raised-first");
         context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK));
         context.waitTicks(1);
         shoot(context, "raised");
-        expect(health(server) == HEALTH_LEFT, "Nothing should have landed yet");
-        context.waitTicks(LAND_TICKS - 7);
+        expect(health(server) == HEALTH_LEFT, "Nothing should have landed yet, but they are at " + health(server));
+        context.waitTicks(LAND_TICKS - 5);
         shoot(context, "landing");
         context.waitTicks(3);
         float lost = HEALTH_LEFT - health(server);

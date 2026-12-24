@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.content.palatine.keeper;
 
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLevelEvents;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.GameEventTags;
@@ -27,6 +28,12 @@ public final class KeeperHearing
 
     private KeeperHearing()
     {
+    }
+
+    /** Lets go of a level's keepers as it unloads, since each of them holds on to the level itself. */
+    static void register()
+    {
+        ServerLevelEvents.UNLOAD.register((server, level) -> LISTENING.remove(level));
     }
 
     static void listen(ServerLevel level, PalatineKeeper keeper)

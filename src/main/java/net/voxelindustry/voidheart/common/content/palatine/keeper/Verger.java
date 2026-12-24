@@ -281,7 +281,9 @@ public class Verger extends PalatineKeeper
         crossRest = Math.max(0, crossRest - 1);
         sinkRest = Math.max(0, sinkRest - 1);
         minds();
-        switch (phase())
+        if (isCalm() && next != null)
+            startOver();
+        else switch (phase())
         {
             case TEND -> tend();
             case WATCH -> watch();
@@ -439,9 +441,10 @@ public class Verger extends PalatineKeeper
                 return;
             }
         }
-        // Gone too far round, it lies back down and winds on
+        // Gone too far round, or out of its neck's reach, it lies back down and winds on
         var held = joints[holding];
-        boolean behind = Math.abs(VergerNeck.turn(Math.atan2(held[2] - pier.z(), held[0] - pier.x()), bearing)) > Math.toRadians(100);
+        boolean behind = Math.abs(VergerNeck.turn(Math.atan2(held[2] - pier.z(), held[0] - pier.x()), bearing)) > Math.toRadians(100)
+                || !VergerNeck.reaches(held, holding, goal);
         out = Mth.clamp(out + (behind ? -LEAN_SPEED : LEAN_SPEED), 0, 1);
         if (!behind)
             reaching = VergerNeck.curve(joints, holding, goal, PierTrack.between(goal, new double[] { whom.getX(), whom.getEyeY(), whom.getZ() }));
@@ -497,7 +500,9 @@ public class Verger extends PalatineKeeper
             return;
         setPhase(Phase.HUNT);
         strikeRest = Math.max(strikeRest, 10);
-        sound(VoidHeartSounds.VERGER_REAR, joint(MASK), 4);
+        // Struck before it has once lain down, it has no head yet to sound from
+        if (joints[MASK] != null)
+            sound(VoidHeartSounds.VERGER_REAR, joint(MASK), 4);
     }
 
     // What it does to whoever it is after
@@ -700,6 +705,15 @@ public class Verger extends PalatineKeeper
             return true;
         }
         return false;
+    }
+
+    /** Sent over while about its office, it draws its head in and winds on until that comes off the pier. */
+    private void startOver()
+    {
+        out = Math.max(0, out - LEAN_SPEED);
+        go(PROWL_SPEED);
+        if (joined >= 0)
+            setPhase(Phase.CROSS);
     }
 
     private void cross()

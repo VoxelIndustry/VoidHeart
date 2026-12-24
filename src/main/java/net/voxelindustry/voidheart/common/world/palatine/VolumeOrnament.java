@@ -3,6 +3,7 @@ package net.voxelindustry.voidheart.common.world.palatine;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import net.voxelindustry.voidheart.common.world.palatine.PalatineVolumes.Kind;
 import net.voxelindustry.voidheart.common.world.palatine.PalatineVolumes.Volume;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Comparator;
 import java.util.List;
@@ -180,13 +181,14 @@ final class VolumeOrnament
     void carve(Volume v, List<PlanBox> carving, List<PlanBox> detail)
     {
         int spring = spring(v);
+        int foot = v.airBottom();
         if (spring > v.y1())
         {
-            carving.add(PlanBox.of(v.x0(), v.y0(), v.z0(), v.x1(), v.y1(), v.z1(), AIR));
+            carving.add(PlanBox.of(v.x0(), foot, v.z0(), v.x1(), v.y1(), v.z1(), AIR));
         }
         else if (gallery(v))
         {
-            carving.add(PlanBox.of(v.x0(), v.y0(), v.z0(), v.x1(), spring - 1, v.z1(), AIR));
+            carving.add(PlanBox.of(v.x0(), foot, v.z0(), v.x1(), spring - 1, v.z1(), AIR));
             int axis = longAxis(v);
             for (int step = 1; spring + (step - 1) * 2 <= v.y1(); step++)
             {
@@ -198,7 +200,7 @@ final class VolumeOrnament
         }
         else
         {
-            carving.add(PlanBox.of(v.x0(), v.y0(), v.z0(), v.x1(), spring - 1, v.z1(), AIR));
+            carving.add(PlanBox.of(v.x0(), foot, v.z0(), v.x1(), spring - 1, v.z1(), AIR));
             for (int step = 1; step <= CORBELS; step++)
             {
                 int inset = step * CORBEL_INSET;
@@ -515,6 +517,8 @@ final class VolumeOrnament
         if (panelTop - floor < 20)
             return;
         int back = face + into * RECESS;
+        // Behind the bay's recess, which is cut out of the wall's inner layers
+        int pane = into > 0 ? wall1 - 1 : wall0 + 1;
         // What fills the space may cut into its own walls, as a sleepers' court's alcoves do, and the bays there give way to it
         var filling = plan.fillingOf(v);
         int first = Math.max(Math.ceilDiv(u0, BAY), Math.floorDiv(cellFrom(axis, BAY), BAY));
@@ -539,7 +543,7 @@ final class VolumeOrnament
                 continue;
             }
             boolean glazed = roll > 1 - GLAZED_SHARE;
-            battered(walls, axis, b0 + 3, b0 + 12, floor + 1, floor + rect, wall0, wall1, glazed);
+            battered(walls, axis, b0 + 3, b0 + 12, floor + 1, floor + rect, wall0, wall1, glazed ? pane : null);
             if (!glazed && Math.floorMod(bay, 4) == 0)
                 plan.spots.add(axis == X ? new CellPlan.Spot(b0 + 7, floor + 1, outer, "arcade") : new CellPlan.Spot(outer, floor + 1, b0 + 7, "arcade"));
             int lintel = floor + rect + 1;
@@ -548,7 +552,7 @@ final class VolumeOrnament
             frameAlong(detail, axis, b0 + 4, b0 + 11, lintel + 3, panelTop - 2, back, lit ? CARVED : CARVED_DARK);
             int lightBottom = spring - 10;
             if (lightBottom > floor + rect + 12)
-                battered(walls, axis, b0 + 7, b0 + 8, lightBottom, spring - 3, wall0, wall1, true);
+                battered(walls, axis, b0 + 7, b0 + 8, lightBottom, spring - 3, wall0, wall1, pane);
         }
     }
 
@@ -650,9 +654,8 @@ final class VolumeOrnament
     }
 
     /** An opening through a wall whose jambs lean in a block a side each third of its height; glazed, a pane in the wall's middle. */
-    private static void battered(List<PlanBox> walls, int axis, int u0, int u1, int y0, int y1, int wall0, int wall1, boolean glazed)
+    private static void battered(List<PlanBox> walls, int axis, int u0, int u1, int y0, int y1, int wall0, int wall1, @Nullable Integer pane)
     {
-        int pane = wall0 + (wall1 - wall0) / 2;
         int step = Math.max(1, Math.ceilDiv(y1 - y0 + 1, 3));
         for (int y = y0; y <= y1; y += step)
         {
@@ -662,7 +665,7 @@ final class VolumeOrnament
             int top = Math.min(y1, y + step - 1);
             if (su0 > su1)
                 break;
-            if (glazed)
+            if (pane != null)
             {
                 add(walls, axis, su0, su1, y, top, pane, pane, GLASS, PlanBox.INLAY);
                 add(walls, axis, su0, su1, y, top, wall0, pane - 1, AIR, PlanBox.SET);
@@ -795,7 +798,8 @@ final class VolumeOrnament
             int spring = spring(v);
             boolean open = v.kind() == Kind.WELL || v.kind() == Kind.SHAFT;
             var levels = plan.levelsOf(v);
-            int lowest = open ? Palatine.MIN_Y : levels.isEmpty() ? v.y0() : Math.min(v.y0(), levels.stream().mapToInt(Integer::intValue).min().orElseThrow() * STOREY);
+            int lowestFloor = open ? Palatine.MIN_Y : levels.isEmpty() ? v.y0() : Math.min(v.y0(), levels.stream().mapToInt(Integer::intValue).min().orElseThrow() * STOREY);
+            int lowest = v.floored() ? lowestFloor : Palatine.MIN_Y;
             for (int sx = 0; sx < 2; sx++)
             {
                 for (int sz = 0; sz < 2; sz++)
@@ -816,7 +820,7 @@ final class VolumeOrnament
                     VolumePlan.ring(detail, v.x0() - 1, v.z0() - 1, v.x1() + 1, v.z1() + 1, level * STOREY + 3, GLYPH, PlanBox.DRESS_STONE);
             }
             if (room(v) && plan.interiorOf(v) == null)
-                lamps(v, spring, lowest, detail);
+                lamps(v, spring, lowestFloor, detail);
         }
     }
 

@@ -218,7 +218,10 @@ public class PalatineClientTest implements FabricClientGameTest
                 {
                     minecraft.options.renderDistance().set(view[0]);
                     minecraft.options.broadcastOptions();
+                    PalatineHorizon.hide(false);
+                    PalatineHorizon.hideCells(false);
                 });
+                server.runCommand("tick unfreeze");
                 server.runCommand("effect clear @a");
                 restoreClient(context, server, saved);
             }
@@ -968,7 +971,7 @@ public class PalatineClientTest implements FabricClientGameTest
                 {
                     for (var spot : PalatinePlans.get(key, new NodePos(i, j)).spots)
                     {
-                        if (spot.kindOf().equals(kind) && space.holds(spot.x(), spot.z()))
+                        if (spot.kindOf().equals(kind) && space.holds(spot.x(), spot.z()) && spot.y() >= space.bottom() && spot.y() <= space.y1())
                             return new double[] { spot.x() + 0.5, spot.y(), spot.z() + 0.5 };
                     }
                 }
@@ -1031,7 +1034,7 @@ public class PalatineClientTest implements FabricClientGameTest
                 {
                     for (var spot : PalatinePlans.get(key, new NodePos(i, j)).spots)
                     {
-                        if (spot.kindOf().equals("seat") && court.holds(spot.x(), spot.z()))
+                        if (spot.kindOf().equals("seat") && court.holds(spot.x(), spot.z()) && spot.y() >= court.bottom() && spot.y() <= court.y1())
                             return new double[] { spot.x() + 0.5, spot.y(), spot.z() + 0.5, PalatineSeat.bearing(key) };
                     }
                 }
@@ -1724,8 +1727,8 @@ public class PalatineClientTest implements FabricClientGameTest
             var level = player.level();
             var pos = player.blockPosition();
             long key = Palatine.key(level.getSeed());
-            int inWorld = 0;
             int inPlan = 0;
+            int apart = 0;
             BlockPos first = null;
             for (int ahead = 4; ahead <= 120; ahead += 2)
             {
@@ -1734,20 +1737,20 @@ public class PalatineClientTest implements FabricClientGameTest
                     for (int side = -24; side <= 24; side += 2)
                     {
                         var at = pos.offset(step[0] * ahead + step[1] * side, up, step[1] * ahead + step[0] * side);
-                        if (level.getBlockState(at).is(PalatineContent.SHARD))
-                            inWorld++;
-                        if (PalatinePlans.materialAt(key, at.getX(), at.getY(), at.getZ()) == PalatineMaterial.SHARD)
-                        {
+                        boolean planned = PalatinePlans.materialAt(key, at.getX(), at.getY(), at.getZ()) == PalatineMaterial.SHARD;
+                        if (planned)
                             inPlan++;
-                            if (first == null)
-                                first = at;
-                        }
+                        if (planned == level.getBlockState(at).is(PalatineContent.SHARD))
+                            continue;
+                        apart++;
+                        if (first == null)
+                            first = at;
                     }
                 }
             }
-            System.out.printf("Palatine shard before %s facing %d %d: %d sampled blocks of crystal in the world, %d in the plan, first %s%n", pos.toShortString(),
-                    step[0], step[1], inWorld, inPlan, first == null ? "none" : first.toShortString() + " " + level.getBlockState(first));
-            expect(inWorld > 0 && inWorld == inPlan, "A fallen shard's crystal should stand across the well from " + pos.toShortString() + " as the plan lays it");
+            System.out.printf("Palatine shard before %s facing %d %d: %d sampled blocks of crystal in the plan, %d otherwise in the world, first %s%n", pos.toShortString(),
+                    step[0], step[1], inPlan, apart, first == null ? "none" : first.toShortString() + " " + level.getBlockState(first));
+            expect(inPlan > 0 && apart == 0, "A fallen shard's crystal should stand across the well from " + pos.toShortString() + " as the plan lays it");
         });
         double eye = tier[1] + 1.62;
         for (boolean lit : new boolean[] { false, true })
@@ -2022,13 +2025,17 @@ public class PalatineClientTest implements FabricClientGameTest
         context.takeScreenshot("palatine-flare-horizon");
         server.runCommand("voidheart palatine breath free");
         look(context, server, feet, feet[0] + 1000, eye, feet[2] + 1000, "palatine-horizon-across");
-        // The same a hair further round, twice, so the lit lines on far walls can be held to how steady they stay as the camera turns
-        for (int turn = 1; turn <= 2; turn++)
+        // The same with the halls held still, a hair further round each time, so the lit lines on far walls can be held to how steady they stay as the
+        // camera turns
+        server.runCommand("tick freeze");
+        context.waitTicks(2);
+        for (int step = 0; step < LINES_SWEEP; step++)
         {
+            context.takeScreenshot("palatine-lines-sweep-" + step);
             context.runOnClient(minecraft -> minecraft.player.setYRot(minecraft.player.getYRot() + LINES_TURN));
             context.waitTicks(2);
-            context.takeScreenshot("palatine-lines-turned-" + turn);
         }
+        server.runCommand("tick unfreeze");
         look(context, server, feet, feet[0] + 600, eye - 700, feet[2] + 200, "palatine-horizon-down");
         context.runOnClient(minecraft -> PalatineHorizon.hide(true));
         context.waitTicks(2);
@@ -2099,6 +2106,7 @@ public class PalatineClientTest implements FabricClientGameTest
 
     /** Degrees the camera turns between the captures that judge how steady far lit lines stay. */
     private static final float LINES_TURN = 0.15F;
+    private static final int LINES_SWEEP = 6;
 
     /** Frames over which the camera is swept once round, level, while the horizon's cost is timed. */
     private static final int SWEEP_FRAMES = 60;

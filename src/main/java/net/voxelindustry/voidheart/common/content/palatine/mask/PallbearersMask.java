@@ -42,7 +42,7 @@ public final class PallbearersMask
 
     static float weigh(ServerLevel level, LivingEntity struck, DamageSource source, float amount)
     {
-        if (!(source.getEntity() instanceof ServerPlayer striker) || source.getDirectEntity() != striker || !(struck instanceof Mob) || !struck.isAlive()
+        if (!(source.getEntity() instanceof ServerPlayer striker) || !KeeperMasks.byHand(source, struck) || !(struck instanceof Mob) || !struck.isAlive()
                 || !KeeperMasks.wears(striker, KeeperMask.PALLBEARER) || noticed(struck, striker))
             return amount;
         double y = struck.getY() + struck.getBbHeight() * 0.6;

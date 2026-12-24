@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -13,6 +14,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.abysswell.PalatineGate;
+import net.voxelindustry.voidheart.common.content.secondheart.SecondHeart;
 import net.voxelindustry.voidheart.common.util.TeleportUtil;
 import org.jspecify.annotations.Nullable;
 
@@ -38,6 +40,9 @@ public final class VoidPalatine
     private static final int KIND_SEARCH_FROM = 512;
     private static final int KIND_SEARCH_TO = 2048;
     private static final int KIND_CANDIDATES = 6;
+
+    /** How far round where a player lands the world is loaded before they are set down. */
+    private static final int LANDING_REACH = 8;
 
     private VoidPalatine()
     {
@@ -78,7 +83,7 @@ public final class VoidPalatine
                     .orElse(null);
             if (spot != null)
             {
-                TeleportUtil.teleport(player, level, new Vec3(spot.x() + 0.5, spot.y(), spot.z() + 0.5), yawToward(spot, node.centreX(), node.centreZ()), 0);
+                land(player, level, new Vec3(spot.x() + 0.5, spot.y(), spot.z() + 0.5), yawToward(spot, node.centreX(), node.centreZ()), 0);
                 return true;
             }
         }
@@ -142,7 +147,7 @@ public final class VoidPalatine
         var level = level(player.level().getServer());
         if (level == null)
             return false;
-        TeleportUtil.teleport(player, level, Vec3.atBottomCenterOf(arrival.stand()), arrival.facing().toYRot(), THRESHOLD_PITCH);
+        land(player, level, Vec3.atBottomCenterOf(arrival.stand()), arrival.facing().toYRot(), THRESHOLD_PITCH);
         player.resetFallDistance();
         PalatineGate.ready(level, arrival);
         return true;
@@ -167,7 +172,7 @@ public final class VoidPalatine
         var spot = threshold.stand();
         boolean alongX = threshold.axis() == PalatineVolumes.X;
         float yaw = yawToward(spot, spot.x() + (alongX ? threshold.sense() : 0), spot.z() + (alongX ? 0 : threshold.sense()));
-        TeleportUtil.teleport(player, level, new Vec3(spot.x() + 0.5, spot.y(), spot.z() + 0.5), yaw, THRESHOLD_PITCH);
+        land(player, level, new Vec3(spot.x() + 0.5, spot.y(), spot.z() + 0.5), yaw, THRESHOLD_PITCH);
     }
 
     /** Stands the player on the dais of the nearest threshold, facing the Seat. */
@@ -214,7 +219,7 @@ public final class VoidPalatine
             var spot = spotIn(key, space);
             if (spot == null)
                 continue;
-            TeleportUtil.teleport(player, level, new Vec3(spot.x() + 0.5, spot.y(), spot.z() + 0.5), yawToward(spot, space.centreX(), space.centreZ()), 0);
+            land(player, level, new Vec3(spot.x() + 0.5, spot.y(), spot.z() + 0.5), yawToward(spot, space.centreX(), space.centreZ()), 0);
             return space;
         }
         throw new IllegalStateException("No processional one can stand in within " + PROCESSIONAL_SEARCH + " blocks");
@@ -271,7 +276,7 @@ public final class VoidPalatine
                 var spot = spotIn(key, space);
                 if (spot == null)
                     continue;
-                TeleportUtil.teleport(player, level, new Vec3(spot.x() + 0.5, spot.y(), spot.z() + 0.5), yawToward(spot, space.centreX(), space.centreZ()), 0);
+                land(player, level, new Vec3(spot.x() + 0.5, spot.y(), spot.z() + 0.5), yawToward(spot, space.centreX(), space.centreZ()), 0);
                 return space;
             }
         }
@@ -356,7 +361,7 @@ public final class VoidPalatine
                 toward = new int[] { at[0] - (run.axis() == PalatineVolumes.X ? run.sense() : 0), 0, at[2] - (run.axis() == PalatineVolumes.Z ? run.sense() : 0) };
             }
             var spot = new CellPlan.Spot(at[0], at[1], at[2], kindOf);
-            TeleportUtil.teleport(player, level, new Vec3(at[0] + 0.5, at[1], at[2] + 0.5), yawToward(spot, toward[0], toward[2]), 0);
+            land(player, level, new Vec3(at[0] + 0.5, at[1], at[2] + 0.5), yawToward(spot, toward[0], toward[2]), 0);
             return spot;
         }
         if (kindOf.equals("colossus") || kindOf.equals("balcony"))
@@ -429,7 +434,7 @@ public final class VoidPalatine
 
     private static CellPlan.Spot standAt(ServerPlayer player, ServerLevel level, long key, CellPlan.Spot spot)
     {
-        TeleportUtil.teleport(player, level, new Vec3(spot.x() + 0.5, spot.y(), spot.z() + 0.5), facing(key, spot), 0);
+        land(player, level, new Vec3(spot.x() + 0.5, spot.y(), spot.z() + 0.5), facing(key, spot), 0);
         return spot;
     }
 
@@ -561,6 +566,18 @@ public final class VoidPalatine
         return PalatinePlans.materialAt(key, spot.x(), spot.y() - 1, spot.z()) != PalatineMaterial.AIR
                 && PalatinePlans.materialAt(key, spot.x(), spot.y(), spot.z()) == PalatineMaterial.AIR
                 && PalatinePlans.materialAt(key, spot.x(), spot.y() + 1, spot.z()) == PalatineMaterial.AIR;
+    }
+
+    /** Sets a player down where the plan says one can stand, or beside it if the world no longer lets them: the halls are planned, but may have been built in since. */
+    private static void land(ServerPlayer player, ServerLevel level, Vec3 at, float yaw, float pitch)
+    {
+        // What isn't loaded reads as air
+        for (int cx = SectionPos.blockToSectionCoord(at.x - LANDING_REACH); cx <= SectionPos.blockToSectionCoord(at.x + LANDING_REACH); cx++)
+        {
+            for (int cz = SectionPos.blockToSectionCoord(at.z - LANDING_REACH); cz <= SectionPos.blockToSectionCoord(at.z + LANDING_REACH); cz++)
+                level.getChunk(cx, cz);
+        }
+        TeleportUtil.teleport(player, level, SecondHeart.standingSpot(player, level, at), yaw, pitch);
     }
 
     public static void leave(ServerPlayer player)

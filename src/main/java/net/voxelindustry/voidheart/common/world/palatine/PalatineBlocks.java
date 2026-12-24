@@ -30,7 +30,7 @@ public final class PalatineBlocks
     private static BlockState[] veins;
     private static BlockState[] panels;
     private static BlockState[] hull;
-    private static BlockState[] byMaterial;
+    private static volatile BlockState[] byMaterial;
 
     private PalatineBlocks()
     {

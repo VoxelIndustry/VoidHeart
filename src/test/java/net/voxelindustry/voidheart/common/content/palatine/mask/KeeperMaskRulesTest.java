@@ -1,5 +1,7 @@
 package net.voxelindustry.voidheart.common.content.palatine.mask;
 
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -43,6 +45,24 @@ class KeeperMaskRulesTest
         assertEquals(MaskStoop.LEAST, MaskStoop.damage(0.3), 1e-4);
         assertTrue(MaskStoop.damage(1.5) > MaskStoop.damage(1));
         assertEquals(MaskStoop.MOST, MaskStoop.damage(7), 1e-4);
+    }
+
+    @Test
+    void aStoopStrikesOnlyWhatLiesAlongItsWay()
+    {
+        var stooping = new AABB(-0.3, 0, -0.3, 0.3, 1.8, 0.3);
+        var step = new Vec3(2, 0, 2);
+        assertTrue(MaskStoop.passes(stooping, step, standing(1.5, 1.5)));
+        assertTrue(MaskStoop.passes(stooping, step, standing(-1.5, -1.5)));
+        // In the box round the step, but well off to the side of it
+        assertFalse(MaskStoop.passes(stooping, step, standing(0, 4)));
+        assertFalse(MaskStoop.passes(stooping, step, standing(-2, 2)));
+        assertFalse(MaskStoop.passes(stooping, step, standing(5, 5)));
+    }
+
+    private static AABB standing(double x, double z)
+    {
+        return new AABB(x - 0.3, 0, z - 0.3, x + 0.3, 1.95, z + 0.3);
     }
 
     @Test
