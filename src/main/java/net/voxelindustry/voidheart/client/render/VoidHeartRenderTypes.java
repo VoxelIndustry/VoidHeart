@@ -315,6 +315,23 @@ public class VoidHeartRenderTypes
                         .setLayeringTransform(LayeringTransform.VIEW_OFFSET_Z_LAYERING).createRenderSetup()));
     }
 
+    /**
+     * What grows at the Seat's foot, see {@code quickening_void.fsh}: its body a hole of stars held to the screen with a pale rim along its edges, its crystal
+     * black facets with a sheen. Both light themselves, since it is fought in the dark; opaque and unculled, its dissolving cut out.
+     */
+    private static final RenderPipeline QUICKENING_PIPELINE = RenderPipeline.builder(RenderPipelines.ENTITY_NO_LIGHTMAP_SNIPPET)
+            .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/quickening_void"))
+            .withVertexShader(Identifier.fromNamespaceAndPath(MODID, "core/quickening_void"))
+            .withFragmentShader(Identifier.fromNamespaceAndPath(MODID, "core/quickening_void"))
+            .withBindGroupLayout(BindGroupLayouts.DISSOLVE_MASK_SAMPLER)
+            .withColorTargetState(ColorTargetState.DEFAULT)
+            .withCull(false)
+            .build();
+
+    public static final RenderType QUICKENING = RenderType.create(MODID + "_quickening_void",
+            RenderSetup.builder(QUICKENING_PIPELINE).withTexture("Sampler0", Identifier.fromNamespaceAndPath(MODID, "textures/entity/palatine/quickening.png"))
+                    .withTexture("DissolveMaskSampler", AbstractEndPortalRenderer.END_PORTAL_LOCATION).createRenderSetup());
+
     private static final Identifier SANCTUM_HALL = Identifier.fromNamespaceAndPath(MODID, "textures/misc/sanctum_window.png");
     private static final Map<Identifier, RenderType> SANCTUM_WINDOW = new HashMap<>();
 
@@ -322,6 +339,28 @@ public class VoidHeartRenderTypes
     {
         return SANCTUM_WINDOW.computeIfAbsent(mask, key -> RenderType.create(MODID + "_sanctum_window",
                 RenderSetup.builder(SANCTUM_WINDOW_PIPELINE).withTexture("Sampler0", SANCTUM_HALL).withTexture("DissolveMaskSampler", mask).createRenderSetup()));
+    }
+
+    /**
+     * An Abyss Well's mirror, see {@code abyss_well.fsh}: the abyss traced behind it, the picture drawn on it, and once open the threshold it leads to.
+     * The window's own vertex stage hands the fragments their view ray and place from the mirror's middle. Opaque, writing depth and lit by nothing.
+     */
+    private static final RenderPipeline ABYSS_WELL_PIPELINE = RenderPipeline.builder(RenderPipelines.ENTITY_NO_LIGHTMAP_SNIPPET)
+            .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/abyss_well"))
+            .withVertexShader(Identifier.fromNamespaceAndPath(MODID, "core/sanctum_window"))
+            .withFragmentShader(Identifier.fromNamespaceAndPath(MODID, "core/abyss_well"))
+            .withBindGroupLayout(BindGroupLayouts.DISSOLVE_MASK_SAMPLER)
+            .withColorTargetState(ColorTargetState.DEFAULT)
+            .withCull(false)
+            .build();
+
+    private static final Identifier PALATINE_VIEW = Identifier.fromNamespaceAndPath(MODID, "textures/misc/palatine_threshold.png");
+
+    /** A mirror's render type, made once with the picture it shows. */
+    public static RenderType abyssWell(Identifier picture)
+    {
+        return RenderType.create(MODID + "_abyss_well",
+                RenderSetup.builder(ABYSS_WELL_PIPELINE).withTexture("Sampler0", PALATINE_VIEW).withTexture("DissolveMaskSampler", picture).createRenderSetup());
     }
 
     private static final Identifier SILHOUETTE_TEXTURE = Identifier.fromNamespaceAndPath(MODID, "textures/entity/insight_silhouette.png");

@@ -7,6 +7,7 @@ import net.minecraft.world.level.Level;
 import net.voxelindustry.voidheart.VoidHeart;
 import net.voxelindustry.voidheart.common.world.daedalus.VoidDaedalus;
 import net.voxelindustry.voidheart.common.world.dungeon.VoidDungeons;
+import net.voxelindustry.voidheart.common.world.palatine.VoidPalatine;
 import net.voxelindustry.voidheart.common.world.shores.VoidShores;
 
 import java.util.UUID;
@@ -73,11 +74,11 @@ public final class VoidGrafts
         return dragged ? before - (before - plain) * SKIN_AIR_LOSS : plain;
     }
 
-    /** The pockets, the dungeons, the Daedalus and the Shores, which lie over the void. */
+    /** The pockets, the dungeons, the Daedalus, the Shores and the palatine halls, which lie over the void. */
     public static boolean isVoid(ResourceKey<Level> dimension)
     {
         return dimension.equals(VoidHeart.VOID_WORLD_KEY) || dimension.equals(VoidDungeons.WORLD_KEY) || dimension.equals(VoidDaedalus.WORLD_KEY)
-               || dimension.equals(VoidShores.WORLD_KEY);
+               || dimension.equals(VoidShores.WORLD_KEY) || dimension.equals(VoidPalatine.WORLD_KEY);
     }
 
     /** Read without settling, since this is asked many times a second. */

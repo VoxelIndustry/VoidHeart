@@ -1,0 +1,181 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "east": {
+          "texture": "#casing"
+        },
+        "south": {
+          "texture": "#casing"
+        },
+        "up": {
+          "texture": "#casing"
+        }
+      },
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        13,
+        13,
+        11
+      ]
+    },
+    {
+      "faces": {
+        "east": {
+          "texture": "#casing"
+        },
+        "north": {
+          "texture": "#casing"
+        },
+        "up": {
+          "texture": "#casing"
+        }
+      },
+      "from": [
+        0,
+        0,
+        11
+      ],
+      "to": [
+        10,
+        10,
+        16
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#stay"
+        },
+        "east": {
+          "texture": "#stay"
+        },
+        "south": {
+          "texture": "#stay"
+        },
+        "up": {
+          "texture": "#stay"
+        },
+        "west": {
+          "texture": "#stay"
+        }
+      },
+      "from": [
+        6,
+        6,
+        0
+      ],
+      "to": [
+        15,
+        15,
+        8
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#metal"
+        },
+        "east": {
+          "texture": "#metal"
+        },
+        "north": {
+          "texture": "#metal"
+        },
+        "south": {
+          "texture": "#metal"
+        },
+        "up": {
+          "texture": "#metal"
+        },
+        "west": {
+          "texture": "#metal"
+        }
+      },
+      "from": [
+        7,
+        7,
+        8
+      ],
+      "to": [
+        14,
+        14,
+        10
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#stay"
+        },
+        "east": {
+          "texture": "#stay"
+        },
+        "north": {
+          "texture": "#stay"
+        },
+        "south": {
+          "texture": "#stay"
+        },
+        "up": {
+          "texture": "#stay"
+        },
+        "west": {
+          "texture": "#stay"
+        }
+      },
+      "from": [
+        6,
+        6,
+        10
+      ],
+      "to": [
+        15,
+        15,
+        13
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#stay"
+        },
+        "east": {
+          "texture": "#stay"
+        },
+        "north": {
+          "texture": "#stay"
+        },
+        "up": {
+          "texture": "#stay"
+        },
+        "west": {
+          "texture": "#stay"
+        }
+      },
+      "from": [
+        4,
+        4,
+        13
+      ],
+      "to": [
+        12,
+        12,
+        16
+      ]
+    }
+  ],
+  "textures": {
+    "casing": "voidheart:block/well_shell",
+    "glass": "voidheart:block/well_dark",
+    "glint": "voidheart:block/well_glint",
+    "metal": "voidheart:block/well_inlay",
+    "particle": "voidheart:block/well_casing",
+    "stay": "voidheart:block/well_brace"
+  }
+}

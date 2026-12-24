@@ -98,6 +98,14 @@ class WeighingHallTest
                     }
                 }
                 assertThat(sockets).as("the socket on the dais of " + name).isEqualTo(1);
+                var pans = balance.balance;
+                assertThat(pans).as("the pans of " + name).isNotNull();
+                assertThat(region.get(pans.x(), pans.y(), pans.z())).as("the socket of " + name).isEqualTo(PalatineMaterial.SOCKET);
+                assertThat(pans.isHighPan(high.x(), high.y() - 1, high.z()) && pans.isHighPan(pans.panX() + pans.radius(), pans.panY() - 1, pans.panZ())).as("the high pan of " + name).isTrue();
+                assertThat(pans.isHighPan(low.x(), low.y() - 1, low.z())).as("the low pan taken for the high one of " + name).isFalse();
+                assertThat(pans.radius()).as("the pans of " + name).isLessThan(Balance.REACH);
+                assertThat(PalatinePlans.get(seed, NodePos.containing(pans.x(), pans.z())).balances).as("the cell of the low pan of " + name).contains(pans);
+                assertThat(PalatinePlans.get(seed, NodePos.containing(pans.panX(), pans.panZ())).balances).as("the cell of the high pan of " + name).contains(pans);
                 System.out.printf("Seed %d: %s, low pan at %d, high at %d%n", seed, name, low.y(), high.y());
                 reached++;
             }

@@ -6,7 +6,7 @@ import net.minecraft.world.item.Item;
 
 /**
  * The one relic slot each player has, in the chest group: whichever pilgrim's relic they carry goes there, so someone who has earned several picks which
- * to carry. A relic works only from that slot.
+ * to carry. A relic works only from that slot, and the masks of the palatine halls' keepers share it.
  */
 public final class PilgrimRelics
 {

@@ -135,6 +135,7 @@ public class VoidHeartItems
     public static Item SHORES_MOSAIC_FRAGMENT;
     public static Item STUDY_LEAF;
     public static Item FOLIO;
+    public static Item STELE_RUBBING;
     public static Item BLACK_BLOOD;
     public static Item PILGRIM_CLOTH;
     public static Item COVENANT_BANNER;
@@ -258,12 +259,14 @@ public class VoidHeartItems
         ALMONERS_PURSE = registerItem("almoners_purse", net.voxelindustry.voidheart.common.content.shores.pilgrim.AlmonersPurseItem::new);
         THURIFERS_CENSER = registerItem("thurifers_censer", net.voxelindustry.voidheart.common.content.shores.pilgrim.ThurifersCenserItem::new);
         PRECENTORS_BATON = registerItem("precentors_baton", net.voxelindustry.voidheart.common.content.shores.pilgrim.PrecentorsBatonItem::new);
+        net.voxelindustry.voidheart.common.content.palatine.mask.KeeperMasks.registerItems();
         DAEDALUS_CARVING_FRAGMENT = registerItem("daedalus_carving_fragment", properties -> new net.voxelindustry.voidheart.common.content.carving.CarvingFragmentItem(
                 properties.rarity(net.minecraft.world.item.Rarity.RARE), net.voxelindustry.voidheart.common.content.carving.CarvingKind.DAEDALUS));
         SHORES_MOSAIC_FRAGMENT = registerItem("shores_mosaic_fragment", properties -> new net.voxelindustry.voidheart.common.content.carving.CarvingFragmentItem(
                 properties.rarity(net.minecraft.world.item.Rarity.RARE), net.voxelindustry.voidheart.common.content.carving.CarvingKind.SHORES));
         STUDY_LEAF = registerItem("study_leaf", net.voxelindustry.voidheart.common.content.atelier.StudyLeafItem::new);
         FOLIO = registerItem("folio", net.voxelindustry.voidheart.common.content.shores.FolioItem::new);
+        STELE_RUBBING = registerItem("stele_rubbing", net.voxelindustry.voidheart.common.content.palatine.stele.SteleRubbingItem::new);
         BLACK_BLOOD = registerItem("black_blood", properties -> new Item(properties.stacksTo(16).craftRemainder(Items.GLASS_BOTTLE)));
         PILGRIM_CLOTH = registerItem("pilgrim_cloth", Item::new);
         COVENANT_BANNER = registerItem("covenant_banner", properties -> new net.voxelindustry.voidheart.common.content.shores.banner.CovenantBannerItem(properties.stacksTo(1)

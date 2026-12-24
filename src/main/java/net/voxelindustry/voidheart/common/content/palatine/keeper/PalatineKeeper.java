@@ -26,6 +26,7 @@ import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.palatine.wreck.DisruptionFields;
 import net.voxelindustry.voidheart.common.content.mob.VoidMonster;
 import net.voxelindustry.voidheart.common.content.palatine.mask.KeeperMask;
+import net.voxelindustry.voidheart.common.content.palatine.mask.KeeperMasks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.common.world.palatine.VoidPalatine;
 import org.jspecify.annotations.Nullable;
@@ -213,9 +214,12 @@ public abstract class PalatineKeeper extends VoidMonster
             fell(level, Set.copyOf(fighters));
     }
 
-    /** It fell to those who struck it, who are given nothing for it yet. */
+    /** It fell to those who struck it. */
     protected void fell(ServerLevel level, Set<UUID> fighters)
     {
+        var mask = leaves();
+        if (mask != null)
+            KeeperMasks.fell(level.getServer(), mask, fighters);
     }
 
     protected void sound(SoundEvent sound, Vec3 at, float volume)

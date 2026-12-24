@@ -45,6 +45,7 @@ public final class ShoresMobRenderers
         ModelLayerRegistry.registerModelLayer(PrecentorsBatonWornRender.LAYER, PrecentorsBatonWornRender::createLayer);
         eu.pb4.trinkets.api.client.TrinketRendererRegistry.registerRenderer(net.voxelindustry.voidheart.common.setup.VoidHeartItems.PRECENTORS_BATON,
                 PrecentorsBatonWornRender::new);
+        net.voxelindustry.voidheart.client.render.palatine.KeeperMaskWornRender.register();
         ModelLayerRegistry.registerModelLayer(SealedApparatusModel.LAYER, SealedApparatusModel::createLayer);
         net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.shores.ShoresContent.SEALED_APPARATUS_TILE,
                 SealedApparatusRender::new);

@@ -27,6 +27,8 @@ public final class CorruptionBalance
     /** The Shores fill the whole gauge at twice every other depth's pace. */
     public static final int       SHORES_FILL_MINUTES = FILL_MINUTES / 2;
     public static final VoidDepth SHORES    = new VoidDepth("shores", Corruption.MAX, (float) Corruption.MAX / SHORES_FILL_MINUTES);
+    /** The palatine halls fill it as fast. */
+    public static final VoidDepth PALATINE  = new VoidDepth("palatine", Corruption.MAX, SHORES.perMinute());
     // A breach's flesh, its own or an infestation's, standing in the overworld: a little deeper than the deepest dungeon at first, deepening as the
     // breach calls its sky tear, its tentacle descends and the harvest starts, until it is as deep as a sanctum
     public static final VoidDepth BREACH         = VoidDepth.filling("breach", 64);

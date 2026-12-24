@@ -3,6 +3,8 @@ package net.voxelindustry.voidheart.common.world.palatine;
 import com.google.common.cache.Cache;
 import com.google.common.cache.CacheBuilder;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.ExecutionException;
 
 /**
@@ -40,6 +42,20 @@ public final class PalatinePlans
         {
             throw new IllegalStateException("Could not plan the cell at " + node, e.getCause());
         }
+    }
+
+    /** The plans of every cell within so far of a place along either axis, up to a cell's width, its own among them. */
+    public static List<CellPlan> around(long key, int x, int z, int reach)
+    {
+        var plans = new ArrayList<CellPlan>();
+        var low = NodePos.containing(x - reach, z - reach);
+        var high = NodePos.containing(x + reach, z + reach);
+        for (int nodeZ = low.j(); nodeZ <= high.j(); nodeZ++)
+        {
+            for (int nodeX = low.i(); nodeX <= high.i(); nodeX++)
+                plans.add(get(key, new NodePos(nodeX, nodeZ)));
+        }
+        return plans;
     }
 
     /** Writes the chunk whose lowest corner is at blockX, blockZ into a buffer laid out by {@link CellPlan#index}. */

@@ -1,0 +1,41 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "voidheart:coalesced_stillness",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "voidheart:coalesced_fiery",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "voidheart:coalesced_suffering",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "voidheart:coalesced_contravoid",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "voidheart:coalesced_void",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "voidheart:coalesced_offering",
+          "weight": 1
+        }
+      ],
+      "rolls": 3
+    }
+  ],
+  "random_sequence": "voidheart:chests/palatine_reliquary/distilled"
+}

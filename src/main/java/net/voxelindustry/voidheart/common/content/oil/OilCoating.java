@@ -165,6 +165,12 @@ public final class OilCoating
         return bladeless == 0 && (source.is(DamageTypeTags.IS_PLAYER_ATTACK) || source.is(DamageTypes.MOB_ATTACK));
     }
 
+    /** Whether what is struck now is struck in a player's name by something other than their weapon. */
+    public static boolean isBladeless()
+    {
+        return bladeless > 0;
+    }
+
     /**
      * Runs strikes dealt in a player's name by something other than their weapon, such as a relic's, so that the coat in their hand neither marks
      * nor pays for them.

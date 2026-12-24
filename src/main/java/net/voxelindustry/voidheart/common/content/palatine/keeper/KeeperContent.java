@@ -8,6 +8,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
+import net.voxelindustry.voidheart.common.content.palatine.mask.MaskEntities;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
@@ -84,6 +85,7 @@ public final class KeeperContent
                 .fireImmune()
                 .noSave()
                 .build(partKey));
+        MaskEntities.register();
     }
 
     private static ResourceKey<EntityType<?>> key(String name)

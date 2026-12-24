@@ -265,6 +265,7 @@ public class VoidHeart implements ModInitializer
         AtelierContent.register();
         net.voxelindustry.voidheart.common.content.trawler.TrawlerContent.register();
         net.voxelindustry.voidheart.common.content.creation.CreationContent.register();
+        net.voxelindustry.voidheart.common.content.abysswell.WellContent.register();
         net.voxelindustry.voidheart.common.content.glebe.GlebeContent.register();
         WorksContent.register();
         net.voxelindustry.voidheart.common.invasion.InvasionContent.register();
@@ -384,6 +385,7 @@ public class VoidHeart implements ModInitializer
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> net.voxelindustry.voidheart.common.content.armillary.ShoresConnections.onJoin(handler.getPlayer()));
         net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register(
                 (player, origin, destination) -> net.voxelindustry.voidheart.common.content.armillary.ShoresConnections.onChangeLevel(player, origin));
+        net.voxelindustry.voidheart.common.content.abysswell.WellWays.register();
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> net.voxelindustry.voidheart.common.content.covenant.CovenantPayloads.sendMates(handler.getPlayer()));
         UseItemCallback.EVENT.register(DungeonTeleportLock::onUseItem);
         ServerPlayerEvents.LEAVE.register(Curses::onLeave);
