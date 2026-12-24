@@ -238,6 +238,34 @@ public class AbominationWatchClientTest implements FabricClientGameTest
             expect(GlassJarItem.jarred(player.getMainHandItem()) == null, "Expected the companion let out in a dungeon as before");
         });
 
+        // Holding the Medium place instead, it comes out, and isn't moved to the watch for another while down here
+        var guardian = server.computeOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            var roster = roster(minecraft);
+            player.getInventory().setSelectedSlot(0);
+            var id = GlassJarItem.jarred(player.getMainHandItem()).body();
+            roster.free(player.getUUID(), RosterPlace.WATCH_1);
+            roster.keep(player.getUUID(), RosterPlace.MEDIUM, id);
+            useOn(player, floor(minecraft));
+            expect(GlassJarItem.jarred(player.getMainHandItem()) == null, "Expected a guardian in the Medium place let out in a dungeon");
+            return id;
+        });
+        waitFor(context, server, 40, "Expected the roster to see the guardian in the dungeon", minecraft ->
+                roster(minecraft).lastSeen(guardian).filter(seen -> !seen.jarred() && TravelAnchors.inDepths(seen.dimension())).isPresent());
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            var roster = roster(minecraft);
+            var open = AbominationRoster.openTo(minecraft, player.getUUID());
+            expect(roster.placeFor(player.getUUID(), FrameSize.MEDIUM, Calling.COMPANION, open).isEmpty(), "Expected the guardian in the dungeon to keep its place");
+            var body = (Abomination) player.level().getEntity(guardian);
+            player.getInventory().setItem(0, GlassJarItem.holding(body));
+            body.enterJar();
+            roster.free(player.getUUID(), RosterPlace.MEDIUM);
+            roster.keep(player.getUUID(), RosterPlace.WATCH_1, guardian);
+        });
+
         // Home again, the same jar opens
         server.runCommand("execute in minecraft:overworld run tp @a 0.5 " + FLAT_FEET + " 0.5");
         waitFor(context, server, 600, "Expected the player home", minecraft -> player(minecraft).level() == minecraft.overworld());

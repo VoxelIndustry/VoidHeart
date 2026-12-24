@@ -6,6 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.voxelindustry.voidheart.common.content.travelanchor.TravelAnchorRules;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
@@ -204,6 +205,23 @@ class AbominationRosterTest
 
         assertThat(roster.placesOf(MAKER)).isEqualTo(Map.of(RosterPlace.MEDIUM, BODY2, RosterPlace.WATCH_1, BODY));
         assertThat(roster.lastSeen(BODY)).isPresent();
+    }
+
+    @Test
+    void claim_givenAGuardianInTheDepths_thenItKeepsTheMediumPlaceUntilSeenOutOfThem()
+    {
+        var roster = new AbominationRoster();
+        roster.keep(MAKER, FrameSize.MEDIUM, BODY);
+        var home = medium(Calling.GUARDIAN);
+        for (var depth : TravelAnchorRules.DEPTHS)
+        {
+            roster.sight(MAKER, FrameSize.MEDIUM, BODY, new AbominationRoster.Sighting(home.design(), false, depth, BlockPos.ZERO, 0, Optional.empty(), Optional.empty()));
+            assertThat(claim(roster, Calling.LABOURER, 4, BODY2)).as(depth.toString()).isEmpty();
+            assertThat(roster.placesOf(MAKER)).isEqualTo(Map.of(RosterPlace.MEDIUM, BODY));
+        }
+
+        roster.sight(MAKER, FrameSize.MEDIUM, BODY, home);
+        assertThat(claim(roster, Calling.LABOURER, 4, BODY2)).contains(RosterPlace.MEDIUM);
     }
 
     @Test

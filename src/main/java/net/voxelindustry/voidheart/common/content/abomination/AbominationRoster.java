@@ -21,6 +21,7 @@ import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.content.rune.Rune;
 import net.voxelindustry.voidheart.common.content.rune.mark.BodyMarks;
 import net.voxelindustry.voidheart.common.content.rune.mark.MarkRules;
+import net.voxelindustry.voidheart.common.content.travelanchor.TravelAnchorRules;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -152,7 +153,7 @@ public final class AbominationRoster extends SavedData
 
     /**
      * The place a new body would take: a Medium guardian the watch's first free one, then any body the first free one of its size. Another Medium body finds
-     * the Medium place free too while a guardian that could stand in the watch instead holds it, see {@link #claim}.
+     * the Medium place free too while a guardian out of the depths that could stand in the watch instead holds it, see {@link #claim}.
      *
      * @param open the places its maker may fill, see {@link #openTo}
      */
@@ -174,9 +175,11 @@ public final class AbominationRoster extends SavedData
                 .filter(place -> keptBy(maker, place).isEmpty()).findFirst();
     }
 
+    /** A guardian last seen in the depths keeps its place, or its jar would shut on it down there. */
     private boolean mayMoveToWatch(UUID body)
     {
-        return lastSeen(body).filter(seen -> RosterPlace.mayWatch(seen.design().size(), seen.design().calling())).isPresent();
+        return lastSeen(body).filter(seen -> RosterPlace.mayWatch(seen.design().size(), seen.design().calling()))
+                .filter(seen -> !TravelAnchorRules.inDepths(seen.dimension())).isPresent();
     }
 
     /** Gives a body the place {@link #placeFor} finds it, first moving a guardian holding that place into the watch; the place, or empty with none free. */
