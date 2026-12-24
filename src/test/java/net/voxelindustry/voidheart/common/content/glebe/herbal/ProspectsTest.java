@@ -16,6 +16,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 /** What the bench says a graft may give: nothing it can't, and nothing it can left out, but where it says something is unknown. */
 class ProspectsTest
 {
+    private static final List<Locus> LOOKS = List.of(Locus.HABIT, Locus.SPREAD, Locus.FEED, Locus.YIELD, Locus.TEMPER);
+
     @Test
     void everyChildIsForeseenOrFallsWhereSomethingIsUnknown()
     {
@@ -96,6 +98,36 @@ class ProspectsTest
         assertThat(Prospects.of(new Herbal(), heavy, heavy, true, SEEP, true).shows().get(Locus.FEED)).containsExactly(SEEP);
     }
 
+    /** Where only the heavier children may be missed, the gene of the light ones is gone for good. */
+    @Test
+    void aMutagenKeepsOnlyTheGenesOfChildrenItMayMiss()
+    {
+        var parent = feeding(LIGHT, BLOOD);
+        assertThat(Mutagen.missOdds(parent)).isZero();
+        assertThat(Mutagen.missOdds(feeding(BLOOD, BLOOD))).isPositive();
+        var prospects = Prospects.of(new Herbal(), parent, parent, true, SEEP, false);
+        assertThat(prospects.shows().get(Locus.FEED)).containsExactlyInAnyOrder(SEEP, BLOOD);
+        assertThat(prospects.looks()).extracting(look -> look.expressed(Locus.FEED)).containsExactlyInAnyOrder(SEEP, BLOOD);
+    }
+
+    /** With a heavy yield to come beside it, a feed may be missed on the plants bearing that yield, and on no others. */
+    @Test
+    void aMutagenIsForeseenPlantByPlant()
+    {
+        var parent = feeding(LIGHT, LIGHT).with(Locus.YIELD, NOTHING, true).with(Locus.YIELD, NOTHING, false);
+        var heavy = parent.with(Locus.YIELD, ESSENCE, true);
+        var prospects = Prospects.of(new Herbal(), heavy, heavy, true, SEEP, false);
+        var random = new SplittableRandom(3);
+        var came = new java.util.HashSet<List<Object>>();
+        for (int graft = 0; graft < 2000; graft++)
+        {
+            var child = Mutagen.force(Genome.cross(heavy, heavy, random), SEEP, random.nextDouble(), false);
+            came.add(List.of(child.expressed(Locus.FEED), child.expressed(Locus.YIELD)));
+        }
+        assertThat(prospects.looks()).extracting(look -> List.<Object>of(look.expressed(Locus.FEED), look.expressed(Locus.YIELD))).containsExactlyInAnyOrderElementsOf(came);
+        assertThat(came).as("some plants keep their feed, but not every one may").hasSize(3);
+    }
+
     /** Nothing it foresees is missing of what a mutagen may leave, whatever the parents weigh. */
     @Test
     void aMutagensMissIsForeseenWheneverItCanCome()
@@ -112,6 +144,8 @@ class ProspectsTest
                 var child = Mutagen.force(Genome.cross(mother, father, random), SEEP, random.nextDouble(), false);
                 if (!prospects.unknown().contains(Locus.FEED))
                     assertThat(prospects.shows().get(Locus.FEED)).contains(child.expressed(Locus.FEED));
+                if (prospects.unknown().isEmpty() && !prospects.cut())
+                    assertThat(prospects.looks()).anyMatch(look -> LOOKS.stream().allMatch(locus -> look.expressed(locus) == child.expressed(locus)));
             }
         }
     }

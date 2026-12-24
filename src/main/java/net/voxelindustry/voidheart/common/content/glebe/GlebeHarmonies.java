@@ -78,6 +78,12 @@ final class GlebeHarmonies
         return box.inflate(reach);
     }
 
+    /** Where what a cell gives off comes out: a root's through the ground over it, or null under a floor laid there. */
+    private static @Nullable BlockPos over(ServerLevel level, Allele habit, BlockPos cell)
+    {
+        return habit == Allele.ROOT ? LevelGlebeGround.surfaceOver(level, cell) : cell;
+    }
+
     /** Draws idle monsters that see the light of a ripe cell to it, but those nothing draws ({@link Bellows#drawable}). */
     private static void lure(ServerLevel level, GlebeState state, Glebe.Planting planting)
     {
@@ -108,8 +114,7 @@ final class GlebeHarmonies
                 .filter(pos -> pos.distToCenterSqr(eye) <= GlebeBalance.LURE_REACH * GlebeBalance.LURE_REACH)
                 .sorted(Comparator.comparingDouble(pos -> pos.distToCenterSqr(eye)))
                 .limit(GlebeBalance.LURE_SIGHTS)
-                // A root glows through the ground over it
-                .map(pos -> habit == Allele.ROOT ? LevelGlebeGround.surfaceOver(level, pos) : pos)
+                .map(pos -> over(level, habit, pos))
                 .filter(pos -> pos != null && level.clip(new ClipContext(eye, Vec3.atCenterOf(pos), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, mob))
                         .getType() == HitResult.Type.MISS)
                 .map(pos -> habit == Allele.CANOPY ? pos.below(LevelGlebeGround.CANOPY_HEIGHT - 1) : pos)
@@ -139,7 +144,7 @@ final class GlebeHarmonies
                 .filter(cell -> cell.distManhattan(at) < GlebeBalance.GLOW_LIGHT && brightness >= GlebeBalance.GLOW_LIGHT - cell.distManhattan(at))
                 .sorted(Comparator.comparingInt(cell -> cell.distManhattan(at)))
                 .limit(GlebeBalance.LURE_SIGHTS)
-                .map(cell -> habit == Allele.ROOT ? LevelGlebeGround.surfaceOver(level, cell) : cell)
+                .map(cell -> over(level, habit, cell))
                 .anyMatch(cell -> cell != null && GlebeStrikes.clear(level, Vec3.atCenterOf(cell), mob));
     }
 
@@ -151,20 +156,30 @@ final class GlebeHarmonies
             return;
         var owner = state.ownerOf(planting.lineage());
         var temper = planting.genome().expressed(Locus.TEMPER);
+        var habit = planting.genome().expressed(Locus.HABIT);
         var dust = new DustParticleOptions(StrainSketch.temperColour(temper), 0.9F);
         var random = level.getRandom();
         // A little of it is always adrift, so its reach shows
-        var from = Vec3.atCenterOf(BlockPos.of(cells[random.nextInt(cells.length)]));
+        var adrift = over(level, habit, BlockPos.of(cells[random.nextInt(cells.length)]));
         double way = random.nextDouble() * Math.TAU;
-        drift(level, dust, from, from.add(Math.cos(way) * GlebeBalance.WIND_REACH, 0.2, Math.sin(way) * GlebeBalance.WIND_REACH));
+        if (adrift != null)
+        {
+            var from = Vec3.atCenterOf(adrift);
+            drift(level, dust, from, from.add(Math.cos(way) * GlebeBalance.WIND_REACH, 0.2, Math.sin(way) * GlebeBalance.WIND_REACH));
+        }
 
         int touched = 0;
         for (var living : level.getEntitiesOfClass(LivingEntity.class, round(cells, GlebeBalance.WIND_REACH), living -> living.isAlive() && GlebeTempers.harms(level, owner, living)))
         {
             var middle = living.getBoundingBox().getCenter();
             var cell = Arrays.stream(cells).mapToObj(BlockPos::of).min(Comparator.comparingDouble(pos -> pos.distToCenterSqr(middle))).orElseThrow();
-            var out = Vec3.atCenterOf(cell);
-            if (new AABB(cell).inflate(GlebeBalance.WIND_REACH).intersects(living.getBoundingBox()) && GlebeStrikes.clear(level, out, living))
+            if (!new AABB(cell).inflate(GlebeBalance.WIND_REACH).intersects(living.getBoundingBox()))
+                continue;
+            var open = over(level, habit, cell);
+            if (open == null)
+                continue;
+            var out = Vec3.atCenterOf(open);
+            if (GlebeStrikes.clear(level, out, living))
             {
                 // Only a ripe Hungry cell gnaws, so its wind does as one
                 var touch = new TemperTouch(temper, temper == Allele.HUNGRY, TerrainFire.shrugsOff(living));
@@ -197,7 +212,7 @@ final class GlebeHarmonies
         if (!level.isLoaded(pos))
             return;
         var habit = planting.genome().expressed(Locus.HABIT);
-        var over = habit == Allele.ROOT ? LevelGlebeGround.surfaceOver(level, pos) : pos;
+        var over = over(level, habit, pos);
         if (over != null)
             level.sendParticles(new DustParticleOptions(SAP_COLOUR, 1.1F), over.getX() + 0.5, over.getY() + (habit == Allele.CANOPY ? 0.6 : 0.35), over.getZ() + 0.5,
                     3, 0.18, 0.15, 0.18, 0);

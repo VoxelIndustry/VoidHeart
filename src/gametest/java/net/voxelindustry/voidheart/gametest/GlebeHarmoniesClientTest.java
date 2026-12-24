@@ -52,6 +52,7 @@ public class GlebeHarmoniesClientTest implements FabricClientGameTest
     private static final BlockPos STILL   = new BlockPos(85, CELL + 2, 0);
     private static final BlockPos TAP     = new BlockPos(100, CELL, 0);
     private static final BlockPos BLOOM   = new BlockPos(115, CELL, 0);
+    private static final BlockPos BURIED  = new BlockPos(135, GROUND, 0);
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -196,6 +197,12 @@ public class GlebeHarmoniesClientTest implements FabricClientGameTest
         aimFrom(context, server, 53.5, CELL + 2.5, -6.5, 52, CELL + 0.5, 0.5);
         context.takeScreenshot("glebe-harmony-wind");
         server.runCommand("kill @e[type=husk]");
+
+        // A root's comes up through the ground over it
+        raise(context, server, strain(Allele.ROOT, Allele.SPORE, Allele.NOTHING, Allele.SNARING), BURIED, 1, 120);
+        server.runOnServer(minecraft -> still(minecraft, BURIED.getX() + 4.5, 0.5).addTag("buried"));
+        waitFor(context, server, 100, "a root's wind never slowed a husk three blocks off", minecraft -> slowed(minecraft, "buried"));
+        server.runCommand("kill @e[type=husk]");
     }
 
     private static boolean slowed(MinecraftServer minecraft, String tag)
@@ -221,12 +228,15 @@ public class GlebeHarmoniesClientTest implements FabricClientGameTest
         // By hand, a stack of it
         server.runOnServer(minecraft ->
         {
-            player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-            useOn(player(minecraft), trunk);
+            var player = player(minecraft);
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            useOn(player, trunk);
+            int picked = player.getInventory().countItem(GlebeContent.GLEBE_FRUIT);
+            var level = minecraft.overworld();
+            var left = GlebeState.get(level).larderAt(level, trunk);
+            expect(picked == GlebeBalance.LARDER_HOLDS && (left == null || left.held() == 0), "a hand took " + picked + " fruit and left " + (left == null ? 0 : left.held()));
         });
         context.waitTicks(2);
-        int picked = server.computeOnServer(minecraft -> player(minecraft).getInventory().countItem(GlebeContent.GLEBE_FRUIT));
-        expect(picked == GlebeBalance.LARDER_HOLDS && held(server, trunk) == 0, "a hand took " + picked + " fruit and left " + held(server, trunk));
         expect(ripe(server, ORCHARD) == ripe, "taking from the trunk set the canopy back");
         server.runCommand("clear @a");
 
@@ -237,9 +247,18 @@ public class GlebeHarmoniesClientTest implements FabricClientGameTest
         // A hopper dug in under it
         server.runCommand("setblock 70 " + GROUND + " 0 hopper");
         grow(server, 100);
-        int gathered = heldWithHopper(server, trunk);
         waitFor(context, server, 200, "the hopper took nothing out of the trunk", minecraft -> count(minecraft, trunk.below(), GlebeContent.GLEBE_FRUIT) >= 3);
-        expect(heldWithHopper(server, trunk) == gathered, "fruit was lost or made between the trunk and the hopper");
+        // Taken by the hopper within one tick, or the canopy may drop more in meanwhile
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            int inHopper = count(minecraft, trunk.below(), GlebeContent.GLEBE_FRUIT);
+            int inTrunk = GlebeState.get(level).larderAt(level, trunk).held();
+            expect(HopperBlockEntity.suckInItems(level, (HopperBlockEntity) level.getBlockEntity(trunk.below())), "the hopper took nothing more from a trunk of " + inTrunk);
+            int taken = count(minecraft, trunk.below(), GlebeContent.GLEBE_FRUIT) - inHopper;
+            int left = GlebeState.get(level).larderAt(level, trunk).held();
+            expect(taken > 0 && inTrunk - left == taken, "the hopper took " + taken + " fruit out of the trunk, which went from " + inTrunk + " to " + left);
+        });
         server.runCommand("setblock 70 " + GROUND + " 0 grass_block");
 
         grow(server, 1000);
@@ -313,6 +332,16 @@ public class GlebeHarmoniesClientTest implements FabricClientGameTest
     {
         server.runCommand("setblock 117 " + CELL + " 0 voidheart:ravenous_storage");
         raise(context, server, strain(Allele.CARPET, Allele.SESSILE, Allele.ESSENCE, Allele.INERT), BLOOM, 1, 120);
+        // Now and then a cell of the clump is still a sprout by then, which pours nothing
+        server.runOnServer(minecraft ->
+        {
+            var state = GlebeState.get(minecraft.overworld());
+            int id = state.glebe().cell(BLOOM.asLong()).planting();
+            for (int step = 0; step < 1000 && state.glebe().bloomOf(id).length < GlebeBalance.SESSILE_CELLS; step++)
+                state.grow(minecraft.overworld(), 1);
+            expect(state.glebe().bloomOf(id).length == GlebeBalance.SESSILE_CELLS, "the clump never grew whole");
+        });
+        context.waitTicks(5);
         var cells = server.computeOnServer(minecraft ->
         {
             var glebe = GlebeState.get(minecraft.overworld()).glebe();
@@ -324,9 +353,13 @@ public class GlebeHarmoniesClientTest implements FabricClientGameTest
                 "a clump of " + cells.length + " raised " + open + " blooms on " + ripe(server, BLOOM) + " ripe cells");
         expect(server.computeOnServer(minecraft -> Arrays.stream(cells).anyMatch(cell -> BlockPos.of(cell).distManhattan(new BlockPos(117, CELL, 0)) == 1)),
                 "the clump never reached the storage");
-        int before = fiery(server);
-        grow(server, 10);
-        int poured = fiery(server) - before;
+        // Within one tick, or a step of the glebe's own may come between
+        int poured = server.computeOnServer(minecraft ->
+        {
+            long before = fiery(minecraft);
+            GlebeState.get(minecraft.overworld()).grow(minecraft.overworld(), 10);
+            return (int) (fiery(minecraft) - before);
+        });
         expect(poured == 10 * GlebeBalance.SESSILE_CELLS * GlebeBalance.ESSENCE_PER_STEP, "the bloom poured " + poured + " in ten steps");
         var bloom = server.computeOnServer(minecraft -> BlockPos.of(GlebeState.get(minecraft.overworld()).glebe()
                 .ripe(GlebeState.get(minecraft.overworld()).glebe().cell(BLOOM.asLong()).planting())[0]));
@@ -336,9 +369,9 @@ public class GlebeHarmoniesClientTest implements FabricClientGameTest
         context.takeScreenshot("glebe-harmony-bloom");
     }
 
-    private static int fiery(TestServerContext server)
+    private static long fiery(MinecraftServer minecraft)
     {
-        return server.computeOnServer(minecraft -> EssenceReceivers.at(minecraft.overworld(), new BlockPos(117, CELL, 0)).amountOf(EssenceRegistry.FIERY));
+        return EssenceReceivers.at(minecraft.overworld(), new BlockPos(117, CELL, 0)).amountOf(EssenceRegistry.FIERY);
     }
 
     private static int held(TestServerContext server, BlockPos trunk)
@@ -357,13 +390,6 @@ public class GlebeHarmoniesClientTest implements FabricClientGameTest
             var glebe = GlebeState.get(minecraft.overworld()).glebe();
             return glebe.ripe(glebe.cell(cell.asLong()).planting()).length;
         });
-    }
-
-    /** The fruit in the trunk and the hopper under it, both asked at once, as one empties into the other every few ticks. */
-    private static int heldWithHopper(TestServerContext server, BlockPos trunk)
-    {
-        return server.computeOnServer(minecraft -> GlebeState.get(minecraft.overworld()).larderAt(minecraft.overworld(), trunk).held()
-                + count(minecraft, trunk.below(), GlebeContent.GLEBE_FRUIT));
     }
 
     private static int count(MinecraftServer minecraft, BlockPos hopper, Item item)

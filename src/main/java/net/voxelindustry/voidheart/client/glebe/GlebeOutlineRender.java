@@ -104,6 +104,12 @@ public final class GlebeOutlineRender
         return light == 0 ? 0 : edges.size();
     }
 
+    /** How many cells of sports are laid in gold, for game tests. */
+    public static int sheetCount()
+    {
+        return light == 0 ? 0 : sheets.size();
+    }
+
     private static void tick(Minecraft minecraft)
     {
         lastLight = light;
@@ -136,8 +142,8 @@ public final class GlebeOutlineRender
             // A root fills the ground, so its glebe is traced over it
             else if (state.getBlock() instanceof GlebeRootBlock)
                 trace(byPosition, spot, pos, Direction.UP, Direction.UP, true);
-            // A stalk's column is traced round its foot alone
-            else if (!byPosition.containsKey(pos.below().asLong()))
+            // A stalk's column is traced round its foot alone, and again where a sport took it over higher up
+            else if (!(byPosition.get(pos.below().asLong()) instanceof SickleSight.Spot under) || spot.sport() && !under.sport())
                 trace(byPosition, spot, pos, Direction.DOWN, Direction.UP, true);
         }
     }
