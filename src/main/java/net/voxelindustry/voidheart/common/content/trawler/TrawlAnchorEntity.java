@@ -34,6 +34,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.mob.BatterGoal;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryConnections;
@@ -80,6 +81,8 @@ public class TrawlAnchorEntity extends Mob
     public static final int LINE_PAST_TOP = 8;
     private static final int GRAPPLE_SYNC_TICKS = 20;
 
+    /** How fast a mob on top of the ribs slides off them, quicker than it can walk back to the middle. */
+    private static final double SHED_SPEED = 0.35;
     private static final EntityDimensions SHIELDED = EntityDimensions.fixed(RIB_RADIUS * 2 + 0.3F, RIB_HEIGHT);
     private static final double MESSAGE_RANGE = 48;
     private static final int PLACE_INTERVAL_TICKS = 10;
@@ -405,6 +408,7 @@ public class TrawlAnchorEntity extends Mob
             callWave(level, address);
         if (tickCount % TrawlBalance.STEER_INTERVAL_TICKS == 0)
             steer(level);
+        shed(level);
         if (tickCount % PLACE_INTERVAL_TICKS == 0)
             placePending(level, address);
         if (charge() >= totalCharge())
@@ -608,6 +612,24 @@ public class TrawlAnchorEntity extends Mob
             boolean distracted = mob.getLastHurtByMob() instanceof Player && mob.tickCount - mob.getLastHurtByMobTimestamp() < TrawlBalance.DISTRACTION_TICKS;
             if (mob.getTarget() != this && !distracted)
                 mob.setTarget(this);
+        }
+    }
+
+    /** Slides off the mobs that come down on the ribs' arch, where they would stand for good: over the anchor, but out of reach of it. */
+    private void shed(ServerLevel level)
+    {
+        if (!isShielded())
+            return;
+        var box = getBoundingBox();
+        var arch = new AABB(box.minX, box.maxY - 0.1, box.minZ, box.maxX, box.maxY + 0.2, box.maxZ);
+        for (var mob : level.getEntitiesOfClass(Mob.class, arch, mob -> mob != this && mob.onGround() && mob.getY() >= box.maxY - 0.1))
+        {
+            var out = new Vec3(mob.getX() - getX(), 0, mob.getZ() - getZ());
+            // One right over the middle goes whichever way its number says, so a pile of them parts
+            if (out.lengthSqr() < 1.0E-2)
+                out = new Vec3(Math.cos(mob.getId()), 0, Math.sin(mob.getId()));
+            out = out.normalize().scale(SHED_SPEED);
+            mob.setDeltaMovement(out.x, mob.getDeltaMovement().y, out.z);
         }
     }
 
