@@ -17,6 +17,7 @@ import static net.voxelindustry.voidheart.common.content.abomination.MakingRules
 import static net.voxelindustry.voidheart.common.content.abomination.MakingRules.Refusal.TOO_MANY_PARTS;
 import static net.voxelindustry.voidheart.common.content.abomination.MakingRules.Refusal.TOO_SMALL_TO_RIDE;
 import static net.voxelindustry.voidheart.common.content.abomination.MakingRules.Refusal.UNKNOWN_PART;
+import static net.voxelindustry.voidheart.common.content.abomination.MakingRules.Refusal.UPRIGHT_UNRIDDEN;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class MakingRulesTest
@@ -34,6 +35,22 @@ class MakingRulesTest
         var design = design(FrameSize.SMALL, BloodTier.MAKER, List.of(AbominationPart.CLAWS, AbominationPart.MAW), Set.of(), Calling.COMPANION);
 
         assertThat(MakingRules.check(design, 1, ALL_KNOWN, false)).isEmpty();
+    }
+
+    @Test
+    void check_givenAnUprightBody_thenRefusesOnlyASaddleOrARider()
+    {
+        for (var calling : Calling.values())
+        {
+            var bare = design(FrameSize.MEDIUM, BloodTier.QUICKENED, List.of(AbominationPart.CLAWS), Set.of(), calling).withShape(BodyShape.BIPED);
+            if (calling == Calling.MOUNT)
+                assertThat(MakingRules.check(bare, 2, ALL_KNOWN, false)).contains(UPRIGHT_UNRIDDEN);
+            else
+                assertThat(MakingRules.check(bare, 2, ALL_KNOWN, false)).isEmpty();
+        }
+        var saddled = design(FrameSize.MEDIUM, BloodTier.QUICKENED, List.of(AbominationPart.SADDLE_BACK), Set.of(), Calling.MOUNT);
+        assertThat(MakingRules.check(saddled, 2, ALL_KNOWN, false)).isEmpty();
+        assertThat(MakingRules.check(saddled.withShape(BodyShape.BIPED), 2, ALL_KNOWN, false)).containsExactly(UPRIGHT_UNRIDDEN);
     }
 
     @Test

@@ -309,7 +309,7 @@ public class KnittingRender implements BlockEntityRenderer<AmalgamationOrganTile
             return;
         }
 
-        var dimensions = Abomination.typeOf(state.design.size()).getDimensions();
+        var dimensions = Abomination.dimensionsOf(state.design);
         float scale = Math.min(BODY_WIDTH / dimensions.width(), BODY_HEIGHT / dimensions.height());
         float height = dimensions.height() * scale;
         if (state.closing < 0)
