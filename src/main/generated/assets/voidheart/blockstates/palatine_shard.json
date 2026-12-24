@@ -1,0 +1,18 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "voidheart:block/palatine_shard_0"
+      },
+      {
+        "model": "voidheart:block/palatine_shard_1"
+      },
+      {
+        "model": "voidheart:block/palatine_shard_2"
+      },
+      {
+        "model": "voidheart:block/palatine_shard_3"
+      }
+    ]
+  }
+}

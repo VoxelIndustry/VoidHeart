@@ -18,10 +18,15 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 import net.minecraft.world.phys.AABB;
+import net.voxelindustry.voidheart.common.content.palatine.GlyphBlock;
+import net.voxelindustry.voidheart.common.content.palatine.PalatineLeafBlock;
+import net.voxelindustry.voidheart.common.content.palatine.JoiningBlock;
+import net.voxelindustry.voidheart.common.content.palatine.PalatineContent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusCanvas;
@@ -33,6 +38,10 @@ import net.voxelindustry.voidheart.common.world.daedalus.DistrictPlans;
 import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
 import net.voxelindustry.voidheart.common.world.daedalus.VoidDaedalus;
 import net.voxelindustry.voidheart.common.world.daedalus.WallKnit;
+import net.voxelindustry.voidheart.common.world.palatine.Palatine;
+import net.voxelindustry.voidheart.common.world.palatine.PalatineBlocks;
+import net.voxelindustry.voidheart.common.world.palatine.PalatinePlans;
+import net.voxelindustry.voidheart.common.world.palatine.VoidPalatine;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -46,10 +55,11 @@ import java.util.UUID;
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * Runs {@link WallKnit} in the Daedalus. Every block changed there is told here ({@code MixinLevelChunkKnittingWalls}), so a wall lost to a pick, a
+ * Runs {@link WallKnit} in the Daedalus and the palatine halls. Every block changed there is told here ({@code MixinLevelChunkKnittingWalls}), so a wall lost to a pick, a
  * bite, a blast or a machine alike is filed in the level's {@link Ledger} with when it knits, and its place in the plan is read again when it does,
  * so only where and when is saved. A wall lost near a player who isn't in creative counts against their {@link WallKnit.DigAlarm}, groaning through
- * the stone, and enough of it rouses the nearest garrison, whose mobs part the stone to them ({@link WallBurrowers}).
+ * the stone, and enough of it rouses the nearest garrison, whose mobs part the stone to them ({@link WallBurrowers}). The halls have no garrisons yet,
+ * so there a wall only knits.
  */
 public final class KnittingWalls
 {
@@ -184,7 +194,7 @@ public final class KnittingWalls
     {
         ServerTickEvents.END_LEVEL_TICK.register(level ->
         {
-            if (level.dimension() == VoidDaedalus.WORLD_KEY)
+            if (knits(level))
                 tick(level);
         });
         // Each world keeps its own clock, so a digger's noise from the last one opened would read as far in the future of the next
@@ -193,6 +203,12 @@ public final class KnittingWalls
             ALARMS.clear();
             DUG.clear();
         });
+    }
+
+    /** Whether a level's walls knit back: the Daedalus' and the palatine halls'. */
+    public static boolean knits(ServerLevel level)
+    {
+        return level.dimension() == VoidDaedalus.WORLD_KEY || level.dimension() == VoidPalatine.WORLD_KEY;
     }
 
     public static Ledger ledger(ServerLevel level)
@@ -214,10 +230,12 @@ public final class KnittingWalls
     }
 
     /**
-     * The block the district's plan sets here, if it is stone that knits back.
+     * The block the district's or cell's plan sets here, if it is stone that knits back.
      */
     public static @Nullable BlockState planned(ServerLevel level, BlockPos pos)
     {
+        if (level.dimension() == VoidPalatine.WORLD_KEY)
+            return plannedInHalls(level, pos);
         int x = pos.getX();
         int y = pos.getY();
         int z = pos.getZ();
@@ -242,6 +260,17 @@ public final class KnittingWalls
         else
             palette = DaedalusPalette.chasm();
         return palette.state(raw, canvas.raw(x, y - 1, z), x, y, z);
+    }
+
+    /** Everything a cell's plan writes knits back, glass, light and stairs too, since all of it is the halls'. */
+    private static @Nullable BlockState plannedInHalls(ServerLevel level, BlockPos pos)
+    {
+        int y = pos.getY();
+        if (y < Palatine.MIN_Y || y > Palatine.MAX_Y)
+            return null;
+        long key = Palatine.key(level.getSeed());
+        var material = PalatinePlans.materialAt(key, pos.getX(), y, pos.getZ());
+        return material.isAir() ? null : PalatineBlocks.state(material, pos.getX(), y, pos.getZ(), (x, ny, z) -> PalatinePlans.materialAt(key, x, ny, z));
     }
 
     private static synchronized DaedalusCanvas canvas(long seed, int chunkX, int chunkZ)
@@ -273,7 +302,7 @@ public final class KnittingWalls
         // entity's phase or a lamp, so the plan is only read when one may matter
         if (!now.isAir() && !now.canBeReplaced())
         {
-            if ((ledger.dueAt(pos) >= 0 || ledger.isPlugged(pos)) && now == planned(level, pos))
+            if ((ledger.dueAt(pos) >= 0 || ledger.isPlugged(pos)) && asPlanned(now, planned(level, pos)))
             {
                 ledger.remove(pos);
                 ledger.unplug(pos);
@@ -287,11 +316,11 @@ public final class KnittingWalls
             return;
         }
         var planned = planned(level, pos);
-        if (planned == null || old != planned)
+        if (planned == null || !asPlanned(old, planned))
             return;
         var at = pos.immutable();
         ledger.put(at, level.getGameTime() + (parting ? WallKnit.PARTED_TICKS : WallKnit.KNIT_TICKS));
-        if (!parting && unheard == 0)
+        if (!parting && unheard == 0 && level.dimension() == VoidDaedalus.WORLD_KEY)
             DUG.add(at);
     }
 
@@ -403,7 +432,7 @@ public final class KnittingWalls
                 continue;
             var state = level.getBlockState(cursor);
             var planned = planned(level, cursor);
-            if (planned == null || state == planned)
+            if (planned == null || asPlanned(state, planned))
             {
                 // Put back by hand
                 done.add(entry.getLongKey());
@@ -465,9 +494,31 @@ public final class KnittingWalls
      */
     public static boolean dropsNothing(ServerLevel level, BlockPos pos, BlockState state)
     {
-        if (level.dimension() != VoidDaedalus.WORLD_KEY || !ledger(level).isKnitted(pos))
+        if (!knits(level) || !ledger(level).isKnitted(pos))
             return false;
-        return state == planned(level, pos);
+        return asPlanned(state, planned(level, pos));
+    }
+
+    /**
+     * Whether a block stands as the plan has it. The halls' carved bands, light strips and glyphs join the neighbours they have now, and their stairs
+     * turn their corners to them, so one whose neighbour was taken still counts as the plan's own once it differs only in how it meets them.
+     */
+    static boolean asPlanned(BlockState state, @Nullable BlockState planned)
+    {
+        if (planned == null)
+            return false;
+        if (state == planned)
+            return true;
+        if (state.getBlock() != planned.getBlock())
+            return false;
+        var block = planned.getBlock();
+        if (block instanceof JoiningBlock || block instanceof GlyphBlock)
+            return true;
+        // A narrow way's leaf is the plan's own whether it stands open or shut
+        if (block instanceof PalatineLeafBlock)
+            return true;
+        return block == PalatineContent.STAIRS && state.getValue(StairBlock.FACING) == planned.getValue(StairBlock.FACING)
+               && state.getValue(StairBlock.HALF) == planned.getValue(StairBlock.HALF);
     }
 
     /** Knits every lost wall within reach of a place now, for review. */

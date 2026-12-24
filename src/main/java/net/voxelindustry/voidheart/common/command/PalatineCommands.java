@@ -1,0 +1,326 @@
+package net.voxelindustry.voidheart.common.command;
+
+import com.mojang.brigadier.arguments.DoubleArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.palatine.PalatineSockets;
+import net.voxelindustry.voidheart.common.util.TeleportUtil;
+import net.voxelindustry.voidheart.common.world.palatine.CellPlan;
+import net.voxelindustry.voidheart.common.world.palatine.ConduitLight;
+import net.voxelindustry.voidheart.common.world.palatine.PalatineMaterial;
+import net.voxelindustry.voidheart.common.world.palatine.HorizonKey;
+import net.voxelindustry.voidheart.common.world.palatine.SealedDoor;
+import net.voxelindustry.voidheart.common.world.palatine.Palatine;
+import net.voxelindustry.voidheart.common.world.palatine.PalatineBreath;
+import net.voxelindustry.voidheart.common.world.palatine.PalatinePlans;
+import net.voxelindustry.voidheart.common.world.palatine.PalatineVolumes;
+import net.voxelindustry.voidheart.common.world.palatine.VoidPalatine;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.Locale;
+import java.util.function.Function;
+
+import static net.minecraft.commands.Commands.argument;
+import static net.minecraft.commands.Commands.literal;
+
+/**
+ * A way into the palatine halls and out of them for review, into a space of any kind or a hall filled with an interior, before a bundle of conduits, a
+ * socket, a threshold's dais, a sealed door's wicket, either end of a narrow way, a reliquary, a kneeling place, a processional's colossus or balcony, a fallen shard or a confluence, and which spaces the player stands in;
+ * and the halls' breath, where it stands for the player, held at a phase on every client in the halls or let go.
+ */
+final class PalatineCommands
+{
+    /** How far round the player to look for conduits, and how far south of a bundle's site to stand them. */
+    private static final double CONDUIT_SEARCH = 640;
+    private static final double CONDUIT_STAND = 16;
+    /** How far round the player to look for a socket, and how far before its open face to stand them. */
+    private static final double SOCKET_SEARCH = 96;
+    private static final int SOCKET_STAND = 6;
+    /** How far out from a sealed door's wall to stand the player before its wicket. */
+    private static final int DOOR_STAND = 4;
+
+    private PalatineCommands()
+    {
+    }
+
+    static void register(LiteralArgumentBuilder<CommandSourceStack> builder)
+    {
+        var space = literal("space");
+        for (var kind : PalatineVolumes.Kind.visitable())
+            space.then(literal(kind.id()).executes(context -> space(context, player -> VoidPalatine.visit(player, kind))));
+        for (var interior : VoidPalatine.interiors())
+            space.then(literal(interior).executes(context -> space(context, player -> VoidPalatine.visitInterior(player, interior))));
+        builder.then(literal("palatine")
+                .then(literal("enter").executes(PalatineCommands::enter))
+                .then(literal("leave").executes(PalatineCommands::leave))
+                .then(literal("where").executes(PalatineCommands::where))
+                .then(space)
+                .then(literal("conduit").executes(PalatineCommands::conduit))
+                .then(literal("socket").executes(PalatineCommands::socket))
+                .then(literal("door").executes(PalatineCommands::door))
+                .then(literal("reliquary").executes(context -> spot(context, "reliquary", "A reliquary's dais")))
+                .then(literal("kneeling").executes(context -> spot(context, "kneeling", "On the socket of a kneeling place")))
+                .then(literal("threshold").executes(context -> spot(context, "threshold", "On the dais of a threshold, facing the Seat")))
+                .then(literal("way").executes(context -> spot(context, "way", "Inside a narrow way, behind its wicket"))
+                        .then(literal("out").executes(context -> spot(context, "way_out", "Before the door a narrow way comes out of"))))
+                .then(literal("colossus").executes(context -> spot(context, "colossus", "Before a colossus of the processional")))
+                .then(literal("balcony").executes(context -> spot(context, "balcony", "On a processional's balcony, facing the Seat")))
+                .then(literal("shard").executes(context -> spot(context, "shard", "Before a fallen shard")))
+                .then(literal("confluence").executes(context -> spot(context, "confluence", "Before a confluence")))
+                .then(literal("breath").executes(PalatineCommands::breath)
+                        .then(literal("free").executes(context -> holdBreath(context, -1)))
+                        .then(argument("percent", DoubleArgumentType.doubleArg(0, 100))
+                                .executes(context -> holdBreath(context, DoubleArgumentType.getDouble(context, "percent") / 100)))));
+    }
+
+    private static int enter(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        if (VoidPalatine.level(context.getSource().getServer()) == null)
+        {
+            context.getSource().sendFailure(Component.literal("The palatine halls are not loaded"));
+            return 0;
+        }
+        if (!VoidPalatine.enter(player))
+        {
+            context.getSource().sendFailure(Component.literal("Found nowhere to stand in the cells tried"));
+            return 0;
+        }
+        return 1;
+    }
+
+    private static int leave(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        if (player.level().dimension() != VoidPalatine.WORLD_KEY)
+        {
+            context.getSource().sendFailure(Component.literal("Not in the palatine halls"));
+            return 0;
+        }
+        VoidPalatine.leave(player);
+        return 1;
+    }
+
+    private static int where(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        if (player.level().dimension() != VoidPalatine.WORLD_KEY)
+        {
+            context.getSource().sendFailure(Component.literal("Not in the palatine halls"));
+            return 0;
+        }
+        long key = Palatine.key(player.level().getSeed());
+        var spaces = VoidPalatine.spacesAt(key, player.getBlockX(), player.getBlockY(), player.getBlockZ());
+        int storey = VoidPalatine.storeyAt(player.getBlockY());
+        var names = spaces.stream().map(space -> VoidPalatine.describe(key, space)).toList();
+        context.getSource().sendSuccess(() -> Component.literal((names.isEmpty() ? "In no space" : "In " + String.join(", ", names)) + ", storey " + storey), false);
+        return 1;
+    }
+
+    private static int space(CommandContext<CommandSourceStack> context, Function<ServerPlayer, PalatineVolumes.Volume> visit) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        if (VoidPalatine.level(context.getSource().getServer()) == null)
+        {
+            context.getSource().sendFailure(Component.literal("The palatine halls are not loaded"));
+            return 0;
+        }
+        PalatineVolumes.Volume reached;
+        try
+        {
+            reached = visit.apply(player);
+        }
+        catch (IllegalStateException e)
+        {
+            context.getSource().sendFailure(Component.literal(e.getMessage()));
+            return 0;
+        }
+        long key = Palatine.key(VoidPalatine.level(context.getSource().getServer()).getSeed());
+        context.getSource().sendSuccess(() -> Component.literal("In " + VoidPalatine.describe(key, reached)), false);
+        return 1;
+    }
+
+    /** Stands the player before the nearest bundle of conduits at their height, facing it, and tells when the next drop passes the nearest tube. */
+    private static int conduit(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        if (!(player.level() instanceof ServerLevel level) || level.dimension() != VoidPalatine.WORLD_KEY)
+        {
+            context.getSource().sendFailure(Component.literal("Not in the palatine halls"));
+            return 0;
+        }
+        long key = Palatine.key(level.getSeed());
+        int y = Mth.clamp(player.getBlockY(), Palatine.MIN_Y + 8, Palatine.MAX_Y - 8);
+        ConduitLight.Tube nearest = null;
+        double best = Double.MAX_VALUE;
+        for (var tube : ConduitLight.tubesNear(key, player.getX(), player.getZ(), CONDUIT_SEARCH))
+        {
+            double distance = Math.hypot(tube.x() - player.getX(), tube.z() - player.getZ());
+            if (distance < best && PalatinePlans.materialAt(key, ConduitLight.glassX(tube), y, ConduitLight.glassZ(tube)) == PalatineMaterial.CONDUIT)
+            {
+                best = distance;
+                nearest = tube;
+            }
+        }
+        if (nearest == null)
+        {
+            context.getSource().sendFailure(Component.literal("No conduits near"));
+            return 0;
+        }
+        if (player.getAbilities().mayfly)
+        {
+            player.getAbilities().flying = true;
+            player.onUpdateAbilities();
+        }
+        var stand = new Vec3(nearest.siteX(), y, nearest.siteZ() + CONDUIT_STAND);
+        TeleportUtil.teleport(player, level, stand, 180, 0);
+        ConduitLight.Tube front = null;
+        for (var tube : ConduitLight.tubesNear(key, stand.x, stand.z, CONDUIT_STAND * 2))
+        {
+            if (front == null || Math.hypot(tube.x() - stand.x, tube.z() - stand.z) < Math.hypot(front.x() - stand.x, front.z() - stand.z))
+                front = tube;
+        }
+        double seconds = PalatineBreath.seconds(level.getGameTime(), 0);
+        double next = Double.MAX_VALUE;
+        for (double head : ConduitLight.heads(front, seconds))
+        {
+            if (head >= y + 1.6)
+                next = Math.min(next, (head - y - 1.6) / ConduitLight.FALL);
+        }
+        double wait = next;
+        var tube = front;
+        context.getSource().sendSuccess(() -> Component.literal(String.format(Locale.ROOT, "Conduits at %d %d; the next drop passes your eyes in the nearest in %.0f s",
+                tube.siteX(), tube.siteZ(), wait)), false);
+        return 1;
+    }
+
+    /** Stands the player on the nearest spot of a kind, a reliquary's dais, before a colossus or on a processional's balcony. */
+    private static int spot(CommandContext<CommandSourceStack> context, String kindOf, String said) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        CellPlan.Spot spot;
+        try
+        {
+            spot = VoidPalatine.visitSpot(player, kindOf);
+        }
+        catch (IllegalStateException e)
+        {
+            context.getSource().sendFailure(Component.literal(e.getMessage()));
+            return 0;
+        }
+        context.getSource().sendSuccess(() -> Component.literal(said + " at " + spot.x() + " " + spot.y() + " " + spot.z()), false);
+        return 1;
+    }
+
+    /** Stands the player on the gallery's floor before the wicket of the nearest sealed door, facing it. */
+    private static int door(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        if (!(player.level() instanceof ServerLevel level) || level.dimension() != VoidPalatine.WORLD_KEY)
+        {
+            context.getSource().sendFailure(Component.literal("Not in the palatine halls"));
+            return 0;
+        }
+        var nearest = SealedDoor.nearest(Palatine.key(level.getSeed()), player.getBlockX(), player.getBlockY(), player.getBlockZ());
+        if (nearest == null)
+        {
+            context.getSource().sendFailure(Component.literal("No sealed door near"));
+            return 0;
+        }
+        var door = nearest;
+        double u = door.wicketU() + SealedDoor.WICKET_WIDE / 2.0;
+        double v = door.face() + 0.5 - door.into() * DOOR_STAND;
+        boolean alongX = door.axis() == PalatineVolumes.X;
+        var stand = new Vec3(alongX ? u : v, door.floor(), alongX ? v : u);
+        var facing = alongX ? (door.into() > 0 ? Direction.SOUTH : Direction.NORTH) : (door.into() > 0 ? Direction.EAST : Direction.WEST);
+        TeleportUtil.teleport(player, level, stand, facing.toYRot(), 0);
+        context.getSource().sendSuccess(() -> Component.literal("A sealed door at " + door.x(door.middle(), door.face()) + " " + door.floor() + " "
+                + door.z(door.middle(), door.face()) + ", its wicket before you"), false);
+        return 1;
+    }
+
+    /** Stands the player before the nearest socket with room before one of its sides, their eyes level with it and facing it. */
+    private static int socket(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        if (!(player.level() instanceof ServerLevel level) || level.dimension() != VoidPalatine.WORLD_KEY)
+        {
+            context.getSource().sendFailure(Component.literal("Not in the palatine halls"));
+            return 0;
+        }
+        var sockets = new ArrayList<BlockPos>();
+        var eyes = player.getEyePosition();
+        PalatineSockets.near(level, eyes, SOCKET_SEARCH, sockets::add);
+        sockets.sort(Comparator.comparingDouble(pos -> eyes.distanceToSqr(Vec3.atCenterOf(pos))));
+        for (var pos : sockets)
+        {
+            for (var side : Direction.Plane.HORIZONTAL)
+            {
+                if (!roomBefore(level, pos, side))
+                    continue;
+                if (player.getAbilities().mayfly)
+                {
+                    player.getAbilities().flying = true;
+                    player.onUpdateAbilities();
+                }
+                var front = Vec3.atCenterOf(pos).relative(side, SOCKET_STAND);
+                TeleportUtil.teleport(player, level, new Vec3(front.x, front.y - player.getEyeHeight(), front.z), side.getOpposite().toYRot(), 0);
+                context.getSource().sendSuccess(() -> Component.literal("A socket at " + pos.toShortString() + "; carry a warp shard to wake it"), false);
+                return 1;
+            }
+        }
+        context.getSource().sendFailure(Component.literal("No socket with room before it near"));
+        return 0;
+    }
+
+    /** Whether the air runs clear before a socket's side as far as the player is stood, with room for them there. */
+    private static boolean roomBefore(ServerLevel level, BlockPos socket, Direction side)
+    {
+        for (int step = 1; step <= SOCKET_STAND; step++)
+        {
+            if (!level.getBlockState(socket.relative(side, step)).isAir())
+                return false;
+        }
+        var stand = socket.relative(side, SOCKET_STAND);
+        return level.getBlockState(stand.below()).isAir() && level.getBlockState(stand.below(2)).isAir();
+    }
+
+    private static int breath(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        if (player.level().dimension() != VoidPalatine.WORLD_KEY)
+        {
+            context.getSource().sendFailure(Component.literal("Not in the palatine halls"));
+            return 0;
+        }
+        long key = Palatine.key(player.level().getSeed());
+        double phase = PalatineBreath.phase(PalatineBreath.along(key, player.getX(), player.getZ()), PalatineBreath.seconds(player.level().getGameTime(), 0));
+        double next = (1 - phase) * PalatineBreath.PERIOD;
+        context.getSource().sendSuccess(() -> Component.literal(String.format(Locale.ROOT, "The last wave passed %.0f%% of a breath ago; the next reaches you in %.1f s",
+                phase * 100, next)), false);
+        return 1;
+    }
+
+    private static int holdBreath(CommandContext<CommandSourceStack> context, double phase)
+    {
+        var level = VoidPalatine.level(context.getSource().getServer());
+        if (level == null)
+        {
+            context.getSource().sendFailure(Component.literal("The palatine halls are not loaded"));
+            return 0;
+        }
+        HorizonKey.holdBreath(level, (float) phase);
+        context.getSource().sendSuccess(() -> Component.literal(phase < 0 ? "The halls breathe again" : String.format(Locale.ROOT, "The breath is held %.0f%% past a wave", phase * 100)), false);
+        return 1;
+    }
+}

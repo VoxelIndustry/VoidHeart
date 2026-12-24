@@ -418,6 +418,17 @@ public class VoidHeartClient implements ClientModInitializer
         SkinGlints.register();
         ClientTickEvents.END_CLIENT_TICK.register(ClarityFog::tick);
         net.voxelindustry.voidheart.client.shores.ShoresClient.register();
+        net.voxelindustry.voidheart.client.render.palatine.PalatineHorizon.register();
+        net.voxelindustry.voidheart.client.palatine.PalatineBreathClient.register();
+        net.voxelindustry.voidheart.client.render.palatine.ConduitLightRender.register();
+        net.voxelindustry.voidheart.client.palatine.SocketWakeClient.register();
+        net.voxelindustry.voidheart.client.render.palatine.SocketWakeRender.register();
+        net.voxelindustry.voidheart.client.palatine.LampWakeClient.register();
+        net.voxelindustry.voidheart.client.render.palatine.LampWakeRender.register();
+        net.voxelindustry.voidheart.client.palatine.ConfluenceBeatClient.register();
+        net.voxelindustry.voidheart.client.render.palatine.ConfluenceBeatRender.register();
+        net.voxelindustry.voidheart.client.palatine.PalatineFlaresClient.register();
+        net.voxelindustry.voidheart.client.render.palatine.ShardDriftRender.register();
         net.voxelindustry.voidheart.client.rune.SwingChainClient.register();
         net.voxelindustry.voidheart.client.underway.ConvoyClient.register();
         net.voxelindustry.voidheart.client.underway.UnderwaySignReading.register();
@@ -803,6 +814,10 @@ public class VoidHeartClient implements ClientModInitializer
                 SmokerGlowParticle.ember(level, x, y, z, yAux, spriteSet.get(random)));
         particles.register(MARINE_SNOW_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
                 new MarineSnowParticle(level, x, y, z, spriteSet.get(random)));
+        // Thinned with height, so the dust gathers over the abyss whose light it catches
+        particles.register(VoidHeart.PALATINE_MOTE_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
+                random.nextDouble() < net.voxelindustry.voidheart.common.world.palatine.AbyssMotes.share(y)
+                        ? new net.voxelindustry.voidheart.client.particle.PalatineMoteParticle(level, x, y, z, spriteSet.get(random)) : null);
         particles.register(VoidHeart.DRIFTING_SAND_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
                 new net.voxelindustry.voidheart.client.particle.DriftingSandParticle(level, x, y, z, spriteSet.get(random)));
         particles.register(SHOAL_SPECK_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
