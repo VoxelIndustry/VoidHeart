@@ -175,6 +175,8 @@ public class BlockTagsProvider extends FabricTagsProvider.BlockTagsProvider
                 net.minecraft.world.level.block.Blocks.SANDSTONE, net.minecraft.world.level.block.Blocks.RED_SANDSTONE, net.minecraft.world.level.block.Blocks.END_STONE,
                 net.minecraft.world.level.block.Blocks.SOUL_SAND, net.minecraft.world.level.block.Blocks.SOUL_SOIL, net.minecraft.world.level.block.Blocks.TERRACOTTA))
             glebeGround.add(block.builtInRegistryHolder().key());
+        // Soil still, whatever runs through it, so what a root feeds can grow over it
+        glebeGround.add(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_ROOT.builtInRegistryHolder().key());
         var earthGround = builder(VoidHeartTags.EARTH_GROUND);
         var masonry = java.util.regex.Pattern.compile("voidstone|rock|ashlar|flagstone|concrete|marble|sandstone|stone|brick|tile|plaster");
         var notGround = java.util.regex.Pattern.compile("bookshelf|creative|lamp|glass|door|ore$|button|pressure|ley_stone$|tally_stone|mosaic");

@@ -4,6 +4,7 @@ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.core.BlockPos;
 
 import java.util.function.BiPredicate;
+import java.util.function.LongPredicate;
 
 /**
  * A made-up field for tests and the preview: flat ground at {@link #GROUND}, cells standing on it from {@code (0, 0)} to {@code (width, depth)}, with salted
@@ -19,6 +20,8 @@ class GlebeField implements GlebeGround
     final LongOpenHashSet                   salted = new LongOpenHashSet();
     BiPredicate<Long, Allele> feed = (position, allele) -> true;
     BiPredicate<Long, Allele> quicken = (position, allele) -> false;
+    BiPredicate<Long, Pressure> marks = (position, pressure) -> false;
+    LongPredicate walls = position -> false;
 
     GlebeField(int width, int depth)
     {
@@ -46,6 +49,8 @@ class GlebeField implements GlebeGround
     {
         int x = BlockPos.getX(position);
         int z = BlockPos.getZ(position);
+        if (habit == Allele.CREEPER && !walls.test(position))
+            return false;
         return BlockPos.getY(position) == SURFACE && x >= 0 && z >= 0 && x < width && z < depth && !salted.contains(position);
     }
 
@@ -69,6 +74,12 @@ class GlebeField implements GlebeGround
     public boolean fed(long position, Allele allele)
     {
         return feed.test(position, allele);
+    }
+
+    @Override
+    public boolean marked(long position, Pressure pressure)
+    {
+        return marks.test(position, pressure);
     }
 
     @Override

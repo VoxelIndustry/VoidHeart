@@ -44,7 +44,7 @@ class GlebeHedgeTest
         }
 
         @Override
-        public boolean samePlanter(int lineage, int other)
+        public boolean sameSide(int lineage, int other)
         {
             return planters.get(lineage).equals(planters.get(other));
         }
@@ -222,7 +222,7 @@ class GlebeHedgeTest
         // A stale one over a cell is dropped
         var stale = new Glebe.Hedge(glebe.savedCells().getFirst().position(), THORNS, 0, 1);
         var restored = Glebe.restore(glebe.nextPlanting(), glebe.nextLineage(), glebe.savedLineages(), glebe.savedPlantings(), glebe.savedCells(),
-                List.of(hedge, stale));
+                List.of(hedge, stale), List.of());
         assertThat(restored.hedges()).containsExactly(hedge);
         assertThat(restored.hedge(0, 0, bed, new SplittableRandom(1))).isNull();
     }

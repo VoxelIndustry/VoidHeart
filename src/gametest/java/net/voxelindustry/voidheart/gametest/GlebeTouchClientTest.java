@@ -185,7 +185,7 @@ public class GlebeTouchClientTest implements FabricClientGameTest
                     ScionItem.of(Genome.pure(Allele.CARPET, Allele.RUNNER, Allele.LIGHT, Allele.NOTHING, temper, Allele.YIELDS, Allele.FIXED)));
             useOn(player(minecraft), BELT.below());
         });
-        server.runCommand("voidheart glebe grow 250");
+        server.runCommand("voidheart glebe grow 500");
         waitFor(context, server, 200, () -> "the " + temper + " belt to ripen; " + server.computeOnServer(GlebeTouchClientTest::ripe) + " cells are", minecraft ->
                 ripe(minecraft) == (2 * HALF + 1) * (2 * HALF + 1));
     }

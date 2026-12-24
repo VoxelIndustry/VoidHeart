@@ -60,11 +60,24 @@ public final class GlebeCodecs
             Codec.INT.fieldOf("reach").forGetter(Glebe.SavedLineage::reach)
     ).apply(instance, Glebe.SavedLineage::new));
 
+    /** Pressures by name, one no longer known passed over. */
+    private static final Codec<List<Pressure>> SHAPED = Codec.STRING.listOf().xmap(
+            names -> names.stream().map(Pressure::byId).filter(java.util.Objects::nonNull).toList(),
+            shaped -> shaped.stream().map(Pressure::id).toList());
+
     static final Codec<Glebe.SavedPlanting> PLANTING = RecordCodecBuilder.create(instance -> instance.group(
             Codec.INT.fieldOf("id").forGetter(Glebe.SavedPlanting::id),
             Codec.INT.fieldOf("lineage").forGetter(Glebe.SavedPlanting::lineage),
-            GENOME.fieldOf("genome").forGetter(Glebe.SavedPlanting::genome)
+            GENOME.fieldOf("genome").forGetter(Glebe.SavedPlanting::genome),
+            SHAPED.optionalFieldOf("shaped", List.of()).forGetter(Glebe.SavedPlanting::shaped),
+            Codec.LONG.optionalFieldOf("origin", Glebe.NOWHERE).forGetter(Glebe.SavedPlanting::origin)
     ).apply(instance, Glebe.SavedPlanting::new));
+
+    static final Codec<TrunkLarder> LARDER = RecordCodecBuilder.create(instance -> instance.group(
+            GENOME.fieldOf("from").forGetter(TrunkLarder::from),
+            Codec.INT.optionalFieldOf("held", 0).forGetter(TrunkLarder::held),
+            Codec.INT.optionalFieldOf("bottles", 0).forGetter(TrunkLarder::bottles)
+    ).apply(instance, TrunkLarder::new));
 
     static final Codec<Glebe.Hedge> HEDGE = RecordCodecBuilder.create(instance -> instance.group(
             Codec.LONG.fieldOf("position").forGetter(Glebe.Hedge::position),

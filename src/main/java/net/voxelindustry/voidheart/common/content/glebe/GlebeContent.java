@@ -3,6 +3,7 @@ package net.voxelindustry.voidheart.common.content.glebe;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
@@ -23,6 +24,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.voxelindustry.voidheart.common.item.LoreBlockItem;
+import net.voxelindustry.voidheart.common.content.glebe.herbal.HerbalItem;
+import net.voxelindustry.voidheart.common.content.glebe.herbal.Herbals;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTiles;
@@ -77,6 +80,8 @@ public final class GlebeContent
     public static Block                     TRELLIS;
     public static Item                      SCION;
     public static Item                      SICKLE;
+    /** The book a gardener reads what they grew and met in. */
+    public static Item                      HERBAL;
     public static Item                      GLEBE_FRUIT;
     /** What a Glebe Fruit keeps of the strain it was picked from. */
     public static DataComponentType<FruitTaste> FRUIT_TASTE;
@@ -202,7 +207,7 @@ public final class GlebeContent
                 .ignitedByLava()
                 // Who set it is kept by where it stands, so pistons can't move it
                 .pushReaction(PushReaction.IMMOVEABLE)
-                .sound(SoundType.BAMBOO_WOOD), (block, properties) -> new LoreBlockItem(block, properties, MODID + ".trellis.lore"));
+                .sound(SoundType.BAMBOO_WOOD), (block, properties) -> new LoreBlockItem(block, properties, MODID + ".trellis.lore", "block." + MODID + ".trellis.usage"));
 
         GRAFTING_BENCH = VoidHeartBlocks.registerBlock("grafting_bench", GraftingBenchBlock::new, BlockBehaviour.Properties.of()
                 .mapColor(MapColor.COLOR_BLACK)
@@ -220,6 +225,7 @@ public final class GlebeContent
                         .networkSynchronized(ByteBufCodecs.fromCodec(PottedCutting.CODEC))
                         .build());
         GLEBE_POT = VoidHeartItems.registerItem("glebe_pot", properties -> new GlebePotItem(properties.stacksTo(1)));
+        HERBAL = VoidHeartItems.registerItem("herbal", HerbalItem::new);
         SICKLE = VoidHeartItems.registerItem("sickle", properties -> new SickleItem(properties.durability(250), MODID + ".sickle.lore"));
 
         FRUIT_TASTE = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, Identifier.fromNamespaceAndPath(MODID, "fruit_taste"),
@@ -230,6 +236,9 @@ public final class GlebeContent
         GLEBE_FRUIT = VoidHeartItems.registerItem("glebe_fruit", properties -> new GlebeFruitItem(properties
                 .food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(3).saturationModifier(0.4F).build())));
         GlebeFruitItem.register();
+        net.voxelindustry.voidheart.common.content.covenant.Covenants.onParting(GlebeState::parted);
+        Herbals.register();
+        SickleSight.register();
         GlebeStrikePayload.register();
         FruitBurstPayload.register();
         FruitBursts.register();
@@ -261,12 +270,17 @@ public final class GlebeContent
             if (GlebeState.growsIn(level))
             {
                 GlebeState.get(level).died(level, entity.blockPosition());
+                GlebeState.get(level).fell(level, entity.blockPosition());
                 // Its loot already lies there, dropped before this event; eaten now, before any head seed falls, so the seed is never eaten
                 if (!(entity instanceof net.minecraft.world.entity.player.Player))
                     GlebeTempers.eatCorpse(level, entity);
             }
             dropHeadSeed(level, entity);
         });
+
+        // What a canopy bearing fruit or sap gathers is drawn out of its trunk, from any side of any of its segments
+        ItemStorage.SIDED.registerForBlocks((level, pos, state, tile, side) -> level instanceof net.minecraft.server.level.ServerLevel server && GlebeState.growsIn(server)
+                ? GlebeState.get(server).larder(server, pos) : null, GLEBE_TRUNK);
 
         ServerTickEvents.END_LEVEL_TICK.register(level ->
         {
@@ -283,7 +297,7 @@ public final class GlebeContent
     public static WildStock.@org.jspecify.annotations.Nullable Source wildSource(BlockState state)
     {
         if (state.is(VOID_WEED))
-            return WildStock.Source.WEED;
+            return state.getValue(VoidWeedBlock.CHARGED) ? WildStock.Source.CHARGED_WEED : WildStock.Source.WEED;
         if (state.getBlock() instanceof PlaceGrowthBlock growth)
             return growth.growth.source;
         if (state.is(net.voxelindustry.voidheart.common.content.forest.ForestContent.SNARE_ROOT))
@@ -356,17 +370,17 @@ public final class GlebeContent
     /** The cell a strain stands as here, or null when a creeper has nothing left to cling to. */
     public static @org.jspecify.annotations.Nullable BlockState cellState(net.minecraft.world.level.BlockGetter level, BlockPos pos, Genome genome, Glebe.Stage stage)
     {
-        return cellState(level, pos, genome, stage, false);
+        return cellState(level, pos, genome, stage, false, false);
     }
 
-    /** The cell a strain stands as here, a great plant's head or not. */
+    /** The cell a strain stands as here, a great plant's head or not, and one a sport sprang from or not. */
     static @org.jspecify.annotations.Nullable BlockState cellState(net.minecraft.world.level.BlockGetter level, BlockPos pos, Genome genome, Glebe.Stage stage,
-                                                                  boolean great)
+                                                                  boolean great, boolean odd)
     {
         var state = blockFor(genome.expressed(Locus.HABIT)).defaultBlockState().setValue(GlebeCellBlock.STAGE, stage.ordinal())
-                .setValue(GlebeCellBlock.GLOWING, stage == Glebe.Stage.RIPE && genome.expressed(Locus.YIELD) == Allele.GLOW)
+                .setValue(GlebeCellBlock.ODD, odd)
                 .setValue(GlebeCellBlock.FEED, Allele.of(Locus.FEED).indexOf(genome.expressed(Locus.FEED)))
-                .setValue(GlebeCellBlock.YIELD, great ? GlebeCellBlock.GREAT : GlebeCellBlock.yieldValue(genome.expressed(Locus.YIELD)));
+                .setValue(GlebeCellBlock.YIELD, GlebeCellBlock.yieldValue(genome.expressed(Locus.YIELD), great));
         state = GlebeCellBlock.withUndergrowth(state, level, pos);
         if (state.getBlock() instanceof GlebeStalkBlock)
             return GlebeStalkBlock.topped(state, level, pos);
@@ -375,7 +389,7 @@ public final class GlebeContent
 
     private static int light(BlockState state)
     {
-        return state.getValue(GlebeCellBlock.GLOWING) ? GlebeBalance.GLOW_LIGHT : 0;
+        return GlebeCellBlock.glows(state) ? GlebeBalance.GLOW_LIGHT : 0;
     }
 
     public static boolean isCell(BlockState state)

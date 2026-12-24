@@ -1,6 +1,5 @@
 package net.voxelindustry.voidheart.common.content.glebe;
 
-import java.util.Arrays;
 import java.util.List;
 import java.util.random.RandomGenerator;
 
@@ -126,6 +125,12 @@ public record Genome(Allele[] first, Allele[] second)
         return with(locus, turned, firstSlot);
     }
 
+    /** This strain breeding true for another allele, as a sport the place asked for does, so it always shows. */
+    public Genome bent(Allele allele)
+    {
+        return with(allele.locus, allele, true).with(allele.locus, allele, false);
+    }
+
     /** This strain with one of the two alleles at a locus replaced. */
     public Genome with(Locus locus, Allele allele, boolean firstSlot)
     {
@@ -137,16 +142,36 @@ public record Genome(Allele[] first, Allele[] second)
         return new Genome(first, second);
     }
 
+    /** This strain breeding true for what it shows, carrying nothing else: what it looks like, whatever it hides. */
+    public Genome shown()
+    {
+        var shown = new Allele[Locus.values().length];
+        for (var locus : Locus.values())
+            shown[locus.ordinal()] = expressed(locus);
+        return new Genome(shown, shown);
+    }
+
+    /** The same strain is the same two alleles at each locus, whichever parent each came from, so its scions stack and bear one name. */
     @Override
     public boolean equals(Object other)
     {
-        return other instanceof Genome genome && Arrays.equals(first, genome.first) && Arrays.equals(second, genome.second);
+        if (!(other instanceof Genome genome))
+            return false;
+        for (var locus : Locus.values())
+        {
+            if (expressed(locus) != genome.expressed(locus) || hidden(locus) != genome.hidden(locus))
+                return false;
+        }
+        return true;
     }
 
     @Override
     public int hashCode()
     {
-        return 31 * Arrays.hashCode(first) + Arrays.hashCode(second);
+        int hash = 0;
+        for (var locus : Locus.values())
+            hash = (hash * 31 + expressed(locus).hashCode()) * 31 + hidden(locus).hashCode();
+        return hash;
     }
 
     @Override

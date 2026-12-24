@@ -81,5 +81,8 @@ class AlleleTest
         assertThat(GlebeCellBlock.GREAT).isEqualTo((int) Arrays.stream(BuiltInAllele.values()).filter(kind -> kind.locus == Locus.YIELD).count());
         assertThat(GlebeCellBlock.yieldValue(brought("dew", Locus.YIELD))).isEqualTo(GlebeCellBlock.BROUGHT);
         assertThat(GlebeCellBlock.yieldValue(Allele.ARMED)).isLessThan(GlebeCellBlock.GREAT);
+        assertThat(GlebeCellBlock.yieldValue(Allele.ARMED, true)).isEqualTo(GlebeCellBlock.GREAT);
+        assertThat(GlebeCellBlock.yieldValue(Allele.ESSENCE, true)).isEqualTo(GlebeCellBlock.BLOOM);
+        assertThat(GlebeCellBlock.YIELD.getPossibleValues()).last().isEqualTo(GlebeCellBlock.BLOOM);
     }
 }

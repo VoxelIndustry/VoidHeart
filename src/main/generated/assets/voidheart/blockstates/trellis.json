@@ -1,7 +1,10 @@
 {
   "variants": {
-    "": {
+    "covenant=false": {
       "model": "voidheart:block/trellis"
+    },
+    "covenant=true": {
+      "model": "voidheart:block/trellis_covenant"
     }
   }
 }

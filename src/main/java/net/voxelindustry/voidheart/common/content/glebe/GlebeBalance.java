@@ -32,14 +32,47 @@ public final class GlebeBalance
     public static final double WILD_SPORT_ODDS  = 0.05;
     /** Ripe cells a planting needs before it throws a sport. */
     public static final int    SPORT_RIPE_CELLS = 8;
+    /** How many of its ripe cells a planting throwing a sport looks at for one its place asks something of. */
+    public static final int    SPORT_LOOKS      = 6;
+    /**
+     * The sports a lineage bears at once that took no ground to speak of. With as many standing it throws none by chance until one is cut or taken over, so a
+     * glebe left alone for hours keeps its strains apart rather than turn into as many as it has cells.
+     */
+    public static final int    LONE_SPORTS      = 8;
+    /** The share of the sports thrown where the place asks for something that give it; the rest are chance's. */
+    public static final double PRESSED_SHARE    = 0.75;
+    /**
+     * How deep feet wear a cell, one for each tick a creature walks in it: from how deep that presses, how deep it gets and the ticks one takes to fade. A
+     * creature crossing takes some six ticks over a cell, so one crossed twice a minute stays trodden.
+     */
+    public static final double TREAD_ENOUGH = 20;
+    public static final double TREAD_MOST   = 60;
+    public static final double TREAD_FADES  = 100;
+    /** The same for what falls on a cell: a death on it or beside it is worth three, and so in moments is anything left lying ten seconds. */
+    public static final double LITTER_ENOUGH = 1;
+    public static final double LITTER_MOST   = 3;
+    public static final double LITTER_FADES  = 2400;
+    public static final double LITTER_DEATH  = 3;
+    public static final int    LITTER_AGE    = 200;
+    /** The same for ripe cells cut away, one for each cut: a cell cut twice within some twenty minutes is one the blade shapes. */
+    public static final double BLADE_ENOUGH = 1.25;
+    public static final double BLADE_MOST   = 3;
+    public static final double BLADE_FADES  = 36000;
 
     /** Odds per step that two bordering strains of one planter raise a hedge cross, about once in an hour. */
     public static final double HEDGE_ODDS  = 1D / 400;
     /** The most neighbours of one planting whose odds count in full. */
     public static final int    HEDGE_PAIRS = 8;
 
-    /** How much harder a cell holds while a ripe Symbiont of its habit, of another planting, stands beside it. A Symbiont also ripens it unfed. */
+    /** How much harder a cell holds while a ripe Symbiont of another planting stands beside, over or under it. A Symbiont also ripens it unfed. */
     public static final int    SYMBIONT_HOLD   = 1;
+    /** How much harder a cell holds, against rivals and flesh alike, while a grown creeper of its side stands beside it. */
+    public static final int    CREEPER_HOLD    = 1;
+    /** How many blocks along itself a root carries its feed from where the place gives it, and how far over it that reaches what grows there. */
+    public static final int    ROOT_CARRY      = 16;
+    public static final int    ROOT_LENDS      = 6;
+    /** How far under a canopy its shade reaches: from the ground it hangs over to itself. */
+    public static final int    SHADE_DEPTH     = 3;
     /** Odds per step a ripe Parasitic cell drains a ripe rival beside it back to grown, feeding on it. */
     public static final double PARASITE_ODDS   = 0.15;
     /** The most cells a Sessile planting grows to, all in one clump. */
@@ -150,6 +183,8 @@ public final class GlebeBalance
 
     /** Void energy per tick a Void-fed cell draws from the grid while it is still growing or ripening. Ripe cells draw nothing, so a settled glebe costs nothing. */
     public static final long   VOID_DRAW_PER_CELL  = 2;
+    /** How many times over what its cells ask a field must be able to give in a tick to take them back from a root that feeds them well. */
+    public static final long   VOID_PLENTY         = 160;
     /** Void energy per tick a ripe Void-fed Essence cell draws while it pours. */
     public static final long   VOID_DRAW_POURING   = 1;
     /** The share of a step's draw that must be met for the cells asking it to count as fed. */
@@ -226,6 +261,22 @@ public final class GlebeBalance
     /** The odds a ripe Spores cell puffs on a step, and how far its cloud reaches. */
     public static final double SPORE_PUFF_ODDS = 0.15;
     public static final double SPORE_CLOUD     = 2.5;
+
+    /** How often a strain whose genes work together on what is round it looks, in ticks, and how many creatures one look draws or touches at most. */
+    public static final int HARMONY_LOOK_TICKS = 20;
+    public static final int HARMONY_MOST       = 16;
+    /** How far off an idle monster sees a Glow and Hungry strain's light, how fast it walks to it, and how near it has come once it stands there. */
+    public static final double LURE_REACH   = 20;
+    public static final double LURE_SPEED   = 1;
+    public static final double LURE_ARRIVES = 2;
+    /** How many of the ripe cells nearest it a monster looks for. */
+    public static final int    LURE_SIGHTS  = 3;
+    /** How far past a ripe cell of a Windborne strain its temper drifts. */
+    public static final double WIND_REACH = 4;
+    /** What a canopy's trunk holds of its fruit or sap, the empty bottles it keeps for sap, and the odds a ripe cell adds to it on a step. */
+    public static final int    LARDER_HOLDS   = 64;
+    public static final int    LARDER_BOTTLES = 16;
+    public static final double LARDER_ODDS    = 1D / 64;
 
     /** The odds a head mob slain by a planter leaves a seed. */
     public static final double HEAD_SEED_ODDS = 1D / 3;
