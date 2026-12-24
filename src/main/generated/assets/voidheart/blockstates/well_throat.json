@@ -1,0 +1,31 @@
+{
+  "variants": {
+    "facing=east,spot=0": {
+      "model": "voidheart:block/well_throat"
+    },
+    "facing=east,spot=1": {
+      "model": "voidheart:block/well_throat_1",
+      "y": 90
+    },
+    "facing=north,spot=0": {
+      "model": "voidheart:block/well_throat"
+    },
+    "facing=north,spot=1": {
+      "model": "voidheart:block/well_throat_1"
+    },
+    "facing=south,spot=0": {
+      "model": "voidheart:block/well_throat"
+    },
+    "facing=south,spot=1": {
+      "model": "voidheart:block/well_throat_1",
+      "y": 180
+    },
+    "facing=west,spot=0": {
+      "model": "voidheart:block/well_throat"
+    },
+    "facing=west,spot=1": {
+      "model": "voidheart:block/well_throat_1",
+      "y": 270
+    }
+  }
+}

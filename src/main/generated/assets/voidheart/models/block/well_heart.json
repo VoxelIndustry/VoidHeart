@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "voidheart:block/well_heart",
+    "side": "voidheart:block/well_casing",
+    "top": "voidheart:block/well_casing"
+  }
+}

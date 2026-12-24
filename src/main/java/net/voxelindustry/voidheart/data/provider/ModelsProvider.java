@@ -1236,8 +1236,11 @@ public class ModelsProvider extends FabricModelProvider
         generator.generateFlatItem(VoidHeartItems.ALMONERS_PURSE, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.THURIFERS_CENSER, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.PRECENTORS_BATON, ModelTemplates.FLAT_ITEM);
+        for (var mask : net.voxelindustry.voidheart.common.content.palatine.mask.KeeperMask.values())
+            generator.generateFlatItem(net.voxelindustry.voidheart.common.content.palatine.mask.KeeperMasks.item(mask), ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.STUDY_LEAF, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.FOLIO, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(VoidHeartItems.STELE_RUBBING, ModelTemplates.FLAT_ITEM);
         generateFlask(generator, VoidHeartItems.BLACK_BLOOD, "oil");
         // A scion is drawn as its own strain, its flat sprite standing for scions in general, as in the research
         var scion = net.voxelindustry.voidheart.common.content.glebe.GlebeContent.SCION;

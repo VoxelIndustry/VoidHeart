@@ -33,6 +33,10 @@ import net.voxelindustry.voidheart.client.model.mob.ConductorModel;
 import net.voxelindustry.voidheart.client.model.mob.CrierModel;
 import net.voxelindustry.voidheart.client.model.mob.DiverModel;
 import net.voxelindustry.voidheart.client.model.mob.PallbearerModel;
+import net.voxelindustry.voidheart.client.model.mob.StoneHandsModel;
+import net.voxelindustry.voidheart.client.render.palatine.SteelReflectionRender;
+import net.voxelindustry.voidheart.client.render.palatine.StoneHandsRender;
+import net.voxelindustry.voidheart.common.content.palatine.mask.MaskEntities;
 import net.voxelindustry.voidheart.client.model.mob.GisantModel;
 import net.voxelindustry.voidheart.client.model.mob.HandmaidenModel;
 import net.voxelindustry.voidheart.client.model.mob.FootmanMaskModel;
@@ -183,6 +187,9 @@ public final class VoidMobRenderers
         EntityRenderers.register(KeeperContent.NIGHTJAR, NightjarRender::new);
         EntityRenderers.register(KeeperContent.GISANT, GisantRender::new);
         EntityRenderers.register(KeeperContent.HANDMAIDEN, HandmaidenRender::new);
+        EntityRenderers.register(MaskEntities.STEEL_REFLECTION, SteelReflectionRender::new);
+        ModelLayerRegistry.registerModelLayer(StoneHandsModel.LAYER, StoneHandsModel::createBodyLayer);
+        EntityRenderers.register(MaskEntities.STONE_HANDS, StoneHandsRender::new);
         EntityRenderers.register(KeeperContent.PART, NoopRenderer::new);
         EntityRenderers.register(VoidHeartEntities.CORRUPTED_CRAB_SMALL, crab(CorruptedCrab.Size.SMALL));
         EntityRenderers.register(VoidHeartEntities.CORRUPTED_CRAB_MEDIUM, crab(CorruptedCrab.Size.MEDIUM));
@@ -239,6 +246,8 @@ public final class VoidMobRenderers
         EntityRenderers.register(VoidHeartEntities.BILE_GLOB, context -> new GlowQuadRender<>(context, texture("bile_glob"), 0.3F));
         EntityRenderers.register(VoidHeartEntities.BILE_POOL, BilePoolRender::new);
         EntityRenderers.register(VoidHeartEntities.VEIL_GATE, VeilGateRender::new);
+        EntityRenderers.register(net.voxelindustry.voidheart.common.content.abysswell.WellContent.PALATINE_GATE,
+                net.voxelindustry.voidheart.client.render.abysswell.PalatineGateRender::new);
         EntityRenderers.register(VoidHeartEntities.FALLEN_BISHOP, FallenBishopRender::new);
         EntityRenderers.register(VoidHeartEntities.APOSTLE, net.voxelindustry.voidheart.client.render.mob.ApostleRender::new);
         EntityRenderers.register(VoidHeartEntities.MALIGNANT_BOULDER, MalignantBoulderRender::new);

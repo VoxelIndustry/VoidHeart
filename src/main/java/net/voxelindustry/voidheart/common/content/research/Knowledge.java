@@ -203,6 +203,11 @@ public class Knowledge
             // As above, for whoever stood on the Shores before they revealed what stands over the eye
             if (data.getDiscovered().contains(DiscoveryPlaces.SHORES))
                 BlessedContraptionItem.learn(player, Blueprints.RUBICON);
+            // Whoever saw the Precentor fall, now or before this waited on it
+            if (!data.knowsBlueprint(Blueprints.ABYSS_WELL)
+                && net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimState.get(server).seen(player.getUUID(), net.voxelindustry.voidheart.common.world.shores.ShoresPilgrim.PRECENTOR)
+                && BlessedContraptionItem.learn(player, Blueprints.ABYSS_WELL))
+                player.sendSystemMessage(Component.translatable(MODID + ".abyss_well.heard"));
             DiscoveryPlaces.at(player).forEach(place ->
             {
                 if (place.equals(DiscoveryPlaces.DAEDALUS) && BlessedContraptionItem.learn(player, Blueprints.HUNGER_BENEATH))

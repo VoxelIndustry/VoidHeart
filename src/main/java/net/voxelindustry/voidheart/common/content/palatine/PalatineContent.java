@@ -73,6 +73,11 @@ public final class PalatineContent
         net.voxelindustry.voidheart.common.world.palatine.HorizonKey.install();
         net.voxelindustry.voidheart.common.world.palatine.AbyssFall.register();
         PalatineLiquids.register();
+        net.voxelindustry.voidheart.common.content.palatine.reliquary.Reliquaries.register();
+        net.voxelindustry.voidheart.common.content.palatine.shard.Splinters.register();
+        net.voxelindustry.voidheart.common.content.palatine.stele.Steles.register();
+        net.voxelindustry.voidheart.common.content.palatine.balance.Balances.register();
+        net.voxelindustry.voidheart.common.content.palatine.mask.KeeperMasks.register();
     }
 
     private static BlockBehaviour.Properties stone(MapColor color)

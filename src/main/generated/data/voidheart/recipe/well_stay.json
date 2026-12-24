@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "O": "voidheart:ascended_orichalcum_ingot",
+    "V": "voidheart:voidstone_polished"
+  },
+  "pattern": [
+    "V V",
+    "VOV",
+    "V V"
+  ],
+  "result": {
+    "count": 4,
+    "id": "voidheart:well_stay"
+  }
+}

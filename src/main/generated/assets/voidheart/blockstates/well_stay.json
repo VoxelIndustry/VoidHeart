@@ -1,0 +1,136 @@
+{
+  "variants": {
+    "facing=east,spot=0": {
+      "model": "voidheart:block/well_stay"
+    },
+    "facing=east,spot=1": {
+      "model": "voidheart:block/well_stay_1",
+      "y": 90
+    },
+    "facing=east,spot=2": {
+      "model": "voidheart:block/well_stay_2",
+      "y": 90
+    },
+    "facing=east,spot=3": {
+      "model": "voidheart:block/well_stay_3",
+      "y": 90
+    },
+    "facing=east,spot=4": {
+      "model": "voidheart:block/well_stay_4",
+      "y": 90
+    },
+    "facing=east,spot=5": {
+      "model": "voidheart:block/well_stay_5",
+      "y": 90
+    },
+    "facing=east,spot=6": {
+      "model": "voidheart:block/well_stay_6",
+      "y": 90
+    },
+    "facing=east,spot=7": {
+      "model": "voidheart:block/well_stay_7",
+      "y": 90
+    },
+    "facing=east,spot=8": {
+      "model": "voidheart:block/well_stay_8",
+      "y": 90
+    },
+    "facing=north,spot=0": {
+      "model": "voidheart:block/well_stay"
+    },
+    "facing=north,spot=1": {
+      "model": "voidheart:block/well_stay_1"
+    },
+    "facing=north,spot=2": {
+      "model": "voidheart:block/well_stay_2"
+    },
+    "facing=north,spot=3": {
+      "model": "voidheart:block/well_stay_3"
+    },
+    "facing=north,spot=4": {
+      "model": "voidheart:block/well_stay_4"
+    },
+    "facing=north,spot=5": {
+      "model": "voidheart:block/well_stay_5"
+    },
+    "facing=north,spot=6": {
+      "model": "voidheart:block/well_stay_6"
+    },
+    "facing=north,spot=7": {
+      "model": "voidheart:block/well_stay_7"
+    },
+    "facing=north,spot=8": {
+      "model": "voidheart:block/well_stay_8"
+    },
+    "facing=south,spot=0": {
+      "model": "voidheart:block/well_stay"
+    },
+    "facing=south,spot=1": {
+      "model": "voidheart:block/well_stay_1",
+      "y": 180
+    },
+    "facing=south,spot=2": {
+      "model": "voidheart:block/well_stay_2",
+      "y": 180
+    },
+    "facing=south,spot=3": {
+      "model": "voidheart:block/well_stay_3",
+      "y": 180
+    },
+    "facing=south,spot=4": {
+      "model": "voidheart:block/well_stay_4",
+      "y": 180
+    },
+    "facing=south,spot=5": {
+      "model": "voidheart:block/well_stay_5",
+      "y": 180
+    },
+    "facing=south,spot=6": {
+      "model": "voidheart:block/well_stay_6",
+      "y": 180
+    },
+    "facing=south,spot=7": {
+      "model": "voidheart:block/well_stay_7",
+      "y": 180
+    },
+    "facing=south,spot=8": {
+      "model": "voidheart:block/well_stay_8",
+      "y": 180
+    },
+    "facing=west,spot=0": {
+      "model": "voidheart:block/well_stay"
+    },
+    "facing=west,spot=1": {
+      "model": "voidheart:block/well_stay_1",
+      "y": 270
+    },
+    "facing=west,spot=2": {
+      "model": "voidheart:block/well_stay_2",
+      "y": 270
+    },
+    "facing=west,spot=3": {
+      "model": "voidheart:block/well_stay_3",
+      "y": 270
+    },
+    "facing=west,spot=4": {
+      "model": "voidheart:block/well_stay_4",
+      "y": 270
+    },
+    "facing=west,spot=5": {
+      "model": "voidheart:block/well_stay_5",
+      "y": 270
+    },
+    "facing=west,spot=6": {
+      "model": "voidheart:block/well_stay_6",
+      "y": 270
+    },
+    "facing=west,spot=7": {
+      "model": "voidheart:block/well_stay_7",
+      "y": 270
+    },
+    "facing=west,spot=8": {
+      "model": "voidheart:block/well_stay_8",
+      "y": 270
+    }
+  }
+}

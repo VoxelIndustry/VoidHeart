@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.client.palatine;
 
+import com.google.common.collect.Sets;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -9,6 +10,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.palatine.PalatineContent;
 import net.voxelindustry.voidheart.common.content.palatine.PalatineSockets;
@@ -31,6 +33,8 @@ public final class SocketWakeClient
     private static final int SCAN_TICKS = 10;
     /** The most chimes a tick, so a wall of sockets kindling at once rings as a ripple, not a crash. */
     private static final int CHIMES_PER_TICK = 1;
+    /** How near a socket the player's own shard is set in must be to be watched and lit. */
+    private static final double SET_REACH = 96;
     private static final float CHIME_VOLUME = 1.4F;
     private static final float CHIME_PITCH_SPREAD = 0.12F;
 
@@ -107,6 +111,18 @@ public final class SocketWakeClient
         sinceScan = 0;
     }
 
+    /** Watches a socket, or looks again at which of its faces are open. */
+    private static void watch(Level level, BlockPos pos)
+    {
+        var socket = SOCKETS.computeIfAbsent(pos.asLong(), key -> new Socket(pos));
+        socket.open = 0;
+        for (var direction : Direction.values())
+        {
+            if (!level.getBlockState(pos.relative(direction)).canOcclude())
+                socket.open |= 1 << direction.ordinal();
+        }
+    }
+
     private static void tick(Minecraft minecraft)
     {
         var player = minecraft.player;
@@ -119,10 +135,17 @@ public final class SocketWakeClient
         }
         boolean bearer = !player.isSpectator() && player.getInventory().contains(stack -> stack.is(VoidHeartItems.WARP_SHARD));
         bearingTicks = bearer ? bearingTicks + 1 : 0;
+        var eyes = player.getEyePosition();
+        // Those their own shards are set in, or something of theirs is laid in, stay lit whether they carry another or not
+        var held = Sets.union(ReliquaryClient.sockets(), BalanceClient.sockets());
+        for (var set : held)
+        {
+            if (!SOCKETS.containsKey(set.asLong()) && eyes.distanceToSqr(Vec3.atCenterOf(set)) <= SET_REACH * SET_REACH && level.getBlockState(set).is(PalatineContent.SOCKET))
+                watch(level, set);
+        }
         if (!bearer && SOCKETS.isEmpty())
             return;
 
-        var eyes = player.getEyePosition();
         sinceScan++;
         // Looked for at once as the shard is first borne, so the ripple starts from the sockets already round them
         if (bearer && (bearingTicks == 1 || sinceScan >= SCAN_TICKS))
@@ -132,13 +155,7 @@ public final class SocketWakeClient
             PalatineSockets.near(level, eyes, SocketWake.REACH, pos ->
             {
                 seen.add(pos.asLong());
-                var socket = SOCKETS.computeIfAbsent(pos.asLong(), key -> new Socket(pos));
-                socket.open = 0;
-                for (var direction : Direction.values())
-                {
-                    if (!level.getBlockState(pos.relative(direction)).canOcclude())
-                        socket.open |= 1 << direction.ordinal();
-                }
+                watch(level, pos);
             });
             // A socket in reach no longer found has been taken out
             SOCKETS.values().removeIf(socket -> !seen.contains(socket.pos.asLong())
@@ -156,13 +173,14 @@ public final class SocketWakeClient
                 continue;
             }
             double distance = Math.sqrt(eyes.distanceToSqr(Vec3.atCenterOf(socket.pos)));
-            double toward = bearer && SocketWake.reached(seconds, distance) ? SocketWake.brightness(distance) : 0;
+            boolean set = held.contains(socket.pos) && distance <= SET_REACH;
+            double toward = set ? 1 : bearer && SocketWake.reached(seconds, distance) && !net.voxelindustry.voidheart.common.content.palatine.wreck.DisruptionFields.holds(level, Vec3.atCenterOf(socket.pos)) ? SocketWake.brightness(distance) : 0;
             socket.before = socket.light;
             socket.light = SocketWake.step(socket.light, toward, 1 / 20.0);
             if (SocketWake.kindled(socket.before, socket.light))
                 rung.add(socket);
             // One in reach the ripple hasn't come to yet is kept, so it kindles the tick the ripple reaches it rather than at the next look
-            if (socket.light <= 0 && socket.before <= 0 && toward <= 0 && (!bearer || distance > SocketWake.REACH))
+            if (socket.light <= 0 && socket.before <= 0 && toward <= 0 && !set && (!bearer || distance > SocketWake.REACH))
                 iterator.remove();
         }
         rung.sort(Comparator.comparingDouble(socket -> eyes.distanceToSqr(Vec3.atCenterOf(socket.pos))));

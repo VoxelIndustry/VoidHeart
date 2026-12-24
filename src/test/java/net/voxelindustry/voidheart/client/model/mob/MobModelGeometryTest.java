@@ -62,6 +62,7 @@ class MobModelGeometryTest
             new Model("footman_mask", FootmanMaskModel::createBodyLayer, "palatine/footman_mask"),
             new Model("gisant", GisantModel::createBodyLayer, "palatine/gisant"),
             new Model("handmaiden", HandmaidenModel::createBodyLayer, "palatine/handmaiden"),
+            new Model("stone_hands", StoneHandsModel::createBodyLayer, "palatine/handmaiden"),
             new Model("gorger", GorgerModel::createBodyLayer, "gorger"),
             new Model("jormungandr", JormungandrModel::createBodyLayer, "jormungandr"),
             new Model("jormungandr_segment", WormSegmentModel::createBodyLayer, "jormungandr"),
