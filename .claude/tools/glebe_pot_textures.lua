@@ -58,7 +58,7 @@ pot(empty)
 empty:saveAs(out .. "/item/glebe_pot.png")
 
 -- A small thistle: two spined leaves, a cane, its cup and its red tuft
-local LEAF = { P = hex("#5A3663"), L = hex("#7A4E82"), H = hex("#9C6EA2"), R = hex("#8E2E40"), T = hex("#C8485A"), W = hex("#E88A92") }
+local LEAF = { P = hex("#2C5230"), L = hex("#5E9648"), H = hex("#8FBF60"), R = hex("#8E2E40"), T = hex("#C8485A"), W = hex("#E88A92") }
 local rows = {
   "......W.T.W.....",
   ".....T.TTT.T....",

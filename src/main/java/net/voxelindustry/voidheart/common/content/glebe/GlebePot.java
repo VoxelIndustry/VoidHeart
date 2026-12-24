@@ -68,6 +68,7 @@ public class GlebePot extends Mob implements OwnableEntity
     private static final EntityDataAccessor<BlockState> DATA_PLANT   = SynchedEntityData.defineId(GlebePot.class, EntityDataSerializers.BLOCK_STATE);
     private static final EntityDataAccessor<Direction>  DATA_AGAINST = SynchedEntityData.defineId(GlebePot.class, EntityDataSerializers.DIRECTION);
     private static final EntityDataAccessor<Boolean>    DATA_WILTED  = SynchedEntityData.defineId(GlebePot.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer>    DATA_TEMPER  = SynchedEntityData.defineId(GlebePot.class, EntityDataSerializers.INT);
 
     private @Nullable EntityReference<LivingEntity> owner;
     private PottedCutting cutting = new PottedCutting(WildStock.PLAIN, 0, false);
@@ -172,6 +173,12 @@ public class GlebePot extends Mob implements OwnableEntity
     public BlockState plant()
     {
         return entityData.get(DATA_PLANT);
+    }
+
+    /** The temper of what grows in it, whose marks it bears. */
+    public @Nullable Allele temper()
+    {
+        return Alleles.byRawId(entityData.get(DATA_TEMPER));
     }
 
     /** Whether it is spent or set aside, and strikes nothing. */
@@ -375,6 +382,7 @@ public class GlebePot extends Mob implements OwnableEntity
         var stage = wilted ? Glebe.Stage.GROWN : rooting() ? Glebe.Stage.SPROUT : raised < SHOWN_UP ? Glebe.Stage.GROWN : Glebe.Stage.RIPE;
         entityData.set(DATA_PLANT, plant(cutting, stage));
         entityData.set(DATA_WILTED, wilted);
+        entityData.set(DATA_TEMPER, Alleles.rawId(cutting.genome().expressed(Locus.TEMPER)));
     }
 
     /** A cutting as the cell of its habit it is drawn as. */
@@ -455,6 +463,7 @@ public class GlebePot extends Mob implements OwnableEntity
         data.define(DATA_PLANT, GlebeContent.GLEBE_CARPET.defaultBlockState());
         data.define(DATA_AGAINST, Direction.DOWN);
         data.define(DATA_WILTED, false);
+        data.define(DATA_TEMPER, Alleles.rawId(Allele.INERT));
     }
 
     @Override

@@ -494,6 +494,7 @@ public class VoidHeartClient implements ClientModInitializer
                 net.voxelindustry.voidheart.client.screen.GraftingBenchScreen::new);
         net.voxelindustry.voidheart.common.content.glebe.GraftingBenchMenu.clientKnows = net.voxelindustry.voidheart.client.ResearchUnlocks::knows;
         net.voxelindustry.voidheart.client.glebe.GlebeTints.register();
+        net.voxelindustry.voidheart.client.glebe.ShownTempers.register();
         net.voxelindustry.voidheart.client.glebe.GlebeStrikeRender.register();
         net.voxelindustry.voidheart.client.glebe.ClientHerbal.register();
         net.voxelindustry.voidheart.client.glebe.GlebeOutlineRender.register();

@@ -37,7 +37,7 @@ local function sap(colours, name, flecks)
   for part, colour in pairs(SAP_GLASS) do colours[part] = colour end
   recolour("searing_oil", OIL, colours, name, flecks)
 end
-sap({ main = "#5A3663", mid = "#3E2446", dark = "#3E2446", light = "#7A4E82", glint = "#E2EEF2" }, "glebe_sap", { { 5, 1, "#E6C27A" }, { 13, 13, "#E6C27A" } })
+sap({ main = "#CC962E", mid = "#8A5A18", dark = "#8A5A18", light = "#EBC258", glint = "#E2EEF2" }, "glebe_sap", { { 5, 1, "#FFF2BE" }, { 13, 13, "#FFF2BE" } })
 sap({ main = "#5E6A28", mid = "#3A3F1A", dark = "#3A3F1A", light = "#8C9A44", glint = "#E2EEF2" }, "sour_sap",
     { { 5, 1, "#D8E27A" }, { 3, 5, "#B8C46A" }, { 6, 3, "#B8C46A" }, { 5, 7, "#8C9A44" }, { 12, 14, "#8C9A44" } })
 
@@ -47,7 +47,7 @@ local function tempered(temper, light, main, dark, glint, flecks)
   for _, fleck in ipairs(flecks) do marks[#marks + 1] = fleck end
   sap({ main = main, mid = dark, dark = dark, light = light, glint = "#E2EEF2" }, "glebe_sap_" .. temper, marks)
 end
-tempered("snaring", "#AE8C54", "#8A6A3A", "#5C4424", "#E8D69A", { { 3, 2, "#5C4424" }, { 4, 3, "#5C4424" }, { 4, 4, "#5C4424" }, { 5, 5, "#5C4424" }, { 6, 6, "#5C4424" } })
+tempered("snaring", "#7E5A32", "#5E4022", "#3C2814", "#D9A24A", { { 3, 2, "#D9A24A" }, { 4, 3, "#D9A24A" }, { 4, 4, "#B07A30" }, { 5, 5, "#D9A24A" }, { 6, 6, "#B07A30" } })
 tempered("thorned", "#E0D0B8", "#BFA88E", "#857060", "#F6EEDD", { { 3, 4, "#5E4A40" }, { 4, 3, "#5E4A40" }, { 6, 5, "#5E4A40" }, { 7, 4, "#5E4A40" }, { 4, 6, "#5E4A40" } })
 tempered("soporific", "#AEB7EC", "#8791CE", "#5661A0", "#E4E8FF", { { 2, 2, "#C6CEF6" }, { 3, 2, "#C6CEF6" }, { 4, 2, "#C6CEF6" }, { 6, 2, "#C6CEF6" }, { 7, 2, "#C6CEF6" }, { 6, 3, "#C6CEF6" } })
 tempered("nourishing", "#F0B4C0", "#D98A9C", "#A85C74", "#FFE8DC", { { 4, 4, "#F0B4C0" }, { 5, 4, "#F0B4C0" }, { 4, 5, "#F0B4C0" } })
