@@ -473,10 +473,19 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
      */
     private List<ShatterForgeRecipe> allRecipes()
     {
-        var all = new ArrayList<ShatterForgeRecipe>(VoidHeartRecipes.SHATTER_FORGE_CATEGORY.getRecipes());
-        all.addAll(VoidHeartRecipes.SHATTER_FORGE_CATEGORY.getVanillaRecipes());
+        var all = everyRecipe();
         if (!tier().frame().manyIngredients())
             all.removeIf(recipe -> recipe.ingredientCount() != 1);
+        return all;
+    }
+
+    /**
+     * @return every recipe any forge may run, its datapack ones and those made from vanilla's
+     */
+    public static List<ShatterForgeRecipe> everyRecipe()
+    {
+        var all = new ArrayList<ShatterForgeRecipe>(VoidHeartRecipes.SHATTER_FORGE_CATEGORY.getRecipes());
+        all.addAll(VoidHeartRecipes.SHATTER_FORGE_CATEGORY.getVanillaRecipes());
         return all;
     }
 
@@ -1255,6 +1264,19 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
         return all.stream()
                 .filter(recipe -> ForgeSelection.fits(recipe, ForgeSelection.attuneFromReserve(resolution.result(), recipe), resolution.totalPairs()))
                 .toList();
+    }
+
+    /**
+     * @return what the build as it stands lacks to run each recipe for an Officiant, by recipe, empty for those it can run
+     */
+    public Map<ShatterForgeRecipe, List<ForgeLack>> lacks()
+    {
+        var resolution = BeamResolver.resolve(level, worldPosition);
+        var lacks = new java.util.LinkedHashMap<ShatterForgeRecipe, List<ForgeLack>>();
+        for (var recipe : everyRecipe())
+            lacks.put(recipe, !resolution.isValid() ? List.of(ForgeLack.of(ForgeLack.Kind.BROKEN)) : ForgeSelection.lacks(recipe, resolution.result(),
+                    resolution.totalPairs(), resolution.itemSources().size(), tier().frame().manyIngredients()));
+        return lacks;
     }
 
     /**

@@ -148,6 +148,62 @@ class ForgeSelectionTest
     }
 
     @Test
+    void lacks_givenABuildTheRecipeFits_thenNothing()
+    {
+        assertThat(ForgeSelection.lacks(seethingSteel, BeamComposition.of(FIERY, 2), 2, 1, true)).isEmpty();
+        // Untuned energy is attuned from the reserve
+        assertThat(ForgeSelection.lacks(seethingSteel, BeamComposition.unattuned(2), 2, 1, true)).isEmpty();
+    }
+
+    @Test
+    void lacks_givenTooFewPairs_thenOnlyThePairs()
+    {
+        // The pair it lacks would bring the untuned energy it lacks too
+        assertThat(ForgeSelection.lacks(seethingSteel, BeamComposition.unattuned(1), 1, 1, true))
+                .containsExactly(new ForgeLack(ForgeLack.Kind.PAIRS, 3, 2, List.of()));
+    }
+
+    @Test
+    void lacks_givenABeamTunedToAnotherEssence_thenTheEssenceByName()
+    {
+        assertThat(ForgeSelection.lacks(listlessLead, BeamComposition.of(FIERY, 2), 2, 1, true))
+                .containsExactly(new ForgeLack(ForgeLack.Kind.ASPECTS, 0, 0, List.of(STILLNESS)));
+        assertThat(ForgeSelection.lacks(listlessLead, BeamComposition.of(FIERY, 1), 1, 1, true)).extracting(ForgeLack::kind)
+                .containsExactly(ForgeLack.Kind.PAIRS, ForgeLack.Kind.ASPECTS);
+    }
+
+    @Test
+    void lacks_givenNoSourcePillar_thenThePillars()
+    {
+        assertThat(ForgeSelection.lacks(arrogantIron, BeamComposition.unattuned(2), 2, 0, true))
+                .containsExactly(new ForgeLack(ForgeLack.Kind.PILLARS, 1, 0, List.of()));
+    }
+
+    @Test
+    void lacks_givenAnyBuild_thenEmptyExactlyWhenTheRecipeFits()
+    {
+        for (var recipe : iron())
+            for (int pairs = 0; pairs < 5; pairs++)
+                for (int fiery = 0; fiery <= pairs; fiery++)
+                {
+                    var beam = new BeamComposition(Map.of(FIERY, fiery), pairs - fiery);
+                    assertThat(ForgeSelection.lacks(recipe, beam, pairs, 1, true).isEmpty())
+                            .isEqualTo(ForgeSelection.fits(recipe, ForgeSelection.attuneFromReserve(beam, recipe), pairs));
+                }
+    }
+
+    @Test
+    void nearestFirst_givenTwoBuilds_thenTheOneNearerToRunningIt()
+    {
+        var onePairShort = ForgeSelection.lacks(seethingSteel, BeamComposition.unattuned(1), 1, 1, true);
+        var twoPairsShort = ForgeSelection.lacks(seethingSteel, BeamComposition.EMPTY, 0, 1, true);
+        var broken = List.of(ForgeLack.of(ForgeLack.Kind.BROKEN));
+
+        assertThat(java.util.stream.Stream.of(broken, twoPairsShort, onePairShort).sorted(ForgeLack.NEAREST_FIRST)).containsExactly(onePairShort, twoPairsShort, broken);
+        assertThat(ForgeLack.NEAREST_FIRST.compare(List.of(), onePairShort)).isNegative();
+    }
+
+    @Test
     void reserveDraw_givenAWholeRequirement_thenTheRecipesWholeDraw()
     {
         assertThat(ForgeSelection.reserveDraw(seethingSteel, 2)).isEqualTo(1000);

@@ -67,6 +67,15 @@ public record WorksPlan<K>(K target, long count, Map<K, Node<K>> nodes, List<Edg
         return planner.result(target, count);
     }
 
+    /**
+     * @return the recipe a plan for a few of a kind would make it with, or none when no recipe can, each kind asked on its own against the whole stock
+     */
+    static <K> Function<K, @Nullable WorksRecipe<K>> chooser(Function<K, List<WorksRecipe<K>>> recipesFor, Map<K, Long> stock)
+    {
+        var planner = new Planner<>(recipesFor, stock);
+        return item -> planner.choose(item, 1);
+    }
+
     private static final class Planner<K>
     {
         private final Function<K, List<WorksRecipe<K>>> recipesFor;

@@ -39,10 +39,10 @@ import java.util.function.Function;
 
 /**
  * What one owner's stations can make, as the planner sees it: the altar rites, athanor brews and crafting-table recipes the owner has researched, the
- * smelting recipes of a Void Furnace, the stonecutter's cuts, and the forge recipes the builds their Officiants serve can run. A rite changing one item
+ * smelting recipes of a Void Furnace, the stonecutter's cuts, and the forge recipes, whether or not a build their Officiants serve can run them. A rite changing one item
  * it is given is offered once for each such item in the hoard; with none held, one making VoidHeart's own item is still listed, awaiting it. Rites,
- * table, stonecutter and smelting recipes are known even while no Officiant serves their station, so a plan can show the station it is waiting on; they come after every recipe a served station runs, and only what served stations
- * make is offered to choose. The recipes the owner set aside, such as a wasteful way among several making one item, are never planned with, even
+ * table, stonecutter, smelting and forge recipes are known even while no Officiant serves a station running them, so a plan can show what it is waiting
+ * on; they come after every recipe a served station runs, and what only they make is offered as {@link #blocked}. The recipes the owner set aside, such as a wasteful way among several making one item, are never planned with, even
  * when that leaves an item no way to be made, until the owner brings them back; a craft already ordered with one still finds it.
  */
 public final class WorksCatalogue
@@ -52,6 +52,12 @@ public final class WorksCatalogue
     private final Map<Item, List<WorksRecipe<ItemVariant>>> byOutput = new HashMap<>();
     private final Map<String, Object> sources = new HashMap<>();
     private Set<StationKind> served = Set.of();
+    /** Ids of the forge recipes no build served can run. */
+    private Set<String> idleForge = Set.of();
+    /** Ids of the recipes only packing or unpacking a kind, such as a metal's block into ingots, whose packed or loose form the hoard lacks. */
+    private final Set<String> emptyRepacks = new java.util.HashSet<>();
+    /** What the hoard held when the catalogue was built. */
+    private Map<ItemVariant, Long> stock = Map.of();
     /** Ids of the recipes the owner set aside. */
     private Set<String> setAside = Set.of();
     /** What the altar's rites turn the items held into, such as a sin infused into a weapon: VoidHeart's own work though the item is not. */
@@ -80,20 +86,23 @@ public final class WorksCatalogue
     public static WorksCatalogue of(MinecraftServer server, UUID owner, Set<StationKind> stations, Set<ShatterForgeRecipe> forgeRecipes,
                                     Map<ItemVariant, Long> hoard)
     {
-        return of(server, owner, stations, forgeRecipes, hoard, Set.of());
+        return of(server, owner, stations, forgeRecipes, List.of(), hoard, Set.of());
     }
 
     /**
      * @param stations     the kinds of station the owner's Officiants serve
      * @param forgeRecipes what the forges they serve can run
+     * @param idleForge    the other forge recipes the owner may use, which no forge they serve can run; only those making VoidHeart's own items are
+     *                     known, so what goes into a plan from outside, such as iron or obsidian, is still asked of the hoard
      * @param hoard        what the owner's hoard holds, for the rites that change an item given
      * @param setAside     ids of the recipes the owner set aside
      */
     public static WorksCatalogue of(MinecraftServer server, UUID owner, Set<StationKind> stations, Set<ShatterForgeRecipe> forgeRecipes,
-                                    Map<ItemVariant, Long> hoard, Set<String> setAside)
+                                    List<ShatterForgeRecipe> idleForge, Map<ItemVariant, Long> hoard, Set<String> setAside)
     {
         var catalogue = new WorksCatalogue();
         catalogue.served = Set.copyOf(stations);
+        catalogue.stock = new HashMap<>(hoard);
         // Kept in the order set aside, which the works view names the way brought back by
         catalogue.setAside = java.util.Collections.unmodifiableSequencedSet(new java.util.LinkedHashSet<>(setAside));
         catalogue.saps = GlebeSapItem.all(GlebeGathering.sapsGrown(server, owner)).stream().map(ItemVariant::of).toList();
@@ -106,15 +115,59 @@ public final class WorksCatalogue
         catalogue.addSmithing(server, owner, hoard);
         catalogue.addAthanor(server, owner);
         catalogue.addGlebe(server, owner);
+        catalogue.addIdleForge(idleForge, hoard);
         return catalogue;
     }
 
     /**
-     * @return the recipes making the kind that the owner has not set aside, those a served station runs first
+     * @return whether a served station runs the recipe: for a forge's, whether a build served can
+     */
+    public boolean canRun(WorksRecipe<ItemVariant> recipe)
+    {
+        return served.contains(recipe.station()) && !idleForge.contains(recipe.id());
+    }
+
+    /**
+     * @return the recipes making the kind that the owner has not set aside, those a served station runs first, and none a forge served can't run
      */
     public List<WorksRecipe<ItemVariant>> recipesFor(ItemVariant item)
     {
-        return allRecipesFor(item).stream().filter(recipe -> !setAside.contains(recipe.id())).toList();
+        return allRecipesFor(item).stream().filter(recipe -> !setAside.contains(recipe.id()) && !idleForge.contains(recipe.id())).toList();
+    }
+
+    /**
+     * @return {@link #recipesFor} for the kind a plan is for, with the forge recipes no build served can run where nothing served makes it, so its plan
+     * shows the forge it waits on. Unpacking a form the hoard lacks is left out then, which would only move the lack from the ingots to their block
+     */
+    private List<WorksRecipe<ItemVariant>> recipesForTarget(ItemVariant item)
+    {
+        var usual = recipesFor(item);
+        if (usual.stream().anyMatch(this::makes))
+            return usual;
+        var recipes = allRecipesFor(item).stream().filter(recipe -> !setAside.contains(recipe.id())).toList();
+        if (recipes.size() == usual.size())
+            return usual;
+        return recipes.stream().filter(recipe -> !emptyRepacks.contains(recipe.id())).toList();
+    }
+
+    /**
+     * @return whether a served station runs the recipe and it is more than packing or unpacking what the hoard lacks
+     */
+    private boolean makes(WorksRecipe<ItemVariant> recipe)
+    {
+        return canRun(recipe) && !emptyRepacks.contains(recipe.id());
+    }
+
+    /**
+     * @return whether the recipe is one to offer its kind for: a served station runs it, and a plan for the kind would not wait on a forge instead, as it
+     * does when the recipe is set aside or merely unpacks a form the hoard lacks, and a forge's way is not set aside
+     */
+    private boolean offers(WorksRecipe<ItemVariant> recipe)
+    {
+        if (!canRun(recipe))
+            return false;
+        return makes(recipe) && !setAside.contains(recipe.id()) || allRecipesFor(recipe.outputs().getFirst().item()).stream()
+                .noneMatch(way -> idleForge.contains(way.id()) && !setAside.contains(way.id()));
     }
 
     /**
@@ -123,7 +176,7 @@ public final class WorksCatalogue
     public List<WorksRecipe<ItemVariant>> allRecipesFor(ItemVariant item)
     {
         return byOutput.getOrDefault(item.getItem(), List.of()).stream().filter(recipe -> recipe.makes(item) > 0)
-                .sorted(java.util.Comparator.comparing(recipe -> !served.contains(recipe.station()))).toList();
+                .sorted(java.util.Comparator.comparing(recipe -> !canRun(recipe))).toList();
     }
 
     /**
@@ -206,11 +259,49 @@ public final class WorksCatalogue
     {
         var outputs = new java.util.LinkedHashSet<ItemVariant>();
         // A kind whose every way is set aside is still offered, so its plan shows it lacking and its ways can be brought back
-        byOutput.values().forEach(recipes -> recipes.stream().filter(recipe -> served.contains(recipe.station()))
+        byOutput.values().forEach(recipes -> recipes.stream().filter(this::offers)
                 .map(recipe -> recipe.outputs().getFirst().item()).filter(this::canOrder).forEach(outputs::add));
         if (served.contains(StationKind.ALTAR))
             awaited.keySet().stream().filter(item -> awaited(item) != null).forEach(outputs::add);
         return outputs;
+    }
+
+    /**
+     * What a kind that can't be made now waits on.
+     *
+     * @param station the station that would make it
+     * @param recipe  the recipe it would run
+     */
+    public record Blocked(StationKind station, String recipe)
+    {
+    }
+
+    /**
+     * @return every orderable kind the owner knows how to make that no served station can, with the way a plan for it takes, those of {@link #outputs} left
+     * out
+     */
+    public Map<ItemVariant, Blocked> blocked()
+    {
+        var outputs = outputs();
+        var blocked = new LinkedHashMap<ItemVariant, Blocked>();
+        var chooser = WorksPlan.chooser(this::recipesForTarget, stock);
+        for (var recipes : byOutput.values())
+            for (var recipe : recipes)
+            {
+                var item = recipe.outputs().getFirst().item();
+                if (outputs.contains(item) || blocked.containsKey(item) || !canOrder(item))
+                    continue;
+                var chosen = chooser.apply(item);
+                var way = chosen == null ? recipe : chosen;
+                blocked.put(item, new Blocked(way.station(), way.id()));
+            }
+        for (var item : awaited.keySet())
+        {
+            var waiting = awaited(item);
+            if (waiting != null && !outputs.contains(item))
+                blocked.putIfAbsent(item, new Blocked(StationKind.ALTAR, waiting.recipe().toString()));
+        }
+        return blocked;
     }
 
     /**
@@ -229,6 +320,15 @@ public final class WorksCatalogue
     public Function<ItemVariant, List<WorksRecipe<ItemVariant>>> lookup()
     {
         return this::recipesFor;
+    }
+
+    /**
+     * @return the lookup for a plan or an order a player asks for, which may wait on a forge no build served can run for the kind itself, while the
+     * ingredients such a forge would make are still asked of the hoard
+     */
+    public Function<ItemVariant, List<WorksRecipe<ItemVariant>>> lookupFor(ItemVariant target)
+    {
+        return item -> item.equals(target) ? recipesForTarget(item) : recipesFor(item);
     }
 
     /**
@@ -358,6 +458,26 @@ public final class WorksCatalogue
         var output = recipe.getRecipeOutputs(ItemStack.class).getFirst().getRaw();
         add(new WorksRecipe<>(recipe.getId().toString(), StationKind.FORGE, List.of(new WorksRecipe.Stack<>(ItemVariant.of(output), output.getCount())),
                 inputs, List.of(), Map.of()), recipe);
+    }
+
+    /**
+     * The forge recipes no build served can run, added last since they only stand in where no other way does.
+     */
+    private void addIdleForge(List<ShatterForgeRecipe> recipes, Map<ItemVariant, Long> hoard)
+    {
+        var ids = new java.util.HashSet<String>();
+        for (var recipe : recipes)
+        {
+            if (!orderable(ItemVariant.of(recipe.getRecipeOutputs(ItemStack.class).getFirst().getRaw())))
+                continue;
+            addForge(recipe);
+            ids.add(recipe.getId().toString());
+        }
+        idleForge = ids;
+        for (var ways : byOutput.values())
+            for (var way : ways)
+                if (WorksGraph.isRepack(way) && hoard.getOrDefault(way.inputs().getFirst().options().getFirst(), 0L) < way.inputs().getFirst().count())
+                    emptyRepacks.add(way.id());
     }
 
     private void addTable(MinecraftServer server, UUID owner)
