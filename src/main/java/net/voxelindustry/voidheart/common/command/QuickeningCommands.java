@@ -125,7 +125,9 @@ final class QuickeningCommands
     private static int reset(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
     {
         var player = context.getSource().getPlayerOrException();
-        if (Quickenings.held(player.level()) instanceof Quickening quickening)
+        // Wherever it is asked from
+        var halls = player.level().getServer().getLevel(VoidPalatine.WORLD_KEY);
+        if (halls != null && Quickenings.held(halls) instanceof Quickening quickening)
             quickening.discard();
         PalatineBossState.get(player.level().getServer()).forget(player.getUUID());
         return said(context, "It starts over, and no boss of the halls remembers you");

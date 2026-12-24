@@ -27,9 +27,9 @@ public class DisruptionSpike extends ThrowableItemProjectile
     private static final int   HUM_EVERY = 60;
 
     /** The tick of its own it struck at, or 0 while it flies. */
-    private static final EntityDataAccessor<Integer> DATA_PLANTED = SynchedEntityData.defineId(DisruptionSpike.class, EntityDataSerializers.INT);
-
-    private int stood;
+    private static final long NOT_PLANTED = Long.MIN_VALUE;
+    /** The game time it was planted at. */
+    private static final EntityDataAccessor<Long> DATA_PLANTED = SynchedEntityData.defineId(DisruptionSpike.class, EntityDataSerializers.LONG);
 
     public DisruptionSpike(EntityType<? extends DisruptionSpike> type, Level level)
     {
@@ -50,7 +50,7 @@ public class DisruptionSpike extends ThrowableItemProjectile
     protected void defineSynchedData(SynchedEntityData.Builder builder)
     {
         super.defineSynchedData(builder);
-        builder.define(DATA_PLANTED, 0);
+        builder.define(DATA_PLANTED, NOT_PLANTED);
     }
 
     @Override
@@ -58,15 +58,15 @@ public class DisruptionSpike extends ThrowableItemProjectile
     {
         super.addAdditionalSaveData(output);
         output.putBoolean("Planted", isPlanted());
-        output.putInt("Stood", stood);
+        output.putInt("Stood", stood());
     }
 
     @Override
     protected void readAdditionalSaveData(ValueInput input)
     {
         super.readAdditionalSaveData(input);
-        entityData.set(DATA_PLANTED, input.getBooleanOr("Planted", false) ? 1 : 0);
-        stood = input.getIntOr("Stood", 0);
+        // It stands as long as it had left, however long it was away
+        entityData.set(DATA_PLANTED, input.getBooleanOr("Planted", false) ? level().getGameTime() - input.getIntOr("Stood", 0) : NOT_PLANTED);
     }
 
     @Override
@@ -77,13 +77,18 @@ public class DisruptionSpike extends ThrowableItemProjectile
 
     public boolean isPlanted()
     {
-        return entityData.get(DATA_PLANTED) != 0;
+        return entityData.get(DATA_PLANTED) != NOT_PLANTED;
     }
 
     /** How long it has stood. */
     public float stood(float partialTicks)
     {
-        return isPlanted() ? stood + partialTicks : 0;
+        return isPlanted() ? stood() + partialTicks : 0;
+    }
+
+    private int stood()
+    {
+        return isPlanted() ? (int) Math.max(0, level().getGameTime() - entityData.get(DATA_PLANTED)) : 0;
     }
 
     @Override
@@ -96,7 +101,7 @@ public class DisruptionSpike extends ThrowableItemProjectile
         }
         baseTick();
         setDeltaMovement(Vec3.ZERO);
-        stood++;
+        int stood = stood();
         DisruptionFields.file(level(), getUUID(), position(), REACH);
         if (level() instanceof ServerLevel level)
         {
@@ -127,7 +132,7 @@ public class DisruptionSpike extends ThrowableItemProjectile
         }
         setPos(at.x, at.y, at.z);
         setDeltaMovement(Vec3.ZERO);
-        entityData.set(DATA_PLANTED, 1);
+        entityData.set(DATA_PLANTED, level.getGameTime());
         level.playSound(null, at.x, at.y, at.z, VoidHeartSounds.DISRUPTION_SPIKE_PLANT, SoundSource.PLAYERS, 1.2F, 1);
         level.sendParticles(ParticleTypes.REVERSE_PORTAL, at.x, at.y + 0.5, at.z, 40, 0.3, 0.4, 0.3, 0.12);
     }

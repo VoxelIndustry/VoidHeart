@@ -33,7 +33,7 @@ public class WarpBlightScreen extends OfferScreen
     @Override
     protected void keep(int index)
     {
-        ClientPlayNetworking.send(new BossPayloads.Take(remnant, index));
+        ClientPlayNetworking.send(new BossPayloads.Take(remnant, weapons.get(index).getItem()));
     }
 
     @Override

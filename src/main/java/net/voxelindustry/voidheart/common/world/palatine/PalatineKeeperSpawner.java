@@ -35,6 +35,7 @@ final class PalatineKeeperSpawner
                 continue;
             var at = new BlockPos(walker.x(), walker.y(), walker.z());
             var pylon = site.pylons().getFirst();
+            // Its back to the pylon it guards
             float yaw = (float) Math.toDegrees(Math.atan2(pylon.x() - walker.x(), walker.z() - pylon.z()));
             dragoon.snapTo(walker.x() + 0.5, walker.y(), walker.z() + 0.5, yaw, 0);
             dragoon.finalizeSpawn(region, region.getCurrentDifficultyAt(at), EntitySpawnReason.STRUCTURE, null);

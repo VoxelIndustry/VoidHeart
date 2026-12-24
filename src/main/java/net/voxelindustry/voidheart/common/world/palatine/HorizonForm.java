@@ -252,7 +252,7 @@ public final class HorizonForm
                                 counts[countZ + x / FINE]++;
                             float share = SHARE[material];
                             if (share > 0)
-                                findLitFaces(plan, column, x, y, z, blockX, blockZ, share, litFaces, shares);
+                                findLitFaces(plan, column, x, y, z, blockX, blockZ, share, litFaces, shares, mended);
                         }
                     }
                 }
@@ -272,7 +272,7 @@ public final class HorizonForm
         return new Painted(fine, litFaces, shares);
     }
 
-    private static void findLitFaces(CellPlan plan, byte[] column, int x, int y, int z, int blockX, int blockZ, float share, IntArrayList litFaces, FloatArrayList shares)
+    private static void findLitFaces(CellPlan plan, byte[] column, int x, int y, int z, int blockX, int blockZ, float share, IntArrayList litFaces, FloatArrayList shares, LongPredicate mended)
     {
         var node = plan.node;
         for (int face = 0; face < 6; face++)
@@ -291,7 +291,7 @@ public final class HorizonForm
                 int wz = blockZ + nz;
                 if (wx < node.minX() || wx > node.maxX() || wz < node.minZ() || wz > node.maxZ())
                     continue;
-                opaque = plan.materialAt(wx, ny + Palatine.MIN_Y, wz).isOpaque();
+                opaque = plan.materialAt(wx, ny + Palatine.MIN_Y, wz, mended).isOpaque();
             }
             if (!opaque)
             {

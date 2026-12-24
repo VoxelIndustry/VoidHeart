@@ -90,7 +90,6 @@ public final class WreckContent
                 .sized(0.25F, 0.25F)
                 .clientTrackingRange(6)
                 .updateInterval(10)
-                .noSave()
                 .build(ResourceKey.create(Registries.ENTITY_TYPE, spike)));
         DispenserBlock.registerProjectileBehavior(DISRUPTION_SPIKE);
     }

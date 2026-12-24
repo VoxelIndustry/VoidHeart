@@ -322,7 +322,7 @@ final class WreckGround
                 double along = (bx - x) * dx + (bz - z) * dz, aside = Math.abs((bz - z) * dx - (bx - x) * dz);
                 double grain = PalatineRandom.unit(PalatineRandom.hash(site.seed, SALT, bx, bz, 7));
                 double wide = half * (1.1 - Math.abs(along) / length) + grain * 1.4 - 0.7;
-                if (Math.abs(along) > length / 2.0 + grain * 3 || aside > wide || !held(bx, floor, bz) || !site.floorAt(hall, bx, bz))
+                if (Math.abs(along) > length / 2.0 + grain * 3 || aside > wide || !held(bx, floor - 1, bz) || !site.floorAt(hall, bx, bz))
                     continue;
                 interior.ruins.add(PlanBox.of(bx, floor - 1, bz, bx, floor - 1, bz, aside < 0.6 ? CRACKED : SCORCHED, PlanBox.BREAK));
             }
@@ -363,8 +363,7 @@ final class WreckGround
                 }
             }
         }
-        interior.wounds.add(new Wound(room, boxes));
-        return true;
+        return wound(room, boxes);
     }
 
     /** A bite out of a tier's lip, wider at the lip, cracked round, never nearer its wall than {@link #LEAVES}. */
@@ -401,8 +400,7 @@ final class WreckGround
                 boxes.add(VolumePlan.slab(axis, at + d, top - layer, edge, at + d, top - layer, edge, grain < 0.3 ? SCORCHED : CRACKED, PlanBox.BREAK));
             }
         }
-        interior.wounds.add(new Wound(box, boxes));
-        return true;
+        return wound(box, boxes);
     }
 
     /** A hole beaten into a wall, never half through it, with the stone round it burnt. */
@@ -436,7 +434,27 @@ final class WreckGround
                         deep > 0 ? PlanBox.BREAK : PlanBox.DRESS_STONE));
             }
         }
-        interior.wounds.add(new Wound(box, boxes));
+        return wound(box, boxes);
+    }
+
+    /** Adds a wound unless any of it lies past the fields, where the halls would knit it. */
+    private boolean wound(int[] room, List<PlanBox> boxes)
+    {
+        for (var box : boxes)
+        {
+            for (int x = box.minX(); x <= box.maxX(); x++)
+            {
+                for (int y = box.minY(); y <= box.maxY(); y++)
+                {
+                    for (int z = box.minZ(); z <= box.maxZ(); z++)
+                    {
+                        if (!held(x, y, z))
+                            return false;
+                    }
+                }
+            }
+        }
+        interior.wounds.add(new Wound(room, boxes));
         return true;
     }
 

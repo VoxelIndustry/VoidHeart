@@ -25,6 +25,7 @@ import net.voxelindustry.voidheart.common.content.daedalus.KnittingWalls;
 import net.voxelindustry.voidheart.common.content.palatine.PalatineContent;
 import net.voxelindustry.voidheart.common.content.palatine.boss.PalatineBoss;
 import net.voxelindustry.voidheart.common.content.palatine.boss.PalatineBossState;
+import net.voxelindustry.voidheart.common.content.palatine.boss.PalatineBosses;
 import net.voxelindustry.voidheart.common.content.palatine.keeper.PalatineKeeper;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.common.world.palatine.Palatine;
@@ -316,6 +317,8 @@ public final class Courts
     {
         if (level.dimension() != VoidPalatine.WORLD_KEY || level.getGameTime() % RESTORE_TICKS != 0)
             return;
+        if (PalatineBosses.isLeftBehind(level, held(level)))
+            held(level).leftBehind(RESTORE_TICKS);
         var seneschal = held(level);
         for (var statue : CourtState.get(level).worn())
         {

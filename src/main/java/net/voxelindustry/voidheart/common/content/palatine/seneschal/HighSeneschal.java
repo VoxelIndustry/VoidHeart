@@ -497,6 +497,14 @@ public class HighSeneschal extends PalatineKeeper implements PartyBoss
         limbs(level);
     }
 
+    /** So many ticks went by where it no longer runs, with nobody before it. */
+    void leftBehind(int ticks)
+    {
+        empty += ticks;
+        if (empty > EMPTY_TICKS)
+            discard();
+    }
+
     private void gaze(List<ServerPlayer> present)
     {
         if (tickCount % 20 != 1 && gaze() != null)
@@ -1227,8 +1235,9 @@ public class HighSeneschal extends PalatineKeeper implements PartyBoss
             return;
         if (attacks >= STAND_ATTACKS)
         {
-            attacks = 0;
             attack(Phase.BOW);
+            // Its bow is none of the round it ends
+            attacks = 0;
         }
         else if (far < REAP_REACH - 1.5)
             attack(random.nextInt(4) == 0 ? Phase.LINE : Phase.REAP);
@@ -1239,6 +1248,9 @@ public class HighSeneschal extends PalatineKeeper implements PartyBoss
     /** Has it work one of what it does standing, now. */
     public void attack(Phase phase)
     {
+        // Seated it has only its arms
+        if (phase().worn() || phase() == Phase.GATHER)
+            return;
         attacks++;
         struck.clear();
         setPhase(phase);

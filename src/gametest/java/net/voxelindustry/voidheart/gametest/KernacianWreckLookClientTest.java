@@ -16,6 +16,8 @@ import net.voxelindustry.voidheart.common.content.palatine.wreck.WreckContent;
 import net.voxelindustry.voidheart.common.world.palatine.RamHull;
 import net.voxelindustry.voidheart.common.world.palatine.Wreck;
 
+import java.util.function.Predicate;
+
 import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 
 /**
@@ -26,6 +28,7 @@ public class KernacianWreckLookClientTest implements FabricClientGameTest
 {
     private static final int SHOT_WIDTH = 1280, SHOT_HEIGHT = 720;
     private static final int X = 200, Y = 100;
+    private static final int SWEEP_STEPS = 4, SWEEP_DEGREES = 3;
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -88,17 +91,21 @@ public class KernacianWreckLookClientTest implements FabricClientGameTest
                 var pylon = new BlockPos(X - 8, Y, -16);
                 server.runOnServer(minecraft -> minecraft.overworld().setBlock(pylon, WreckContent.PYLON.defaultBlockState(), Block.UPDATE_ALL));
                 context.waitTicks(30);
+                turning(server, pylon, "running", tile -> tile.isRunning() && tile.speed(0) == 1);
                 look(context, server, 4, -10, 7, -8, -16, 6, "pylon");
                 look(context, server, -11, -10, 1.8, -8, -16, 7, "pylon-foot");
                 look(context, server, -8, -10.5, 8, -8, -16, 7.4, "pylon-core");
+                sweep(context, server, -8, -16, 7.4, 5.5, "pylon-core");
                 server.runOnServer(minecraft ->
                 {
                     var tile = (DisruptionPylonTile) minecraft.overworld().getBlockEntity(pylon);
                     tile.shutDown(minecraft.overworld(), player(minecraft));
                 });
                 context.waitTicks(50);
+                turning(server, pylon, "winding down", tile -> tile.isRunning() && tile.speed(0) > 0 && tile.speed(0) < 1);
                 look(context, server, 4, -10, 7, -8, -16, 6, "pylon-winding");
                 context.waitTicks(DisruptionPylonTile.WIND_TICKS);
+                turning(server, pylon, "out", tile -> !tile.isRunning() && tile.speed(0) == 0);
                 look(context, server, 4, -10, 7, -8, -16, 6, "pylon-out");
 
                 server.runOnServer(minecraft ->
@@ -108,7 +115,9 @@ public class KernacianWreckLookClientTest implements FabricClientGameTest
                     level.setBlock(new BlockPos(X + 2, Y, -20), WreckContent.CASKET.defaultBlockState(), Block.UPDATE_ALL);
                 });
                 context.waitTicks(30);
+                expect(server.computeOnServer(minecraft -> minecraft.overworld().getEntities(WreckContent.SPIKE_ENTITY, DisruptionSpike::isPlanted).size()) == 1, "The spike should stand planted");
                 look(context, server, 1.2, -22.6, 1.4, 1.2, -20, 0.5, "spike-casket");
+                sweep(context, server, 0, -20, 0.6, 2, "spike");
             }
             finally
             {
@@ -121,6 +130,32 @@ public class KernacianWreckLookClientTest implements FabricClientGameTest
     {
         server.runOnServer(minecraft ->
                 minecraft.overworld().setBlock(new BlockPos(X + x, Y, z), WreckBlock.of(new Wreck(kind, X + x, Y, z, facing)), Block.UPDATE_ALL));
+    }
+
+    private static void turning(TestServerContext server, BlockPos pylon, String how, Predicate<DisruptionPylonTile> is)
+    {
+        expect(server.computeOnServer(minecraft -> is.test((DisruptionPylonTile) minecraft.overworld().getBlockEntity(pylon))), "The pylon should be " + how);
+    }
+
+    /** Small steps round a light from in front of it and from behind, everything else held still, so that anything flickering as the view moves shows. */
+    private static void sweep(ClientGameTestContext context, TestServerContext server, double x, double z, double up, double off, String name)
+    {
+        server.runCommand("tick freeze");
+        try
+        {
+            for (int side = 0; side < 2; side++)
+            {
+                for (int step = 0; step < SWEEP_STEPS; step++)
+                {
+                    double angle = Math.toRadians(70 + side * 180 + step * SWEEP_DEGREES);
+                    look(context, server, x + Math.cos(angle) * off, z + Math.sin(angle) * off, up + 0.3, x, z, up, name + "-sweep-" + (side * SWEEP_STEPS + step));
+                }
+            }
+        }
+        finally
+        {
+            server.runCommand("tick unfreeze");
+        }
     }
 
     /** From an eye's place at a place, their heights over the floor. */

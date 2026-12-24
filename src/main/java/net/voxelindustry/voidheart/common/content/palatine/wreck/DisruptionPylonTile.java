@@ -164,6 +164,14 @@ public class DisruptionPylonTile extends TileBase implements Sinks
     }
 
     @Override
+    public void setLevel(Level level)
+    {
+        super.setLevel(level);
+        if (sinksFrom > 0 && level instanceof ServerLevel server)
+            WreckMending.sinksOn(server, worldPosition, sinksFrom);
+    }
+
+    @Override
     public void sinkFrom(long time)
     {
         sinksFrom = time;

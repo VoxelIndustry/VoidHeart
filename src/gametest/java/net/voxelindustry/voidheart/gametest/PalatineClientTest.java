@@ -2136,7 +2136,7 @@ public class PalatineClientTest implements FabricClientGameTest
         return true;
     }
 
-    /** Every block of the chunk the player stands in is what the cell's plan paints there, or stands over it in a machines' site. */
+    /** Every block of the chunk the player stands in is what the cell's plan paints there with what a machines' site stands over it. */
     private static void checkChunkMatchesThePlan(MinecraftServer minecraft)
     {
         var player = player(minecraft);
@@ -2144,11 +2144,16 @@ public class PalatineClientTest implements FabricClientGameTest
         long key = Palatine.key(level.getSeed());
         int minX = player.getBlockX() & ~15;
         int minZ = player.getBlockZ() & ~15;
+        // Laid as the chunk is written: the machines over the stone, and their light only where nothing stands
         var wrecks = new java.util.HashMap<BlockPos, net.minecraft.world.level.block.state.BlockState>();
         for (var site : PalatinePlans.get(key, NodePos.containing(minX, minZ)).sites)
         {
-            net.voxelindustry.voidheart.common.world.palatine.WreckBlocks.glowIn(key, site, minX >> 4, minZ >> 4, wrecks::put);
             net.voxelindustry.voidheart.common.world.palatine.WreckBlocks.each(site, wrecks::put);
+            net.voxelindustry.voidheart.common.world.palatine.WreckBlocks.glowIn(key, site, minX >> 4, minZ >> 4, (pos, light) ->
+            {
+                if (PalatinePlans.materialAt(key, pos.getX(), pos.getY(), pos.getZ()).isAir())
+                    wrecks.putIfAbsent(pos, light);
+            });
         }
         int checked = 0;
         for (int y = level.getMinY(); y <= level.getMaxY(); y++)
@@ -2157,9 +2162,11 @@ public class PalatineClientTest implements FabricClientGameTest
             {
                 for (int x = minX; x < minX + 16; x++)
                 {
-                    var expected = PalatineBlocks.state(PalatinePlans.materialAt(key, x, y, z), x, y, z, (nx, ny, nz) -> PalatinePlans.materialAt(key, nx, ny, nz));
+                    var stands = wrecks.get(new BlockPos(x, y, z));
+                    var expected = stands != null ? stands
+                            : PalatineBlocks.state(PalatinePlans.materialAt(key, x, y, z), x, y, z, (nx, ny, nz) -> PalatinePlans.materialAt(key, nx, ny, nz));
                     var actual = level.getBlockState(new BlockPos(x, y, z));
-                    if (actual != expected && actual != wrecks.get(new BlockPos(x, y, z)))
+                    if (actual != expected)
                         throw new AssertionError("At " + x + " " + y + " " + z + " the halls hold " + actual + " where the plan paints " + expected);
                     if (!actual.isAir())
                         checked++;

@@ -34,11 +34,13 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiConsumer;
 import java.util.function.LongPredicate;
 
 /**
@@ -83,7 +85,10 @@ public final class WreckMending
     private static final Map<Long, Wave> WAVES = new HashMap<>();
     /** Chunks loaded with something of a mended site still in them. */
     private static final LongArrayFIFOQueue LATE = new LongArrayFIFOQueue();
-    /** What is going under and when it is gone. */
+    /** Chunks loaded or first written round a pylon that is out, which may still hold its light. */
+    private static final LongArrayFIFOQueue DIM = new LongArrayFIFOQueue();
+    private static final int DIM_EACH = 16;
+    /** What is going under and when it is gone. Each block keeps when it began, so one that was away takes it up again as it is back. */
     private static final Map<BlockPos, Long> SINKING = new HashMap<>();
 
     private WreckMending()
@@ -102,6 +107,7 @@ public final class WreckMending
             MendedSites.set(List.of());
             WAVES.clear();
             LATE.clear();
+            DIM.clear();
             SINKING.clear();
         });
         ServerChunkEvents.CHUNK_LOAD.register((level, chunk, generated) ->
@@ -109,14 +115,16 @@ public final class WreckMending
             if (level.dimension() != VoidPalatine.WORLD_KEY)
                 return;
             long at = chunk.getPos().pack();
+            boolean late = false, dim = false;
             for (var record : WreckState.get(level).all())
             {
-                if (record.mended && record.left.contains(at))
-                {
-                    LATE.enqueue(at);
-                    return;
-                }
+                late |= record.mended && record.left.contains(at);
+                dim |= !record.mended && mayGlow(record, chunk.getPos());
             }
+            if (late)
+                LATE.enqueue(at);
+            if (dim)
+                DIM.enqueue(at);
         });
         ServerTickEvents.END_LEVEL_TICK.register(level ->
         {
@@ -143,17 +151,52 @@ public final class WreckMending
         var state = WreckState.get(level);
         var record = state.make(site.id(), pylon);
         record.shut.add(pylon.immutable());
-        java.util.function.BiConsumer<BlockPos, BlockState> out = (pos, light) ->
-        {
-            if (level.isLoaded(pos) && level.getBlockState(pos).is(Blocks.LIGHT))
-                level.setBlock(pos, Blocks.AIR.defaultBlockState(), FLAGS);
-        };
-        WreckBlocks.glow(Palatine.key(level.getSeed()), new WreckSite.Pylon(pylon.getX(), pylon.getY(), pylon.getZ()), (x, z) -> true, out);
-        if (site.titan() != null && record.shut.size() >= site.pylons().size())
-            WreckBlocks.glow(site.titan(), out);
+        putOut(level, site, List.of(pylon), record.shut.size() >= site.pylons().size(), (x, z) -> true);
         if (record.shut.size() >= site.pylons().size() && record.mendAt == 0)
             record.mendAt = level.getGameTime() + WAIT_TICKS;
         state.setDirty();
+    }
+
+    /** Puts out the light of some of a site's pylons, and what lies on the great one with the last of them, over the columns asked for. */
+    private static void putOut(ServerLevel level, WreckSite site, Collection<BlockPos> pylons, boolean all, WreckBlocks.IntBiPredicate column)
+    {
+        BiConsumer<BlockPos, BlockState> out = (pos, light) ->
+        {
+            if (column.test(pos.getX(), pos.getZ()) && level.isLoaded(pos) && level.getBlockState(pos).is(Blocks.LIGHT))
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), FLAGS);
+        };
+        long key = Palatine.key(level.getSeed());
+        for (var pylon : pylons)
+            WreckBlocks.glow(key, new WreckSite.Pylon(pylon.getX(), pylon.getY(), pylon.getZ()), column, out);
+        if (all && site.titan() != null)
+            WreckBlocks.glow(site.titan(), out);
+    }
+
+    private static boolean mayGlow(WreckState.Record record, ChunkPos chunk)
+    {
+        return !record.shut.isEmpty() && Math.abs(record.at.getX() - chunk.getMiddleBlockX()) <= Palatine.PITCH
+                && Math.abs(record.at.getZ() - chunk.getMiddleBlockZ()) <= Palatine.PITCH;
+    }
+
+    /** Puts out what light the pylons already out left in a chunk that was away, or that is written only now. */
+    private static void dim(ServerLevel level, WreckState state, long at)
+    {
+        int x = ChunkPos.getX(at), z = ChunkPos.getZ(at);
+        if (!level.hasChunk(x, z))
+            return;
+        for (var record : state.all())
+        {
+            var site = !record.mended && mayGlow(record, new ChunkPos(x, z)) ? find(level, record) : null;
+            if (site != null)
+                putOut(level, site, record.shut, record.shut.size() >= site.pylons().size(), (blockX, blockZ) -> blockX >> 4 == x && blockZ >> 4 == z);
+        }
+    }
+
+    /** Has a block that was going under as its chunk went away gone when it should be. */
+    static void sinksOn(ServerLevel level, BlockPos pos, long from)
+    {
+        if (level.dimension() == VoidPalatine.WORLD_KEY)
+            SINKING.put(pos.immutable(), from + Sinks.SINK_TICKS);
     }
 
     /** Whether the casket here still holds something for a player, which it then has given them. */
@@ -230,6 +273,8 @@ public final class WreckMending
         }
         if (!LATE.isEmpty())
             mendLate(level, state, LATE.dequeueLong());
+        for (int n = 0; n < DIM_EACH && !DIM.isEmpty(); n++)
+            dim(level, state, DIM.dequeueLong());
         for (var waves = WAVES.values().iterator(); waves.hasNext(); )
         {
             if (run(level, state, waves.next()))

@@ -133,7 +133,9 @@ final class CourtCommands
     private static int reset(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
     {
         var player = context.getSource().getPlayerOrException();
-        if (Courts.held(player.level()) instanceof HighSeneschal seneschal)
+        // Wherever it is asked from
+        var halls = player.level().getServer().getLevel(VoidPalatine.WORLD_KEY);
+        if (halls != null && Courts.held(halls) instanceof HighSeneschal seneschal)
             seneschal.discard();
         var state = PalatineBossState.get(player.level().getServer());
         state.recall(PalatineBoss.SENESCHAL);

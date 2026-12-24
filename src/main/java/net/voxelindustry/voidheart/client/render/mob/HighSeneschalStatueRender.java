@@ -274,7 +274,8 @@ final class HighSeneschalStatueRender
             double from = Mth.TWO_PI * n / count, to = Mth.TWO_PI * (n + 1) / count;
             double x0 = foot[0] + Math.cos(from) * radius, z0 = foot[2] + Math.sin(from) * radius, x1 = foot[0] + Math.cos(to) * radius, z1 = foot[2] + Math.sin(to) * radius;
             double x = (x0 + x1) / 2, z = (z0 + z1) / 2;
-            double across = statue.local(x, foot[1], z)[1];
+            // Standing it may be anywhere on the court's floor, and its light strikes all round it
+            double across = worn ? statue.local(x, foot[1], z)[1] : 0;
             if (across < 0 || across > COURT_WIDE)
                 continue;
             cursor.set(Mth.floor(x), floor, Mth.floor(z));

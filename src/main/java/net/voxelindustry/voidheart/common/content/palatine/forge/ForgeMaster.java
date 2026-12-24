@@ -458,6 +458,14 @@ public class ForgeMaster extends PalatineKeeper implements PartyBoss, BlightWiel
         act(level, present, getTarget());
     }
 
+    /** So many ticks went by where it no longer runs, with nobody before it. */
+    void leftBehind(int ticks)
+    {
+        empty += ticks;
+        if (empty > EMPTY_TICKS)
+            discard();
+    }
+
     private void gaze(List<ServerPlayer> present)
     {
         if (tickCount % GAZE_TICKS != 1 && getTarget() instanceof ServerPlayer player && present.contains(player))
@@ -887,7 +895,7 @@ public class ForgeMaster extends PalatineKeeper implements PartyBoss, BlightWiel
         {
             var at = foe.position().subtract(back.yRot(turn * Mth.DEG_TO_RAD).scale(SEAM_BEHIND));
             double floor = GisantStations.footing(ground, at.x, foe.getY(), at.z);
-            if (Double.isNaN(floor) || !stray && !ForgeHall.holds(at.x, floor, at.z))
+            if (Double.isNaN(floor) || !stray && !ForgeHall.isFloor(at.x, floor, at.z))
                 continue;
             inkAt(level, position());
             setPos(at.x, floor, at.z);
@@ -1134,7 +1142,8 @@ public class ForgeMaster extends PalatineKeeper implements PartyBoss, BlightWiel
 
     private List<ForgeBolt> bolts(ServerLevel level)
     {
-        return level.getEntitiesOfClass(ForgeBolt.class, getBoundingBox().inflate(64), bolt -> bolt.getOwner() == this);
+        // However far off: one may hold somebody at the far side of the hall from him
+        return List.copyOf(level.getEntities(ForgeContent.BOLT, bolt -> bolt.getOwner() == this));
     }
 
     private void loose(ServerLevel level, LivingEntity at)

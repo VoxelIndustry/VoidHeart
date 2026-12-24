@@ -141,7 +141,17 @@ public class PalatineWreckClientTest implements FabricClientGameTest
         });
         server.runCommand("gamemode survival @a");
         server.runOnServer(GameTestKit::heal);
-        server.runCommand("tp @a ~ ~ ~ 0 80");
+        server.runCommand("execute as @a at @s run tp @s ~ ~ ~ 0 80");
+        context.waitTicks(10);
+        hideGui(context, false);
+        shoot(context, "spike-in-hand");
+        context.getInput().pressKey(options -> options.keyInventory);
+        context.waitTicks(5);
+        expectClient(context, "The inventory should be open over the spikes", minecraft -> minecraft.gui.screen() != null);
+        shoot(context, "spike-in-inventory");
+        context.runOnClient(minecraft -> minecraft.player.closeContainer());
+        context.waitFor(minecraft -> minecraft.gui.screen() == null);
+        hideGui(context, true);
         context.waitTicks(2);
         rightClick(context);
         waitFor(context, server, 60, "The spike should plant itself", minecraft ->
@@ -159,7 +169,7 @@ public class PalatineWreckClientTest implements FabricClientGameTest
             context.waitTicks(20);
             server.runOnServer(minecraft -> expect(footmen(minecraft.overworld()).stream().noneMatch(DisruptionFields::shelters), "No Footman should come into the spike's field"));
         }
-        server.runCommand("tp @a ~ ~ ~ 20 5");
+        server.runCommand("execute as @a at @s run tp @s ~ ~ ~ 20 5");
         context.waitTicks(3);
         shoot(context, "spike-held");
         float health = server.computeOnServer(minecraft -> player(minecraft).getHealth());

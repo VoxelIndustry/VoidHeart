@@ -2,11 +2,13 @@ package net.voxelindustry.voidheart.common.content.palatine.boss;
 
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
@@ -32,14 +34,14 @@ public final class BossPayloads
         }
     }
 
-    /** Which its fighter takes, by its place among those held out. */
-    public record Take(int remnant, int weapon) implements CustomPacketPayload
+    /** Which its fighter takes: the weapon itself, since what is held out may be another list by the time this comes. */
+    public record Take(int remnant, Item weapon) implements CustomPacketPayload
     {
         public static final Type<Take> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "palatine_boss_take"));
 
         public static final StreamCodec<RegistryFriendlyByteBuf, Take> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, Take::remnant,
-                ByteBufCodecs.VAR_INT, Take::weapon,
+                ByteBufCodecs.registry(Registries.ITEM), Take::weapon,
                 Take::new);
 
         @Override

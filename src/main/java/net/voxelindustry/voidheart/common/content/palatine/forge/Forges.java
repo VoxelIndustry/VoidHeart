@@ -10,6 +10,7 @@ import net.minecraft.world.level.block.LightBlock;
 import net.voxelindustry.voidheart.common.content.daedalus.KnittingWalls;
 import net.voxelindustry.voidheart.common.content.palatine.boss.PalatineBoss;
 import net.voxelindustry.voidheart.common.content.palatine.boss.PalatineBossState;
+import net.voxelindustry.voidheart.common.content.palatine.boss.PalatineBosses;
 import net.voxelindustry.voidheart.common.world.palatine.ForgeHall;
 import net.voxelindustry.voidheart.common.world.palatine.VoidPalatine;
 import org.jspecify.annotations.Nullable;
@@ -50,6 +51,8 @@ public final class Forges
         if (level.dimension() != VoidPalatine.WORLD_KEY)
             return;
         ForgeWays.tick(level);
+        if (level.getGameTime() % CHECK_TICKS == 0 && PalatineBosses.isLeftBehind(level, held(level)))
+            held(level).leftBehind(CHECK_TICKS);
         if (level.getGameTime() % CHECK_TICKS == 0 && level.players().stream().anyMatch(player -> !player.isSpectator() && ForgeHall.holds(player.getX(), player.getY(), player.getZ())))
             keep(level);
     }

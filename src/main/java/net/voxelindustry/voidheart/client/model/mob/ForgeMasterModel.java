@@ -313,7 +313,7 @@ public class ForgeMasterModel extends EntityModel<ForgeMasterRenderState>
         used.y = holdY;
         used.z = holdZ;
         used.xRot = -state.up;
-        used.yRot = -state.round;
+        used.yRot = state.round;
         if (state.held != null)
         {
             // Hung head down at his hip

@@ -115,6 +115,17 @@ class ForgeHallTest
     }
 
     /** Nothing of the halls comes near the land kept for it, and the halls go on as far as that. */
+    /** Whoever stands in a niche of its walls is in it, but what is worked along its floor stops short of them. */
+    @Test
+    void itsNichesAreInItButOffItsFloor()
+    {
+        double far = x(0) + ForgeHall.HALF + 2.4;
+        assertThat(ForgeHall.holds(far, FLOOR, z(0) + 0.5)).isTrue();
+        assertThat(ForgeHall.isFloor(far, FLOOR, z(0) + 0.5)).isFalse();
+        assertThat(ForgeHall.isFloor(x(0) + 0.5, FLOOR, z(0) + 0.5)).isTrue();
+        assertThat(ForgeHall.holds(far + 1, FLOOR, z(0) + 0.5)).isFalse();
+    }
+
     @Test
     void theHallsEndBeforeIt()
     {

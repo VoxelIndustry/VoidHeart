@@ -61,7 +61,8 @@ public class Footman extends VoidMonster
     private static final EntityDataAccessor<Integer> DATA_COCK    = SynchedEntityData.defineId(Footman.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_WATCHED = SynchedEntityData.defineId(Footman.class, EntityDataSerializers.INT);
 
-    private static final TargetingConditions SEEN     = TargetingConditions.forCombat().range(NOTICE);
+    private static final TargetingConditions SEEN     = TargetingConditions.forCombat().range(NOTICE).selector((seen, level) -> !DisruptionFields.shelters(seen));
+    private static final TargetingConditions SHELTERED = TargetingConditions.forCombat().range(NOTICE);
     private static final TargetingConditions FAR_SEEN = TargetingConditions.forCombat().range(GLANCE);
     private static final int    SEEK_TICKS = 5;
     /** One look in this many, one cocks its mask at somebody it can't come to, and how often one finds itself held off. */
@@ -298,16 +299,17 @@ public class Footman extends VoidMonster
         if ((tickCount + getId()) % SEEK_TICKS == 0)
         {
             var seen = level.getNearestPlayer(SEEN, this);
-            // One in a disruption field it can only look at
-            if (seen != null && DisruptionFields.shelters(seen))
-            {
-                if (!isCocked() && random.nextInt(HELD_ODDS) == 0)
-                    cock(Kind.GLANCE, seen);
-                return;
-            }
             if (seen != null)
             {
                 lookAt(seen);
+                return;
+            }
+            // One in a disruption field it can only look at
+            var sheltered = level.getNearestPlayer(SHELTERED, this);
+            if (sheltered != null)
+            {
+                if (!isCocked() && random.nextInt(HELD_ODDS) == 0)
+                    cock(Kind.GLANCE, sheltered);
                 return;
             }
         }

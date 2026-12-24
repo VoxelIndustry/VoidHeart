@@ -152,6 +152,35 @@ class WreckGroundTest
         }
     }
 
+    /** What the machines burnt and broke of a hall lies in the fields of their pylons to its last block. */
+    @Test
+    void breakNothingPastTheirFields()
+    {
+        for (var kind : List.of(HallInterior.Kind.STAND, HallInterior.Kind.SKIRMISH))
+        {
+            int checked = 0;
+            for (var found : sites(kind, REACH, 8))
+            {
+                for (var wound : found.interior().wounds)
+                {
+                    for (var box : wound.boxes())
+                    {
+                        for (int x : new int[] { box.minX(), box.maxX() })
+                        {
+                            for (int y : new int[] { box.minY(), box.maxY() })
+                            {
+                                for (int z : new int[] { box.minZ(), box.maxZ() })
+                                    assertThat(found.site().holds(x, y, z)).as("%d %d %d in the fields of %s", x, y, z, found).isTrue();
+                            }
+                        }
+                        checked++;
+                    }
+                }
+            }
+            assertThat(checked).as("what broke in a %s", kind).isPositive();
+        }
+    }
+
     /** The titan's arm is climbed from the floor to the chamber, and every tier of its court one could reach before is reached still. */
     @Test
     void theTitanIsClimbedAndTheTiersStillReached()

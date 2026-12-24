@@ -37,6 +37,7 @@ import net.voxelindustry.voidheart.common.content.palatine.keeper.PalatineKeeper
 import net.voxelindustry.voidheart.common.content.palatine.keeper.StolenLift;
 import net.voxelindustry.voidheart.common.content.palatine.mask.KeeperMask;
 import net.voxelindustry.voidheart.common.content.palatine.quickening.QuickPart.State;
+import net.voxelindustry.voidheart.common.content.palatine.wreck.DisruptionFields;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds.MobSounds;
 import net.voxelindustry.voidheart.common.util.PlayerPull;
@@ -395,7 +396,8 @@ public class Quickening extends PalatineKeeper implements PartyBoss
         bossEvent.setVisible(isAwake());
         var about = stray ? level.getPlayers(player -> !player.isSpectator() && player.position().distanceTo(home) < 100) : Quickenings.present(level);
         empty = about.stream().noneMatch(LivingEntity::isAlive) ? empty + 1 : 0;
-        if (empty > EMPTY_TICKS)
+        // Whole, it still throws everyone out and shuts the doors, whether anyone is there to see it
+        if (empty > EMPTY_TICKS && phase() != QuickeningPhase.FINISHED)
         {
             discard();
             return;
@@ -775,6 +777,17 @@ public class Quickening extends PalatineKeeper implements PartyBoss
         return level.clip(new ClipContext(new Vec3(getX(), eye.y, getZ()), eye, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this)).getType() != HitResult.Type.MISS;
     }
 
+    /** So many ticks went by where it no longer runs, with nobody before it. */
+    void leftBehind(int ticks)
+    {
+        empty += ticks;
+        if (empty <= EMPTY_TICKS)
+            return;
+        if (phase() == QuickeningPhase.FINISHED && !stray && level() instanceof ServerLevel level)
+            Quickenings.finish(level);
+        discard();
+    }
+
     // Blows
 
     private void joins(DamageSource source)
@@ -791,6 +804,9 @@ public class Quickening extends PalatineKeeper implements PartyBoss
     protected boolean hurtPart(ServerLevel level, DamageSource source, float damage, int slot)
     {
         if (phase() != QuickeningPhase.HANG || soft == null || growth.soft() == null || growth.soft().ordinal() != slot || damage <= 0 || source.getEntity() == this)
+            return false;
+        // Nothing that shelters where it can't come reaches its limbs either
+        if (DisruptionFields.shelters(source.getEntity()) && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY))
             return false;
         boolean graced = tickCount - softStruck < GRACE;
         float told = graced ? damage - softBlow : damage;

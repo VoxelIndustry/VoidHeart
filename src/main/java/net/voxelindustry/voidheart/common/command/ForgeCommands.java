@@ -111,7 +111,9 @@ final class ForgeCommands
     private static int reset(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
     {
         var player = context.getSource().getPlayerOrException();
-        if (Forges.held(player.level()) instanceof ForgeMaster master)
+        // Wherever it is asked from
+        var halls = player.level().getServer().getLevel(VoidPalatine.WORLD_KEY);
+        if (halls != null && Forges.held(halls) instanceof ForgeMaster master)
             master.discard();
         var state = PalatineBossState.get(player.level().getServer());
         state.recall(PalatineBoss.FORGE_MASTER);

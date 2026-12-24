@@ -26,7 +26,7 @@ public final class ForgeHall
     public static final int STAND_Z = HALF - 4;
     private static final int SHELL = 4;
     private static final int DOOR_HALF = 1, DOOR_TALL = 4;
-    private static final int BAY = 10;
+    private static final int BAY = 10, NICHE_DEEP = 2;
     /** How bright the hearth's glow is, a row at a time away from it, how far apart its rows lie and how high. */
     private static final int[] GLOW = { 15, 14, 13, 12, 11, 10 };
     private static final int GLOW_STEP = 9, GLOW_HIGH = 5;
@@ -45,11 +45,17 @@ public final class ForgeHall
         return PalatineReserve.FORGE.centreZ();
     }
 
-    /** Whether a place lies within its walls. */
+    /** Whether a place lies on its floor, out of the niches in its walls. */
+    public static boolean isFloor(double x, double y, double z)
+    {
+        return Math.abs(x - middleX() - 0.5) <= HALF + 0.5 && holds(x, y, z);
+    }
+
+    /** Whether a place lies within its walls, their niches too. */
     public static boolean holds(double x, double y, double z)
     {
         double u = x - middleX() - 0.5, w = z - middleZ() - 0.5;
-        return Math.abs(u) <= HALF + 0.5 && w <= HALF + SHELL && w >= -HALF - HEARTH_DEEP - 1 && y >= FLOOR - 1 && y <= FLOOR + TALL;
+        return Math.abs(u) <= HALF + NICHE_DEEP + 0.5 && w <= HALF + SHELL && w >= -HALF - HEARTH_DEEP - 1 && y >= FLOOR - 1 && y <= FLOOR + TALL;
     }
 
     /** Whether a fire burns on the hearth's coals at an offset, which is left to chance but always the same. */
@@ -157,9 +163,9 @@ public final class ForgeHall
             {
                 int w = n * BAY;
                 to.lay(face, 1, w - 4, face, 10, w + 4, CARVED, PlanBox.DRESS_STONE);
-                to.lay(face, 1, w - 3, face + side, 9, w + 3, AIR);
-                to.lay(face + 2 * side, 1, w - 3, face + 2 * side, 9, w + 3, METAL);
-                to.lay(face + 2 * side, 6, w, face + 2 * side, 6, w, SOCKET);
+                to.lay(face, 1, w - 3, face + side * (NICHE_DEEP - 1), 9, w + 3, AIR);
+                to.lay(face + NICHE_DEEP * side, 1, w - 3, face + NICHE_DEEP * side, 9, w + 3, METAL);
+                to.lay(face + NICHE_DEEP * side, 6, w, face + NICHE_DEEP * side, 6, w, SOCKET);
             }
             for (int w = -HALF; w <= HALF; w += 2 * BAY)
                 pilaster(to, side * HALF, Math.clamp(w, -HALF + 1, HALF - 1), true);

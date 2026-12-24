@@ -47,6 +47,7 @@ import static net.voxelindustry.voidheart.gametest.PalatineLootClientTest.waitFo
 public class HighSeneschalClientTest implements FabricClientGameTest
 {
     private static final int SHOT_WIDTH = 1280, SHOT_HEIGHT = 720;
+    private static final int SWEEP_STEPS = 4;
     private static final int VIEW_CHUNKS = 12;
     /** How far out from the wall one stands in court, clear of the lane its arm lies in. */
     private static final double OUT = 40;
@@ -151,6 +152,13 @@ public class HighSeneschalClientTest implements FabricClientGameTest
     private static void shootFrom(ClientGameTestContext context, TestServerContext server, String name, Vec3 from, Vec3 at)
     {
         server.runCommand("tick freeze");
+        shootFrozen(context, server, name, from, at);
+        server.runCommand("tick unfreeze");
+    }
+
+    /** Looks at the world, held still already, from somewhere else and comes back. */
+    private static void shootFrozen(ClientGameTestContext context, TestServerContext server, String name, Vec3 from, Vec3 at)
+    {
         var stood = server.computeOnServer(minecraft -> player(minecraft).position());
         var mode = server.computeOnServer(minecraft -> player(minecraft).gameMode.getGameModeForPlayer().getName());
         server.runCommand("gamemode spectator @a");
@@ -159,7 +167,6 @@ public class HighSeneschalClientTest implements FabricClientGameTest
         shoot(context, name);
         server.runCommand("gamemode " + mode + " @a");
         server.runCommand("execute in voidheart:palatine run tp @a " + stood.x + " " + stood.y + " " + stood.z);
-        server.runCommand("tick unfreeze");
     }
 
     private static boolean wearsItsArms(TestServerContext server, Statue statue)
@@ -208,12 +215,9 @@ public class HighSeneschalClientTest implements FabricClientGameTest
         return statue;
     }
 
-    private static void called(ClientGameTestContext context, TestServerContext server, Statue statue)
+    /** Lays what the player holds on a statue's plinth, from the floor before it. */
+    private static void layShard(ClientGameTestContext context, TestServerContext server, Statue statue)
     {
-        shootFrom(context, server, "statue", in(statue, 30, 58, 34), in(statue, 0, 10, 52));
-        server.runCommand("clear @a");
-        server.runCommand("gamemode survival @a");
-        server.runCommand("give @a voidheart:warp_shard 2");
         var foot = server.computeOnServer(minecraft ->
         {
             // The face of its plinth one can reach from the floor
@@ -228,6 +232,24 @@ public class HighSeneschalClientTest implements FabricClientGameTest
         });
         go(context, server, in(statue, 0.5, foot + 3, 0), in(statue, 0.5, foot + 1, 1.5));
         rightClick(context);
+    }
+
+    /** Small steps past something of it, the world held still, so that anything flickering as the view moves shows. */
+    private static void sweep(ClientGameTestContext context, TestServerContext server, String name, Vec3 from, Vec3 step, Vec3 at)
+    {
+        server.runCommand("tick freeze");
+        for (int n = 0; n < SWEEP_STEPS; n++)
+            shootFrozen(context, server, name + "-sweep-" + n, from.add(step.scale(n)), at);
+        server.runCommand("tick unfreeze");
+    }
+
+    private static void called(ClientGameTestContext context, TestServerContext server, Statue statue)
+    {
+        shootFrom(context, server, "statue", in(statue, 30, 58, 34), in(statue, 0, 10, 52));
+        server.runCommand("clear @a");
+        server.runCommand("gamemode survival @a");
+        server.runCommand("give @a voidheart:warp_shard 2");
+        layShard(context, server, statue);
         waitFor(context, server, 20, "A warp shard laid on a statue should call it", minecraft -> Courts.held(halls(minecraft)) != null);
         expect(count(server, VoidHeartItems.WARP_SHARD) == 1, "It should take one shard, left " + count(server, VoidHeartItems.WARP_SHARD));
         expect(ask(server, HighSeneschal::statue).equals(statue), "It should wake in the statue the shard was laid on");
@@ -241,8 +263,7 @@ public class HighSeneschalClientTest implements FabricClientGameTest
         shootFrom(context, server, "worn-face", in(statue, 9, 36, 78), in(statue, 0, 12, 78));
         shoot(context, "worn-from-floor");
         // A second shard calls nothing while it holds court
-        go(context, server, in(statue, 0.5, foot + 3, 0), in(statue, 0.5, foot + 1, 1.5));
-        rightClick(context);
+        layShard(context, server, statue);
         context.waitTicks(3);
         expect(count(server, VoidHeartItems.WARP_SHARD) == 1, "A call while it holds court should cost nothing");
         server.runCommand("clear @a");
@@ -262,6 +283,9 @@ public class HighSeneschalClientTest implements FabricClientGameTest
         begin(server, Act.SLAM);
         float whole = health(server);
         context.waitTicks(SLAM_RISE - 2);
+        var aside = in(statue, 0.6, 0, 0).subtract(in(statue, 0, 0, 0));
+        sweep(context, server, "arm", in(statue, 26, 38, 30), aside, in(statue, 6, 26, 26));
+        sweep(context, server, "face", in(statue, 9, 36, 78), aside, in(statue, 0, 12, 78));
         shootFrom(context, server, "slam-raised", in(statue, 44, 40, 26), in(statue, 6, 26, 26));
         context.waitTicks(SLAM_FALL + 5);
         float slammed = whole - health(server);
@@ -547,8 +571,14 @@ public class HighSeneschalClientTest implements FabricClientGameTest
         waitFor(context, server, 140, "Owing nobody, its staff should go", minecraft -> halls(minecraft).getEntities(PalatineBosses.REMNANT, entity -> true).isEmpty());
         expect(server.computeOnServer(minecraft -> net.voxelindustry.voidheart.common.content.palatine.boss.PalatineBossState.get(minecraft)
                 .saw(player, net.voxelindustry.voidheart.common.content.palatine.boss.PalatineBoss.SENESCHAL)), "Its fall should be remembered");
-        // Nobody answers so soon after
+        // Nobody answers so soon after, nor takes what is laid for them
+        server.runCommand("clear @a");
         server.runCommand("give @a voidheart:warp_shard 1");
+        var statue = server.computeOnServer(minecraft -> Courts.nearest(halls(minecraft), player(minecraft).position()));
+        expect(statue != null, "There should be a statue near where it fell");
+        layShard(context, server, statue);
+        context.waitTicks(5);
+        expect(count(server, VoidHeartItems.WARP_SHARD) == 1, "A call so soon after its fall should cost nothing");
         expect(server.computeOnServer(minecraft -> Courts.held(halls(minecraft)) == null), "It should hold no court once it fell");
     }
 }

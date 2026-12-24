@@ -13,6 +13,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Prediction;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.Item;
@@ -22,6 +23,7 @@ import net.voxelindustry.voidheart.common.content.blight.Blueprints;
 import net.voxelindustry.voidheart.common.content.palatine.quickening.QuickeningBalance;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -74,8 +76,8 @@ public final class PalatineBosses
                 boss == PalatineBoss.QUICKENING ? QuickeningBalance.SHARDS : 1);
     }
 
-    /** Which weapons a remnant holds out to a player: those neither boss has given them, those they carry already last of all left out. */
-    private static List<Item> offers(ServerPlayer player)
+    /** The weapons neither boss has given a player yet. */
+    private static List<Item> left(ServerPlayer player)
     {
         var state = PalatineBossState.get(player.level().getServer());
         var left = new ArrayList<Item>();
@@ -84,6 +86,13 @@ public final class PalatineBosses
             if (!state.given(player.getUUID(), n))
                 left.add(weapons().get(n));
         }
+        return left;
+    }
+
+    /** Which weapons a remnant holds out to a player: those neither boss has given them, but for those they carry already, unless they carry them all. */
+    private static List<Item> offers(ServerPlayer player)
+    {
+        var left = left(player);
         var lacked = left.stream().filter(item -> !player.getInventory().contains(stack -> stack.is(item))).toList();
         return lacked.isEmpty() ? left : lacked;
     }
@@ -99,13 +108,11 @@ public final class PalatineBosses
         ServerPlayNetworking.send(player, new BossPayloads.Offer(remnant.getId(), offers(player).stream().map(ItemStack::new).toList()));
     }
 
-    static void take(ServerPlayer player, BossRemnant remnant, int index)
+    static void take(ServerPlayer player, BossRemnant remnant, Item weapon)
     {
         var state = PalatineBossState.get(player.level().getServer());
-        var offers = offers(player);
-        if (index < 0 || index >= offers.size() || remnant.isRemoved() || player.distanceTo(remnant) > REACH || !state.owes(player.getUUID(), remnant.boss()))
+        if (!left(player).contains(weapon) || remnant.isRemoved() || player.distanceTo(remnant) > REACH || !state.owes(player.getUUID(), remnant.boss()))
             return;
-        var weapon = offers.get(index);
         state.give(player.getUUID(), remnant.boss(), weapons().indexOf(weapon));
         player.getInventory().placeItemBackInInventory(new ItemStack(weapon), Prediction.SERVER_ONLY);
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(), VoidHeartSounds.PILGRIM_RELIC, SoundSource.PLAYERS, 1, 0.6F);
@@ -123,6 +130,15 @@ public final class PalatineBosses
             if (PalatineBossState.get(server).saw(player.getUUID(), PalatineBoss.QUICKENING))
                 BlessedContraptionItem.learn(player, Blueprints.EMPTY_SEAT);
         }
+    }
+
+    /**
+     * Whether a boss stands where the world no longer runs, everyone having left. It is never saved, and what isn't saved isn't taken out with its chunk
+     * either, so whoever keeps it must have it give up as it would with nobody before it.
+     */
+    public static boolean isLeftBehind(ServerLevel level, @Nullable Entity boss)
+    {
+        return boss != null && !level.isPositionEntityTicking(boss.blockPosition());
     }
 
     /** Leaves what is left of a boss where it fell. */

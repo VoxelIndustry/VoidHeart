@@ -15,6 +15,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.voxelindustry.voidheart.common.content.covenant.Covenants;
 import net.voxelindustry.voidheart.common.content.palatine.boss.PalatineBoss;
 import net.voxelindustry.voidheart.common.content.palatine.boss.PalatineBossState;
+import net.voxelindustry.voidheart.common.content.palatine.boss.PalatineBosses;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.common.world.palatine.Palatine;
 import net.voxelindustry.voidheart.common.world.palatine.SealedDoor;
@@ -126,6 +127,8 @@ public final class Quickenings
         if (level.dimension() != VoidPalatine.WORLD_KEY)
             return;
         SeatWays.tick(level);
+        if (level.getGameTime() % CHECK_TICKS == 0 && PalatineBosses.isLeftBehind(level, held(level)))
+            held(level).leftBehind(CHECK_TICKS);
         if (level.getGameTime() % CHECK_TICKS != 0 || held(level) != null || !SeatWays.get(level.getServer()).isGrowing() || present(level).isEmpty()
                 || !level.isLoaded(BlockPos.containing(Quickening.place())))
             return;

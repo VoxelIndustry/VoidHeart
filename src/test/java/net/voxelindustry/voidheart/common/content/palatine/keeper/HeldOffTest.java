@@ -47,6 +47,8 @@ class HeldOffTest
                 }
             }
         }
+        // A pylon's own cell may lie past those looked at, though its field reaches into one
+        watched.retainAll(sites);
         System.out.printf("%d watchers round %d of %d sites%n", watchers, watched.size(), sites.size());
         assertFalse(sites.isEmpty(), "There should be sites to hold them off");
         assertTrue(watched.size() * 2 >= sites.size(), "Most sites should be watched, " + watched.size() + " of " + sites.size() + " are");
