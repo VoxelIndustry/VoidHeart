@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.gametest;
 
+import com.geckolib.animatable.GeoBlockEntity;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -27,12 +28,14 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeSet;
+import java.util.stream.Collectors;
 
 import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 
 /**
  * In a world played for hundreds of hours a float no longer tells the parts of a tick apart, so whatever a block entity's renderer moves within a tick
- * of a fresh world must still move within one of an old world. Then a relay link is watched carrying essence at such an age.
+ * of a fresh world must still move within one of an old world. Then a relay link is watched carrying essence at such an age, and the blocks GeckoLib
+ * animates playing their animations.
  */
 public class OldWorldSmoothnessClientTest implements FabricClientGameTest
 {
@@ -52,6 +55,7 @@ public class OldWorldSmoothnessClientTest implements FabricClientGameTest
     private static final BlockPos COLLECTOR = new BlockPos(0, FLAT_FEET, 6);
     private static final BlockPos RELAY     = COLLECTOR.east(4);
     private static final BlockPos STORAGE   = RELAY.east(4);
+    private static final BlockPos BOTTLE    = COLLECTOR.west(2);
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -76,6 +80,7 @@ public class OldWorldSmoothnessClientTest implements FabricClientGameTest
                 var collector = (RavenousCollectorTile) level.getBlockEntity(COLLECTOR);
                 collector.storage().attune(EssenceRegistry.FIERY);
                 collector.storage().fill(EssenceRegistry.FIERY, RavenousCollectorTile.CAPACITY);
+                level.setBlockAndUpdate(BOTTLE, VoidHeartBlocks.EYE_BOTTLE.defaultBlockState());
                 level.setBlockAndUpdate(RELAY, VoidHeartBlocks.RAVENOUS_RELAY.defaultBlockState());
                 var storage = VoidHeartBlocks.RAVENOUS_STORAGE;
                 level.setBlockAndUpdate(STORAGE, storage.defaultBlockState());
@@ -100,6 +105,18 @@ public class OldWorldSmoothnessClientTest implements FabricClientGameTest
                 }
             });
 
+            // The collector only plays its animation while it takes essence in, and to the end of the cycle after
+            server.runOnServer(minecraft -> expect(((RavenousCollectorTile) minecraft.overworld().getBlockEntity(COLLECTOR))
+                    .draw(EssenceRegistry.FIERY, RavenousCollectorTile.CAPACITY, BOTTLE) > 0, "the collector had no room to take essence in"));
+            waitForClient(context, 100, "the client's collector takes nothing in", minecraft ->
+                    minecraft.level.getBlockEntity(COLLECTOR) instanceof RavenousCollectorTile collector && collector.isDrawing());
+            waitForClient(context, 100, "the client has no eye in a bottle", minecraft -> minecraft.level.getBlockEntity(BOTTLE) != null);
+            context.runOnClient(minecraft ->
+            {
+                animationMovesWithinTick(minecraft, COLLECTOR);
+                animationMovesWithinTick(minecraft, BOTTLE);
+            });
+
             context.getInput().pressKey(InputConstants.KEY_F1);
             for (int frame = 0; frame < 4; frame++)
             {
@@ -108,6 +125,24 @@ public class OldWorldSmoothnessClientTest implements FabricClientGameTest
             }
             context.getInput().pressKey(InputConstants.KEY_F1);
         }
+    }
+
+    /** Reads the animation itself, over the next tick so that nothing drawn before this has already passed it. */
+    private static void animationMovesWithinTick(Minecraft minecraft, BlockPos pos)
+    {
+        var tile = minecraft.level.getBlockEntity(pos);
+        // The first look only starts the animation when the block has not been drawn yet
+        extract(minecraft, tile, 1.01F);
+        var manager = ((GeoBlockEntity) tile).getAnimatableInstanceCache().getManagerForId(pos.hashCode());
+        var moments = new TreeSet<Double>();
+        for (int part = 1; part <= 8; part++)
+        {
+            extract(minecraft, tile, 1 + part / 10F);
+            moments.add(manager.getAnimationControllers().get("main").getCurrentTimelineTime());
+        }
+        VoidHeart.LOGGER.info("OLD WORLD " + tile.getClass().getSimpleName() + " animation within a tick: "
+                + moments.stream().map(String::valueOf).collect(Collectors.joining(", ")));
+        expect(moments.size() == 8, tile.getClass().getSimpleName() + "'s animation stands still within a tick, at " + moments);
     }
 
     private static void renderersMoveWithinOldTicks(Minecraft minecraft)
