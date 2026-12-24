@@ -574,7 +574,7 @@ class PalatinePreview
         return rgb(colour[0], colour[1], colour[2]);
     }
 
-    // Night: dark stone read by its lines of light, against the abyss's glow below
+    // The halls: dark stone read by its lines of light, against the abyss's glow below
 
     private static final double[] STONE = { 0.010, 0.014, 0.016 };
     private static final double[] DECK = { 0.016, 0.021, 0.022 };

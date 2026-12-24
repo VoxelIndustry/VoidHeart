@@ -11,11 +11,11 @@ public enum PalatineMaterial
     /** The walking slab of a floor, terrace or bridge, its top a field of black mosaic. */
     DECK,
     GLASS,
-    /** A strip of Night's green light set in stone. */
+    /** A strip of the Seat's green light set in stone. */
     LIGHT,
     /** Polished green stone, for inlays at the mouths and seats. */
     GREEN,
-    /** An empty socket where a shard of Night sat. */
+    /** An empty socket where a warp shard sat. */
     SOCKET,
     /** The black glass shell of a conduit's tubes. */
     CONDUIT,
