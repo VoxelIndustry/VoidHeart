@@ -13,9 +13,9 @@ local function hash(x, y, salt)
   return (h ~ (h >> 16)) % 1000 / 1000
 end
 
-local PLUM = { hex("#2A1830"), hex("#3E2446"), hex("#5A3663"), hex("#7A4E82"), hex("#9C6EA2") }
-local GLINT = hex("#C99AD0")
-local SEED = hex("#E6C27A")
+-- What is drawn in its own colours rather than tinted: a plant no strain is known of, and the violet its bud keeps of the void
+local LEAF = { hex("#1C3420"), hex("#2C5230"), hex("#3F7038"), hex("#5E9648"), hex("#8FBF60") }
+local BUD, GLINT = hex("#9A6EC2"), hex("#D0A8EC")
 
 -- Cells are drawn pale, for their feed's hue to tint; what a ripe one yields is a piece of its model, tinted by its yield. Each stage has two variants
 local GREY = { hex("#464646"), hex("#626262"), hex("#808080"), hex("#A2A2A2"), hex("#C6C6C6") }
@@ -138,71 +138,22 @@ for stage = 0, 2 do
 end
 
 -- The growth drawn in the cells' models: sheets of sprites, each at the place GlebeFoliage reads it from, pale for the strain's feed or yield to tint.
--- Leaves are drawn tip up, their base on their bottom row: a pale midrib, veins climbing out of it, darker edges.
-local MIDRIB = hex("#B4B4B4")
-local function leafSprite(img, x0, y0, rows, salt)
-  local h = #rows
-  local w = #rows[1]
-  local mid = (w - 1) / 2
-  local function on(x, y)
-    return x >= 0 and y >= 0 and x < w and y < h and rows[y + 1]:sub(x + 1, x + 1) == "#"
-  end
-  for y = 0, h - 1 do
-    for x = 0, w - 1 do
-      if on(x, y) then
-        local i = 4
-        local dx = math.abs(x - mid)
-        if w >= 3 and dx < 0.6 and y >= 1 then i = 5
-        elseif w < 3 then i = (x == 0) and 5 or 4
-        elseif dx >= 1 and (y + math.floor(dx)) % 3 == 0 then i = 5 end
-        if w >= 3 and not (on(x - 1, y) and on(x + 1, y)) then i = 3 end
-        if i == 4 and hash(x, y, salt) < 0.14 then i = 3 end
-        -- Shaded toward the base, where the leaves above it overlap
-        if y >= h - 2 and i > 2 then i = i - 1 end
-        -- The midrib and veins only a shade paler than the blade, so a leaf reads whole rather than striped
-        img:drawPixel(x0 + x, y0 + y, i == 5 and MIDRIB or GREY[i])
-      end
-    end
-  end
-end
-
--- Blades: a root's strap leaves, a stalk's long drooping frond, its cane's skin and the ring at its node
-local blades = Image(16, 16, ColorMode.RGB)
-local strap = { ".#.", ".#." }
-for _ = 1, 9 do strap[#strap + 1] = "###" end
-leafSprite(blades, 0, 0, strap, 239)
-local ribbon = { "#." }
-for _ = 1, 9 do ribbon[#ribbon + 1] = "##" end
-leafSprite(blades, 3, 0, ribbon, 241)
-local frond = { "..#..", "..#..", ".###.", ".###." }
-for _ = 1, 9 do frond[#frond + 1] = "#####" end
-frond[#frond + 1] = ".###."
-frond[#frond + 1] = "..#.."
-leafSprite(blades, 5, 0, frond, 243)
+-- The leaves themselves are `glebe_leaves.lua`'s.
+-- What bears the leaves: a stalk's cane, ringed every five pixels, and the ring at its node, a creeper's vine and a canopy's aerial roots
+local stems = Image(16, 16, ColorMode.RGB)
 for y = 0, 15 do
-  blades:drawPixel(10, y, GREY[(y % 5 == 0) and 3 or 4])
-  blades:drawPixel(11, y, GREY[(y % 5 == 0) and 2 or 3])
+  stems:drawPixel(0, y, GREY[(y % 5 == 0) and 3 or 4])
+  stems:drawPixel(1, y, GREY[(y % 5 == 0) and 2 or 3])
+  stems:drawPixel(6, y, GREY[(y % 3 == 0) and 2 or 3])
+  stems:drawPixel(7, y, GREY[(y % 4 == 0) and 3 or 4])
 end
 for y = 0, 3 do
   for x = 0, 3 do
     local edge = x == 0 or y == 0 or x == 3 or y == 3
-    blades:drawPixel(12 + x, y, GREY[edge and 2 or 3])
+    stems:drawPixel(2 + x, y, GREY[edge and 2 or 3])
   end
 end
-save(blades, "glebe_blades")
-
--- Fronds: a canopy's split leaf and its pinnate palm frond, a creeper's heart leaves, its vine, and aerial roots
-local fronds = Image(16, 16, ColorMode.RGB)
-leafSprite(fronds, 0, 0, { "....#....", "...###...", "..#####..", ".##.#.##.", "#########", ".#######.", "##.###.##", "#########", "#.#####.#",
-  ".#######.", "...###..." }, 251)
-leafSprite(fronds, 9, 0, { "..#..", ".###.", "#.#.#", ".###.", "#.#.#", ".###.", "#.#.#", ".###.", "#.#.#", ".###.", "#.#.#", "..#.." }, 257)
-leafSprite(fronds, 0, 11, { "...#...", "..###..", ".#####.", "#######", ".##.##." }, 263)
-leafSprite(fronds, 7, 11, { ".#.", "###", "#.#" }, 269)
-for y = 0, 15 do
-  fronds:drawPixel(14, y, GREY[(y % 3 == 0) and 2 or 3])
-  fronds:drawPixel(15, y, GREY[(y % 4 == 0) and 3 or 4])
-end
-save(fronds, "glebe_fronds")
+save(stems, "glebe_stems")
 
 -- A bulb's skin: its sides banded from a pale shoulder down to a soil-stained foot, striated; its tops ringed round a dark crown
 local bulb = Image(16, 16, ColorMode.RGB)
@@ -235,18 +186,19 @@ local function rows(x0, y0, grid)
 end
 rows(0, 0, { { W, L, L, M }, { L, L, M, M }, { L, M, M, D }, { M, M, D, D } })
 rows(4, 0, { { L, W, W, L }, { W, W, W, W }, { W, W, W, W }, { L, W, W, L } })
-rows(8, 0, { { W, L }, { L, M }, { L, M }, { W, M }, { L, D }, { M, D } })
+rows(12, 6, { { W, W, L }, { W, L, M }, { L, L, M }, { L, W, M }, { L, M, D }, { M, M, D }, { M, D, D } })
 rows(10, 0, { { W, L, W, L }, { L, M, L, W }, { L, L, M, L }, { M, L, L, M } })
-rows(0, 4, { { L, L, L, L }, { M, D, M, D }, { M, D, M, D }, { M, D, M, D }, { D, D, D, D } })
-rows(4, 4, { { W, L }, { L, M } })
+-- A pod's hood on its first row and its body's sides under it; their tops take the same rows
+rows(0, 9, { { W, L, L, W, L }, { L, M, L, M, L }, { M, D, M, D, M }, { M, D, M, D, M }, { L, D, M, D, M }, { D, D, D, D, D } })
+rows(8, 6, { { W, W, L }, { W, L, M }, { L, M, D } })
 for y = 0, 7 do orn:drawPixel(6, 4 + y, GREY[(y % 2 == 0) and 4 or 3]) end
 save(orn, "glebe_ornaments")
 
--- The weed: a few arching blades with a pale bud at the tallest. A charged one's blades run violet to their tips, which spark as its bud does
-local CHARGED = { hex("#241436"), hex("#3A2060"), hex("#5B3494"), hex("#8450CC"), hex("#A868F6") }
+-- The weed: a few arching green blades tipped violet, a bud at the tallest. A charged one's blades run violet to their tips, which spark as its bud does
+local CHARGED = { hex("#1A2C22"), hex("#284634"), hex("#4A4488"), hex("#7A4CC6"), hex("#A868F6") }
 local CHARGED_GLINT = hex("#E9D4FF")
 local blades = { { 7, 15, 3, 0 }, { 9, 14, 5, 1 }, { 5, 13, 7, -1 }, { 11, 12, 8, 2 }, { 3, 11, 9, -2 } }
-local function weed(ramp, glint, heart, sparks, name)
+local function weed(ramp, bud, glint, heart, sparks, name)
   local img = Image(16, 16, ColorMode.RGB)
   for _, b in ipairs(blades) do
     local x0, top, lean = b[1], b[3], b[4]
@@ -257,20 +209,25 @@ local function weed(ramp, glint, heart, sparks, name)
       img:drawPixel(x, y, ramp[math.min(5, i)])
       if t < 0.12 and hash(x, y, 5) < 0.5 then img:drawPixel(x + 1, y, ramp[2]) end
     end
-    if sparks then img:drawPixel(math.floor(x0 + lean + 0.5), top, glint) end
+    -- Violet at every tip, or a green weed is lost in grass
+    img:drawPixel(math.floor(x0 + lean + 0.5), top, sparks and glint or bud)
+    if not sparks then img:drawPixel(math.floor(x0 + lean * 0.8 + 0.5), top + 1, bud) end
   end
   img:drawPixel(7, 2, glint)
   img:drawPixel(7, 3, heart)
-  img:drawPixel(8, 3, glint)
-  if sparks then
+  img:drawPixel(8, 3, bud)
+  if not sparks then
+    img:drawPixel(6, 3, bud)
+    img:drawPixel(7, 4, bud)
+  else
     img:drawPixel(6, 3, glint)
     img:drawPixel(7, 1, ramp[5])
     img:drawPixel(7, 4, glint)
   end
   save(img, name)
 end
-weed(PLUM, GLINT, hex("#6FD6C4"), false, "void_weed")
-weed(CHARGED, CHARGED_GLINT, hex("#FFFFFF"), true, "void_weed_charged")
+weed(LEAF, BUD, GLINT, hex("#F2E2C0"), false, "void_weed")
+weed(CHARGED, CHARGED_GLINT, CHARGED_GLINT, hex("#FFFFFF"), true, "void_weed_charged")
 
 -- The Trellis: crossed laths with a top rail, gaps left open
 local WOOD = { hex("#3F2B19"), hex("#5E4127"), hex("#7D5934"), hex("#9A7244") }
@@ -323,10 +280,10 @@ save(rings, "glebe_trunk_end")
 
 -- The scion: a cutting with two leaves, its root ball bound in twine
 local scion = Image(16, 16, ColorMode.RGB)
-for y = 3, 10 do scion:drawPixel(8 - (y < 6 and 1 or 0), y, PLUM[3]) end
+for y = 3, 10 do scion:drawPixel(8 - (y < 6 and 1 or 0), y, LEAF[3]) end
 local leaves = { { 4, 4 }, { 5, 4 }, { 5, 5 }, { 6, 5 }, { 3, 3 }, { 9, 2 }, { 10, 2 }, { 10, 3 }, { 9, 3 }, { 11, 1 } }
-for _, p in ipairs(leaves) do scion:drawPixel(p[1], p[2], PLUM[4]) end
-scion:drawPixel(4, 3, PLUM[5]); scion:drawPixel(10, 1, PLUM[5]); scion:drawPixel(7, 2, GLINT)
+for _, p in ipairs(leaves) do scion:drawPixel(p[1], p[2], LEAF[4]) end
+scion:drawPixel(4, 3, LEAF[5]); scion:drawPixel(10, 1, LEAF[5]); scion:drawPixel(7, 2, LEAF[5])
 local SOIL = { hex("#2A1F17"), hex("#3D2D20"), hex("#55402C") }
 for y = 10, 14 do
   for x = 5, 11 do
@@ -340,7 +297,8 @@ for x = 5, 11 do scion:drawPixel(x, 11, hex("#B59A6A")) end
 scion:drawPixel(4, 12, hex("#B59A6A")); scion:drawPixel(3, 13, hex("#B59A6A"))
 scion:saveAs(out .. "/item/scion.png")
 
--- The fruit: a cluster of plum berries on a short stem, one catching the light
+-- The fruit: a cluster of berries on a short stem, orange as they hang on the plant, one catching the light
+local SKIN = { hex("#5E2414"), hex("#8C3E1A"), hex("#BE6426"), hex("#E68E3C"), hex("#FAC27A") }
 local fruit = Image(16, 16, ColorMode.RGB)
 local berries = { { 6, 8, 2.6 }, { 10, 8, 2.4 }, { 8, 11, 2.7 }, { 5, 12, 2.2 }, { 11, 12, 2.2 } }
 for _, b in ipairs(berries) do
@@ -352,20 +310,20 @@ for _, b in ipairs(berries) do
         local i = 3
         if dx + dy < -1.2 then i = 4 end
         if d > b[3] - 0.8 and dx + dy > 0 then i = 2 end
-        fruit:drawPixel(x, y, PLUM[i])
+        fruit:drawPixel(x, y, SKIN[i])
       end
     end
   end
-  fruit:drawPixel(b[1] - 1, b[2] - 1, PLUM[5])
+  fruit:drawPixel(b[1] - 1, b[2] - 1, SKIN[5])
 end
-fruit:drawPixel(7, 7, GLINT)
+fruit:drawPixel(7, 7, hex("#FFE6BE"))
 for y = 2, 6 do fruit:drawPixel(8 + (y < 4 and 1 or 0), y, WOOD[2]) end
-fruit:drawPixel(10, 2, hex("#6FD6C4")); fruit:drawPixel(11, 2, hex("#6FD6C4")); fruit:drawPixel(11, 1, hex("#6FD6C4"))
+fruit:drawPixel(10, 2, LEAF[4]); fruit:drawPixel(11, 2, LEAF[4]); fruit:drawPixel(11, 1, LEAF[5])
 fruit:saveAs(out .. "/item/glebe_fruit.png")
 
--- The sap: a glass bottle of thick violet sap with a gold glint at its surface
+-- The sap: a glass bottle of thick amber sap, as it beads on the plant, with a pale glint at its surface
 local GLASS = { hex("#BFD4DE"), hex("#E2EEF2"), hex("#8FA8B4") }
-local SAP = { hex("#3E2446"), hex("#5A3663"), hex("#7A4E82") }
+local SAP = { hex("#8A5A18"), hex("#CC962E"), hex("#EBC258") }
 local function bottle(liquid, glint, name)
   local img = Image(16, 16, ColorMode.RGB)
   for y = 1, 3 do for x = 6, 9 do img:drawPixel(x, y, (y == 1) and hex("#7D5934") or GLASS[3]) end end
@@ -382,7 +340,7 @@ local function bottle(liquid, glint, name)
   img:saveAs(out .. "/item/" .. name .. ".png")
   return img
 end
-bottle(SAP, SEED, "glebe_sap")
+bottle(SAP, hex("#FFF2BE"), "glebe_sap")
 
 -- Sour sap: the same bottle, the sap turned a murky bile green, curdled with a few pale flecks
 local sour = bottle({ hex("#3A3F1A"), hex("#5E6A28"), hex("#8C9A44") }, hex("#D8E27A"), "sour_sap")

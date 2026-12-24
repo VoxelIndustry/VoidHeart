@@ -34,7 +34,7 @@ class StrainSketchTest
     {
         assertThat(StrainSketch.draw(Genome.pure(STALK, LEY))).isNotEqualTo(StrainSketch.draw(Genome.pure(STALK, DARK)));
         var ley = Arrays.stream(StrainSketch.draw(Genome.pure(STALK, LEY, FIXED))).flatMapToInt(Arrays::stream).boxed().toList();
-        assertThat(ley).contains(0xFF277D63);
+        assertThat(ley).contains(StrainSketch.bodyColours(LEY)[1], StrainSketch.bodyColours(LEY)[3]);
     }
 
     @Test

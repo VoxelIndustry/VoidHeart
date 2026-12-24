@@ -62,6 +62,7 @@ public class GlebePotRender extends EntityRenderer<GlebePot, GlebePotRender.Stat
             block.blockPos = pos;
             block.blockState = GlebePotLook.block(part, plant);
             block.wilted = pot.wilted();
+            block.temper = pot.temper();
             if (pot.level() instanceof ClientLevel level)
             {
                 block.biome = level.getBiome(pos);

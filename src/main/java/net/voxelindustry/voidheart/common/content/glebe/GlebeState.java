@@ -14,6 +14,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 import net.voxelindustry.voidheart.common.content.covenant.CovenantBook;
@@ -106,16 +107,37 @@ public final class GlebeState extends SavedData
     /** The plantings whose planter was told of their first ripe cell. Unsaved: told again, a Herbal writes nothing twice. */
     private final IntOpenHashSet               ripened   = new IntOpenHashSet();
     private       boolean                      scheduled;
+    /** What each chunk's cells show of their tempers, told to whoever sees them. */
+    private final CellTempers.Ledger           tempers   = new CellTempers.Ledger();
 
     public GlebeState()
     {
         glebe = new Glebe();
+        glebe.watch(this::noteTemper);
+    }
+
+    private void noteTemper(long position)
+    {
+        var cell = glebe.cell(position);
+        var planting = cell == null ? null : glebe.planting(cell.planting());
+        tempers.note(position, planting == null ? null : planting.genome().expressed(Locus.TEMPER));
+    }
+
+    /** A chunk that loads is told its cells' tempers again, which it never saves. */
+    static void chunkLoaded(ServerLevel level, LevelChunk chunk)
+    {
+        if (growsIn(level))
+            get(level).tempers.loaded(chunk.getPos().pack());
     }
 
     private GlebeState(Saved saved)
     {
         glebe = Glebe.restore(saved.nextPlanting(), saved.nextLineage(), saved.lineages(), saved.plantings(), saved.cells(), saved.hedges(),
                 saved.odd());
+        glebe.watch(this::noteTemper);
+        for (var planting : glebe.plantings())
+            for (long position : planting.cells())
+                noteTemper(position);
         saved.owners().forEach((lineage, owner) ->
         {
             try
@@ -843,6 +865,7 @@ public final class GlebeState extends SavedData
         long now = level.getGameTime();
         gatherTillages(level, now);
         bowers.tick(level, this, trellises.keySet());
+        tempers.tell(level);
         if (glebe.isEmpty() && pending.isEmpty() && parked.isEmpty())
             return;
         if (!parked.isEmpty() && now % 20 == 0)

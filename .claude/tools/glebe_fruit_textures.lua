@@ -46,7 +46,7 @@ mark("barbed", { p = hex("#F2EADC"), t = hex("#CDBFAC"), f = hex("#8F7F78") }, {
 })
 
 -- Sticky strands wound over it and hanging off it in drops
-mark("clinging", { h = hex("#D9B978"), s = hex("#A9824A"), d = hex("#6B4C28") }, {
+mark("clinging", { h = hex("#C8B45A"), s = hex("#6E6A2C"), d = hex("#3E3A18") }, {
   "................",
   "................",
   "................",
@@ -66,7 +66,7 @@ mark("clinging", { h = hex("#D9B978"), s = hex("#A9824A"), d = hex("#6B4C28") },
 })
 
 -- A pale dust lying thick on its shoulders and thinning down it
-mark("drowsy", { w = hex("#DDE2F8"), b = hex("#B4BEEC"), d = hex("#8A8CC4"), v = hex("#6C5C94") }, {
+mark("drowsy", { w = hex("#DDE2F8"), b = hex("#B4BEEC"), d = hex("#9C9AC8"), v = hex("#A8787E") }, {
   "................",
   "................",
   "................",
@@ -86,7 +86,7 @@ mark("drowsy", { w = hex("#DDE2F8"), b = hex("#B4BEEC"), d = hex("#8A8CC4"), v =
 })
 
 -- Split across the middle, two rows of teeth either side of the dark
-mark("gaping", { p = hex("#F0E6D2"), t = hex("#C9B79C"), k = hex("#1C0A14"), r = hex("#7A2234"), R = hex("#B04052"), o = hex("#3E2446") }, {
+mark("gaping", { p = hex("#F0E6D2"), t = hex("#C9B79C"), k = hex("#1C0A14"), r = hex("#7A2234"), R = hex("#B04052"), o = hex("#5E2414") }, {
   "................",
   "................",
   "................",
@@ -106,7 +106,7 @@ mark("gaping", { p = hex("#F0E6D2"), t = hex("#C9B79C"), k = hex("#1C0A14"), r =
 })
 
 -- The bait: 64 by 32
-local SKIN = { hex("#3E2446"), hex("#5A3663"), hex("#7A4E82"), hex("#9C6EA2") }
+local SKIN = { hex("#8C3E1A"), hex("#BE6426"), hex("#E68E3C"), hex("#FAC27A") }
 local FLESH = { hex("#4A1424"), hex("#7A2234"), hex("#9A3244"), hex("#B84A5A") }
 local function hash(x, y, k)
   local n = math.sin(x * 127.1 + y * 311.7 + k * 74.7) * 43758.5453
@@ -140,7 +140,7 @@ mouth(16, 11, false)
 fill(0, 23, 16, 6, FLESH, 8, 4)
 -- The stem and its leaf
 for y = 23, 26 do for x = 16, 19 do sheet:drawPixel(x, y, hash(x, y, 4) > 0.6 and hex("#7A5836") or hex("#5E4127")) end end
-sheet:drawPixel(20, 24, hex("#6FD6C4")); sheet:drawPixel(21, 24, hex("#6FD6C4")); sheet:drawPixel(22, 24, hex("#4AA898")); sheet:drawPixel(21, 23, hex("#6FD6C4")); sheet:drawPixel(22, 23, hex("#6FD6C4"))
+sheet:drawPixel(20, 24, hex("#8FBF60")); sheet:drawPixel(21, 24, hex("#8FBF60")); sheet:drawPixel(22, 24, hex("#5E9648")); sheet:drawPixel(21, 23, hex("#8FBF60")); sheet:drawPixel(22, 23, hex("#8FBF60"))
 -- Rows of teeth, 7 wide and 2 tall: the lower standing points up, the upper hanging points down
 local TOOTH, ROOT = hex("#F0E6D2"), hex("#C9B79C")
 local function teeth(x0, y0, up, from)

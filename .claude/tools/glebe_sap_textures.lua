@@ -25,10 +25,10 @@ local function recolour(from, to, colours, marks)
 end
 
 local function sap(temper, light, main, dark, glint, marks)
-  recolour("item/glebe_sap.png", "item/glebe_sap_" .. temper .. ".png", { [0x7A4E82] = light, [0x5A3663] = main, [0x3E2446] = dark, [0xE6C27A] = glint }, marks)
+  recolour("item/glebe_sap.png", "item/glebe_sap_" .. temper .. ".png", { [0xEBC258] = light, [0xCC962E] = main, [0x8A5A18] = dark, [0xFFF2BE] = glint }, marks)
 end
--- A strand hanging in it, thorns afloat, a pale bloom settled on top, a warm drop, a split like a mouth
-sap("snaring", 0xAE8C54, 0x8A6A3A, 0x5C4424, 0xE8D69A, { { 7, 7, 0x5C4424 }, { 8, 8, 0x5C4424 }, { 8, 9, 0x5C4424 }, { 9, 10, 0x5C4424 } })
+-- An ochre strand hanging in it, thorns afloat, a pale bloom settled on top, a warm drop, a split like a mouth
+sap("snaring", 0x7E5A32, 0x5E4022, 0x3C2814, 0xD9A24A, { { 7, 7, 0xD9A24A }, { 8, 8, 0xD9A24A }, { 8, 9, 0xB07A30 }, { 9, 10, 0xD9A24A }, { 8, 11, 0xB07A30 } })
 sap("thorned", 0xE0D0B8, 0xBFA88E, 0x857060, 0xF6EEDD, { { 6, 9, 0x5E4A40 }, { 7, 8, 0x5E4A40 }, { 10, 10, 0x5E4A40 }, { 11, 9, 0x5E4A40 }, { 8, 11, 0x5E4A40 } })
 sap("soporific", 0xAEB7EC, 0x8791CE, 0x5661A0, 0xE4E8FF, { { 6, 7, 0xC6CEF6 }, { 7, 7, 0xC6CEF6 }, { 8, 7, 0xC6CEF6 }, { 10, 7, 0xC6CEF6 }, { 11, 7, 0xC6CEF6 } })
 sap("nourishing", 0xF0B4C0, 0xD98A9C, 0xA85C74, 0xFFE8DC, { { 8, 9, 0xF0B4C0 }, { 9, 9, 0xF0B4C0 }, { 8, 10, 0xF0B4C0 } })

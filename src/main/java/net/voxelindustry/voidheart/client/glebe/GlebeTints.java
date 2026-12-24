@@ -15,6 +15,7 @@ import net.voxelindustry.voidheart.common.content.glebe.HedgeCrossBlock;
 import net.voxelindustry.voidheart.common.content.glebe.Locus;
 import net.voxelindustry.voidheart.common.content.glebe.StrainSketch;
 import net.voxelindustry.voidheart.common.content.glebe.TrellisBlock;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 import java.util.Set;
@@ -28,7 +29,7 @@ public final class GlebeTints
     /** What a wilted potted plant's leaves and yield brown to. */
     private static final int WILTED       = 0xFFA8925E;
     private static final int WILTED_YIELD = 0xFF7A5A40;
-    /** What its painted leaves do, over their own greens. */
+    /** What its painted leaves and its marks do, over their own colours. */
     private static final int WILTED_PAINT = 0xFFE0A070;
 
     /** What a wilted potted plant's tinted faces brown to: its body the first layer, its painted leaves, its yield any other. */
@@ -37,10 +38,11 @@ public final class GlebeTints
         return layer == 0 ? WILTED : layer == GlebeSheets.PAINTED ? WILTED_PAINT : WILTED_YIELD;
     }
 
-    /** A plant drawn out of the world by its block, browned if it has wilted. It is itself the level its tints are asked of. */
+    /** A plant drawn out of the world by its block, browned if it has wilted, in its temper's marks. It is itself the level both are asked of. */
     static final class Wilting extends MovingBlockRenderState
     {
-        boolean wilted;
+        boolean          wilted;
+        @Nullable Allele temper;
     }
 
     private GlebeTints()
