@@ -157,6 +157,17 @@ public class GlebeSickleSightClientTest implements FabricClientGameTest
         });
         server.runCommand("voidheart glebe grow 200");
         context.waitTicks(5);
+        // A sport of another temper partway up a stalk
+        var up = server.computeOnServer(minecraft ->
+        {
+            var glebe = GlebeState.get(minecraft.overworld()).glebe();
+            return BlockPos.of(java.util.Arrays.stream(glebe.planting(glebe.cell(new BlockPos(STALK_X, CELL, 0).asLong()).planting()).cells())
+                    .filter(cell -> BlockPos.getY(cell) > CELL && glebe.lineageAt(BlockPos.offset(cell, Direction.DOWN)) == glebe.lineageAt(cell)).min().orElseThrow());
+        });
+        server.runCommand("execute positioned " + up.getX() + " " + up.getY() + " " + up.getZ() + " run voidheart glebe sport tread");
+        context.waitTicks(2);
+        expect(server.computeOnServer(minecraft -> SickleSight.of(minecraft.overworld(), up).stream().anyMatch(spot -> spot.position() == up.asLong() && spot.sport())),
+                "no sport sprang up the stalk at " + up);
         record View(String name, double x, double y, double z, double atX, double atY, double atZ)
         {
         }
@@ -168,6 +179,8 @@ public class GlebeSickleSightClientTest implements FabricClientGameTest
             aimFrom(context, server, view.x, view.y, view.z, view.atX, view.atY, view.atZ);
             waitForClient(context, 60, "the " + view.name + " looked at was never outlined", minecraft -> GlebeOutlineRender.edgeCount() > 0);
             context.waitTicks(20);
+            if (view.name.equals("stalk"))
+                expect(context.computeOnClient(minecraft -> GlebeOutlineRender.sheetCount()) > 0, "the sport up the stalk isn't laid in gold");
             context.takeScreenshot("sickle-sight-" + view.name);
         }
     }

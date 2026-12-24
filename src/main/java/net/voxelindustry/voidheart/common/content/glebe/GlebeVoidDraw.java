@@ -206,6 +206,9 @@ final class GlebeVoidDraw
             return CreativeSources.wells(level).covers(BlockPos.of(position));
         if (group != null && group.account.asked() > 0)
             return group.account.met(true);
+        // What a root carries it is drawn at the root's end, however little its own field holds
+        if (group == null && !probing && byCarried.containsKey(position))
+            return false;
         return couldGive(level, BlockPos.of(position));
     }
 

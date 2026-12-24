@@ -52,6 +52,7 @@ public class GlebeHarmoniesClientTest implements FabricClientGameTest
     private static final BlockPos STILL   = new BlockPos(85, CELL + 2, 0);
     private static final BlockPos TAP     = new BlockPos(100, CELL, 0);
     private static final BlockPos BLOOM   = new BlockPos(115, CELL, 0);
+    private static final BlockPos BURIED  = new BlockPos(135, GROUND, 0);
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -196,6 +197,12 @@ public class GlebeHarmoniesClientTest implements FabricClientGameTest
         aimFrom(context, server, 53.5, CELL + 2.5, -6.5, 52, CELL + 0.5, 0.5);
         context.takeScreenshot("glebe-harmony-wind");
         server.runCommand("kill @e[type=husk]");
+
+        // A root's comes up through the ground over it
+        raise(context, server, strain(Allele.ROOT, Allele.SPORE, Allele.NOTHING, Allele.SNARING), BURIED, 1, 120);
+        server.runOnServer(minecraft -> still(minecraft, BURIED.getX() + 4.5, 0.5).addTag("buried"));
+        waitFor(context, server, 100, "a root's wind never slowed a husk three blocks off", minecraft -> slowed(minecraft, "buried"));
+        server.runCommand("kill @e[type=husk]");
     }
 
     private static boolean slowed(MinecraftServer minecraft, String tag)
@@ -221,12 +228,15 @@ public class GlebeHarmoniesClientTest implements FabricClientGameTest
         // By hand, a stack of it
         server.runOnServer(minecraft ->
         {
-            player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-            useOn(player(minecraft), trunk);
+            var player = player(minecraft);
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            useOn(player, trunk);
+            int picked = player.getInventory().countItem(GlebeContent.GLEBE_FRUIT);
+            var level = minecraft.overworld();
+            var left = GlebeState.get(level).larderAt(level, trunk);
+            expect(picked == GlebeBalance.LARDER_HOLDS && (left == null || left.held() == 0), "a hand took " + picked + " fruit and left " + (left == null ? 0 : left.held()));
         });
         context.waitTicks(2);
-        int picked = server.computeOnServer(minecraft -> player(minecraft).getInventory().countItem(GlebeContent.GLEBE_FRUIT));
-        expect(picked == GlebeBalance.LARDER_HOLDS && held(server, trunk) == 0, "a hand took " + picked + " fruit and left " + held(server, trunk));
         expect(ripe(server, ORCHARD) == ripe, "taking from the trunk set the canopy back");
         server.runCommand("clear @a");
 

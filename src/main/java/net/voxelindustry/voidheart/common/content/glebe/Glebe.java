@@ -250,7 +250,7 @@ public final class Glebe
     private final Int2ObjectMap<Planting>         plantings = new Int2ObjectLinkedOpenHashMap<>();
     private final Int2ObjectMap<Lineage>          lineages  = new Int2ObjectLinkedOpenHashMap<>();
     private final Long2ObjectOpenHashMap<Hedge>   hedges    = new Long2ObjectOpenHashMap<>();
-    /** Where sports sprang and still stand, each the one odd plant that gives its patch away. */
+    /** Where sports sprang and still stand, each the odd plant that gives its patch away. Patches grown into one keep each its own. */
     private final LongOpenHashSet                 odd       = new LongOpenHashSet();
     /** What befell lineages since {@link #tilled()} was last drained. Not saved. */
     private final List<Tilled>                    tilled    = new ArrayList<>();

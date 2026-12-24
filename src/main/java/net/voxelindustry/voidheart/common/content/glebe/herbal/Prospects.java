@@ -14,6 +14,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 
 /**
  * What a graft of two strains may look like, from the genes its gardener knows of: the genes that may show at each locus, the plants they make together,
@@ -40,7 +41,9 @@ public record Prospects(Map<Locus, List<Allele>> shows, List<Genome> looks, bool
     {
         var shows = new EnumMap<Locus, List<Allele>>(Locus.class);
         var unknown = EnumSet.noneOf(Locus.class);
-        int heaviest = 0;
+        // The most a child's gene may weigh at each locus, and the most one not known of may
+        var heaviest = new EnumMap<Locus, Integer>(Locus.class);
+        var guessed = new EnumMap<Locus, Integer>(Locus.class);
         for (var locus : Locus.values())
         {
             var ofMother = herbal.hidden(mother, locus, seesHidden);
@@ -51,26 +54,35 @@ public record Prospects(Map<Locus, List<Allele>> shows, List<Genome> looks, bool
                     may.add(egg.dominantOver(pollen) ? egg : pollen);
             if (surprises(ofMother, ofFather, may) || surprises(ofFather, ofMother, may))
                 unknown.add(locus);
-            heaviest += Math.max(heaviest(may), unknown.contains(locus) ? Math.max(heaviest(ofMother.may()), heaviest(ofFather.may())) : 0);
+            guessed.put(locus, unknown.contains(locus) ? Math.max(heaviest(ofMother.may()), heaviest(ofFather.may())) : 0);
+            heaviest.put(locus, Math.max(heaviest(may), guessed.get(locus)));
             shows.put(locus, ordered(may));
         }
+        Predicate<Allele[]> comes = look -> true;
         if (forces != null)
         {
-            // Too light for the mutagen to miss, as far as is known, every child shows its gene alone
-            if (sureFire || heaviest <= GlebeBalance.LIGHT_WEIGHT)
-            {
-                shows.put(forces.locus, List.of(forces));
+            // A child too light for the mutagen to miss, as far as is known, never keeps another gene there
+            int beside = heaviest.values().stream().mapToInt(weight -> weight).sum() - heaviest.get(forces.locus);
+            var may = new LinkedHashSet<>(shows.get(forces.locus));
+            may.removeIf(gene -> sureFire || beside + gene.weight <= GlebeBalance.LIGHT_WEIGHT);
+            may.add(forces);
+            shows.put(forces.locus, ordered(may));
+            if (sureFire || beside + guessed.get(forces.locus) <= GlebeBalance.LIGHT_WEIGHT)
                 unknown.remove(forces.locus);
-            }
-            else
-            {
-                var may = new LinkedHashSet<>(shows.get(forces.locus));
-                may.add(forces);
-                shows.put(forces.locus, ordered(may));
-            }
+            if (LOOKS.contains(forces.locus))
+                comes = look -> look[forces.locus.ordinal()] == forces || heaviest(look, heaviest) > GlebeBalance.LIGHT_WEIGHT;
         }
-        var looks = looks(shows);
-        return new Prospects(shows, looks, looks.size() < LOOKS.stream().mapToLong(locus -> shows.get(locus).size()).reduce(1, (one, other) -> one * other), unknown);
+        var looks = looks(shows, comes);
+        return new Prospects(shows, looks.stream().limit(MOST_LOOKS).map(Genome::pure).toList(), looks.size() > MOST_LOOKS, unknown);
+    }
+
+    /** The most a child of those looks may weigh, by what is known of the genes its looks don't tell of. */
+    private static int heaviest(Allele[] look, Map<Locus, Integer> heaviest)
+    {
+        int weight = 0;
+        for (var locus : Locus.values())
+            weight += LOOKS.contains(locus) ? look[locus.ordinal()].weight : heaviest.get(locus);
+        return weight;
     }
 
     private static int heaviest(Collection<Allele> genes)
@@ -108,7 +120,8 @@ public record Prospects(Map<Locus, List<Allele>> shows, List<Genome> looks, bool
         return false;
     }
 
-    private static List<Genome> looks(Map<Locus, List<Allele>> shows)
+    /** Every plant those genes make together that may come. */
+    private static List<Allele[]> looks(Map<Locus, List<Allele>> shows, Predicate<Allele[]> comes)
     {
         var looks = new ArrayList<Allele[]>();
         looks.add(new Allele[Locus.values().length]);
@@ -120,8 +133,6 @@ public record Prospects(Map<Locus, List<Allele>> shows, List<Genome> looks, bool
             {
                 for (var look : looks)
                 {
-                    if (grown.size() >= MOST_LOOKS)
-                        break;
                     var with = look.clone();
                     with[locus.ordinal()] = gene;
                     grown.add(with);
@@ -129,6 +140,6 @@ public record Prospects(Map<Locus, List<Allele>> shows, List<Genome> looks, bool
             }
             looks = grown;
         }
-        return looks.stream().map(Genome::pure).toList();
+        return looks.stream().filter(comes).toList();
     }
 }

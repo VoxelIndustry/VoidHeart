@@ -7,6 +7,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.BlockHitResult;
@@ -23,6 +24,9 @@ import net.voxelindustry.voidheart.common.energy.VoidEnergy;
 import net.voxelindustry.voidheart.common.energy.creative.CreativeEnergyContent;
 import net.voxelindustry.voidheart.common.energy.grid.VoidGrid;
 import net.voxelindustry.voidheart.common.energy.grid.VoidGridContent;
+import net.voxelindustry.voidheart.common.energy.storage.CellSocketTile;
+import net.voxelindustry.voidheart.common.energy.storage.RubrumCellItem;
+import net.voxelindustry.voidheart.common.energy.storage.RubrumContent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 
 import java.util.List;
@@ -290,10 +294,30 @@ public class GlebeStoreysClientTest implements FabricClientGameTest
                 pylon.fed().entrySet().stream().anyMatch(fed -> fed.getKey().getY() == GROUND && fed.getValue() > 0))),
                 "nothing is drawn where the root meets the supplied field for the carpet in the idle one");
 
+        // Cut off just after a step, it isn't fed the next one by the little its own field comes to hold, which nothing was drawn from
+        var socket = idle.offset(2, 0, 2);
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            level.setBlockAndUpdate(socket, RubrumContent.CELL_SOCKET.defaultBlockState());
+            ((CellSocketTile) level.getBlockEntity(socket)).setCell(new ItemStack(RubrumContent.RUBRUM_CELL));
+        });
+        context.waitTicks(20);
+        int carried = age(server, carpet);
+        waitFor(context, server, 3 * GlebeBalance.STEP_TICKS, () -> "the carpet stopped at age " + carried, minecraft -> age(minecraft, carpet) > carried);
         server.runOnServer(minecraft -> minecraft.overworld().setBlockAndUpdate(WELL, Blocks.AIR.defaultBlockState()));
-        context.waitTicks(2 * GlebeBalance.STEP_TICKS + 20);
         int before = age(server, carpet);
-        context.waitTicks(3 * GlebeBalance.STEP_TICKS);
+        // As late as this, or the root's sprouts there drink it first
+        context.waitTicks(GlebeBalance.STEP_TICKS - 15);
+        server.runOnServer(minecraft ->
+        {
+            var cell = new ItemStack(RubrumContent.RUBRUM_CELL);
+            RubrumCellItem.setCharge(cell, GlebeBalance.VOID_DRAW_PER_CELL * GlebeBalance.STEP_TICKS / 2);
+            ((CellSocketTile) minecraft.overworld().getBlockEntity(socket)).setCell(cell);
+        });
+        context.waitTicks(3);
+        expect(server.computeOnServer(minecraft -> VoidEnergy.availableStanding(minecraft.overworld(), carpet)) > 0, "the idle field holds nothing of its cell's");
+        context.waitTicks(4 * GlebeBalance.STEP_TICKS);
         expect(age(server, carpet) == before, "the carpet kept growing with the field its root meets unsupplied, from age " + before + " to " + age(server, carpet));
         System.out.println("[Glebe storeys] field ends at x " + edge + ", carried carpet stopped at age " + before);
     }
