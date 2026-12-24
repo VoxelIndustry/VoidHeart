@@ -23,6 +23,7 @@ import net.voxelindustry.voidheart.common.content.glebe.Allele;
 import net.voxelindustry.voidheart.common.content.glebe.Genome;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeBalance;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeContent;
+import net.voxelindustry.voidheart.common.content.glebe.GlebeState;
 import net.voxelindustry.voidheart.common.content.glebe.GraftingBenchTile;
 import net.voxelindustry.voidheart.common.content.glebe.Locus;
 import net.voxelindustry.voidheart.common.content.glebe.ScionItem;
@@ -53,6 +54,7 @@ public class GlebeHerbalClientTest implements FabricClientGameTest
 {
     private static final int  CELL = FLAT_FEET;
     private static final UUID MATE = new UUID(5, 6);
+    private static final UUID AWAY = new UUID(7, 8);
 
     /** Shows light and hides ley, which only a graft can tell. */
     private static final Genome STRAIN = Genome.carrying(new Allele[] { CARPET, RUNNER, LIGHT, GLOW, INERT, YIELDS, FIXED }, LEY);
@@ -60,6 +62,10 @@ public class GlebeHerbalClientTest implements FabricClientGameTest
     /** What only the mate grew, and what only they bred. */
     private static final Genome THEIRS = Genome.pure(STALK, SPORE, SEEP, SAP, SNARING, HOLDS, FIXED);
     private static final Genome BRED   = Genome.pure(ROOT, RHIZOME, CARRION, SPORES, SNARING, HOLDS, FIXED);
+
+    /** What a mate away since before Herbals were kept had planted. */
+    private static final Genome PLANTED = Genome.pure(CREEPER, RUNNER, WATER, NOTHING, INERT, YIELDS, FIXED);
+    private static final BlockPos FAR   = new BlockPos(-6, CELL, 0);
 
     private static final BlockPos BENCH = new BlockPos(6, CELL, 0);
     private static final BlockPos SOWN  = new BlockPos(0, CELL, 0);
@@ -168,6 +174,7 @@ public class GlebeHerbalClientTest implements FabricClientGameTest
         });
         expect("Pale Runner".equals(called(server, MATE)), "a mate calls the strain " + called(server, MATE));
         shared(context, server);
+        unwritten(context, server);
 
         // A mate's later name is everyone's, and stays so once they part
         server.runOnServer(minecraft ->
@@ -209,6 +216,23 @@ public class GlebeHerbalClientTest implements FabricClientGameTest
         context.runOnClient(minecraft -> minecraft.gui.setScreen(null));
         context.waitTicks(3);
         expect(server.computeOnServer(minecraft -> !Herbals.get(minecraft).of(player(minecraft).getUUID()).grown().containsKey(THEIRS)), "a mate's strain was written in the player's own Herbal");
+    }
+
+    /** A mate who planted before Herbals were kept and never came back since: theirs is started from what they planted, for the player to read. */
+    private static void unwritten(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runOnServer(minecraft ->
+        {
+            GlebeState.get(minecraft.overworld()).plant(minecraft.overworld(), PLANTED, FAR, AWAY);
+            var self = player(minecraft).getUUID();
+            var covenants = Covenants.get(minecraft);
+            expect(covenants.change(book -> book.invite(self, AWAY)).done() && covenants.change(book -> book.accept(AWAY, self)).done(), "the one away could not join");
+        });
+        waitForClient(context, 40, "what a mate away planted before Herbals never came into it", minecraft -> ClientHerbal.get().grown().containsKey(PLANTED));
+        expectClient(context, "a mate's strain left when another joined", minecraft -> ClientHerbal.get().grown().containsKey(THEIRS));
+        server.runCommand("setblock " + FAR.getX() + " " + FAR.getY() + " " + FAR.getZ() + " air");
+        server.runOnServer(minecraft -> expect(Covenants.get(minecraft).change(book -> book.eject(player(minecraft).getUUID(), AWAY)).done(), "the one away could not be sent away"));
+        waitForClient(context, 40, "the Herbal of one sent away stayed", minecraft -> !ClientHerbal.get().grown().containsKey(PLANTED));
     }
 
     private static void bench(ClientGameTestContext context, TestServerContext server)

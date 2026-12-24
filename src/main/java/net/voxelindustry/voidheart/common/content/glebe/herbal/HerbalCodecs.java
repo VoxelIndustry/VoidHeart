@@ -162,6 +162,13 @@ final class HerbalCodecs
             ByteBufCodecs.optional(constant(Pressure.values())), origin -> Optional.ofNullable(origin.shaped()),
             (where, mother, father, source, shaped) -> new Origin(where, mother.orElse(null), father.orElse(null), source.orElse(null), shaped.orElse(null)));
 
+    private static final StreamCodec<ByteBuf, GeneClues.Graft> GRAFT_SENT = StreamCodec.composite(
+            STRAIN_SENT, GeneClues.Graft::mother,
+            STRAIN_SENT, GeneClues.Graft::father,
+            STRAIN_SENT, GeneClues.Graft::child,
+            ByteBufCodecs.optional(constant(Locus.values())), graft -> Optional.ofNullable(graft.forced()),
+            (mother, father, child, forced) -> new GeneClues.Graft(mother, father, child, forced.orElse(null)));
+
     private static final StreamCodec<ByteBuf, Harmony.Chord> CHORD_SENT = constant(Harmony.chordsOfAll());
 
     static final StreamCodec<ByteBuf, Herbal.Page> PAGE = StreamCodec.composite(
@@ -169,6 +176,7 @@ final class HerbalCodecs
             map(STRAIN_SENT, ORIGIN_SENT), Herbal.Page::grown,
             map(GENE_SENT, ORIGIN_SENT), Herbal.Page::met,
             map(STRAIN_SENT, map(constant(Locus.values()), GENE_SENT.apply(ByteBufCodecs.list()))), Herbal.Page::proven,
+            GRAFT_SENT.apply(ByteBufCodecs.list()), Herbal.Page::grafts,
             CHORD_SENT.apply(ByteBufCodecs.list()), Herbal.Page::found,
             constant(Bower.values()).apply(ByteBufCodecs.list()), Herbal.Page::bowers,
             Herbal.Page::new);

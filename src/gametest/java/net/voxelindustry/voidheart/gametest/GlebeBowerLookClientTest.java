@@ -141,6 +141,8 @@ public class GlebeBowerLookClientTest implements FabricClientGameTest
         context.waitTicks(5);
         expect(server.computeOnServer(minecraft -> GlebeState.get(minecraft.overworld()).bowers().told(trellis).does().contains(raised.first)),
                 "the command raised no " + raised.name() + " at " + trellis);
+        expect(raised.second == null || server.computeOnServer(minecraft -> GlebeState.get(minecraft.overworld()).bowers().told(trellis).does().contains(raised.second)),
+                "its creepers add no " + raised.second + ": " + told(server, trellis));
         if (garden == 0)
             sickle(context, server, trellis);
         jade(context, server, trellis, raised.first.id(), "glebe-bower-jade-" + raised.name());
@@ -179,6 +181,8 @@ public class GlebeBowerLookClientTest implements FabricClientGameTest
                 aimFrom(context, server, at.x + 0.9, CELL + 0.1, at.z - 1.7, at.x, CELL + 0.75, at.z);
                 server.runCommand("execute as @a at @s run voidheart glebe bower dew " + drops);
                 context.waitTicks(5);
+                int hung = server.computeOnServer(minecraft -> GlebeState.get(minecraft.overworld()).bowers().told(trellis).drops());
+                expect(hung == drops, hung + " drops hang there rather than " + drops);
                 context.takeScreenshot("glebe-bower-dew-" + raised.first.id() + "-" + drops);
             }
         hideGui(context, false);

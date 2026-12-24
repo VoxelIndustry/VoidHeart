@@ -191,6 +191,16 @@ class BowerTest
     }
 
     @Test
+    void aNearerTrellisThatCannotReachACellLeavesIt()
+    {
+        // A row along the edge of what the first looks over, some of it nearer to a second that looks no further than the column before it
+        var glebe = new Garden().bed(strain(CARPET, LEY), RIPE, patch(SURFACE, 18, 10, 1, 9)).bed(strain(CANOPY, HUNGRY), RIPE, patch(LEAVES, 18, 10, 1, 9))
+                .bed(strain(STALK, FRUIT), RIPE, column(3, 10, 4)).grown();
+        assertThat(look(glebe, at(9, SURFACE, 14)).bower(false)).isEqualTo(Bower.LENT);
+        assertThat(look(glebe, at(10, SURFACE, 14)).floor().cells().size()).as("one that reaches it takes what is nearer to it").isLessThan(9);
+    }
+
+    @Test
     void aRoofOfHeadsIsAsRipeAsItComes()
     {
         var glebe = new Garden().bed(strain(CARPET), RIPE, patch(SURFACE, 5, 5, 3, 3)).bed(strain(CANOPY, SOPORIFIC, ARMED), GROWN, patch(LEAVES, 5, 5, 3, 3))

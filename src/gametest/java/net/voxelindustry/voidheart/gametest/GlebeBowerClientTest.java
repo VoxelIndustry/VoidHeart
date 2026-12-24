@@ -15,6 +15,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
@@ -287,6 +288,18 @@ public class GlebeBowerClientTest implements FabricClientGameTest
         });
         context.waitTicks(25);
         expect(fading(server) == 1, "a blow given didn't end the rest");
+        // One that kills is a blow as well
+        waitFor(context, server, GlebeBalance.REST_AFTER_BLOW + 40, "rest never came back after a blow given", minecraft -> BowerRests.fading(player(minecraft)) > 1);
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            var pig = minecraft.overworld().getEntitiesOfClass(Pig.class, player.getBoundingBox().inflate(4)).getFirst();
+            pig.setHealth(0.5F);
+            player.attack(pig);
+            expect(!pig.isAlive(), "the pig outlived the blow with " + pig.getHealth() + " health");
+        });
+        context.waitTicks(25);
+        expect(fading(server) == 1, "a killing blow didn't end the rest");
         server.runCommand("kill @e[type=pig]");
         server.runCommand("kill @e[type=item]");
     }

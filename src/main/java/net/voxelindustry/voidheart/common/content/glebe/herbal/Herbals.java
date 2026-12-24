@@ -124,8 +124,8 @@ public final class Herbals extends SavedData
         ServerPlayNetworking.send(player, new HerbalPayloads.Mates(names));
         for (var mate : mates)
         {
-            if (!before.contains(mate) && byPlayer.containsKey(mate))
-                ServerPlayNetworking.send(player, new HerbalPayloads.MateWritten(mate, byPlayer.get(mate).whole()));
+            if (!before.contains(mate))
+                ServerPlayNetworking.send(player, new HerbalPayloads.MateWritten(mate, opened(server, mate).whole()));
         }
     }
 

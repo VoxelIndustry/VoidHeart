@@ -145,6 +145,44 @@ class HerbalTest
     }
 
     @Test
+    void oneMatesGraftSettlesWhatAnothersLeftOpen()
+    {
+        var own = new Herbal();
+        var mate = new Herbal();
+        var mother = feeding(LIGHT, WATER);
+        var father = feeding(LIGHT, SEEP);
+        own.graft(mother, father, feeding(WATER, SEEP), null, false);
+        assertThat(own.hidden(mother, Locus.FEED, false).gene()).as("the father may hide what the child showed").isNull();
+        mate.graft(father, father, feeding(SEEP, SEEP), null, false);
+        assertThat(mate.hidden(father, Locus.FEED, false).gene()).isEqualTo(SEEP);
+
+        // As a client reads them, a whole Herbal first and then what is written since
+        var copy = new Herbal();
+        copy.read(new Herbal().whole());
+        copy.read(own.news());
+        var mates = new Herbal();
+        mates.read(mate.whole());
+        var together = Herbal.together(copy, List.of(mates));
+        assertThat(together.hidden(mother, Locus.FEED, false).gene()).as("so it came from the mother").isEqualTo(WATER);
+        assertThat(copy.hidden(mother, Locus.FEED, false).gene()).as("each keeps their own").isNull();
+        assertThat(Herbal.together(mates, List.of(copy)).hidden(mother, Locus.FEED, false).gene()).isEqualTo(WATER);
+    }
+
+    @Test
+    void aGraftThatProvesNothingYetIsStillTold()
+    {
+        var herbal = new Herbal();
+        var plain = feeding(LIGHT, LIGHT);
+        herbal.grow(plain, false);
+        herbal.graft(plain, plain, plain, null, false);
+        herbal.news();
+        herbal.graft(plain, plain, plain, null, false);
+        assertThat(herbal.news()).as("the same graft again").isNull();
+        herbal.graft(plain, plain, feeding(LIGHT, DARK), null, false);
+        assertThat(herbal.news().grafts()).hasSize(1);
+    }
+
+    @Test
     void aCopyKeepsUpFromPages()
     {
         var herbal = new Herbal();

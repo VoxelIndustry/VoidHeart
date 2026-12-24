@@ -8,7 +8,6 @@ import net.voxelindustry.voidheart.common.content.glebe.Locus;
 import net.voxelindustry.voidheart.common.content.glebe.herbal.StrainNames.Given;
 import org.jspecify.annotations.Nullable;
 
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -16,6 +15,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 
 /**
  * What one gardener's Herbal holds, written by what they do: every strain they have grown and where it came from, every gene they have met and where,
@@ -34,10 +34,11 @@ public final class Herbal
     /**
      * What a copy of the Herbal has yet to hear of.
      *
-     * @param whole whether it is all there is, a copy starting over from it
+     * @param whole  whether it is all there is, a copy starting over from it
+     * @param grafts the grafts behind what is proven, which may prove more beside a mate's
      */
     public record Page(boolean whole, Map<Genome, Origin> grown, Map<Allele, Origin> met, Map<Genome, Map<Locus, List<Allele>>> proven,
-                       List<Harmony.Chord> found, List<Bower> bowers)
+                       List<GeneClues.Graft> grafts, List<Harmony.Chord> found, List<Bower> bowers)
     {
     }
 
@@ -62,7 +63,7 @@ public final class Herbal
     private final LinkedHashMap<Genome, Origin> loose = new LinkedHashMap<>();
     private final LinkedHashMap<Allele, Origin> met   = new LinkedHashMap<>();
     private final LinkedHashMap<Genome, Given>  named = new LinkedHashMap<>();
-    private final GeneClues                     clues = new GeneClues();
+    private final GeneClues                     clues;
 
     private final LinkedHashSet<Harmony.Chord>  found = new LinkedHashSet<>();
     private final LinkedHashSet<Bower>          bowers = new LinkedHashSet<>();
@@ -70,11 +71,18 @@ public final class Herbal
     private final Set<Genome> newlyGrown  = new LinkedHashSet<>();
     private final Set<Allele> newlyMet    = new LinkedHashSet<>();
     private final Set<Genome> newlyProven = new LinkedHashSet<>();
+    private final Set<GeneClues.Graft> newlyBred = new LinkedHashSet<>();
     private final Set<Harmony.Chord> newlyFound = new LinkedHashSet<>();
     private final Set<Bower> newlyRaised = new LinkedHashSet<>();
 
     public Herbal()
     {
+        this(new GeneClues());
+    }
+
+    private Herbal(GeneClues clues)
+    {
+        this.clues = clues;
     }
 
     static Herbal restore(Saved saved)
@@ -137,7 +145,10 @@ public final class Herbal
     {
         meet(child, origin, seesHidden);
         remember(child, origin);
-        newlyProven.addAll(clues.read(new GeneClues.Graft(mother, father, child, forced)));
+        var graft = new GeneClues.Graft(mother, father, child, forced);
+        if (!clues.kept(graft))
+            newlyBred.add(graft);
+        newlyProven.addAll(clues.read(graft));
         clues.trim(MOST_PROVEN, grown::containsKey);
     }
 
@@ -273,23 +284,21 @@ public final class Herbal
 
     /**
      * A gardener's Herbal read together with their mates': every strain and gene any of them wrote, what all their grafts prove between them, and the
-     * harmonies any found and bowers any raised. Where two wrote the same, it is told as its reader wrote it. Their own strains come after their mates', as the last grown. Names
-     * are kept apart, by {@link StrainNames}.
+     * harmonies any found and bowers any raised. Where two wrote the same, it is told as its reader wrote it. Their own strains come after their mates', as
+     * the last grown. Names are kept apart, by {@link StrainNames}.
      */
     public static Herbal together(Herbal own, Collection<Herbal> mates)
     {
-        var all = new Herbal();
+        var all = new Herbal(GeneClues.together(Stream.concat(Stream.of(own), mates.stream()).map(herbal -> herbal.clues).toList()));
         for (var mate : mates)
             mate.grown.forEach(all.grown::putIfAbsent);
         own.grown.forEach(all.grown::putLast);
         all.met.putAll(own.met);
-        all.clues.join(own.clues);
         all.found.addAll(own.found);
         all.bowers.addAll(own.bowers);
         for (var mate : mates)
         {
             mate.met.forEach(all.met::putIfAbsent);
-            all.clues.join(mate.clues);
             all.found.addAll(mate.found);
             all.bowers.addAll(mate.bowers);
         }
@@ -301,13 +310,14 @@ public final class Herbal
     /** Everything in it, for a copy starting over. */
     public Page whole()
     {
-        return new Page(true, new LinkedHashMap<>(grown), new LinkedHashMap<>(met), proven(clues.strains()), List.copyOf(found), List.copyOf(bowers));
+        return new Page(true, new LinkedHashMap<>(grown), new LinkedHashMap<>(met), proven(clues.strains()), clues.grafts(), List.copyOf(found),
+                List.copyOf(bowers));
     }
 
     /** What was written since this was last asked, or null for nothing. */
     @Nullable Page news()
     {
-        if (newlyGrown.isEmpty() && newlyMet.isEmpty() && newlyProven.isEmpty() && newlyFound.isEmpty() && newlyRaised.isEmpty())
+        if (newlyGrown.isEmpty() && newlyMet.isEmpty() && newlyProven.isEmpty() && newlyBred.isEmpty() && newlyFound.isEmpty() && newlyRaised.isEmpty())
             return null;
         var strains = new LinkedHashMap<Genome, Origin>();
         for (var strain : newlyGrown)
@@ -316,10 +326,11 @@ public final class Herbal
         var genes = new LinkedHashMap<Allele, Origin>();
         for (var gene : newlyMet)
             genes.put(gene, met.get(gene));
-        var page = new Page(false, strains, genes, proven(newlyProven), List.copyOf(newlyFound), List.copyOf(newlyRaised));
+        var page = new Page(false, strains, genes, proven(newlyProven), List.copyOf(newlyBred), List.copyOf(newlyFound), List.copyOf(newlyRaised));
         newlyGrown.clear();
         newlyMet.clear();
         newlyProven.clear();
+        newlyBred.clear();
         newlyFound.clear();
         newlyRaised.clear();
         return page;
@@ -334,13 +345,13 @@ public final class Herbal
             met.clear();
             found.clear();
             bowers.clear();
-            for (var strain : new ArrayList<>(clues.strains()))
-                clues.take(strain, Map.of());
+            clues.clear();
         }
         grown.putAll(page.grown());
         met.putAll(page.met());
         found.addAll(page.found());
         bowers.addAll(page.bowers());
         page.proven().forEach(clues::take);
+        clues.takeGrafts(page.grafts());
     }
 }

@@ -300,8 +300,14 @@ public class GlebePerformanceClientTest implements FabricClientGameTest
                     raised++;
             return raised;
         });
-        log(context, "bowers standing: " + stood + " of " + BOWERS_ACROSS * BOWERS_ACROSS);
+        expect(stood == BOWERS_ACROSS * BOWERS_ACROSS, "only " + stood + " bowers stand of " + BOWERS_ACROSS * BOWERS_ACROSS);
         context.waitTicks(200);
+        var idle = server.computeOnServer(minecraft ->
+        {
+            var bowers = GlebeState.get(minecraft.overworld()).bowers();
+            return trellises(x0).stream().filter(trellis -> bowers.told(trellis).does().isEmpty() || !bowers.told(trellis).awake()).toList();
+        });
+        expect(idle.isEmpty(), "no bower stands awake at " + idle);
         aimCamera(server, x0 + across / 2.0, FLAT_FEET + 22, Z0 - 14, x0 + across / 2.0, FLAT_FEET, Z0 + across / 2.0);
         context.waitTicks(10);
         context.takeScreenshot("glebe-performance-bowers");

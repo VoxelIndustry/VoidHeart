@@ -77,7 +77,7 @@ public record BowerSite(Storey floor, Storey roof, Storey stalks, Storey creeper
     /**
      * Looks over what grows within a Trellis's reach.
      *
-     * @param others the other Trellises that could hold a bower: a cell nearer to one of those serving it is theirs
+     * @param others the other Trellises that could hold a bower: a cell in reach of one serving it, and nearer to it, is theirs
      */
     static BowerSite look(Glebe glebe, GlebeGround ground, long trellis, long[] others)
     {
@@ -149,10 +149,18 @@ public record BowerSite(Storey floor, Storey roof, Storey stalks, Storey creeper
         for (long other : others)
         {
             long theirs = distance(other, position);
-            if ((theirs < mine || theirs == mine && other < trellis) && ground.trains(other, lineage))
+            if ((theirs < mine || theirs == mine && other < trellis) && reaches(other, position) && ground.trains(other, lineage))
                 return false;
         }
         return true;
+    }
+
+    /** Whether a Trellis looks as far as a cell. The nearer of two may not, since each looks over a cube. */
+    private static boolean reaches(long trellis, long position)
+    {
+        int reach = GlebeBalance.TRELLIS_REACH;
+        return Math.abs(BlockPos.getX(trellis) - BlockPos.getX(position)) <= reach && Math.abs(BlockPos.getY(trellis) - BlockPos.getY(position)) <= reach
+            && Math.abs(BlockPos.getZ(trellis) - BlockPos.getZ(position)) <= reach;
     }
 
     private static long distance(long from, long to)

@@ -9,6 +9,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import org.jspecify.annotations.Nullable;
@@ -66,16 +68,23 @@ public final class BowerRests
     {
         ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, base, taken, blocked) ->
         {
-            long now = entity.level().getGameTime();
-            if (source.getEntity() instanceof ServerPlayer striker && striker != entity)
-                BLOWS.put(striker.getUUID(), now);
-            if (!(entity instanceof ServerPlayer struck))
-                return;
-            BLOWS.put(struck.getUUID(), now);
-            wear(struck);
+            blow(entity, source);
+            if (entity instanceof ServerPlayer struck)
+                wear(struck);
         });
+        // A blow that kills is only told of here
+        ServerLivingEntityEvents.AFTER_DEATH.register(BowerRests::blow);
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> BLOWS.remove(handler.getPlayer().getUUID()));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> BLOWS.clear());
+    }
+
+    private static void blow(LivingEntity entity, DamageSource source)
+    {
+        long now = entity.level().getGameTime();
+        if (source.getEntity() instanceof ServerPlayer striker && striker != entity)
+            BLOWS.put(striker.getUUID(), now);
+        if (entity instanceof ServerPlayer struck)
+            BLOWS.put(struck.getUUID(), now);
     }
 
     /** Whether a player gave or took a blow too lately to rest. */
