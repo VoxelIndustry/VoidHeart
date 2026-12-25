@@ -25,6 +25,7 @@ class OrganScoreTest
             assertThat(OrganHymn.at(tick, TOTAL, 7, 3, FrameForm.FLESH)).isEqualTo(OrganScores.get(net.minecraft.resources.Identifier.fromNamespaceAndPath("voidheart", "flesh")).at(tick, TOTAL, 3));
             assertThat(OrganHymn.at(tick, TOTAL, 7, 3, FrameForm.EARTH)).isEqualTo(OrganScores.get(net.minecraft.resources.Identifier.fromNamespaceAndPath("voidheart", "earth")).at(tick, TOTAL, 3));
             assertThat(OrganHymn.at(tick, TOTAL, 7, 3, FrameForm.METAL)).isEqualTo(OrganScores.get(net.minecraft.resources.Identifier.fromNamespaceAndPath("voidheart", "metal")).at(tick, TOTAL, 3));
+            assertThat(OrganHymn.at(tick, TOTAL, 7, 3, FrameForm.WRAITH)).isEqualTo(OrganScores.get(net.minecraft.resources.Identifier.fromNamespaceAndPath("voidheart", "wraith")).at(tick, TOTAL, 3));
             assertThat(OrganHymn.at(tick, TOTAL, 7, 3, null)).isEqualTo(OrganHymn.at(tick, TOTAL, 7, 3));
         }
     }

@@ -135,6 +135,7 @@ public class VoidHeartItems
     public static Item SHORES_MOSAIC_FRAGMENT;
     public static Item STUDY_LEAF;
     public static Item FOLIO;
+    public static Item STELE_RUBBING;
     public static Item BLACK_BLOOD;
     public static Item PILGRIM_CLOTH;
     public static Item COVENANT_BANNER;
@@ -227,6 +228,7 @@ public class VoidHeartItems
         net.voxelindustry.voidheart.common.content.backportal.BackPortalContent.registerItems();
         net.voxelindustry.voidheart.common.content.travelanchor.TravelAnchorContent.registerItems();
         net.voxelindustry.voidheart.common.content.underway.UnderwayTools.registerItems();
+        net.voxelindustry.voidheart.common.content.palatine.wreck.WreckContent.registerItems();
         WRIGGLING_BRAIN = registerItem("wriggling_brain", Item::new);
         HEARTWOOD_KNOT = registerItem("heartwood_knot", Item::new);
         BANKED_EMBER = registerItem("banked_ember", Item::new);
@@ -258,12 +260,14 @@ public class VoidHeartItems
         ALMONERS_PURSE = registerItem("almoners_purse", net.voxelindustry.voidheart.common.content.shores.pilgrim.AlmonersPurseItem::new);
         THURIFERS_CENSER = registerItem("thurifers_censer", net.voxelindustry.voidheart.common.content.shores.pilgrim.ThurifersCenserItem::new);
         PRECENTORS_BATON = registerItem("precentors_baton", net.voxelindustry.voidheart.common.content.shores.pilgrim.PrecentorsBatonItem::new);
+        net.voxelindustry.voidheart.common.content.palatine.mask.KeeperMasks.registerItems();
         DAEDALUS_CARVING_FRAGMENT = registerItem("daedalus_carving_fragment", properties -> new net.voxelindustry.voidheart.common.content.carving.CarvingFragmentItem(
                 properties.rarity(net.minecraft.world.item.Rarity.RARE), net.voxelindustry.voidheart.common.content.carving.CarvingKind.DAEDALUS));
         SHORES_MOSAIC_FRAGMENT = registerItem("shores_mosaic_fragment", properties -> new net.voxelindustry.voidheart.common.content.carving.CarvingFragmentItem(
                 properties.rarity(net.minecraft.world.item.Rarity.RARE), net.voxelindustry.voidheart.common.content.carving.CarvingKind.SHORES));
         STUDY_LEAF = registerItem("study_leaf", net.voxelindustry.voidheart.common.content.atelier.StudyLeafItem::new);
         FOLIO = registerItem("folio", net.voxelindustry.voidheart.common.content.shores.FolioItem::new);
+        STELE_RUBBING = registerItem("stele_rubbing", net.voxelindustry.voidheart.common.content.palatine.stele.SteleRubbingItem::new);
         BLACK_BLOOD = registerItem("black_blood", properties -> new Item(properties.stacksTo(16).craftRemainder(Items.GLASS_BOTTLE)));
         PILGRIM_CLOTH = registerItem("pilgrim_cloth", Item::new);
         COVENANT_BANNER = registerItem("covenant_banner", properties -> new net.voxelindustry.voidheart.common.content.shores.banner.CovenantBannerItem(properties.stacksTo(1)
@@ -344,6 +348,15 @@ public class VoidHeartItems
         registerSpawnEgg("gyre", VoidHeartEntities.GYRE);
         registerSpawnEgg("votary", VoidHeartEntities.VOTARY);
         registerSpawnEgg("usher", VoidHeartEntities.USHER);
+        registerSpawnEgg("pallbearer", net.voxelindustry.voidheart.common.content.palatine.keeper.KeeperContent.PALLBEARER);
+        registerSpawnEgg("verger", net.voxelindustry.voidheart.common.content.palatine.keeper.KeeperContent.VERGER);
+        registerSpawnEgg("footman", net.voxelindustry.voidheart.common.content.palatine.footman.FootmanContent.FOOTMAN);
+        registerSpawnEgg("nightjar", net.voxelindustry.voidheart.common.content.palatine.keeper.KeeperContent.NIGHTJAR);
+        registerSpawnEgg("gisant", net.voxelindustry.voidheart.common.content.palatine.keeper.KeeperContent.GISANT);
+        registerSpawnEgg("high_seneschal", net.voxelindustry.voidheart.common.content.palatine.seneschal.SeneschalContent.SENESCHAL);
+        registerSpawnEgg("forge_master", net.voxelindustry.voidheart.common.content.palatine.forge.ForgeContent.MASTER);
+        registerSpawnEgg("quickening", net.voxelindustry.voidheart.common.content.palatine.quickening.QuickeningContent.QUICKENING);
+        registerSpawnEgg("handmaiden", net.voxelindustry.voidheart.common.content.palatine.keeper.KeeperContent.HANDMAIDEN);
         registerSpawnEgg("treant", VoidHeartEntities.TREANT);
         registerSpawnEgg("marionette_soldier", VoidHeartEntities.MARIONETTE_SOLDIER);
         registerSpawnEgg("marionette_dancer", VoidHeartEntities.MARIONETTE_DANCER);

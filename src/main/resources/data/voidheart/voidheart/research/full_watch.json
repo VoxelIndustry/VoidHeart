@@ -1,0 +1,17 @@
+{
+  "tier": 4,
+  "constellation": "abominations",
+  "icon": "voidheart:tending_bell",
+  "insight_cost": 72,
+  "knowledge_cost": 30000,
+  "knowledge_per_second": 5,
+  "strain": 95,
+  "requires": [
+    "voidheart:standing_watch",
+    "voidheart:third_rank"
+  ],
+  "hidden_until": [
+    "voidheart:standing_watch",
+    "voidheart:third_rank"
+  ]
+}

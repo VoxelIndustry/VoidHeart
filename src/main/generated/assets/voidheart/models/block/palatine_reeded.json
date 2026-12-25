@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "voidheart:block/palatine/dressed_2",
+    "side": "voidheart:block/palatine/reeded"
+  }
+}

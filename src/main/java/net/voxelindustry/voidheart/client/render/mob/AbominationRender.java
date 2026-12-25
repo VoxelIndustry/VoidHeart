@@ -18,6 +18,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.model.abomination.AbominationModel;
 import net.voxelindustry.voidheart.client.render.state.AbominationRenderState;
 import net.voxelindustry.voidheart.common.content.abomination.Abomination;
@@ -32,6 +33,7 @@ import net.voxelindustry.voidheart.common.content.abomination.graven.GravenHide;
 import net.voxelindustry.voidheart.common.content.abomination.graven.HideRules;
 import net.voxelindustry.voidheart.common.content.rune.GlyphRole;
 import net.voxelindustry.voidheart.common.content.rune.RuneCasting;
+import org.jspecify.annotations.Nullable;
 
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -82,6 +84,11 @@ public class AbominationRender extends MobRenderer<Abomination, AbominationRende
         for (int stage = 1; stage <= Wounds.DEEPEST; stage++)
             PATCHES[stage] = Identifier.fromNamespaceAndPath(MODID, "textures/entity/abomination/wounds/metal_patched_" + stage + ".png");
     }
+
+    /** A Wraith's eyes, a dim violet deep in their sockets, lit whatever its blood and out of phase too. */
+    private static final RenderType WRAITH_EYES = RenderTypes.eyes(Identifier.fromNamespaceAndPath(MODID, "textures/entity/abomination/wraith_glow.png"));
+    /** In blocks, how far to its side a Wraith slips as a blow goes through it. */
+    private static final double SLIP_SHIFT = 0.7;
 
     public static final RenderType ICHOR_GLOW = RenderTypes.eyes(Identifier.fromNamespaceAndPath(MODID, "textures/entity/abomination/ichor_glow.png"));
     /** Ichor's gold, and how its veins pulse: ticks a beat, and the share of the glow left at its lowest. */
@@ -154,13 +161,25 @@ public class AbominationRender extends MobRenderer<Abomination, AbominationRende
         });
         itemModelResolver = context.getItemModelResolver();
         // Only an upright body ever holds anything
-        addLayer(new ItemInHandLayer<>(this));
+        // What an upright Wraith holds goes out of phase with it
+        addLayer(new ItemInHandLayer<>(this)
+        {
+            @Override
+            public void submit(PoseStack poseStack, SubmitNodeCollector collector, int lightCoords, AbominationRenderState state, float yRot, float xRot)
+            {
+                if (state.presence > 0.6F)
+                    super.submit(poseStack, collector, lightCoords, state, yRot, xRot);
+            }
+        });
         addLayer(new RenderLayer<>(this)
         {
             @Override
             public void submit(PoseStack poseStack, SubmitNodeCollector collector, int lightCoords, AbominationRenderState state, float yRot, float xRot)
             {
-                if (!state.isInvisible && state.design != null && state.design.blood() == BloodTier.ICHOR)
+                if (state.isInvisible || state.design == null)
+                    return;
+                submitEyes(getParentModel(), state, poseStack, collector, lightCoords, state.outlineColor);
+                if (state.design.blood() == BloodTier.ICHOR)
                     submitGlow(getParentModel(), state, poseStack, collector, lightCoords, state.outlineColor);
             }
         });
@@ -169,7 +188,8 @@ public class AbominationRender extends MobRenderer<Abomination, AbominationRende
             @Override
             public void submit(PoseStack poseStack, SubmitNodeCollector collector, int lightCoords, AbominationRenderState state, float yRot, float xRot)
             {
-                if (state.design == null)
+                // Out of phase it is only the shape of itself, its hide too faint to bear marks
+                if (state.design == null || state.presence < 1)
                     return;
                 if (state.wounds > 0)
                     coloredCutoutModelCopyLayerRender(getParentModel(), wounds(state.design.form())[state.wounds], poseStack, collector, lightCoords,
@@ -192,7 +212,7 @@ public class AbominationRender extends MobRenderer<Abomination, AbominationRende
             @Override
             public void submit(PoseStack poseStack, SubmitNodeCollector collector, int lightCoords, AbominationRenderState state, float yRot, float xRot)
             {
-                if (state.design == null || state.isInvisible)
+                if (state.design == null || state.isInvisible || state.presence < 1)
                     return;
                 // The cuts over the wounds, then their glow over the cuts
                 for (int mark = 0; mark < state.graven.length && mark < GRAVEN.length; mark++)
@@ -200,6 +220,14 @@ public class AbominationRender extends MobRenderer<Abomination, AbominationRende
                 submitGravenGlow(getParentModel(), state, poseStack, collector, lightCoords, state.outlineColor);
             }
         });
+    }
+
+    /** Lights a Wraith's eyes on a body already posed; nothing for any other form. */
+    public static void submitEyes(AbominationModel model, AbominationRenderState state, PoseStack poseStack, SubmitNodeCollector collector, int lightCoords,
+                                  int outlineColor)
+    {
+        if (state.design != null && state.design.form() == FrameForm.WRAITH)
+            collector.order(1).submitModel(model, state, poseStack, WRAITH_EYES, lightCoords, OverlayTexture.NO_OVERLAY, -1, null, outlineColor);
     }
 
     /** Lays Ichor's glowing veins over a body already posed, pulsing on its own beat. */
@@ -309,6 +337,8 @@ public class AbominationRender extends MobRenderer<Abomination, AbominationRende
         state.bellow = abomination.bellow(partialTicks);
         state.wounds = Wounds.stage(abomination.getHealth(), abomination.getMaxHealth());
         state.patched = abomination.patched();
+        state.presence = abomination.wraith().presence(partialTicks);
+        state.slip = abomination.wraith().shift(partialTicks);
         state.graven = gravenColours(abomination);
         state.bristle = abomination.hurtTime <= 0 || abomination.hurtDuration <= 0 ? 0
                 : Math.clamp((abomination.hurtTime - partialTicks) / abomination.hurtDuration, 0, 1);
@@ -327,6 +357,34 @@ public class AbominationRender extends MobRenderer<Abomination, AbominationRende
     public Identifier getTextureLocation(AbominationRenderState state)
     {
         return state.design == null ? texture(FrameForm.FLESH, BloodTier.MAKER) : texture(state.design.form(), state.design.blood());
+    }
+
+    @Override
+    protected @Nullable RenderType getRenderType(AbominationRenderState state, boolean isBodyVisible, boolean forceTransparent, boolean appearGlowing)
+    {
+        return state.presence < 1 && isBodyVisible ? RenderTypes.entityTranslucentCull(getTextureLocation(state))
+                : super.getRenderType(state, isBodyVisible, forceTransparent, appearGlowing);
+    }
+
+    @Override
+    protected int getModelTint(AbominationRenderState state)
+    {
+        return state.presence < 1 ? ARGB.white(Mth.floor(state.presence * 255)) : super.getModelTint(state);
+    }
+
+    @Override
+    protected float getShadowRadius(AbominationRenderState state)
+    {
+        return super.getShadowRadius(state) * state.presence;
+    }
+
+    @Override
+    public Vec3 getRenderOffset(AbominationRenderState state)
+    {
+        if (state.slip == 0)
+            return super.getRenderOffset(state);
+        float yaw = state.bodyRot * Mth.DEG_TO_RAD;
+        return super.getRenderOffset(state).add(Mth.cos(yaw) * state.slip * SLIP_SHIFT, 0, Mth.sin(yaw) * state.slip * SLIP_SHIFT);
     }
 
     public static Identifier texture(FrameForm form, BloodTier blood)

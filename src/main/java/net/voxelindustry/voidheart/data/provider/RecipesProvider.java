@@ -600,6 +600,13 @@ public class RecipesProvider extends FabricRecipeProvider
             offerTierRecipe("warp_blight_crossbow", VoidHeartItems.WARP_BLIGHT_CROSSBOW, VoidHeartItems.VOID_BLIGHT_CROSSBOW,
                     VoidHeartItems.ASCENDED_ORICHALCUM_INGOT, VoidHeartItems.WARP_SHARD, VoidHeartItems.PILGRIM_CLOTH, VoidHeartItems.PILGRIM_CLOTH);
 
+            // One pylon's core broken up over as many spikes as it will feed for a minute each
+            offerAltarRecipe("disruption_spike", new ItemStack(net.voxelindustry.voidheart.common.content.palatine.wreck.WreckContent.DISRUPTION_SPIKE, 8),
+                    net.voxelindustry.voidheart.common.content.palatine.wreck.WreckContent.DISRUPTION_CORE,
+                    VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.SEETHING_STEEL_INGOT,
+                    VoidHeartItems.OBSIDIAN_SHARD, VoidHeartItems.OBSIDIAN_SHARD,
+                    VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD);
+
             // A membrane is what lets some things through and not others
             offerAltarRecipe("permeable_barrier_item", VoidHeartItems.PERMEABLE_BARRIER, Blocks.GLASS,
                     VoidHeartItems.OBSIDIAN_SHARD, VoidHeartItems.OBSIDIAN_SHARD, VoidHeartItems.OBSIDIAN_SHARD, VoidHeartItems.OBSIDIAN_SHARD,
@@ -1329,6 +1336,17 @@ public class RecipesProvider extends FabricRecipeProvider
                     AbominationContent.KNEADED_EARTH_BLOCK, Items.BONE_BLOCK, pride, pride, plate, plate, pearl, pearl);
             offerAltarRecipe("large_metal_frame", AbominationContent.frameItem(FrameSize.LARGE, FrameForm.METAL), VoidHeartBlocks.LISTLESS_LEAD_BLOCK,
                     VoidHeartBlocks.LISTLESS_LEAD_BLOCK, Items.BONE_BLOCK, wrath, wrath, plate, plate, pearl, pearl);
+
+            // Wraiths' ink and the coast's cloth and blood, wound over bone; the largest needs a shard of the halls its secret was seen in
+            var envy = VoidHeartItems.COVETOUS_COPPER_INGOT;
+            var ink = VoidHeartItems.WRAITH_INK;
+            var cloth = VoidHeartItems.PILGRIM_CLOTH;
+            offerAltarRecipe("small_wraith_frame", AbominationContent.frameItem(FrameSize.SMALL, FrameForm.WRAITH), AbominationContent.WRAITH_WITHERS,
+                    ink, ink, cloth, Items.BONE, Items.SOUL_SAND, envy, envy, VoidHeartItems.OBSIDIAN_SHARD);
+            offerAltarRecipe("medium_wraith_frame", AbominationContent.frameItem(FrameSize.MEDIUM, FrameForm.WRAITH), cloth,
+                    ink, ink, cloth, Items.BONE, Items.SOUL_SAND, envy, envy, pearl);
+            offerAltarRecipe("large_wraith_frame", AbominationContent.frameItem(FrameSize.LARGE, FrameForm.WRAITH), VoidHeartItems.BLACK_BLOOD,
+                    ink, ink, cloth, Items.BONE_BLOCK, envy, plate, pearl, VoidHeartItems.WARP_SHARD);
 
             // The bottled bloods, rendered at the athanor from what clots in the deep void's dead and in what falls at the end of its halls
             offerAthanorRecipe("quickened_blood", new ItemStack(AbominationContent.QUICKENED_BLOOD, 2), Items.GLASS_BOTTLE, 300,

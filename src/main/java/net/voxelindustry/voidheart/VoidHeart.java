@@ -165,6 +165,7 @@ public class VoidHeart implements ModInitializer
     public static SimpleParticleType VOID_FLAME_PARTICLE;
     public static SimpleParticleType VOID_EMBER_PARTICLE;
     public static SimpleParticleType MARINE_SNOW_PARTICLE;
+    public static SimpleParticleType PALATINE_MOTE_PARTICLE;
     public static SimpleParticleType DRIFTING_SAND_PARTICLE;
     public static SimpleParticleType SHOAL_SPECK_PARTICLE;
     public static SimpleParticleType SMALL_SOUL_FLAME_PARTICLE;
@@ -227,6 +228,7 @@ public class VoidHeart implements ModInitializer
         net.voxelindustry.voidheart.common.content.daedalus.KnittingWalls.register();
         net.voxelindustry.voidheart.common.content.daedalus.WallBurrowers.register();
         net.voxelindustry.voidheart.common.content.mob.DiverHold.register();
+        net.voxelindustry.voidheart.common.content.palatine.keeper.HandmaidenHold.register();
         net.voxelindustry.voidheart.common.content.carving.CarvingPayloads.register();
         net.voxelindustry.voidheart.common.content.rune.face.RuneRehearsals.register();
         FaceRunes.register();
@@ -245,6 +247,7 @@ public class VoidHeart implements ModInitializer
         net.voxelindustry.voidheart.common.content.monastery.MonasteryContent.register();
         net.voxelindustry.voidheart.common.content.saltpits.SaltPitsContent.register();
         net.voxelindustry.voidheart.common.content.shores.ShoresContent.register();
+        net.voxelindustry.voidheart.common.content.palatine.PalatineContent.register();
         net.voxelindustry.voidheart.common.content.shores.ShoresEnvironment.register();
         net.voxelindustry.voidheart.common.content.geode.GeodeContent.register();
         net.voxelindustry.voidheart.common.content.theatre.TheatreContent.register();
@@ -262,6 +265,7 @@ public class VoidHeart implements ModInitializer
         AtelierContent.register();
         net.voxelindustry.voidheart.common.content.trawler.TrawlerContent.register();
         net.voxelindustry.voidheart.common.content.creation.CreationContent.register();
+        net.voxelindustry.voidheart.common.content.abysswell.WellContent.register();
         net.voxelindustry.voidheart.common.content.glebe.GlebeContent.register();
         WorksContent.register();
         net.voxelindustry.voidheart.common.invasion.InvasionContent.register();
@@ -306,6 +310,7 @@ public class VoidHeart implements ModInitializer
         ServerTickEvents.END_SERVER_TICK.register(ShoulderEyes::tickServer);
         ServerTickEvents.END_SERVER_TICK.register(ShieldingApparatus::tickServer);
         ServerTickEvents.END_SERVER_TICK.register(LevitationBelts::tickServer);
+        ServerTickEvents.END_SERVER_TICK.register(net.voxelindustry.voidheart.common.content.palatine.keeper.FlightWatch::tickServer);
         ServerTickEvents.END_SERVER_TICK.register(BarnacleInfection::tickServer);
         ServerTickEvents.END_SERVER_TICK.register(Knowledge::tickServer);
         ServerTickEvents.END_SERVER_TICK.register(RapierStrikes::tickServer);
@@ -380,6 +385,7 @@ public class VoidHeart implements ModInitializer
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> net.voxelindustry.voidheart.common.content.armillary.ShoresConnections.onJoin(handler.getPlayer()));
         net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register(
                 (player, origin, destination) -> net.voxelindustry.voidheart.common.content.armillary.ShoresConnections.onChangeLevel(player, origin));
+        net.voxelindustry.voidheart.common.content.abysswell.WellWays.register();
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> net.voxelindustry.voidheart.common.content.covenant.CovenantPayloads.sendMates(handler.getPlayer()));
         UseItemCallback.EVENT.register(DungeonTeleportLock::onUseItem);
         ServerPlayerEvents.LEAVE.register(Curses::onLeave);
@@ -516,6 +522,7 @@ public class VoidHeart implements ModInitializer
         VOID_FLAME_PARTICLE = registerSimpleParticle("void_flame", true);
         VOID_EMBER_PARTICLE = registerSimpleParticle("void_ember", true);
         MARINE_SNOW_PARTICLE = registerSimpleParticle("marine_snow", false);
+        PALATINE_MOTE_PARTICLE = registerSimpleParticle("palatine_mote", false);
         DRIFTING_SAND_PARTICLE = registerSimpleParticle("drifting_sand", false);
         SHOAL_SPECK_PARTICLE = registerSimpleParticle("shoal_speck", true);
         SMALL_SOUL_FLAME_PARTICLE = registerSimpleParticle("small_soul_flame", false);

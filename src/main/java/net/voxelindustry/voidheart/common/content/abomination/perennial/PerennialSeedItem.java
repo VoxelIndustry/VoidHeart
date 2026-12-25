@@ -55,6 +55,8 @@ public class PerennialSeedItem extends Item
             refused = "withered";
         else if (!roster.isFallow(seed.body()))
             refused = "still_lives";
+        else if (net.voxelindustry.voidheart.common.content.abomination.Watch.barred(level, seed.maker(), seed.body()))
+            refused = "watch";
         else if (!net.voxelindustry.voidheart.common.content.glebe.GlebeState.growsIn(level) || !level.getBlockState(pos).canBeReplaced()
                  || !net.voxelindustry.voidheart.common.content.glebe.GlebeState.get(level).holds(level, pos,
                 net.voxelindustry.voidheart.common.content.glebe.Allele.CARPET, seed.maker()))

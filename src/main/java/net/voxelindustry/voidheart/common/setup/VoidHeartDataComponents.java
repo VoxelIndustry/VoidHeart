@@ -144,6 +144,8 @@ public class VoidHeartDataComponents
     /** On a Portolan whose holder has read the Shores mosaic, so its rings show they have found the way. */
     public static DataComponentType<Unit>            PORTOLAN_WAY;
     public static DataComponentType<ShoresFolio>     FOLIO;
+    /** Which leaf of the palatine halls' steles a rubbing is of. */
+    public static DataComponentType<net.voxelindustry.voidheart.common.content.palatine.stele.SteleLeaf> STELE_LEAF;
     /** On an Emergency Back Portal a death handed back, where it opens. */
     public static DataComponentType<net.voxelindustry.voidheart.common.content.backportal.BackPortalMark> BACK_PORTAL_MARK;
 
@@ -197,6 +199,7 @@ public class VoidHeartDataComponents
         PERENNIAL_SEED = register("perennial_seed", net.voxelindustry.voidheart.common.content.abomination.perennial.PerennialSeed.CODEC);
         PORTOLAN_WAY = register("portolan_way", Unit.CODEC);
         FOLIO = register("folio", ShoresFolio.CODEC);
+        STELE_LEAF = register("stele_leaf", net.voxelindustry.voidheart.common.content.palatine.stele.SteleLeaf.CODEC);
         BACK_PORTAL_MARK = register("back_portal_mark", net.voxelindustry.voidheart.common.content.backportal.BackPortalMark.CODEC);
     }
 

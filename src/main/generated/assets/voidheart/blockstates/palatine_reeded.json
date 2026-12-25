@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "voidheart:block/palatine_reeded",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y": {
+      "model": "voidheart:block/palatine_reeded"
+    },
+    "axis=z": {
+      "model": "voidheart:block/palatine_reeded",
+      "x": 90
+    }
+  }
+}

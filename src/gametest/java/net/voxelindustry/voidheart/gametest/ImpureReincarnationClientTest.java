@@ -19,7 +19,7 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 
 /**
  * Impure Reincarnation: with no second heart to fire, a killing blow bursts the player's nearest Medium creature within reach and stands them up out of
- * it; a ready heart goes first, and a creature past reach lets them die. Entering the Underway teaches its blueprint.
+ * it, or beside it where it stood under a ceiling too low for them; a ready heart goes first, and a creature past reach lets them die. Entering the Underway teaches its blueprint.
  */
 public class ImpureReincarnationClientTest implements FabricClientGameTest
 {
@@ -43,6 +43,7 @@ public class ImpureReincarnationClientTest implements FabricClientGameTest
             server.runOnServer(minecraft -> knowledge(minecraft).grant(ImpureReincarnation.RESEARCH));
 
             creatureTakesTheDeath(context, server);
+            lowCeilingSetsThemBeside(context, server);
             readyHeartGoesFirst(context, server);
             creaturePastReachLetsThePlayerDie(context, server);
             context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
@@ -103,6 +104,29 @@ public class ImpureReincarnationClientTest implements FabricClientGameTest
         });
         context.waitTicks(30);
         context.takeScreenshot("impure-reincarnation-after");
+        server.runCommand("effect clear @a");
+        server.runOnServer(minecraft -> heal(minecraft));
+        server.runCommand("tp @a " + X + " " + FLAT_FEET + " " + Z + " -90 15");
+    }
+
+    /** A creature lower than its player, under a ceiling with room for it alone. */
+    private static void lowCeilingSetsThemBeside(ClientGameTestContext context, TestServerContext server)
+    {
+        int y = FLAT_FEET + 1;
+        server.runCommand("fill 7 " + y + " -1 9 " + y + " 1 minecraft:stone_slab[type=top]");
+        spawnMedium(context, server, 8);
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            var body = bodies(minecraft).getLast();
+            expect(body.getBbHeight() < 1.5 && body.position().distanceTo(new Vec3(X + 8, FLAT_FEET, Z)) < 0.6, "Expected the creature under the ceiling, at " + body.position());
+            player.hurtServer(player.level(), player.damageSources().generic(), 1000);
+            expect(player.isAlive(), "Expected the creature to take the player's death");
+            expect(player.level().noBlockCollision(player, player.getBoundingBox().deflate(0.01)), "Expected the player clear of the ceiling, at " + player.position());
+            expect(player.position().distanceTo(body.position()) < 4, "Expected the player near where the creature stood, at " + player.position());
+        });
+        context.waitTicks(10);
+        server.runCommand("fill 7 " + y + " -1 9 " + y + " 1 minecraft:air");
         server.runCommand("effect clear @a");
         server.runOnServer(minecraft -> heal(minecraft));
         server.runCommand("tp @a " + X + " " + FLAT_FEET + " " + Z + " -90 15");

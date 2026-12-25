@@ -428,7 +428,8 @@ public final class ShoresDroves implements ShoresStructure
                     // A diagonal step may not cut a corner past what stands in the way
                     if (dx != 0 && din != 0 && (hard[grid.cell(x + dx, in)] || hard[grid.cell(x, in + din)]))
                         continue;
-                    if (trodden[cell] && trodden[other] && Math.abs(trackTop[other] - trackTop[cell]) > 1)
+                    if (trodden[cell] && trodden[other] && Math.abs(trackTop[other] - trackTop[cell]) > 1
+                        || pastRaisedTrack(grid, trodden, trackTop, ground, cell, other))
                         continue;
                     int otherTop = ground.top(nx, -nin);
                     float step = (dx != 0 && din != 0 ? 1.4142F : 1) + Math.abs(otherTop - top) * SLOPE_COST
@@ -450,6 +451,22 @@ public final class ShoresDroves implements ShoresStructure
             cells.add(cell);
         Collections.reverse(cells);
         return cells.stream().mapToInt(Integer::intValue).toArray();
+    }
+
+    /**
+     * Whether a diagonal step passes a corner a road laid earlier has tracked higher than the higher of its two ends. That road keeps its heights there, so
+     * the step would squeeze past a block standing at its feet.
+     */
+    private static boolean pastRaisedTrack(Grid grid, boolean[] trodden, int[] trackTop, Ground ground, int from, int to)
+    {
+        int x = grid.x(from), in = grid.in(from);
+        int tx = grid.x(to), tin = grid.in(to);
+        if (x == tx || in == tin)
+            return false;
+        int high = Math.max(trodden[from] ? trackTop[from] : ground.top(x, -in), trodden[to] ? trackTop[to] : ground.top(tx, -tin));
+        int across = grid.cell(tx, in);
+        int along = grid.cell(x, tin);
+        return trodden[across] && trackTop[across] > high || trodden[along] && trackTop[along] > high;
     }
 
     private static boolean nearEnds(int x, int in, int startX, int startIn, int endX, int endIn)
@@ -490,7 +507,8 @@ public final class ShoresDroves implements ShoresStructure
                     int px = grid.x(previous);
                     int pin = grid.in(previous);
                     boolean corner = x != px && in != pin && (hard[grid.cell(x, pin)] || hard[grid.cell(px, in)]);
-                    boolean tracks = trodden[cell] && trodden[previous] && Math.abs(trackTop[cell] - trackTop[previous]) > 1;
+                    boolean tracks = trodden[cell] && trodden[previous] && Math.abs(trackTop[cell] - trackTop[previous]) > 1
+                                     || pastRaisedTrack(grid, trodden, trackTop, ground, previous, cell);
                     if (hard[cell] || near[cell] && !nearEnds(x, in, startX, startIn, endX, endIn) || Math.abs(top - last) > 1 || corner || tracks)
                     {
                         free = false;

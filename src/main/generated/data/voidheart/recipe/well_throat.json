@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "O": "voidheart:ascended_orichalcum_ingot",
+    "R": "voidheart:ravenous_relay",
+    "T": "voidheart:tide_glass",
+    "V": "voidheart:voidstone_polished"
+  },
+  "pattern": [
+    "VOV",
+    "VRV",
+    "VTV"
+  ],
+  "result": {
+    "id": "voidheart:well_throat"
+  }
+}

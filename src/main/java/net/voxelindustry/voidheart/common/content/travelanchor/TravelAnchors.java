@@ -22,9 +22,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.secondheart.SecondHeart;
-import net.voxelindustry.voidheart.common.world.daedalus.VoidDaedalus;
-import net.voxelindustry.voidheart.common.world.dungeon.VoidDungeons;
-import net.voxelindustry.voidheart.common.world.shores.VoidShores;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayDeque;
@@ -38,7 +35,7 @@ import java.util.UUID;
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * What the Travel Anchor does. Outside the depths, the dungeons, the Daedalus with the Underway under it, and the Shores, the last few places each player
+ * What the Travel Anchor does. Outside the depths, the dungeons, the Daedalus with the Underway under it, the Shores and the palatine halls, the last few places each player
  * stood are remembered; stepping into the depths from outside holds the one a step clear of the portal taken, kept on the player. Used in the depths, the
  * anchor draws its holder home over {@link TravelAnchorRules#OPENING_TICKS}, unless a blow breaks it off, then rests a while.
  */
@@ -47,7 +44,7 @@ public final class TravelAnchors
     public static final Identifier RESEARCH = Identifier.fromNamespaceAndPath(MODID, "travel_anchor");
 
     /** The depths an anchor draws its holder out of. Going from one to another keeps the way in from outside. */
-    public static final Set<ResourceKey<Level>> DEPTHS = Set.of(VoidDungeons.WORLD_KEY, VoidDaedalus.WORLD_KEY, VoidShores.WORLD_KEY);
+    public static final Set<ResourceKey<Level>> DEPTHS = TravelAnchorRules.DEPTHS;
 
     /** Where each player came into the depths from, kept across saves since they may log out down there. */
     public static final AttachmentType<TravelAnchorHold> HOLD = AttachmentRegistry.create(Identifier.fromNamespaceAndPath(MODID, "travel_anchor_hold"),
@@ -93,7 +90,7 @@ public final class TravelAnchors
 
     public static boolean inDepths(ResourceKey<Level> dimension)
     {
-        return DEPTHS.contains(dimension);
+        return TravelAnchorRules.inDepths(dimension);
     }
 
     public static @Nullable TravelAnchorHold hold(Player player)

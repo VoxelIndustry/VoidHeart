@@ -149,6 +149,17 @@ public final class BipedArms
         return blowInterval(isMelee(weapon) ? modifiers.compute(Attributes.ATTACK_SPEED, HAND_SPEED, EquipmentSlot.MAINHAND) : 1);
     }
 
+    /** Ticks between this body's blows: a beast's at vanilla's pace, an upright one's at its weapon's, and a Wraith's longer. */
+    public static int blowInterval(Abomination body)
+    {
+        return paced(body, body.design().biped() ? blowInterval(body.getMainHandItem()) : AbominationBalance.BEAST_BLOW);
+    }
+
+    private static int paced(Abomination body, int ticks)
+    {
+        return body.design().form() == FrameForm.WRAITH ? (int) Math.ceil(ticks * AbominationBalance.WRAITH_INTERVAL) : ticks;
+    }
+
     /** Ticks between blows at this many a second. */
     public static int blowInterval(double perSecond)
     {
@@ -156,11 +167,12 @@ public final class BipedArms
                 : Math.clamp((int) Math.ceil(20 / perSecond), AbominationBalance.BIPED_BLOW_MIN, AbominationBalance.BIPED_BLOW_MAX);
     }
 
-    /** Every body's plain blows: a beast's at vanilla's pace, an upright body's at its weapon's, behind its shield between them. */
+    /** Every body's plain blows: a beast's at vanilla's pace, an upright body's at its weapon's, behind its shield between them, and a Wraith's slower. */
     static final class Strike extends MeleeAttackGoal
     {
         private final Abomination body;
-        private       int         untilBlow;
+        /** The tick of its body its next blow may land on, which comes whether or not it fights meanwhile. */
+        private       int         nextBlow;
 
         Strike(Abomination body)
         {
@@ -172,10 +184,7 @@ public final class BipedArms
         public void tick()
         {
             if (body.design().biped())
-            {
-                untilBlow = Math.max(0, untilBlow - 1);
                 guard();
-            }
             super.tick();
         }
 
@@ -185,7 +194,7 @@ public final class BipedArms
             if (!isShield(body.getOffhandItem()))
                 return;
             var target = body.getTarget();
-            boolean raise = target != null && untilBlow > AbominationBalance.BIPED_SHIELD_DROP && body.distanceTo(target) <= AbominationBalance.BIPED_SHIELD_RANGE
+            boolean raise = target != null && nextBlow - body.tickCount > AbominationBalance.BIPED_SHIELD_DROP && body.distanceTo(target) <= AbominationBalance.BIPED_SHIELD_RANGE
                             || target != null && !body.isWithinMeleeAttackRange(target) && body.distanceTo(target) <= AbominationBalance.BIPED_SHIELD_RANGE;
             if (raise && !body.isUsingItem())
                 body.startUsingItem(InteractionHand.OFF_HAND);
@@ -197,13 +206,16 @@ public final class BipedArms
         protected void resetAttackCooldown()
         {
             super.resetAttackCooldown();
-            untilBlow = blowInterval(body.getMainHandItem());
+            nextBlow = body.tickCount + blowInterval(body);
         }
 
         @Override
         protected boolean isTimeToAttack()
         {
-            return body.design().biped() ? untilBlow <= 0 && !body.isUsingItem() : super.isTimeToAttack();
+            // A Wraith's blows come slower than vanilla's own count between them
+            if (body.design().biped() || body.design().form() == FrameForm.WRAITH)
+                return body.tickCount >= nextBlow && !body.isUsingItem();
+            return super.isTimeToAttack();
         }
 
         @Override
@@ -300,11 +312,11 @@ public final class BipedArms
                 if (rest == 0)
                     body.startUsingItem(InteractionHand.MAIN_HAND);
             }
-            else if (body.getTicksUsingItem() >= AbominationBalance.BIPED_BOW_DRAW)
+            else if (body.getTicksUsingItem() >= paced(body, AbominationBalance.BIPED_BOW_DRAW))
             {
                 body.stopUsingItem();
                 loose(level, weapon, target);
-                rest = AbominationBalance.BIPED_BOW_REST;
+                rest = paced(body, AbominationBalance.BIPED_BOW_REST);
             }
         }
 
@@ -316,7 +328,7 @@ public final class BipedArms
                 {
                     body.releaseUsingItem();
                     // A moment to level it once wound
-                    rest = AbominationBalance.BIPED_BOW_REST / 2;
+                    rest = paced(body, AbominationBalance.BIPED_BOW_REST / 2);
                 }
                 else if (rest == 0)
                 {
@@ -331,7 +343,9 @@ public final class BipedArms
                     for (var bolt : level.getEntitiesOfClass(AbstractArrow.class, body.getBoundingBox().inflate(4),
                             bolt -> bolt.getOwner() == body && bolt.tickCount == 0))
                         strengthen(bolt, 3);
-                    rest = AbominationBalance.BIPED_BOW_REST;
+                    // Winding takes what the crossbow asks, so a slower body makes up for it after
+                    int winding = CrossbowItem.getChargeDuration(weapon, body);
+                    rest = paced(body, AbominationBalance.BIPED_BOW_REST) + paced(body, winding) - winding;
                 }
             }
             else if (!body.isUsingItem() && rest == 0)

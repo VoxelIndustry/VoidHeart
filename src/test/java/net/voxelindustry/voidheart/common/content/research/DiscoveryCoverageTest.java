@@ -17,6 +17,7 @@ import java.lang.reflect.ParameterizedType;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -31,7 +32,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 class DiscoveryCoverageTest
 {
     private static final Path   DISCOVERIES = Path.of("src/main/resources/data/voidheart/voidheart/discovery");
-    private static final String ENTITIES    = "net.voxelindustry.voidheart.common.setup.VoidHeartEntities";
+    /** Where the mod keeps its entity types: its own list, and the keepers of the palatine halls. */
+    private static final List<String> ENTITIES = List.of("net.voxelindustry.voidheart.common.setup.VoidHeartEntities",
+            "net.voxelindustry.voidheart.common.content.palatine.keeper.KeeperContent",
+            "net.voxelindustry.voidheart.common.content.palatine.footman.FootmanContent");
     private static final Path   LANG        = Path.of("src/main/resources/assets/voidheart/lang/en_us.json");
 
     private static final Map<String, Discovery> ALL = new HashMap<>();
@@ -56,15 +60,18 @@ class DiscoveryCoverageTest
     private static Map<String, Class<?>> slayableEntities() throws ClassNotFoundException
     {
         var slayable = new HashMap<String, Class<?>>();
-        for (var field : Class.forName(ENTITIES, false, DiscoveryCoverageTest.class.getClassLoader()).getDeclaredFields())
+        for (var holder : ENTITIES)
         {
-            if (!Modifier.isStatic(field.getModifiers()) || field.getType() != EntityType.class
-                || !(field.getGenericType() instanceof ParameterizedType type) || !(type.getActualTypeArguments()[0] instanceof Class<?> entity))
-                continue;
-            if (NEVER_SLAIN.contains(field.getName()))
-                continue;
-            if (Enemy.class.isAssignableFrom(entity) || MountedUnit.class.isAssignableFrom(entity))
-                slayable.put(field.getName().toLowerCase(Locale.ROOT), entity);
+            for (var field : Class.forName(holder, false, DiscoveryCoverageTest.class.getClassLoader()).getDeclaredFields())
+            {
+                if (!Modifier.isStatic(field.getModifiers()) || field.getType() != EntityType.class
+                    || !(field.getGenericType() instanceof ParameterizedType type) || !(type.getActualTypeArguments()[0] instanceof Class<?> entity))
+                    continue;
+                if (NEVER_SLAIN.contains(field.getName()))
+                    continue;
+                if (Enemy.class.isAssignableFrom(entity) || MountedUnit.class.isAssignableFrom(entity))
+                    slayable.put(field.getName().toLowerCase(Locale.ROOT), entity);
+            }
         }
         return slayable;
     }

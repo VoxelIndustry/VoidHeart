@@ -1,6 +1,7 @@
 package net.voxelindustry.voidheart.common.content.abomination;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.PositionAndRotation;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -60,11 +61,14 @@ import net.voxelindustry.voidheart.common.content.abomination.indwelling.Indwell
 import net.voxelindustry.voidheart.common.content.abomination.indwelling.IndwellingRules;
 import net.voxelindustry.voidheart.common.content.abomination.labour.LabourBrain;
 import net.voxelindustry.voidheart.common.content.abomination.labour.Load;
+import net.voxelindustry.voidheart.common.content.abomination.wraith.WraithBody;
+import net.voxelindustry.voidheart.common.content.abomination.wraith.WraithPhase;
 import net.voxelindustry.voidheart.common.content.covenant.Covenants;
 import net.voxelindustry.voidheart.common.content.mob.MalignantBoulder;
 import net.voxelindustry.voidheart.common.content.covenant.Allies;
 import net.voxelindustry.voidheart.common.content.glebe.SapUses;
 import net.voxelindustry.voidheart.common.content.rune.RuneAllies;
+import net.voxelindustry.voidheart.common.content.palatine.keeper.StolenLift;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusReinforcements;
 import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
@@ -96,6 +100,8 @@ import java.util.UUID;
  * Wings carry a ridden mount where its rider looks, jump to rise, and let an unridden body glide; in the dungeons and the Daedalus they stay folded.
  * <p>
  * An upright body is frailer, carries nobody, and fights with what its maker puts in its hands, see {@link BipedArms}.
+ * <p>
+ * A body on a Wraith frame slips out of the way of a blow now and then, and goes through walls, see {@link WraithBody}.
  */
 public class Abomination extends PathfinderMob implements OwnableEntity
 {
@@ -118,6 +124,9 @@ public class Abomination extends PathfinderMob implements OwnableEntity
             EntityDataSerializers.OPTIONAL_LIVING_ENTITY_REFERENCE);
     private static final EntityDataAccessor<Optional<EntityReference<LivingEntity>>> DATA_BORROWER = SynchedEntityData.defineId(Abomination.class,
             EntityDataSerializers.OPTIONAL_LIVING_ENTITY_REFERENCE);
+
+    /** Whether a Wraith body is out of phase, by {@link WraithPhase}. */
+    private static final EntityDataAccessor<Byte>    DATA_PHASE    = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.BYTE);
 
     private static final int REGEN_INTERVAL       = 20;
     private static final int CHIME_CHECK_INTERVAL = 40;
@@ -148,6 +157,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     /** How readily it fights, or its calling's own way while no bell has rung it. */
     private @Nullable CombatStance                combat;
     private final LabourBrain                     labour;
+    private final WraithBody                      wraith = new WraithBody(this);
     /** Whether hooked legs held a wall on its last move, so it climbs as a spider does. Each side works it out from its own moves. */
     private boolean                               climbing;
     /** On the client, how far its wings are spread, now and on the last tick. */
@@ -363,6 +373,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         builder.define(DATA_PATCHED, 0);
         builder.define(DATA_MAKER, Optional.empty());
         builder.define(DATA_BORROWER, Optional.empty());
+        builder.define(DATA_PHASE, (byte) 0);
     }
 
     @Override
@@ -376,6 +387,78 @@ public class Abomination extends PathfinderMob implements OwnableEntity
             stats = AbominationStats.of(design);
             refreshDimensions();
         }
+        if (DATA_PHASE.equals(accessor))
+        {
+            noPhysics = phase() == WraithPhase.CROSSING;
+            if (level().isClientSide())
+            {
+                wraith.phaseSeen(phase());
+                // The server moved it through the wall; its rider's client takes it up again from where that left it
+                if (phase() == WraithPhase.SOLID && isLocalInstanceAuthoritative() && getInterpolation().target() instanceof PositionAndRotation left)
+                {
+                    getInterpolation().cancel();
+                    setPos(left.position());
+                }
+            }
+        }
+    }
+
+    // Out of phase ----------------------------------------------------------------------------------------------------
+
+    /** Whether it is there to be struck, which only a Wraith body ever isn't. */
+    public WraithPhase phase()
+    {
+        return WraithPhase.byId(entityData.get(DATA_PHASE));
+    }
+
+    public void setPhase(WraithPhase phase)
+    {
+        entityData.set(DATA_PHASE, (byte) phase.ordinal());
+        noPhysics = phase == WraithPhase.CROSSING;
+    }
+
+    /** What a Wraith body does out of phase. */
+    public WraithBody wraith()
+    {
+        return wraith;
+    }
+
+    /** Which way the player looking out of it drives it forward at a sprint, or null while they don't. */
+    public @Nullable Float sprintDriven()
+    {
+        return indweller != null && drive.sprint() && drive.forward() > 0 ? drive.yaw() : null;
+    }
+
+    @Override
+    public boolean isPickable()
+    {
+        return phase() != WraithPhase.CROSSING && super.isPickable();
+    }
+
+    @Override
+    public boolean canBeHitByProjectile()
+    {
+        return phase() == WraithPhase.SOLID && super.canBeHitByProjectile();
+    }
+
+    @Override
+    public boolean isPushable()
+    {
+        return phase() != WraithPhase.CROSSING && super.isPushable();
+    }
+
+    @Override
+    public boolean isInvulnerableTo(ServerLevel level, DamageSource source)
+    {
+        return design.form() == FrameForm.WRAITH && source.is(DamageTypes.IN_WALL) || super.isInvulnerableTo(level, source);
+    }
+
+    /** A rider who leaves it inside a wall is put down where it was to come out. */
+    @Override
+    public Vec3 getDismountLocationForPassenger(LivingEntity passenger)
+    {
+        var exit = wraith.exitFor(passenger);
+        return exit != null ? exit : super.getDismountLocationForPassenger(passenger);
     }
 
     /** The room a body of this design takes, before Bulk swells it. */
@@ -516,7 +599,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         return wantsToAttack(target) && super.canAttack(target);
     }
 
-    boolean shouldFollowMaker()
+    public boolean shouldFollowMaker()
     {
         var owner = followed();
         return owner != null && indweller == null && followsMaker() && !isPassenger() && !isVehicle() && !owner.isSpectator() && owner.level() == level();
@@ -690,6 +773,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     @Override
     protected void registerGoals()
     {
+        goalSelector.addGoal(0, new WraithBody.Hold(this));
         goalSelector.addGoal(0, new FloatGoal(this)
         {
             @Override
@@ -825,7 +909,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
 
     boolean ramReady()
     {
-        return design.has(AbominationPart.HORNS) && ramCooldown <= 0 && !isStunned();
+        return design.has(AbominationPart.HORNS) && ramCooldown <= 0 && !isStunned() && phase() != WraithPhase.CROSSING;
     }
 
     void startRamCooldown()
@@ -901,7 +985,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         }
         else if (getControllingPassenger() instanceof Player rider)
             ridden(level, rider);
-        else if (design.has(AbominationPart.SPIT) && spitCooldown == 0 && !isStunned() && getTarget() instanceof LivingEntity aim && aim.isAlive())
+        else if (design.has(AbominationPart.SPIT) && spitCooldown == 0 && !isStunned() && phase() != WraithPhase.CROSSING && getTarget() instanceof LivingEntity aim && aim.isAlive())
         {
             double distance = distanceTo(aim);
             if (distance >= AbominationBalance.SPIT_MIN && distance <= AbominationBalance.SPIT_MAX && getSensing().hasLineOfSight(aim))
@@ -1095,7 +1179,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     /** Whether its wings open where it stands, so it flies ridden and glides unridden. */
     public boolean wingsOpen()
     {
-        return design.has(AbominationPart.WINGS) && !WingFold.folds(level().dimension().identifier());
+        return design.has(AbominationPart.WINGS) && !WingFold.folds(level().dimension().identifier()) && !StolenLift.dropped(this);
     }
 
     /** Whether it keeps to the surface of water: all but Metal without fins, which sinks and walks the bottom. */
@@ -1204,6 +1288,8 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         }
         if (level() instanceof ServerLevel level && isAlive())
         {
+            if (WraithBody.isWraith(this))
+                wraith.tick(level);
             weaponsTick(level);
             for (var part : design.parts())
                 if (part.behaviour() != null)
@@ -1217,6 +1303,8 @@ public class Abomination extends PathfinderMob implements OwnableEntity
                     0, 0.02, 0);
         if (level().isClientSide())
             bellowRing();
+        if (level().isClientSide() && WraithBody.isWraith(this))
+            wraith.clientTick();
         if (level().isClientSide() && isStunned() && random.nextInt(2) == 0)
             level().addParticle(ParticleTypes.ELECTRIC_SPARK, getRandomX(0.7), getY() + random.nextDouble() * getBbHeight(), getRandomZ(0.7),
                     (random.nextDouble() - 0.5) * 0.2, random.nextDouble() * 0.15, (random.nextDouble() - 0.5) * 0.2);
@@ -1244,6 +1332,9 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     @Override
     public void travel(Vec3 input)
     {
+        // Its crossing moves it
+        if (phase() == WraithPhase.CROSSING)
+            return;
         if (indweller != null && !level().isClientSide())
             input = indweltInput();
         if (flying())
@@ -1308,6 +1399,9 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     @Override
     public @Nullable LivingEntity getControllingPassenger()
     {
+        // Through a wall it goes where it was driven, moved by the server alone
+        if (phase() == WraithPhase.CROSSING)
+            return null;
         return seats() > 0 && getFirstPassenger() instanceof Player player ? player : super.getControllingPassenger();
     }
 
@@ -1482,7 +1576,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
      */
     public int actIndwelt(ServerLevel level, IndwellingRules.Action action, @Nullable Entity aimed)
     {
-        if (isStunned())
+        if (isStunned() || phase() == WraithPhase.CROSSING)
             return 0;
         switch (action)
         {
@@ -1491,7 +1585,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
                 if (biteCooldown > 0)
                     return 0;
                 // An upright body swings what it holds, at its pace
-                int interval = design.biped() ? BipedArms.blowInterval(getMainHandItem()) : IndwellingRules.BITE_INTERVAL;
+                int interval = design.biped() || WraithBody.isWraith(this) ? BipedArms.blowInterval(this) : IndwellingRules.BITE_INTERVAL;
                 biteCooldown = interval;
                 if (design.biped())
                     swingForAttack(InteractionHand.MAIN_HAND);
@@ -1626,6 +1720,8 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     @Override
     public boolean hurtServer(ServerLevel level, DamageSource source, float amount)
     {
+        if (WraithBody.isWraith(this) && wraith.slips(level, source, amount))
+            return false;
         float dealt = (float) (amount * taken(source));
         float before = getHealth();
         boolean hurt = super.hurtServer(level, source, dealt);
@@ -1640,11 +1736,11 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         return hurt;
     }
 
-    /** A horned mount's rider may sprint it, to ram what it runs into. */
+    /** A horned mount's rider may sprint it, to ram what it runs into, and a Wraith's, to go through a wall. */
     @Override
     public boolean canSprint()
     {
-        return isMount() && design.has(AbominationPart.HORNS);
+        return isMount() && (design.has(AbominationPart.HORNS) || design.form() == FrameForm.WRAITH);
     }
 
     private double taken(DamageSource source)
@@ -1803,6 +1899,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
             case FLESH -> Items.ROTTEN_FLESH;
             case EARTH -> Items.CLAY_BALL;
             case METAL -> AbominationContent.LISTLESS_LEAD_NUGGET;
+            case WRAITH -> Items.BONE;
         };
         int count = 1 + random.nextInt(2) + design.size().ordinal() * 2;
         spawnAtLocation(level, new ItemStack(remains, count));
@@ -1872,6 +1969,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
             case FLESH -> VoidHeartSounds.ABOMINATION_FLESH;
             case EARTH -> VoidHeartSounds.ABOMINATION_EARTH;
             case METAL -> VoidHeartSounds.ABOMINATION_METAL;
+            case WRAITH -> VoidHeartSounds.ABOMINATION_WRAITH;
         };
     }
 
@@ -1934,6 +2032,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         output.storeNullable("Post", BlockPos.CODEC, post);
         output.storeNullable("Borrower", UUIDUtil.CODEC, borrower);
         labour.save(output);
+        wraith.save(output);
     }
 
     @Override
@@ -1954,5 +2053,6 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         post = input.read("Post", BlockPos.CODEC).orElse(null);
         borrower = input.read("Borrower", UUIDUtil.CODEC).orElse(null);
         labour.read(input);
+        wraith.read(input);
     }
 }

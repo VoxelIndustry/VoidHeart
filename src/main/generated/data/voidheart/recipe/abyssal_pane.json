@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "B": "voidheart:black_glass",
+    "T": "voidheart:tide_glass"
+  },
+  "pattern": [
+    "BTB",
+    "TBT",
+    "BTB"
+  ],
+  "result": {
+    "count": 3,
+    "id": "voidheart:abyssal_pane"
+  }
+}

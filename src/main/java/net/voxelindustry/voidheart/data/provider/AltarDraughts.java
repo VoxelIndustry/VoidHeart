@@ -74,6 +74,10 @@ final class AltarDraughts
         suffering(7_000, "large_flesh_frame");
         stillness(7_000, "large_earth_frame");
         fiery(7_000, "large_metal_frame");
+        // A Wraith's is steeped in what it walks through
+        put(EssenceRegistry.VOID, 2_000, "small_wraith_frame");
+        put(EssenceRegistry.VOID, 4_000, "medium_wraith_frame");
+        put(EssenceRegistry.VOID, 7_000, "large_wraith_frame");
 
         contravoid(3_000, "void_blight_crossbow", "void_blight_rapier", "void_blight_scythe", "void_blight_spear");
         contravoid(6_000, "warp_blight_rapier", "warp_blight_scythe", "warp_blight_spear", "warp_blight_crossbow");
@@ -91,8 +95,12 @@ final class AltarDraughts
         offering((int) OfferingHarvest.priceOf(315), "ravenous_digging", "sin_infusion_pride", "sin_infusion_wrath", "sin_infusion_gluttony", "sin_infusion_sloth", "sin_infusion_greed");
         // What hauls worlds home drinks what unmakes them
         contravoid(4_000, "trawler_crown");
+        // What looks into the abyss is steeped in what it is made of
+        contravoid(8_000, "well_heart");
         // What holds the void off in the tunnels is steeped in what unmakes it
         contravoid(1_500, "contravoid_pylon");
+        // What holds the void off for a minute, on less of the same
+        contravoid(1_000, "disruption_spike");
         // What closes a breach's sky tear from afar is steeped in what unmakes it
         contravoid(5_000, "contravoid_cannon");
         // A world is made of every essence there is, and so is the thread spun from what was left of one

@@ -1,0 +1,18 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "voidheart:block/palatine_mosaic_green_1"
+      },
+      {
+        "model": "voidheart:block/palatine_mosaic_green_2"
+      },
+      {
+        "model": "voidheart:block/palatine_mosaic_green_3"
+      },
+      {
+        "model": "voidheart:block/palatine_mosaic_green_4"
+      }
+    ]
+  }
+}

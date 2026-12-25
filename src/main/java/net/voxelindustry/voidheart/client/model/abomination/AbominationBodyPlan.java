@@ -333,6 +333,8 @@ public final class AbominationBodyPlan
                 SEAM_BAND));
         if (design.has(AbominationPart.EYES))
             eyes(random, headCubes, shape);
+        else if (design.form() == FrameForm.WRAITH && neck == null)
+            sockets(headCubes, shape);
         if (design.has(AbominationPart.FEEDING_MOUTH))
             feedingMouth(frame, headCubes, shape);
         if (neck == null)
@@ -414,6 +416,16 @@ public final class AbominationBodyPlan
             float proud = 0.4F + i * 0.07F;
             cubes.add(new Cube(Region.EYE, at[0] - 1, at[1] - 1, head.front() - proud, 2, 2, 1));
         }
+    }
+
+    /** A Wraith's two sunken eyes, on a face that wears none: an upright body has its own, see {@link BipedBodyPlan}. */
+    private static void sockets(List<Cube> cubes, Head head)
+    {
+        float wide = head.width() >= 8 ? 3 : head.width() >= 5 ? 2 : 1;
+        float brow = head.top() + Math.max(0.6F, head.height() * 0.16F);
+        float apart = Math.max(0.4F, head.width() * 0.09F);
+        cubes.add(new Cube(Region.PIT, apart, brow, head.front() - 0.11F, wide, wide, 1));
+        cubes.add(new Cube(Region.PIT, -apart - wide, brow + 0.17F, head.front() - 0.15F, wide, wide, 1));
     }
 
     static void horns(Random random, List<Bone> bones, Head head)
@@ -829,7 +841,7 @@ public final class AbominationBodyPlan
         }
     }
 
-    /** Swellings for Flesh, boulders for Earth and plates for Metal, along the back, none under the seat; an addon's form lays its own, see BodyContributors. */
+    /** Swellings for Flesh, boulders for Earth, plates for Metal and bare ribs for Wraith, along the back, none under the seat; an addon's form lays its own, see BodyContributors. */
     static void trims(FrameForm form, Random random, List<Bone> bones, float length, float width, float height, float @Nullable [] seat)
     {
         var cubes = new ArrayList<Cube>();
@@ -874,6 +886,24 @@ public final class AbominationBodyPlan
                     // Each plate overhangs the flanks and sits half sunk in the back; plates stand apart along it
                     float z = -length / 2 + 0.75F + i * (along + 1);
                     cubes.add(new Cube(Region.TRIM, -width / 2 - 0.5F, -height / 2 - 1.5F, z, width + 1, 2, along));
+                }
+            }
+            case WRAITH ->
+            {
+                // Its ribs lie over its hide, each reaching down both flanks to its own length, a spur of its spine standing over most of them. Odd
+                // fractions keep them out of a fin's or a sac's planes
+                int ribs = Math.max(2, Math.min(5, Math.round(length / 3)));
+                float apart = (length - 2) / ribs;
+                for (int i = 0; i < ribs; i++)
+                {
+                    float proud = 0.55F + i * 0.05F;
+                    float reach = Math.max(2, Math.round(height * vary(random, 0.45F, 0.75F))) + i * 0.13F;
+                    float z = -length / 2 + 0.8137F + i * apart;
+                    cubes.add(new Cube(Region.TRIM, -width / 2 - proud, -height / 2 - proud, z, width + 2 * proud, reach, 1));
+                    if (random.nextInt(4) == 0)
+                        continue;
+                    float tall = Math.max(1.5371F, height * vary(random, 0.2F, 0.4F));
+                    cubes.add(new Cube(Region.TRIM, -0.6F, -height / 2 - proud - tall, z - 0.1723F, 1.2F, tall + 0.3F, 1.3391F));
                 }
             }
         }

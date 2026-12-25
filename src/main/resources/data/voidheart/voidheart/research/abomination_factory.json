@@ -3,6 +3,9 @@
   "page": "star",
   "constellation": "host",
   "icon": "voidheart:amalgamation_organ",
+  "requires": [
+    "voidheart:twin_giants"
+  ],
   "insight_cost": 0,
   "breakthrough_cost": 1,
   "knowledge_cost": 40000,

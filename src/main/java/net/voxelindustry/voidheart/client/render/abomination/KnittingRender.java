@@ -375,6 +375,8 @@ public class KnittingRender implements BlockEntityRenderer<AmalgamationOrganTile
         // Its graft grows out once its skin has, as its glow shows
         if (shown == 255)
             AbominationRender.submitGraft(model, state.body, poseStack, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF, 0);
+        if (shown == 255)
+            AbominationRender.submitEyes(model, state.body, poseStack, collector, state.lightCoords, 0);
         if (shown == 255 && design.blood() == BloodTier.ICHOR)
             AbominationRender.submitGlow(model, state.body, poseStack, collector, state.lightCoords, 0);
         poseStack.popPose();

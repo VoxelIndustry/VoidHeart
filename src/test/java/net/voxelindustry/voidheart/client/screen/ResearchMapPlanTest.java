@@ -6,6 +6,7 @@ import net.voxelindustry.voidheart.client.screen.ResearchMapPlan.Name;
 import net.voxelindustry.voidheart.client.screen.ResearchMapPlan.Spot;
 import net.voxelindustry.voidheart.common.content.research.Constellation;
 import net.voxelindustry.voidheart.common.content.research.Research;
+import net.voxelindustry.voidheart.common.content.research.ResearchPage;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -384,6 +385,23 @@ class ResearchMapPlanTest
             boolean shownAcross = node.x() - NODE / 2 + across[1] >= view[0] && node.x() + NODE / 2 + across[0] <= view[2];
             boolean shownDown = node.y() - NODE / 2 + down[1] >= view[1] && node.y() + NODE / 2 + down[0] <= view[3];
             assertThat(shownAcross && shownDown).as("%s reachable", id).isTrue();
+        });
+    }
+
+    /** An astra is worked by clicking it, so none may wait off the edge of the page as it first opens at the window's default size. */
+    @Test
+    void everyAstraIsInSightAsTheStarOpens()
+    {
+        var plan = ResearchMapPlan.plan(ResearchTrees.shipped(ResearchPage.STAR), ResearchTrees.starFrame());
+        var bounds = plan.bounds();
+        int[] view = ResearchTrees.starView(427, 240);
+        int[] down = ResearchMapPlan.eyeRange(bounds.minY(), bounds.maxY(), view[1], view[3], 10);
+        int eyeY = Math.clamp((view[1] + view[3]) / 2, down[0], down[1]);
+        assertThat(plan.names()).isNotEmpty();
+        plan.names().forEach((constellation, name) ->
+        {
+            assertThat(eyeY + name.y()).as("top of %s's astra", ResearchTrees.nameOf(constellation)).isGreaterThanOrEqualTo(view[1]);
+            assertThat(eyeY + name.y() + AstraView.SIZE).as("foot of %s's astra", ResearchTrees.nameOf(constellation)).isLessThanOrEqualTo(view[3]);
         });
     }
 

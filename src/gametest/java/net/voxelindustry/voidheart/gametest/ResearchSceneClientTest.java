@@ -52,6 +52,8 @@ public class ResearchSceneClientTest implements FabricClientGameTest
     private static final Identifier ARCHIVE    = id("archive_expansion");
     private static final Identifier HUSBANDRY  = id("void_husbandry");
     private static final Identifier VAST       = id("vast_archive");
+    /** Where a research off this window's part of the map is panned to, clear of the tablet. */
+    private static final int[] PANNED_TO = { 290, 110 };
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -205,8 +207,15 @@ public class ResearchSceneClientTest implements FabricClientGameTest
             context.getInput().pressKey(InputConstants.KEY_ESCAPE);
             context.waitTicks(3);
 
+            // The Armillary's lies off this window's part of the map too, which is panned to it
+            context.runOnClient(client -> screen(client).panNodeTo(ARMILLARY, PANNED_TO[0], PANNED_TO[1]));
+            context.waitTicks(3);
+            context.takeScreenshot("research-scene-armillary-panned");
             click(context, position(context, ARMILLARY));
             hover(context, new int[] { 5, 5 });
+            if (!ARMILLARY.equals(context.computeOnClient(client -> screen(client).selected())))
+                throw new AssertionError("A click on the Armillary should select it, at " + java.util.Arrays.toString(position(context, ARMILLARY)) + " it chose "
+                        + context.computeOnClient(client -> screen(client).selected()));
             click(context, context.computeOnClient(client -> screen(client).actionPosition()));
             context.waitTicks(3);
             if (!context.computeOnClient(client -> screen(client).sceneOpen()))

@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_ascended_orichalcum_ingot": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:ascended_orichalcum_ingot"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "voidheart:well_throat"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_ascended_orichalcum_ingot"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "voidheart:well_throat"
+    ]
+  }
+}

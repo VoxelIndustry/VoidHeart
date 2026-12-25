@@ -80,6 +80,11 @@ public record AbominationStats(double health, double damage, double speed, doubl
                 armor += METAL_ARMOR;
                 health *= METAL_HEALTH;
             }
+            case WRAITH ->
+            {
+                regen = WRAITH_REGEN;
+                edge += WRAITH_DAMAGE - 1;
+            }
         }
 
         if (design.has(AbominationPart.LEGS))

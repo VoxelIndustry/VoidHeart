@@ -44,7 +44,7 @@ public final class MakingRules
      *
      * @param ranks     the complete ranks of pipes behind the organ's console
      * @param known     the parts its maker has learned
-     * @param placeTaken whether the maker already keeps a body of this size
+     * @param placeTaken whether the maker has no place left for this body
      */
     public static List<Refusal> check(AbominationDesign design, int ranks, Collection<AbominationPart> known, boolean placeTaken)
     {
@@ -56,7 +56,7 @@ public final class MakingRules
      *
      * @param ranks      the complete ranks of pipes behind the organ's console
      * @param known      the parts its maker has learned
-     * @param placeTaken whether the maker already keeps a body of this size
+     * @param placeTaken whether the maker has no place left for this body
      * @param bloodHeld  the draughts of the design's blood the font holds, without limit for the maker's own
      */
     public static List<Refusal> check(AbominationDesign design, int ranks, Collection<AbominationPart> known, boolean placeTaken, int bloodHeld)

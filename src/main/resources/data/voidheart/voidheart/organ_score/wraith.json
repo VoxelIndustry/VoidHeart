@@ -1,0 +1,144 @@
+{
+  "about": "The Wraith frames' hymn: an arrangement written for the organ of the plainsong Dies irae, \"Day of wrath\", from the Mass for the dead, whose tune is centuries out of anyone's keeping. Only its first two phrases are used, sung evenly in quarters, six times over: alone in the pedal, then in the flute over a held pedal, in bare parallel fifths, in the pedal again under a line sinking by semitones, high over a walking pedal, and last in flute and pedal together, closing on a major chord. Written on D, it plays in G sharp minor, the pedal a tritone down and the hands a tritone up as in the other frames' hymns. One rank plays the flute and the pedal, a second adds the tenor and a third the alto. A Small frame plays the last two, a Medium the last four and a Large all six, each holding the closing chord, at about 80 quarters a minute.",
+  "pickup": 0,
+  "bar": 32,
+  "length": 960,
+  "ticks_a_quarter": 15,
+  "parts": [
+    {
+      "voice": "flute",
+      "from_ranks": 1,
+      "shift": 6,
+      "notes": [
+        "r1*5 |",
+        "f'4 e'4 f'4 d'4 |",
+        "e'4 c'4 d'4 d'4 |",
+        "f'4 f'4 g'4 f'4 |",
+        "e'4 d'4 c'4 e'4 |",
+        "f'4 e'4 d'2 |",
+        "f'4 e'4 f'4 d'4 |",
+        "e'4 c'4 d'4 d'4 |",
+        "f'4 f'4 g'4 f'4 |",
+        "e'4 d'4 c'4 e'4 |",
+        "f'4 e'4 d'2 |",
+        "a'2 aes'2 |",
+        "g'2 fis'2 |",
+        "c''2 bes'2 |",
+        "a'2 g'2 |",
+        "a'4 g'4 fis'2 |",
+        "f''4 e''4 f''4 d''4 |",
+        "e''4 c''4 d''4 d''4 |",
+        "f''4 f''4 g''4 f''4 |",
+        "e''4 d''4 c''4 e''4 |",
+        "f''4 e''4 d''2 |",
+        "f'4 e'4 f'4 d'4 |",
+        "e'4 c'4 d'4 d'4 |",
+        "f'4 f'4 g'4 f'4 |",
+        "e'4 d'4 c'4 e'4 |",
+        "f'4 e'4 d'2"
+      ]
+    },
+    {
+      "voice": "bass",
+      "from_ranks": 3,
+      "shift": 6,
+      "notes": [
+        "r1*5 |",
+        "a1 |",
+        "~a1 |",
+        "a1 |",
+        "~a1 |",
+        "~a1 |",
+        "r1*5 |",
+        "d'2 ~d'2 |",
+        "c'2 a2 |",
+        "f'2 d'2 |",
+        "c'2 ~c'2 |",
+        "d'4 c'4 a2 |",
+        "d'4 a4 d'4 bes4 |",
+        "c'4 a4 ~a2 |",
+        "d'2 e'4 d'4 |",
+        "a4 f4 e4 a4 |",
+        "d'4 e4 f2 |",
+        "d'1 |",
+        "c'2 d'2 |",
+        "~d'2 ~d'2 |",
+        "c'4 d'4 e'2 |",
+        "d'4 e'4 fis'2"
+      ]
+    },
+    {
+      "voice": "bass",
+      "from_ranks": 2,
+      "shift": 6,
+      "notes": [
+        "r1*5 |",
+        "r1*5 |",
+        "bes4 a4 bes4 g4 |",
+        "a4 f4 g2 |",
+        "bes2 c'4 bes4 |",
+        "a4 g4 f4 a4 |",
+        "bes4 a4 ~a2 |",
+        "r1*5 |",
+        "a4 c'4 a4 f4 |",
+        "g4 e4 f2 |",
+        "a2 c'4 a4 |",
+        "c'4 bes4 g4 c'4 |",
+        "a4 cis'4 a2 |",
+        "a1 |",
+        "g2 a2 |",
+        "a2 bes4 a4 |",
+        "a4 ~a4 g4 a4 |",
+        "~a4 cis'4 a2"
+      ]
+    },
+    {
+      "voice": "pedal",
+      "from_ranks": 1,
+      "shift": -6,
+      "notes": [
+        "f4 e4 f4 d4 |",
+        "e4 c4 d4 d4 |",
+        "f4 f4 g4 f4 |",
+        "e4 d4 c4 e4 |",
+        "f4 e4 d2 |",
+        "d1 |",
+        "~d1 |",
+        "d1 |",
+        "~d1 |",
+        "~d1 |",
+        "d1 |",
+        "~d1 |",
+        "d1 |",
+        "~d1 |",
+        "~d1 |",
+        "f4 e4 f4 d4 |",
+        "e4 c4 d4 d4 |",
+        "f4 f4 g4 f4 |",
+        "e4 d4 c4 e4 |",
+        "f4 e4 d2 |",
+        "d4 a,4 d4 bes,4 |",
+        "c4 a,4 d2 |",
+        "d2 c4 d4 |",
+        "a,4 bes,4 c4 a,4 |",
+        "d4 a,4 d2 |",
+        "f4 e4 f4 d4 |",
+        "e4 c4 d4 d4 |",
+        "f4 f4 g4 f4 |",
+        "e4 d4 c4 e4 |",
+        "f4 e4 d2"
+      ]
+    }
+  ],
+  "ways": [
+    [
+      [640, 960, 32]
+    ],
+    [
+      [320, 960, 32]
+    ],
+    [
+      [0, 960, 32]
+    ]
+  ]
+}

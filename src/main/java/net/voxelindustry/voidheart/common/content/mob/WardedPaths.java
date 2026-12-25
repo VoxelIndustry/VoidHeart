@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.content.mob;
 
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
@@ -10,6 +11,8 @@ import net.minecraft.world.level.pathfinder.PathFinder;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.pathfinder.PathfindingContext;
 import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
+import net.voxelindustry.voidheart.common.content.palatine.footman.Footman;
+import net.voxelindustry.voidheart.common.content.palatine.wreck.DisruptionFields;
 import net.voxelindustry.voidheart.common.content.shores.transport.TransportWard;
 import net.voxelindustry.voidheart.common.energy.ley.LeyWards;
 
@@ -17,12 +20,15 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Paths that go around the reach of every Ley Ward keeping the mob's kind out, as wraiths go around salt, and creatures of the void around the transport
- * wrecked on the Shores. The wards are gathered once per search, since a
+ * Paths that go around the reach of every Ley Ward keeping the mob's kind out, as wraiths go around salt, creatures of the void around the transport
+ * wrecked on the Shores, and Footmen around disruption fields. The wards are gathered once per search, since a
  * node's type is asked thousands of times in one. Wards the mob already stands in are left out, so it can always walk out of one.
  */
 public final class WardedPaths
 {
+    /** How far round a field's edge a path keeps, so that cutting its corners doesn't run into it. */
+    private static final double FIELD_BERTH = 1;
+
     private WardedPaths()
     {
     }
@@ -63,13 +69,19 @@ public final class WardedPaths
     {
         var wards = LeyWards.keepingOut(mob);
         var transport = mob instanceof VoidMonster ? TransportWard.around(mob.level(), mob.position()) : null;
-        if (wards.isEmpty() && transport == null)
+        var fields = mob instanceof Footman ? DisruptionFields.in(mob.level()) : List.<DisruptionFields.Field>of();
+        if (wards.isEmpty() && transport == null && fields.isEmpty())
             return List.of();
         var keeps = new ArrayList<Kept>();
         for (var ward : wards)
             keeps.add(ward::contains);
         if (transport != null)
             keeps.add((x, y, z) -> transport.wards(x, z));
+        for (var field : fields)
+        {
+            if (!field.holds(mob.position()))
+                keeps.add((x, y, z) -> field.middle().distanceToSqr(x, y, z) <= Mth.square(field.radius() + FIELD_BERTH));
+        }
         return keeps;
     }
 

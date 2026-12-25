@@ -177,6 +177,7 @@ public class ModelsProvider extends FabricModelProvider
         GlassedModels.generate(generator);
         SaltPitsModels.generate(generator);
         ShoresModels.generate(generator);
+        PalatineModels.generate(generator);
         GeodeModels.generate(generator);
         TheatreModels.generate(generator);
         FoundryModels.generate(generator);
@@ -1303,8 +1304,11 @@ public class ModelsProvider extends FabricModelProvider
         generator.generateFlatItem(VoidHeartItems.ALMONERS_PURSE, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.THURIFERS_CENSER, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.PRECENTORS_BATON, ModelTemplates.FLAT_ITEM);
+        for (var mask : net.voxelindustry.voidheart.common.content.palatine.mask.KeeperMask.values())
+            generator.generateFlatItem(net.voxelindustry.voidheart.common.content.palatine.mask.KeeperMasks.item(mask), ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.STUDY_LEAF, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.FOLIO, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(VoidHeartItems.STELE_RUBBING, ModelTemplates.FLAT_ITEM);
         generateFlask(generator, VoidHeartItems.BLACK_BLOOD, "oil");
         // A scion is drawn as its own strain, its flat sprite standing for scions in general, as in the research
         var scion = net.voxelindustry.voidheart.common.content.glebe.GlebeContent.SCION;
@@ -1388,6 +1392,8 @@ public class ModelsProvider extends FabricModelProvider
                         new BlightSeepRender.Unbaked(warpScythe, "scythe")),
                 ItemModelUtils.when(ItemDisplayContext.GUI, ItemModelUtils.plainModel(warpScytheSeeping))));
         generator.generateFlatItem(VoidHeartItems.WARP_SHARD, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(net.voxelindustry.voidheart.common.content.palatine.wreck.WreckContent.DISRUPTION_CORE, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(net.voxelindustry.voidheart.common.content.palatine.wreck.WreckContent.DISRUPTION_SPIKE, ModelTemplates.FLAT_ITEM);
         var scythe = generator.createFlatItemModel(VoidHeartItems.VOID_BLIGHT_SCYTHE, ModelTemplates.FLAT_HANDHELD_ITEM);
         generator.itemModelOutput.accept(VoidHeartItems.VOID_BLIGHT_SCYTHE, ItemModelUtils.select(new DisplayContext(),
                 ItemModelUtils.composite(ItemModelUtils.plainModel(scythe), ItemModelUtils.specialModel(scythe, new BlightEdgeRender.Unbaked("scythe"))),

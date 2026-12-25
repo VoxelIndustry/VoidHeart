@@ -1,0 +1,52 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "cullface": "down",
+          "texture": "#down"
+        },
+        "east": {
+          "cullface": "east",
+          "texture": "#east"
+        },
+        "north": {
+          "cullface": "north",
+          "texture": "#north"
+        },
+        "south": {
+          "cullface": "south",
+          "texture": "#south"
+        },
+        "up": {
+          "cullface": "up",
+          "texture": "#up"
+        },
+        "west": {
+          "cullface": "west",
+          "texture": "#west"
+        }
+      },
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ]
+    }
+  ],
+  "textures": {
+    "down": "voidheart:block/palatine/coals_cold",
+    "east": "voidheart:block/palatine/coals_cold",
+    "north": "voidheart:block/palatine/coals_cold",
+    "particle": "voidheart:block/palatine/coals_cold",
+    "south": "voidheart:block/palatine/coals_cold",
+    "up": "voidheart:block/palatine/coals_cold",
+    "west": "voidheart:block/palatine/coals_cold"
+  }
+}

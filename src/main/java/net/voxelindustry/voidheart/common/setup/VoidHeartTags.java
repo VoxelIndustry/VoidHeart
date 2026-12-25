@@ -106,6 +106,8 @@ public class VoidHeartTags
     public static final TagKey<EntityType<?>> MOBS_VOID_DUNGEON = mobTag("mobs/void_dungeon");
     public static final TagKey<EntityType<?>> MOBS_DAEDALUS = mobTag("mobs/daedalus");
     public static final TagKey<EntityType<?>> MOBS_SANCTUM = mobTag("mobs/sanctum");
+    /** The palatine halls' keepers, foot soldiers and bosses: sight of one teaches the Wraith frames. */
+    public static final TagKey<EntityType<?>> MOBS_PALATINE = mobTag("mobs/palatine");
 
     public static final TagKey<EntityType<?>> MOBS_FALLEN = mobTag("mobs/fallen");
     public static final TagKey<EntityType<?>> MOBS_WRAITHS = mobTag("mobs/wraiths");

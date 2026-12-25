@@ -3670,6 +3670,12 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         return map.shows(id);
     }
 
+    /** Whether a research is kept from the player, its place on the map left dark, for tests. */
+    public boolean hides(Identifier id)
+    {
+        return stateOf(id, tree.get(id)) == NodeState.HIDDEN;
+    }
+
     /** Where a constellation's astra stands on screen, or nowhere when it isn't shown, for tests. */
     public int[] astraPosition(Identifier constellation)
     {

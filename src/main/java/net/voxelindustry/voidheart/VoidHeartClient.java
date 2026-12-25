@@ -246,6 +246,8 @@ public class VoidHeartClient implements ClientModInitializer
         BlockEntityRenderers.register(VoidHeartTiles.BLESSED_CRADLE, ctx -> new FloatingItemRender<BlessedCradleTile>(ctx, BlessedCradleTile::getContents, 0.85));
         BlockEntityRenderers.register(RuneContent.RUNE_PEDESTAL_TILE, RunePedestalRender::new);
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.underway.convoy.pylon.PylonContent.CONTRAVOID_PYLON_TILE, net.voxelindustry.voidheart.client.render.underway.ContravoidPylonRender::new);
+        BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.palatine.wreck.WreckContent.WRECK_TILE, net.voxelindustry.voidheart.client.render.palatine.wreck.WreckRender::new);
+        BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.palatine.wreck.WreckContent.PYLON_TILE, net.voxelindustry.voidheart.client.render.palatine.wreck.DisruptionPylonRender::new);
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.energy.fold.FoldContent.REVERSE_FIELD_FOLD_TILE, net.voxelindustry.voidheart.client.render.fold.ReverseFieldFoldRender::new);
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.invasion.cannon.CannonContent.CONTRAVOID_CANNON_TILE, net.voxelindustry.voidheart.client.render.invasion.ContravoidCannonRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.SHROUD_ALTAR, ShroudAltarRender::new);
@@ -298,6 +300,9 @@ public class VoidHeartClient implements ClientModInitializer
                 net.voxelindustry.voidheart.client.render.HoardCofferRender::new);
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.trawler.TrawlerContent.TRAWLER_CROWN_TILE,
                 net.voxelindustry.voidheart.client.render.TrawlerCrownRender::new);
+        BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.abysswell.WellContent.WELL_HEART_TILE,
+                net.voxelindustry.voidheart.client.render.abysswell.WellHeartRender::new);
+        net.voxelindustry.voidheart.client.render.abysswell.WellMirrors.register();
         // The tool floats where the void altar's item does, the mending altar being its shape in amber
         BlockEntityRenderers.register(VoidHeartTiles.MENDING_ALTAR, ctx -> new FloatingItemRender<MendingAltarTile>(ctx, MendingAltarTile::getTool, 1 + 2 / 16D,
                 tile -> tile.getTool().isDamageableItem() ? 1D - (double) tile.getTool().getDamageValue() / tile.getTool().getMaxDamage() : -1));
@@ -310,6 +315,7 @@ public class VoidHeartClient implements ClientModInitializer
                 net.voxelindustry.voidheart.client.render.abomination.KnittingRender::new);
         net.voxelindustry.voidheart.client.abomination.SensedFoes.register();
         net.voxelindustry.voidheart.client.abomination.IndwellingClient.register();
+        net.voxelindustry.voidheart.client.abomination.WraithVeilClient.register();
         net.voxelindustry.voidheart.client.abomination.organ.OrganVoices.register();
         BlockEntityRenderers.register(VoidHeartTiles.SANDFALL_SOURCE, net.voxelindustry.voidheart.client.render.glassed.SandfallRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.CRAB_MOUND, net.voxelindustry.voidheart.client.render.glassed.CrabMoundRender::new);
@@ -418,6 +424,25 @@ public class VoidHeartClient implements ClientModInitializer
         SkinGlints.register();
         ClientTickEvents.END_CLIENT_TICK.register(ClarityFog::tick);
         net.voxelindustry.voidheart.client.shores.ShoresClient.register();
+        net.voxelindustry.voidheart.client.render.palatine.PalatineHorizon.register();
+        net.voxelindustry.voidheart.client.palatine.PalatineBreathClient.register();
+        net.voxelindustry.voidheart.client.palatine.QuickeningDarkClient.register();
+        net.voxelindustry.voidheart.client.render.palatine.ConduitLightRender.register();
+        net.voxelindustry.voidheart.client.palatine.SocketWakeClient.register();
+        net.voxelindustry.voidheart.client.render.palatine.SocketWakeRender.register();
+        net.voxelindustry.voidheart.client.palatine.ReliquaryClient.register();
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.palatine.boss.BossPayloads.Offer.TYPE,
+                (offer, context) -> net.voxelindustry.voidheart.client.screen.WarpBlightScreen.receive(offer));
+        net.voxelindustry.voidheart.client.render.palatine.ReliquaryRender.register();
+        net.voxelindustry.voidheart.client.palatine.SteleReading.register();
+        net.voxelindustry.voidheart.client.palatine.BalanceClient.register();
+        net.voxelindustry.voidheart.client.render.palatine.BalanceRender.register();
+        net.voxelindustry.voidheart.client.palatine.LampWakeClient.register();
+        net.voxelindustry.voidheart.client.render.palatine.LampWakeRender.register();
+        net.voxelindustry.voidheart.client.palatine.ConfluenceBeatClient.register();
+        net.voxelindustry.voidheart.client.render.palatine.ConfluenceBeatRender.register();
+        net.voxelindustry.voidheart.client.palatine.PalatineFlaresClient.register();
+        net.voxelindustry.voidheart.client.render.palatine.ShardDriftRender.register();
         net.voxelindustry.voidheart.client.rune.SwingChainClient.register();
         net.voxelindustry.voidheart.client.underway.ConvoyClient.register();
         net.voxelindustry.voidheart.client.underway.UnderwaySignReading.register();
@@ -804,6 +829,10 @@ public class VoidHeartClient implements ClientModInitializer
                 SmokerGlowParticle.ember(level, x, y, z, yAux, spriteSet.get(random)));
         particles.register(MARINE_SNOW_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
                 new MarineSnowParticle(level, x, y, z, spriteSet.get(random)));
+        // Thinned with height, so the dust gathers over the abyss whose light it catches
+        particles.register(VoidHeart.PALATINE_MOTE_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
+                random.nextDouble() < net.voxelindustry.voidheart.common.world.palatine.AbyssMotes.share(y)
+                        ? new net.voxelindustry.voidheart.client.particle.PalatineMoteParticle(level, x, y, z, spriteSet.get(random)) : null);
         particles.register(VoidHeart.DRIFTING_SAND_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
                 new net.voxelindustry.voidheart.client.particle.DriftingSandParticle(level, x, y, z, spriteSet.get(random)));
         particles.register(SHOAL_SPECK_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->

@@ -55,7 +55,7 @@ public class AbominationFrameRiteClientTest implements FabricClientGameTest
                 level.setBlockAndUpdate(ALTAR, VoidHeartBlocks.VOID_ALTAR.defaultBlockState());
                 for (var offset : PILLARS)
                     level.setBlockAndUpdate(ALTAR.offset(offset), VoidHeartBlocks.VOID_PILLAR.defaultBlockState());
-                essenceForAltar(level, ALTAR, EssenceRegistry.SUFFERING, EssenceRegistry.STILLNESS, EssenceRegistry.FIERY);
+                essenceForAltar(level, ALTAR, EssenceRegistry.SUFFERING, EssenceRegistry.STILLNESS, EssenceRegistry.FIERY, EssenceRegistry.VOID);
             });
             // Relays look for what to link every two seconds
             context.waitTicks(50);

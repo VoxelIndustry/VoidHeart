@@ -1,0 +1,39 @@
+{
+  "attributes": {
+    "minecraft:audio/ambient_sounds": {
+      "additions": {
+        "sound": "voidheart:ambient.palatine.additions",
+        "tick_chance": 0.004
+      },
+      "loop": "voidheart:ambient.palatine.loop",
+      "mood": {
+        "block_search_extent": 8,
+        "offset": 2.0,
+        "sound": "voidheart:ambient.palatine.mood",
+        "tick_delay": 6000
+      }
+    },
+    "minecraft:visual/ambient_particles": {
+      "argument": [
+        {
+          "particle": {
+            "type": "voidheart:palatine_mote"
+          },
+          "probability": 0.01
+        }
+      ],
+      "modifier": "append"
+    },
+    "minecraft:visual/fog_color": "#020605",
+    "minecraft:visual/fog_start_distance": 48.0,
+    "minecraft:visual/fog_end_distance": 640.0
+  },
+  "carvers": [],
+  "downfall": 0.0,
+  "effects": {
+    "water_color": "#10201a"
+  },
+  "features": [],
+  "has_precipitation": false,
+  "temperature": 0.5
+}

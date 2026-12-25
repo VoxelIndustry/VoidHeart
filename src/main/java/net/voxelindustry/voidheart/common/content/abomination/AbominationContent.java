@@ -27,6 +27,7 @@ import net.voxelindustry.voidheart.common.content.abomination.indwelling.Indwell
 import net.voxelindustry.voidheart.common.content.abomination.jar.GlassJarItem;
 import net.voxelindustry.voidheart.common.content.abomination.jar.LostJars;
 import net.voxelindustry.voidheart.common.content.abomination.organ.AmalgamationOrganBlock;
+import net.voxelindustry.voidheart.common.content.abomination.wraith.PalatineGlimpse;
 import net.voxelindustry.voidheart.common.content.abomination.organ.AmalgamationOrganMenu;
 import net.voxelindustry.voidheart.common.content.abomination.organ.AmalgamationOrganTile;
 import net.voxelindustry.voidheart.common.content.abomination.organ.OrganFontBlock;
@@ -231,6 +232,7 @@ public final class AbominationContent
         LostJars.register();
         BloodClots.register();
         AbominationTravel.register();
+        PalatineGlimpse.register();
         ImpureReincarnation.register();
         GravenHide.register();
         Indwelling.register();

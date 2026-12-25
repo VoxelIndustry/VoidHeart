@@ -13,6 +13,7 @@ import net.voxelindustry.voidheart.common.energy.fissure.VoidFissures;
 import net.voxelindustry.voidheart.common.invasion.Breaches;
 import net.voxelindustry.voidheart.common.invasion.keep.Keeps;
 import net.voxelindustry.voidheart.common.world.daedalus.VoidDaedalus;
+import net.voxelindustry.voidheart.common.world.palatine.VoidPalatine;
 import net.voxelindustry.voidheart.common.world.shores.VoidShores;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonAddress;
 import net.voxelindustry.voidheart.common.world.dungeon.VoidDungeons;
@@ -23,9 +24,9 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Once a second, each player's corruption drifts with where they stand: it climbs in the dungeons, the Daedalus, the Underway and the Shores, each to a ceiling of
- * its own, holds in a fissure's seep, climbs on a breach's flesh and under its overcast, deeper as it nears the harvest, and fades anywhere else, the pockets included,
- * faster for whoever rests in a bower that draws it out ({@link BowerRests}).
+ * Once a second, each player's corruption drifts with where they stand: it climbs in the dungeons, the Daedalus, the Underway, the Shores and the palatine halls,
+ * each to a ceiling of its own, holds in a fissure's seep, climbs on a breach's flesh and under its overcast, deeper as it nears the harvest, and fades anywhere else,
+ * the pockets included, faster for whoever rests in a bower that draws it out ({@link BowerRests}).
  */
 public final class VoidExposure
 {
@@ -72,6 +73,9 @@ public final class VoidExposure
         // Building and reviewing in creative never adds to it, but lets it fade
         if (drift.change() > 0 && player.isCreative())
             drift = new CorruptionDrift(0, 0);
+        // A disruption field keeps the void out, though it can't draw out what is already in
+        if (drift.change() > 0 && net.voxelindustry.voidheart.common.content.palatine.wreck.DisruptionFields.shelters(player))
+            drift = new CorruptionDrift(0, 0);
         CARRY.put(player.getUUID(), drift.carry());
         if (drift.change() > 0 && depth != null)
             Corruption.raise(player, drift.change(), depth.ceiling());
@@ -112,6 +116,8 @@ public final class VoidExposure
         }
         if (dimension == VoidShores.WORLD_KEY)
             return CorruptionBalance.SHORES;
+        if (dimension == VoidPalatine.WORLD_KEY)
+            return CorruptionBalance.PALATINE;
         if (VoidFissures.strengthAt(level, player.getX(), player.getY(), player.getZ()) > 0)
             return CorruptionBalance.SEEP;
         return InvasionDepth.of(Breaches.fleshUnder(level, player), Breaches.overcastOver(level, player.getX(), player.getZ()),

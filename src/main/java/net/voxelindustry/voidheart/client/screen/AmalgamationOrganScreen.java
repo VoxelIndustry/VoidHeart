@@ -37,6 +37,7 @@ import net.voxelindustry.voidheart.common.content.abomination.FrameSize;
 import net.voxelindustry.voidheart.common.content.abomination.MakingRules;
 import net.voxelindustry.voidheart.common.content.abomination.MakingRules.Refusal;
 import net.voxelindustry.voidheart.common.content.abomination.OrganStop;
+import net.voxelindustry.voidheart.common.content.abomination.RosterPlace;
 import net.voxelindustry.voidheart.common.content.abomination.ReagentItem;
 import net.voxelindustry.voidheart.common.content.abomination.jar.GlassJarItem;
 import net.voxelindustry.voidheart.common.content.abomination.organ.AmalgamationOrganMenu;
@@ -77,7 +78,7 @@ import static net.voxelindustry.voidheart.common.content.abomination.organ.Amalg
  * the order it is laid, frame, parts, jar, each label lit teal while it is the next to lay and rose while it keeps the making from playing; on the right
  * a second hole shows the body it would be, turning to follow the cursor. Under them the stops, then what the making takes: blood, essence and the
  * hymn's length, known before it plays. One line says what keeps it from playing, and every refusal is listed over Play. The Kept plate lays a tablet
- * over both holes listing the viewer's creatures by size, as their roster last saw them when the screen opened. Each creature's row has a Release plate,
+ * over both holes listing the viewer's creatures by size and then their watch, three rows at a time under the wheel, as their roster last saw them when the screen opened. Each creature's row has a Release plate,
  * which asks again in rose before it ends the creature for good, wherever it is, and a Rename plate, which turns its name into a field that Enter keeps
  * and Escape lets go. Hovered, a row's tooltip shows the creature's body as last seen, with its jar beside it while it rests in one.
  * <p>
@@ -142,11 +143,14 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
     private static final int ROSTER_X     = MOUTH_X;
     private static final int ROSTER_Y     = MOUTH_Y;
     private static final int ROSTER_W     = SIGHT_X + SIGHT_W - MOUTH_X;
-    private static final int ROSTER_ROW   = MOUTH_H / FrameSize.values().length;
+    private static final int ROSTER_SHOWN = 3;
+    private static final int ROSTER_ROW   = MOUTH_H / ROSTER_SHOWN;
     private static final int ROSTER_PAD   = 7;
     private static final int NAME_DY      = 5;
     private static final int STATUS_DY    = 15;
     private static final int PIP_W        = 3;
+    private static final int SCROLL_W     = 2;
+    private static final int SCROLL_PAD   = 4;
     private static final int RELEASE_W    = 44;
     private static final int CANCEL_W     = 36;
     private static final int RENAME_W     = 30;
@@ -190,17 +194,19 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
     private ResearchButton kept;
     private ResearchButton help;
     private long           breakArmedUntil;
-    private final EnumMap<FrameSize, ResearchButton> releases = new EnumMap<>(FrameSize.class);
-    private final EnumMap<FrameSize, ResearchButton> confirms = new EnumMap<>(FrameSize.class);
-    private final EnumMap<FrameSize, ResearchButton> cancels  = new EnumMap<>(FrameSize.class);
+    private final EnumMap<RosterPlace, ResearchButton> releases = new EnumMap<>(RosterPlace.class);
+    private final EnumMap<RosterPlace, ResearchButton> confirms = new EnumMap<>(RosterPlace.class);
+    private final EnumMap<RosterPlace, ResearchButton> cancels  = new EnumMap<>(RosterPlace.class);
     /** The row whose release waits on its confirmation, if any. */
-    private @Nullable FrameSize releaseArmed;
-    private final EnumMap<FrameSize, ResearchButton> renames     = new EnumMap<>(FrameSize.class);
-    private final EnumMap<FrameSize, ResearchButton> nameSaves   = new EnumMap<>(FrameSize.class);
-    private final EnumMap<FrameSize, ResearchButton> nameCancels = new EnumMap<>(FrameSize.class);
+    private @Nullable RosterPlace releaseArmed;
+    private final EnumMap<RosterPlace, ResearchButton> renames     = new EnumMap<>(RosterPlace.class);
+    private final EnumMap<RosterPlace, ResearchButton> nameSaves   = new EnumMap<>(RosterPlace.class);
+    private final EnumMap<RosterPlace, ResearchButton> nameCancels = new EnumMap<>(RosterPlace.class);
     /** The row whose name is being written, if any, in the one field the rows share. */
-    private @Nullable FrameSize renaming;
+    private @Nullable RosterPlace renaming;
     private EditBox             nameField;
+    /** The first roster row in sight, as there are more places than rows once the watch opens. */
+    private int                 rosterTop;
 
     private @Nullable Abomination preview;
     private final Map<Long, Abomination> keptBodies = new HashMap<>();
@@ -252,31 +258,31 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
                 pressed -> ResearchScreen.read(BuiltInRegistries.ITEM.getKey(AbominationContent.AMALGAMATION_ORGAN.asItem()))));
         help.setMessage(Component.literal("?"));
 
-        for (var size : FrameSize.values())
+        for (var place : RosterPlace.values())
         {
             int right = leftPos + ROSTER_X + ROSTER_W - ROSTER_PAD;
-            // Level with the name, so the status under it runs the row's whole width
-            int y = topPos + ROSTER_Y + size.ordinal() * ROSTER_ROW + NAME_DY - 3;
-            var release = addRenderableWidget(new ResearchButton(right - RELEASE_W, y, RELEASE_W, RELEASE_H, true, pressed -> releaseArmed = size));
+            // Level with the name of whichever row it is laid on, see layRoster
+            int y = topPos + ROSTER_Y + NAME_DY - 3;
+            var release = addRenderableWidget(new ResearchButton(right - RELEASE_W, y, RELEASE_W, RELEASE_H, true, pressed -> releaseArmed = place));
             release.setMessage(Component.translatable(MODID + ".organ.release"));
-            releases.put(size, release);
-            var confirm = addRenderableWidget(new ResearchButton(right - RELEASE_W, y, RELEASE_W, RELEASE_H, pressed -> release(size)));
+            releases.put(place, release);
+            var confirm = addRenderableWidget(new ResearchButton(right - RELEASE_W, y, RELEASE_W, RELEASE_H, pressed -> release(place)));
             confirm.warning = true;
             confirm.setMessage(Component.translatable(MODID + ".organ.release.confirm"));
-            confirms.put(size, confirm);
+            confirms.put(place, confirm);
             var cancel = addRenderableWidget(new ResearchButton(right - RELEASE_W - 4 - CANCEL_W, y, CANCEL_W, RELEASE_H, true, pressed -> releaseArmed = null));
             cancel.setMessage(Component.translatable(MODID + ".organ.release.cancel"));
-            cancels.put(size, cancel);
+            cancels.put(place, cancel);
 
-            var rename = addRenderableWidget(new ResearchButton(right - RELEASE_W - 4 - RENAME_W, y, RENAME_W, RELEASE_H, true, pressed -> rename(size)));
+            var rename = addRenderableWidget(new ResearchButton(right - RELEASE_W - 4 - RENAME_W, y, RENAME_W, RELEASE_H, true, pressed -> rename(place)));
             rename.setMessage(Component.translatable(MODID + ".organ.rename"));
-            renames.put(size, rename);
+            renames.put(place, rename);
             var save = addRenderableWidget(new ResearchButton(right - RELEASE_W, y, RELEASE_W, RELEASE_H, pressed -> saveName()));
             save.setMessage(Component.translatable(MODID + ".organ.rename.save"));
-            nameSaves.put(size, save);
+            nameSaves.put(place, save);
             var keepName = addRenderableWidget(new ResearchButton(right - RELEASE_W - 4 - CANCEL_W, y, CANCEL_W, RELEASE_H, true, pressed -> stopRenaming()));
             keepName.setMessage(Component.translatable(MODID + ".organ.rename.cancel"));
-            nameCancels.put(size, keepName);
+            nameCancels.put(place, keepName);
         }
         var typed = nameField != null ? nameField.getValue() : "";
         nameField = addRenderableWidget(new EditBox(font, 0, 0, 10, font.lineHeight, Component.translatable(MODID + ".organ.rename")));
@@ -285,6 +291,8 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
         nameField.setTextColor(TEXT_COLOR);
         nameField.setHint(Component.translatable(MODID + ".organ.rename.hint").withColor(MUTED_COLOR));
         nameField.setValue(typed);
+        // Every place's plates start on the first row, and would show there until the next tick
+        layRoster();
         if (renaming != null)
             placeNameField(renaming);
         else
@@ -292,21 +300,21 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
     }
 
     /** Turns a row's name into a field holding it, ready to write over. */
-    private void rename(FrameSize size)
+    private void rename(RosterPlace place)
     {
         releaseArmed = null;
-        renaming = size;
-        nameField.setValue(keptLine(size).flatMap(AbominationRoster.Kept::seen).flatMap(AbominationRoster.Sighting::name).orElse(""));
+        renaming = place;
+        nameField.setValue(keptLine(place).flatMap(AbominationRoster.Kept::seen).flatMap(AbominationRoster.Sighting::name).orElse(""));
         nameField.moveCursorToEnd(false);
-        placeNameField(size);
+        placeNameField(place);
     }
 
-    private void placeNameField(FrameSize size)
+    private void placeNameField(RosterPlace place)
     {
         int left = leftPos + ROSTER_X + ROSTER_PAD + PIP_W + 4;
         int right = leftPos + ROSTER_X + ROSTER_W - ROSTER_PAD - RELEASE_W - CANCEL_W - 12;
         nameField.setX(left + 3);
-        nameField.setY(topPos + ROSTER_Y + size.ordinal() * ROSTER_ROW + NAME_DY);
+        nameField.setY(topPos + ROSTER_Y + rowOf(place) * ROSTER_ROW + NAME_DY);
         nameField.setWidth(right - left - 6);
         nameField.visible = true;
         setFocused(nameField);
@@ -332,12 +340,14 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
         setFocused(null);
     }
 
-    /** Ends the creature of this size for good, its line dropped from the roster at once. */
-    private void release(FrameSize size)
+    /** Ends the creature in this place for good, its line dropped from the roster at once. */
+    private void release(RosterPlace place)
     {
         releaseArmed = null;
-        press(AmalgamationOrganTile.BUTTON_DISMISS + size.ordinal());
-        menu.forgetKept(size);
+        press(AmalgamationOrganTile.BUTTON_DISMISS + place.ordinal());
+        menu.forgetKept(place);
+        // A place held past the viewer's research leaves the list with its creature, so the rows in sight may have to move up before they are next read
+        layRoster();
     }
 
     private void press(int id)
@@ -446,19 +456,66 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
             releaseArmed = null;
         if (renaming != null && (!menu.rosterShown() || keptLine(renaming).isEmpty()))
             stopRenaming();
-        for (var size : FrameSize.values())
-        {
-            boolean shown = menu.rosterShown() && keptLine(size).isPresent();
-            boolean plain = shown && releaseArmed != size && renaming != size;
-            releases.get(size).visible = plain;
-            renames.get(size).visible = plain;
-            confirms.get(size).visible = shown && releaseArmed == size;
-            cancels.get(size).visible = shown && releaseArmed == size;
-            nameSaves.get(size).visible = shown && renaming == size;
-            nameCancels.get(size).visible = shown && renaming == size;
-        }
+        layRoster();
         calling.setMessage(Component.translatable(MODID + ".abomination.calling." + menu.calling().getSerializedName()));
         shape.setMessage(Component.translatable(MODID + ".abomination.shape." + menu.shape().getSerializedName()));
+    }
+
+    /** The places the roster lists: one of each size, those the viewer's research opened, and any still held past them. */
+    private List<RosterPlace> rosterPlaces()
+    {
+        return Arrays.stream(RosterPlace.values())
+                .filter(place -> place.research() == null || menu.getOpen().contains(place) || keptLine(place).isPresent()).toList();
+    }
+
+    /** The row a place is shown on, counted from the first in sight. */
+    private int rowOf(RosterPlace place)
+    {
+        return rosterPlaces().indexOf(place) - rosterTop;
+    }
+
+    private boolean inSight(RosterPlace place)
+    {
+        int row = rowOf(place);
+        return rosterPlaces().contains(place) && row >= 0 && row < ROSTER_SHOWN;
+    }
+
+    /** Lays each place's plates on the row it is shown on, and hides those of places out of sight. */
+    private void layRoster()
+    {
+        rosterTop = Math.clamp(rosterTop, 0, rosterPlaces().size() - ROSTER_SHOWN);
+        for (var place : RosterPlace.values())
+        {
+            boolean shown = menu.rosterShown() && keptLine(place).isPresent() && inSight(place);
+            boolean plain = shown && releaseArmed != place && renaming != place;
+            releases.get(place).visible = plain;
+            renames.get(place).visible = plain;
+            confirms.get(place).visible = shown && releaseArmed == place;
+            cancels.get(place).visible = shown && releaseArmed == place;
+            nameSaves.get(place).visible = shown && renaming == place;
+            nameCancels.get(place).visible = shown && renaming == place;
+            int y = topPos + ROSTER_Y + rowOf(place) * ROSTER_ROW + NAME_DY - 3;
+            for (var plates : List.of(releases, renames, confirms, cancels, nameSaves, nameCancels))
+                plates.get(place).setY(y);
+        }
+    }
+
+    /** The wheel over the roster moves it a row, letting go of a release or a name under way, whose row would leave from under the cursor. */
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY)
+    {
+        if (!menu.rosterShown() || scrollY == 0 || !over((int) mouseX, (int) mouseY, ROSTER_X, ROSTER_Y, ROSTER_W, ROSTER_ROW * ROSTER_SHOWN))
+            return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+        int top = Math.clamp(rosterTop - (int) Math.signum(scrollY), 0, rosterPlaces().size() - ROSTER_SHOWN);
+        if (top != rosterTop)
+        {
+            releaseArmed = null;
+            if (renaming != null)
+                stopRenaming();
+            rosterTop = top;
+            layRoster();
+        }
+        return true;
     }
 
     // The slab, baked once: voidstone with a lip, a torn mouth for the slots and a second hole to see the making in
@@ -715,6 +772,7 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
             case FLESH -> 0xFFC04050;
             case EARTH -> 0xFF5C9AD0;
             case METAL -> 0xFFF0A050;
+            case WRAITH -> 0xFF8A62C8;
         };
     }
 
@@ -803,15 +861,15 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
                     Component.translatable(MODID + ".organ.help.read", ReadKey.READ.getTranslatedKeyMessage()));
         if (kept.isHovered())
             return lines(Component.translatable(MODID + ".organ.kept.desc"));
-        for (var size : FrameSize.values())
+        for (var place : RosterPlace.values())
         {
-            if (releases.get(size).visible && releases.get(size).isHovered())
+            if (releases.get(place).visible && releases.get(place).isHovered())
                 return lines(Component.translatable(MODID + ".organ.release.desc"), Component.translatable(MODID + ".organ.release.how"));
-            if (confirms.get(size).visible && confirms.get(size).isHovered())
+            if (confirms.get(place).visible && confirms.get(place).isHovered())
                 return lines(Component.translatable(MODID + ".organ.release.desc").withColor(LACK_COLOR), Component.translatable(MODID + ".organ.release.final"));
-            if (cancels.get(size).visible && cancels.get(size).isHovered())
+            if (cancels.get(place).visible && cancels.get(place).isHovered())
                 return lines(Component.translatable(MODID + ".organ.release.keep"));
-            if (renames.get(size).visible && renames.get(size).isHovered())
+            if (renames.get(place).visible && renames.get(place).isHovered())
                 return lines(Component.translatable(MODID + ".organ.rename.desc"), Component.translatable(MODID + ".organ.rename.later"));
         }
         if (menu.rosterShown())
@@ -990,18 +1048,29 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
     {
         int x0 = leftPos + ROSTER_X;
         int y0 = topPos + ROSTER_Y;
-        ResearchScreen.tablet(graphics, new ResearchScreen.Bounds(x0, y0, ROSTER_W, ROSTER_ROW * FrameSize.values().length));
+        ResearchScreen.tablet(graphics, new ResearchScreen.Bounds(x0, y0, ROSTER_W, ROSTER_ROW * ROSTER_SHOWN));
         int left = x0 + ROSTER_PAD;
-        for (var size : FrameSize.values())
+        var places = rosterPlaces();
+        if (places.size() > ROSTER_SHOWN)
         {
+            int track = ROSTER_ROW * ROSTER_SHOWN - 2 * SCROLL_PAD;
+            int bar = x0 + ROSTER_W - SCROLL_W - 2;
+            graphics.fill(bar, y0 + SCROLL_PAD, bar + SCROLL_W, y0 + SCROLL_PAD + track, TRACK_COLOR);
+            graphics.fill(bar, y0 + SCROLL_PAD + track * rosterTop / places.size(), bar + SCROLL_W,
+                    y0 + SCROLL_PAD + track * (rosterTop + ROSTER_SHOWN) / places.size(), RULE_COLOR);
+        }
+        for (int row = 0; row < ROSTER_SHOWN && rosterTop + row < places.size(); row++)
+        {
+            var place = places.get(rosterTop + row);
+            var size = place.size();
             int right = x0 + ROSTER_W - ROSTER_PAD;
-            int top = y0 + size.ordinal() * ROSTER_ROW;
-            if (size.ordinal() > 0)
+            int top = y0 + row * ROSTER_ROW;
+            if (row > 0)
                 graphics.fill(left, top, right, top + 1, RULE_COLOR);
-            var line = keptLine(size);
+            var line = keptLine(place);
             var seen = line.flatMap(AbominationRoster.Kept::seen);
             int textX = left + PIP_W + 4;
-            if (renaming == size)
+            if (renaming == place)
             {
                 int fieldRight = right - RELEASE_W - CANCEL_W - 12;
                 graphics.fill(textX, top + NAME_DY - 3, fieldRight, top + NAME_DY + font.lineHeight + 1, FIELD_COLOR);
@@ -1010,7 +1079,7 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
                         top + STATUS_DY + 1, MUTED_COLOR, false);
                 continue;
             }
-            if (releaseArmed == size)
+            if (releaseArmed == place)
             {
                 int room = right - RELEASE_W - CANCEL_W - 12 - textX;
                 var name = seen.flatMap(AbominationRoster.Sighting::name).<Component>map(Component::literal)
@@ -1035,7 +1104,7 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
             }
             else if (line.isEmpty())
             {
-                var kind = sizeName(size);
+                var kind = place.watch() ? Component.translatable(MODID + ".organ.roster.watch") : sizeName(size);
                 graphics.text(font, kind, right - font.width(kind), top + NAME_DY, MUTED_COLOR, false);
                 nameRight -= font.width(kind) + 6;
             }
@@ -1043,19 +1112,26 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
                     .orElseGet(() -> Component.translatable(Abomination.typeOf(size).getDescriptionId()));
             graphics.text(font, font.plainSubstrByWidth(name.getString(), nameRight - textX), textX, top + NAME_DY, line.isPresent() ? TEXT_COLOR : MUTED_COLOR,
                     false);
-            var status = status(line);
+            var status = status(place, line);
+            if (place.watch() && line.isPresent())
+            {
+                var watch = Component.translatable(MODID + ".organ.roster.watch");
+                rowRight -= font.width(watch);
+                graphics.text(font, watch, rowRight, top + STATUS_DY, MUTED_COLOR, false);
+                rowRight -= 6;
+            }
             graphics.text(font, font.plainSubstrByWidth(status.getString(), rowRight - textX), textX, top + STATUS_DY, statusColor(line), false);
         }
     }
 
-    /** The roster row under the cursor, if any. */
-    private @Nullable FrameSize rosterRow(int mouseX, int mouseY)
+    /** The place whose roster row is under the cursor, if any. */
+    private @Nullable RosterPlace rosterRow(int mouseX, int mouseY)
     {
         int row = (mouseY - topPos - ROSTER_Y) / ROSTER_ROW;
         int x = mouseX - leftPos - ROSTER_X;
-        if (mouseY < topPos + ROSTER_Y || row >= FrameSize.values().length || x < 0 || x >= ROSTER_W)
+        if (mouseY < topPos + ROSTER_Y || row >= ROSTER_SHOWN || x < 0 || x >= ROSTER_W)
             return null;
-        return FrameSize.values()[row];
+        return rosterPlaces().get(rosterTop + row);
     }
 
     /** The body of the creature on the roster row under the cursor, as last seen, with its jar if it rests in one; none off the rows or their plates. */
@@ -1063,18 +1139,18 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
     {
         if (!menu.rosterShown() || kept.isHovered())
             return null;
-        var size = rosterRow(mouseX, mouseY);
-        if (size == null || renaming == size || releases.get(size).isHovered() || confirms.get(size).isHovered() || cancels.get(size).isHovered()
-            || renames.get(size).isHovered())
+        var place = rosterRow(mouseX, mouseY);
+        if (place == null || renaming == place || releases.get(place).isHovered() || confirms.get(place).isHovered() || cancels.get(place).isHovered()
+            || renames.get(place).isHovered())
             return null;
-        var sighting = keptLine(size).flatMap(AbominationRoster.Kept::seen).orElse(null);
+        var sighting = keptLine(place).flatMap(AbominationRoster.Kept::seen).orElse(null);
         if (sighting == null)
             return null;
         var body = keptBody(sighting);
         if (body == null)
             return null;
         // Its hide shows the marks cut into it, as it would in the world
-        var graven = keptLine(size).map(AbominationRoster.Kept::graven).orElse(List.of());
+        var graven = keptLine(place).map(AbominationRoster.Kept::graven).orElse(List.of());
         if (graven.isEmpty())
             body.removeAttached(GravenHide.SHOWN);
         else
@@ -1113,17 +1189,19 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
     /** A row's blood, kind and whole status, which its line may have had to cut short. */
     private List<Component> rosterTooltip(int mouseX, int mouseY)
     {
-        var size = rosterRow(mouseX, mouseY);
-        if (size == null)
+        var place = rosterRow(mouseX, mouseY);
+        if (place == null)
             return List.of();
-        var line = keptLine(size);
+        var line = keptLine(place);
         var lines = new ArrayList<Component>();
         line.flatMap(AbominationRoster.Kept::seen).ifPresent(sighting ->
         {
             lines.add(kind(sighting.design()));
             lines.add(Component.translatable(MODID + ".blood." + sighting.design().blood().getSerializedName()));
         });
-        lines.add(status(line));
+        lines.add(status(place, line));
+        if (place.watch())
+            lines.add(Component.translatable(MODID + ".organ.roster.watch.desc"));
         line.ifPresent(kept ->
         {
             for (var mark : kept.graven())
@@ -1132,9 +1210,9 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
         return lines;
     }
 
-    private Optional<AbominationRoster.Kept> keptLine(FrameSize size)
+    private Optional<AbominationRoster.Kept> keptLine(RosterPlace place)
     {
-        return menu.getKept().stream().filter(line -> line.size() == size).findFirst();
+        return menu.getKept().stream().filter(line -> line.place() == place).findFirst();
     }
 
     private static Component kind(AbominationDesign design)
@@ -1148,10 +1226,10 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
         return Component.translatable(MODID + ".abomination.size." + size.getSerializedName());
     }
 
-    private static Component status(Optional<AbominationRoster.Kept> line)
+    private static Component status(RosterPlace place, Optional<AbominationRoster.Kept> line)
     {
         if (line.isEmpty())
-            return Component.translatable(MODID + ".organ.roster.empty");
+            return Component.translatable(MODID + ".organ.roster." + (place.watch() ? "watch.empty" : "empty"));
         if (line.get().fallow())
             return Component.translatable(MODID + ".organ.roster.fallow");
         var seen = line.get().seen();

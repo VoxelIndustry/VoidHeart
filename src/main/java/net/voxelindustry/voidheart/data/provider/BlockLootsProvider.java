@@ -42,6 +42,8 @@ import net.voxelindustry.voidheart.common.content.crystal.CrystalBundles;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalKind;
 import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders;
 import net.voxelindustry.voidheart.common.content.rune.RuneContent;
+import net.voxelindustry.voidheart.common.content.palatine.PalatineContent;
+import net.voxelindustry.voidheart.common.content.palatine.wreck.WreckContent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.data.energy.EnergyDatagen;
@@ -69,6 +71,15 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
         add(net.voxelindustry.voidheart.common.content.abomination.AbominationContent.WIND_CHIME, block -> createSinglePropConditionTable(block,
                 net.voxelindustry.voidheart.common.content.abomination.chime.WindChimeBlock.HALF, DoubleBlockHalf.LOWER));
         this.dropSelf(VoidHeartBlocks.VOID_SKELETON_HEAD);
+        // The halls' stone drops itself the first time it is taken; what knits back drops nothing (KnittingWalls)
+        for (var block : List.of(PalatineContent.STONE, PalatineContent.STAIRS, PalatineContent.GLASS, PalatineContent.CONDUIT, PalatineContent.LIGHT,
+                PalatineContent.GREEN, PalatineContent.SOCKET, PalatineContent.MOSAIC, PalatineContent.MOSAIC_SLATE, PalatineContent.MOSAIC_GREEN,
+                PalatineContent.CARVED, PalatineContent.CARVED_DARK, PalatineContent.GLYPH, PalatineContent.REEDED, PalatineContent.METAL, PalatineContent.LEAF,
+                PalatineContent.CRACKED, PalatineContent.SCORCHED, PalatineContent.LIGHT_DARK, PalatineContent.GLYPH_DARK, WreckContent.PLATE, WreckContent.PLATE_TORN,
+                WreckContent.PLATE_STAIRS, WreckContent.GIRDER, WreckContent.GRILLE, WreckContent.LENS))
+            this.dropSelf(block);
+        // A fallen shard's crystal is too much of the seat's power to carry off whole: it breaks to nothing
+        this.add(PalatineContent.SHARD, noDrop());
         this.dropSelf(VoidHeartBlocks.INGROWN_KNOT);
         this.dropSelf(VoidHeartBlocks.CONDUCTOR_COIL);
         this.dropSelf(VoidHeartBlocks.STOKER_WHISTLE);

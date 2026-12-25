@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "down": "voidheart:block/palatine/malachite_2_2",
+    "east": "voidheart:block/palatine/malachite_2_3",
+    "north": "voidheart:block/palatine/malachite_1_3",
+    "particle": "voidheart:block/palatine/malachite_1_1",
+    "south": "voidheart:block/palatine/malachite_2_3",
+    "up": "voidheart:block/palatine/malachite_2_1",
+    "west": "voidheart:block/palatine/malachite_1_3"
+  }
+}
