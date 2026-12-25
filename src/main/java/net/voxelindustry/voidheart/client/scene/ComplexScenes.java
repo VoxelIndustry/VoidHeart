@@ -26,6 +26,8 @@ import net.voxelindustry.voidheart.common.content.rune.RunePacking;
 import net.voxelindustry.voidheart.common.content.rune.SlateSize;
 import net.voxelindustry.voidheart.common.content.rune.complex.ComplexGraph;
 import net.voxelindustry.voidheart.common.content.rune.complex.ComplexLayout;
+import net.voxelindustry.voidheart.common.content.rune.complex.ComplexPattern;
+import net.voxelindustry.voidheart.common.content.rune.complex.ComplexPatterns;
 import net.voxelindustry.voidheart.common.content.rune.complex.FaceSurface;
 import net.voxelindustry.voidheart.common.content.rune.complex.GravingSpread;
 import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplex;
@@ -53,15 +55,7 @@ public final class ComplexScenes
 {
     private static final int SCENE_COMPLEX = -1;
 
-    // The rune glyphs of each part, read as the game reads them, all proven to work by the scenes' game test
-    private static final List<Glyph> PLANTER = List.of(Glyph.OFFERING, Glyph.TOUCH, Glyph.BLOCK, Glyph.TIDE);
-    private static final List<Glyph> FELLER  = List.of(Glyph.SUFFERING, Glyph.CHAIN, Glyph.BLOCK, Glyph.TIDE);
-    private static final List<Glyph> GLEANER = List.of(Glyph.SUFFERING, Glyph.BURST, Glyph.ITEM, Glyph.TIDE);
-    private static final List<Glyph> BREAKER = List.of(Glyph.SUFFERING, Glyph.BURST, Glyph.BLOCK, Glyph.TIDE);
-    private static final List<Glyph> STORE   = List.of(Glyph.SUFFERING, Glyph.TOUCH, Glyph.ITEM, Glyph.ANSWER);
-
-    private static final List<Glyph> SOWER     = List.of(Glyph.OFFERING, Glyph.BOLT, Glyph.BLOCK, Glyph.TIDE);
-    private static final List<Glyph> HARVESTER = List.of(Glyph.SUFFERING, Glyph.BOLT, Glyph.BLOCK, Glyph.TIDE);
+    // The furnace's glyphs, read as the game reads them; the farms and the quarry are the patterns players learn
     private static final List<Glyph> SMELTER   = List.of(Glyph.FIERY, Glyph.TOUCH, Glyph.ITEM, Glyph.SIGNAL);
     private static final List<Glyph> FIRER     = List.of(Glyph.FIERY, Glyph.TOUCH, Glyph.BLOCK, Glyph.SIGNAL);
 
@@ -206,30 +200,27 @@ public final class ComplexScenes
         return rune;
     }
 
+    private static Design designOf(ComplexPattern pattern)
+    {
+        return new Design(pattern.design().nodes(), pattern.design().graph());
+    }
+
     /** The crop farm's tablet: planter, harvester and store; the harvester carries seeds to the planter first, then the rest to the store. */
     public static Design cropDesign()
     {
-        var runes = List.of(rune(SOWER, SlateSize.LESSER), rune(HARVESTER, SlateSize.LESSER), rune(STORE, SlateSize.LESSER));
-        var graph = new ComplexGraph(runes.stream().map(Rune::slate).toList(), List.of(new ComplexGraph.Edge(1, 0), new ComplexGraph.Edge(1, 2)));
-        return new Design(runes, graph);
+        return designOf(ComplexPatterns.named("crop_farm"));
     }
 
     /** The tree farm's tablet: planter, feller, gleaner and store; the feller carries to the store, the gleaner to the planter first, then the store. */
     public static Design farmDesign()
     {
-        var runes = List.of(rune(PLANTER, SlateSize.LESSER), rune(FELLER, SlateSize.GREATER), rune(GLEANER, SlateSize.GREATER), rune(STORE, SlateSize.LESSER));
-        var graph = new ComplexGraph(runes.stream().map(Rune::slate).toList(),
-                List.of(new ComplexGraph.Edge(1, 3), new ComplexGraph.Edge(2, 0), new ComplexGraph.Edge(2, 3)));
-        return new Design(runes, graph);
+        return designOf(ComplexPatterns.named("tree_farm"));
     }
 
     /** The quarry's tablet: two breakers, each carrying to the first store, then the second. */
     public static Design quarryDesign()
     {
-        var runes = List.of(rune(BREAKER, SlateSize.GREATER), rune(BREAKER, SlateSize.GREATER), rune(STORE, SlateSize.LESSER), rune(STORE, SlateSize.LESSER));
-        var graph = new ComplexGraph(runes.stream().map(Rune::slate).toList(),
-                List.of(new ComplexGraph.Edge(0, 2), new ComplexGraph.Edge(0, 3), new ComplexGraph.Edge(1, 2), new ComplexGraph.Edge(1, 3)));
-        return new Design(runes, graph);
+        return designOf(ComplexPatterns.named("quarry"));
     }
 
     /**

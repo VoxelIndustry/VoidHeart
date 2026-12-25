@@ -28,6 +28,8 @@ import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.content.rune.mark.GravenMarks;
 import net.voxelindustry.voidheart.common.content.rune.Rune.Placement;
 import net.voxelindustry.voidheart.common.content.rune.complex.ComplexDesign;
+import net.voxelindustry.voidheart.common.content.rune.complex.ComplexPattern;
+import net.voxelindustry.voidheart.common.content.rune.complex.ComplexPatterns;
 import net.voxelindustry.voidheart.common.content.rune.complex.ComplexRules;
 import net.voxelindustry.voidheart.common.content.works.Purse;
 import net.voxelindustry.voidheart.common.curse.Corruption;
@@ -36,6 +38,7 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -64,6 +67,7 @@ public class GravingMenu extends AbstractContainerMenu
     private static final int LINK       = 4;
     private static final int TAKE_NODE  = 5;
     private static final int REHEARSE   = 6;
+    private static final int LAY_PATTERN = 7;
     /** Bits of a button that name the tablet node it edits, above the glyph's. */
     private static final int NODE_SHIFT = 19;
     /** Bits of a lift that name the corner of the glyph seen, above the node's. */
@@ -90,11 +94,15 @@ public class GravingMenu extends AbstractContainerMenu
     private static final int HOARD_SHARD = HOARD_INK + 1;
     private static final int RESERVE     = HOARD_SHARD + TEMPERS.length;
     private static final int HOARD_MEMORIAM = RESERVE + TANK_ELEMENTS.length;
+    /** The blank slates of each size the hoard holds. */
+    private static final int HOARD_SLATE    = HOARD_MEMORIAM + 1;
     /** The most runes a complex may hold for this player, from their research. */
-    private static final int COMPLEX_NODES  = HOARD_MEMORIAM + 1;
+    private static final int COMPLEX_NODES  = HOARD_SLATE + SlateSize.values().length;
     /** Whether the player has learned to set runes into weapons and armor. */
     private static final int ARMS        = COMPLEX_NODES + 1;
-    private static final int DATA_SIZE   = ARMS + 1;
+    /** The patterns the player's research taught, a bit each, by their place in {@link ComplexPatterns#all}. */
+    private static final int PATTERNS    = ARMS + 1;
+    private static final int DATA_SIZE   = PATTERNS + 1;
     private static final int SHORT_CAP   = Short.MAX_VALUE;
 
     @Getter
@@ -181,6 +189,8 @@ public class GravingMenu extends AbstractContainerMenu
                 return largestComplex();
             if (index == ARMS)
                 return RuneGates.passes(player, RuneGates.INSCRIBED_ARMS) ? 1 : 0;
+            if (index == PATTERNS)
+                return knownPatterns();
             if (index >= LINKED && index < COMPLEX_NODES)
             {
                 countHoard();
@@ -201,6 +211,16 @@ public class GravingMenu extends AbstractContainerMenu
                 known = Knowledge.of(player.level().getServer(), player.getUUID()).knownGlyphs(Knowledge.tree(player.level().registryAccess()));
             }
             return known;
+        }
+
+        private int knownPatterns()
+        {
+            int bits = 0;
+            var patterns = ComplexPatterns.all();
+            for (int i = 0; i < patterns.size(); i++)
+                if (hasStudied(player, patterns.get(i)))
+                    bits |= 1 << i;
+            return bits;
         }
 
         private int largestComplex()
@@ -240,6 +260,9 @@ public class GravingMenu extends AbstractContainerMenu
                     hoardCounts[HOARD_INK - LINKED] = cap(hoardCounts[HOARD_INK - LINKED] + entry.getValue());
                 if (stack.is(VoidHeartItems.MEMORIAM_SHARD))
                     hoardCounts[HOARD_MEMORIAM - LINKED] = cap(hoardCounts[HOARD_MEMORIAM - LINKED] + entry.getValue());
+                for (var size : SlateSize.values())
+                    if (isBlankSlate(stack, size))
+                        hoardCounts[HOARD_SLATE - LINKED + size.ordinal()] = cap(hoardCounts[HOARD_SLATE - LINKED + size.ordinal()] + entry.getValue());
                 for (int i = 0; i < TEMPERS.length; i++)
                     if (isShardOf(stack, TEMPERS[i].habit()))
                         hoardCounts[HOARD_SHARD - LINKED + i] = cap(hoardCounts[HOARD_SHARD - LINKED + i] + entry.getValue());
@@ -319,6 +342,21 @@ public class GravingMenu extends AbstractContainerMenu
             if (TEMPERS[i] == temper)
                 return data.get(HOARD_SHARD + i);
         return 0;
+    }
+
+    public int hoardMemoriam()
+    {
+        return data.get(HOARD_MEMORIAM);
+    }
+
+    public int hoardSlates(SlateSize size)
+    {
+        return data.get(HOARD_SLATE + size.ordinal());
+    }
+
+    public boolean knowsPattern(ComplexPattern pattern)
+    {
+        return (data.get(PATTERNS) & 1 << ComplexPatterns.all().indexOf(pattern)) != 0;
     }
 
     public ItemStack workStack()
@@ -538,6 +576,110 @@ public class GravingMenu extends AbstractContainerMenu
         return new Press(TAKE_NODE | node << NODE_SHIFT, revision(seen), seen.serial(node));
     }
 
+    /** Lays a whole pattern on the blank tablet or slate seen on the table. */
+    public Press layPattern(ComplexPattern pattern)
+    {
+        return new Press(LAY_PATTERN | ComplexPatterns.all().indexOf(pattern) << 13, workRevision(), -1);
+    }
+
+    private int workRevision()
+    {
+        return onTablet() ? revision(design()) : revision(rune());
+    }
+
+    /** What the table's work comes to for a pattern. */
+    public enum PatternFit
+    {
+        /** No tablet nor slate lies there. */
+        NOTHING,
+        /** A slate, where the pattern has more than one rune. */
+        SLATE,
+        /** A tablet or slate that holds something else already. */
+        HELD,
+        LAID,
+        BLANK
+    }
+
+    public PatternFit fit(ComplexPattern pattern)
+    {
+        if (onTablet())
+            return design().isEmpty() ? PatternFit.BLANK : pattern.matches(design()) ? PatternFit.LAID : PatternFit.HELD;
+        if (!(workStack().getItem() instanceof RuneSlateItem slate))
+            return PatternFit.NOTHING;
+        if (!pattern.single() || !pattern.design().nodes().getFirst().slate().fitsWithin(slate.size()))
+            return PatternFit.SLATE;
+        var rune = slate.rune(workStack());
+        return rune.isEmpty() ? PatternFit.BLANK : pattern.matches(rune) ? PatternFit.LAID : PatternFit.HELD;
+    }
+
+    /** What laying the pattern on the table's work takes: its glyphs alone on a slate, and each rune's slate, memoriam and ink too on a tablet. */
+    public GravingPrice price(ComplexPattern pattern)
+    {
+        return pattern.single() && workStack().getItem() instanceof RuneSlateItem ? GravingPrice.of(pattern.design().nodes().getFirst().placements())
+                : GravingPrice.of(pattern.design());
+    }
+
+    private static boolean hasStudied(ServerPlayer player, ComplexPattern pattern)
+    {
+        return pattern.research().stream().allMatch(research -> Knowledge.hasCompleted(player.level().getServer(), player.getUUID(), research));
+    }
+
+    private boolean layPattern(Player player, @Nullable ComplexPattern pattern)
+    {
+        if (pattern == null || !(player instanceof ServerPlayer graver) || fit(pattern) != PatternFit.BLANK)
+            return false;
+        var server = graver.level().getServer();
+        // Asked for now rather than read from the synced words, as for a glyph laid by hand
+        if (!hasStudied(graver, pattern)
+                || !Knowledge.of(server, graver.getUUID()).knownGlyphs(Knowledge.tree(graver.level().registryAccess())).containsAll(pattern.glyphs()))
+            return false;
+        if (onTablet() && pattern.design().size() > Math.min(largestComplex(), ComplexRules.MOST_NODES) || pattern.design().weight() > bearableStrain())
+            return false;
+        if (!graver.isCreative() && !payWhole(graver, price(pattern)))
+            return false;
+        if (onTablet())
+        {
+            // Built onto the design there, so an emptied tablet never gives a serial twice
+            var design = design();
+            for (var rune : pattern.design().nodes())
+                design = design.withNode(rune);
+            for (var edge : pattern.design().edges())
+                design = design.toggled(edge.from(), edge.to());
+            workStack().set(VoidHeartDataComponents.RUNE_COMPLEX, design);
+        }
+        else
+            workStack().set(VoidHeartDataComponents.RUNE, new Rune(rune().slate(), pattern.design().nodes().getFirst().placements()));
+        work.setChanged();
+        sound(graver, true);
+        return true;
+    }
+
+    /** Takes a whole price or none of it: everything is counted afresh before anything is taken. */
+    private boolean payWhole(ServerPlayer graver, GravingPrice price)
+    {
+        var items = new LinkedHashMap<Predicate<ItemStack>, Integer>();
+        price.slates().forEach((size, count) -> items.put(stack -> isBlankSlate(stack, size), count));
+        items.put(stack -> stack.is(VoidHeartItems.MEMORIAM_SHARD), price.memoriam());
+        items.put(stack -> stack.is(RuneContent.GRAVING_INK), price.ink());
+        price.shards().forEach((temper, count) -> items.put(stack -> isShardOf(stack, temper.habit()), count));
+        for (var item : items.entrySet())
+            if (!holds(graver, item.getKey(), item.getValue()))
+                return false;
+        for (var essence : price.essence().entrySet())
+            if (!takeEssence(graver, essence.getKey(), essence.getValue(), false))
+                return false;
+        items.forEach((matches, count) -> take(graver, matches, count));
+        price.essence().forEach((element, amount) -> takeEssence(graver, element, amount, true));
+        if (price.corruption() > 0)
+            Corruption.raise(graver, price.corruption());
+        return true;
+    }
+
+    public static boolean isBlankSlate(ItemStack stack, SlateSize size)
+    {
+        return stack.is(RuneContent.slate(size)) && !stack.has(VoidHeartDataComponents.RUNE);
+    }
+
     /** Rehearses the face rune or the tablet on the table in the world, keeping the tablet's chosen node. */
     public static int rehearseButton(int node)
     {
@@ -590,7 +732,7 @@ public class GravingMenu extends AbstractContainerMenu
     public boolean clickMenuButton(Player player, int id)
     {
         int action = id & 7;
-        boolean aimed = action == TAKE || action == TAKE_NODE || action == LINK || (id & ON_TABLET) != 0;
+        boolean aimed = action == TAKE || action == TAKE_NODE || action == LINK || action == LAY_PATTERN || (id & ON_TABLET) != 0;
         return act(player, id, aimed ? null : new Press(id, 0, -1));
     }
 
@@ -620,6 +762,7 @@ public class GravingMenu extends AbstractContainerMenu
             case TAKE_NODE -> onTablet() && sameNode(press) && revision(design()) == press.revision() && takeNode(player);
             case LINK -> revision(design()) == press.revision() && link(player, x, y == 1);
             case REHEARSE -> rehearse(player);
+            case LAY_PATTERN -> workRevision() == press.revision() && layPattern(player, ComplexPatterns.at(glyph));
             default -> false;
         };
         if (!accepted && player instanceof ServerPlayer)
@@ -942,22 +1085,7 @@ public class GravingMenu extends AbstractContainerMenu
         var cost = RuneBalance.cost(glyph);
         return switch (cost.payment())
         {
-            case ESSENCE ->
-            {
-                var essence = GravingTableTile.essenceOf(glyph);
-                if (essence == null || !(player.level().getBlockEntity(pos) instanceof GravingTableTile table))
-                    yield false;
-                // The table's tanks first, then the reserves for what they lack
-                int fromTank = Math.min(table.held(essence), cost.amount());
-                int fromReserve = cost.amount() - fromTank;
-                var purse = fromReserve > 0 ? table.purseFor(player) : null;
-                if (fromReserve > 0 && (purse == null || purse.essence(essence) < fromReserve))
-                    yield false;
-                table.spend(essence, fromTank);
-                if (fromReserve > 0)
-                    purse.takeEssence(essence, fromReserve);
-                yield true;
-            }
+            case ESSENCE -> takeEssence(player, glyph, cost.amount(), true);
             case INK -> take(player, stack -> stack.is(RuneContent.GRAVING_INK), cost.amount());
             case SHARD -> take(player, stack -> isShardOf(stack, glyph.habit()), cost.amount());
             case CORRUPTION ->
@@ -967,6 +1095,28 @@ public class GravingMenu extends AbstractContainerMenu
                 yield true;
             }
         };
+    }
+
+    /**
+     * Whether the table's tanks and the reserves behind it hold this much of an element's essence, taking it from the tanks first, then from the reserves for
+     * what they lack, unless it is only asked for.
+     */
+    private boolean takeEssence(Player player, Glyph element, int amount, boolean taking)
+    {
+        var essence = GravingTableTile.essenceOf(element);
+        if (essence == null || !(player.level().getBlockEntity(pos) instanceof GravingTableTile table))
+            return false;
+        int fromTank = Math.min(table.held(essence), amount);
+        int fromReserve = amount - fromTank;
+        var purse = fromReserve > 0 ? table.purseFor(player) : null;
+        if (fromReserve > 0 && (purse == null || purse.essence(essence) < fromReserve))
+            return false;
+        if (!taking)
+            return true;
+        table.spend(essence, fromTank);
+        if (fromReserve > 0)
+            purse.takeEssence(essence, fromReserve);
+        return true;
     }
 
     public static boolean isShardOf(ItemStack stack, @Nullable CrystalHabit habit)

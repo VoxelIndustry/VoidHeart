@@ -395,7 +395,9 @@ public final class RuneBalance
             // Paid in corruption on each use instead
             case FOULED, TEETH -> 0;
 
-            case BLOCK, ITEM -> 5;
+            case BLOCK -> 5;
+            // One less than Block, so that attunement 3 bears the whole crop farm pattern
+            case ITEM -> 4;
         };
     }
 }
