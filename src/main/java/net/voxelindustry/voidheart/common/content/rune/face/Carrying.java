@@ -144,8 +144,11 @@ public final class Carrying
                 && !state.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF);
     }
 
+    /** The container a rune's place opens onto, or null, never loading a chunk to find one. */
     public static @Nullable Storage<ItemVariant> storage(ServerLevel level, Place place)
     {
+        if (!level.isLoaded(place.on()) || !level.isLoaded(place.front()))
+            return null;
         var on = ItemStorage.SIDED.find(level, place.on(), place.facing());
         if (on != null)
             return on;
