@@ -232,6 +232,7 @@ public class VoidHeart implements ModInitializer
         net.voxelindustry.voidheart.common.content.carving.CarvingPayloads.register();
         net.voxelindustry.voidheart.common.content.rune.face.RuneRehearsals.register();
         FaceRunes.register();
+        net.voxelindustry.voidheart.common.content.rune.face.RuneWaits.register();
         SinProficiencies.register();
         SecondHeart.register();
 

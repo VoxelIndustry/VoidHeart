@@ -180,10 +180,7 @@ public final class Carrying
             var state = level.getBlockState(pos);
             if (!movable(level, pos, state))
                 continue;
-            var tool = tools == null ? null : tool(tools, state);
-            // A tool the container shows but won't give, as an unpowered Fold, is not lent, so its enchantments never work unworn
-            if (tool != null && StorageUtil.simulateExtract(tools, tool, 1, null) != 1)
-                tool = null;
+            var tool = tools == null ? null : lent(tools, state);
             var held = tool == null ? ItemStack.EMPTY : tool.toStack();
             var drops = Block.getDrops(state, level, pos, null, null, held);
             // With every place's container full, the block stays where it is rather than being laid on the floor to rot
@@ -524,7 +521,7 @@ public final class Carrying
         for (var place : to)
         {
             var into = place.front();
-            if (!level.getBlockState(into).canBeReplaced() || !level.getFluidState(into).isEmpty())
+            if (!open(level, place))
                 continue;
             for (var pos : blocks)
             {
@@ -660,6 +657,52 @@ public final class Carrying
         }
     }
 
+    /** Whether the places can take what a block would drop, broken as {@link #harvest} would break it. */
+    static boolean roomFor(ServerLevel level, BlockPos pos, List<Place> to, Place source)
+    {
+        var state = level.getBlockState(pos);
+        var tools = storage(level, source);
+        var tool = tools == null ? null : lent(tools, state);
+        return room(level, Block.getDrops(state, level, pos, null, null, tool == null ? ItemStack.EMPTY : tool.toStack()), to);
+    }
+
+    /** Whether the space before a place is open for a block folded there. */
+    static boolean open(ServerLevel level, Place place)
+    {
+        return level.getBlockState(place.front()).canBeReplaced() && level.getFluidState(place.front()).isEmpty();
+    }
+
+    /** The kinds a container gives up that a rune there is keyed to take. */
+    static List<ItemVariant> offered(Storage<ItemVariant> from, Place source)
+    {
+        var kinds = new LinkedHashSet<ItemVariant>();
+        for (var view : from.nonEmptyViews())
+            if (source.takes(view.getResource()))
+                kinds.add(view.getResource());
+        kinds.removeIf(kind -> StorageUtil.simulateExtract(from, kind, 1, null) <= 0);
+        return List.copyOf(kinds);
+    }
+
+    /**
+     * Why none of these kinds would leave a container for any of the places: {@link RuneWait#FULL} when one welcomes a kind but has no room for it,
+     * {@link RuneWait#REFUSED} when none welcomes any, or null when something would go.
+     */
+    static @Nullable RuneWait refusal(ServerLevel level, List<ItemVariant> kinds, List<Place> to, Place source)
+    {
+        boolean welcome = false;
+        for (var place : to)
+            for (var kind : kinds)
+            {
+                if (place.equals(source) || !place.takes(kind))
+                    continue;
+                var into = storage(level, place);
+                if (into == null || into.supportsInsertion() && StorageUtil.simulateInsert(into, kind, 1, null) > 0)
+                    return null;
+                welcome = true;
+            }
+        return welcome ? RuneWait.FULL : RuneWait.REFUSED;
+    }
+
     /**
      * Whether a container shows what was just put in it on top of what it showed before, so that count is true to go by. One that takes items it does not show,
      * as a Fold not shown that item, keeps no receipt, and what went in is not passed on from it.
@@ -695,7 +738,14 @@ public final class Carrying
         return item;
     }
 
-    /** The tool a container lends for breaking a block: one right for the block's drops first, else any that wears. */
+    /** The tool a container lends, never one it shows but won't give, as an unpowered Fold, so its enchantments never work unworn. */
+    private static @Nullable ItemVariant lent(Storage<ItemVariant> tools, BlockState state)
+    {
+        var tool = tool(tools, state);
+        return tool != null && StorageUtil.simulateExtract(tools, tool, 1, null) == 1 ? tool : null;
+    }
+
+    /** The tool a container holds for breaking a block: one right for the block's drops first, else any that wears. */
     static @Nullable ItemVariant tool(Storage<ItemVariant> tools, BlockState state)
     {
         ItemVariant any = null;
