@@ -153,6 +153,18 @@ class ComplexPatternsTest
     }
 
     @Test
+    void matches_whicheverGlyphWasSetFirstButNotInAnotherOrderOfRunes()
+    {
+        var line = ComplexPatterns.named("item_line");
+        var nodes = line.design().nodes();
+        var reset = nodes.stream().map(rune -> new Rune(rune.slate(), rune.placements().reversed())).toList();
+
+        assertThat(reset).isNotEqualTo(nodes);
+        assertThat(line.matches(new ComplexDesign(reset, line.design().edges()))).isTrue();
+        assertThat(line.matches(new ComplexDesign(nodes.reversed(), line.design().edges()))).isFalse();
+    }
+
+    @Test
     void matches_aSlateOfAnySizeHoldingItsOneRune()
     {
         var rune = ComplexPatterns.named("smelter").design().nodes().getFirst();

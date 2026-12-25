@@ -88,15 +88,29 @@ public record ComplexPattern(Identifier id, List<Identifier> research, ComplexDe
         return design.nodes().stream().flatMap(rune -> rune.placements().stream()).map(Rune.Placement::glyph).collect(Collectors.toSet());
     }
 
-    /** Whether a tablet holds just this complex, whatever serials its slates were given. */
+    /** Whether a tablet holds just this complex, whatever serials its slates were given and whichever glyph of a rune was set first. */
     public boolean matches(ComplexDesign other)
     {
-        return design.nodes().equals(other.nodes()) && new HashSet<>(design.edges()).equals(new HashSet<>(other.edges()));
+        if (design.size() != other.size() || !new HashSet<>(design.edges()).equals(new HashSet<>(other.edges())))
+            return false;
+        for (int node = 0; node < design.size(); node++)
+        {
+            var own = design.nodes().get(node);
+            var held = other.nodes().get(node);
+            if (own.slate() != held.slate() || !sameGlyphs(own, held))
+                return false;
+        }
+        return true;
     }
 
     /** Whether a slate of any size holds its one rune. */
     public boolean matches(Rune rune)
     {
-        return single() && new HashSet<>(design.nodes().getFirst().placements()).equals(new HashSet<>(rune.placements()));
+        return single() && sameGlyphs(design.nodes().getFirst(), rune);
+    }
+
+    private static boolean sameGlyphs(Rune one, Rune other)
+    {
+        return new HashSet<>(one.placements()).equals(new HashSet<>(other.placements()));
     }
 }

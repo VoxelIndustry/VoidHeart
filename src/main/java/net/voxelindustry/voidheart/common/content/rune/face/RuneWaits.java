@@ -138,7 +138,7 @@ public final class RuneWaits
         var target = rune.single(GlyphRole.TARGET).orElse(null);
         if (target == null)
         {
-            if (watch.failed)
+            if (watch.failed && !FaceRunes.findsSomeone(level, complex, n, power, cast, place))
                 return RuneWait.NOBODY;
         }
         // What an answering rune acts on is told by the rune upstream, so until that one has woken it there is nothing to look at
@@ -164,22 +164,32 @@ public final class RuneWaits
         return !upstream.isEmpty() && upstream.stream().allMatch(from -> ComplexRules.carries(complex.nodes().get(from).rune()));
     }
 
-    /** Whether a rune carrying here finds every container it carries to full. */
+    /** Whether a rune carrying here finds every container it carries to full, this one among those that would take what it carries. */
     private static boolean fedFull(ServerLevel level, LaidComplex complex, int n)
     {
-        if (Carrying.storage(level, FaceRunes.Place.of(complex.nodes().get(n)).carrying()) == null)
+        var here = FaceRunes.Place.of(complex.nodes().get(n)).carrying();
+        if (Carrying.storage(level, here) == null)
             return false;
         for (int from : upstream(complex, n))
         {
             var rune = complex.nodes().get(from).rune();
             var cast = RuneEffects.resolveLaid(rune, RuneCarrier.COMPLEX_NODE);
             var watch = FaceRunes.watch(level, complex.id(), from);
+            var target = rune.single(GlyphRole.TARGET).orElseThrow();
+            var place = FaceRunes.Place.of(complex.nodes().get(from));
             if (cast != null && (watch.failed || !ComplexRules.answering(rune))
-                && obstacle(level, complex, from, cast, rune.single(GlyphRole.TARGET).orElseThrow(), FaceRunes.Place.of(complex.nodes().get(from)), watch.failedAt)
-                   == RuneWait.FULL)
+                && obstacle(level, complex, from, cast, target, place, watch.failedAt) == RuneWait.FULL
+                && (target != Glyph.ITEM || fullOf(level, place.carrying(), here)))
                 return true;
         }
         return false;
+    }
+
+    /** Whether a container takes some of what another gives up but has no room for any, rather than being keyed to other things. */
+    private static boolean fullOf(ServerLevel level, Carrying.Place source, Carrying.Place into)
+    {
+        var from = Carrying.storage(level, source);
+        return from != null && Carrying.refusal(level, Carrying.offered(from, source), List.of(into), source) == RuneWait.FULL;
     }
 
     private static List<Integer> upstream(LaidComplex complex, int n)
@@ -221,7 +231,8 @@ public final class RuneWaits
                 any = !WorldVerbs.reachedItems(level, cast, place.front(), place.out(), place.facing(), place.key()).isEmpty();
             else if (aimedAt.carried())
                 any = aimedAt.dropped().stream().anyMatch(dropped -> dropped.place().equals(place.carrying()) && dropped.item().isAlive()
-                                                                     && RuneKeys.admits(place.key(), dropped.item().getItem()));
+                                                                     && RuneKeys.admits(place.key(), dropped.item().getItem())
+                                                                     && WorldVerbs.acts(level, cast, dropped.item().getItem()));
             else
                 any = FaceRunes.itemsNear(level, aimedAt).stream().anyMatch(item -> RuneKeys.admits(place.key(), item.getItem())
                                                                                     && WorldVerbs.acts(level, cast, item.getItem()));

@@ -147,12 +147,10 @@ public final class Carrying
     /** The container a rune's place opens onto, or null, never loading a chunk to find one. */
     public static @Nullable Storage<ItemVariant> storage(ServerLevel level, Place place)
     {
-        if (!level.isLoaded(place.on()) || !level.isLoaded(place.front()))
-            return null;
-        var on = ItemStorage.SIDED.find(level, place.on(), place.facing());
+        var on = level.isLoaded(place.on()) ? ItemStorage.SIDED.find(level, place.on(), place.facing()) : null;
         if (on != null)
             return on;
-        return ItemStorage.SIDED.find(level, place.front(), place.facing().getOpposite());
+        return !level.isLoaded(place.front()) ? null : ItemStorage.SIDED.find(level, place.front(), place.facing().getOpposite());
     }
 
     /**
@@ -669,10 +667,10 @@ public final class Carrying
         return room(level, Block.getDrops(state, level, pos, null, null, tool == null ? ItemStack.EMPTY : tool.toStack()), to);
     }
 
-    /** Whether the space before a place is open for a block folded there. */
+    /** Whether the space before a place is open for a block folded there, never so in a chunk that isn't loaded. */
     static boolean open(ServerLevel level, Place place)
     {
-        return level.getBlockState(place.front()).canBeReplaced() && level.getFluidState(place.front()).isEmpty();
+        return level.isLoaded(place.front()) && level.getBlockState(place.front()).canBeReplaced() && level.getFluidState(place.front()).isEmpty();
     }
 
     /** The kinds a container gives up that a rune there is keyed to take. */

@@ -926,6 +926,23 @@ public final class FaceRunes
         };
     }
 
+    /**
+     * Whether a rune aimed at no block or item would find someone to act on were it to wake now. One waking to a gaze or to a rune upstream can't be told
+     * from here, as whom it goes at comes with what wakes it.
+     */
+    static boolean findsSomeone(ServerLevel level, LaidComplex complex, int n, FacePower power, RuneEffects.Cast cast, Place place)
+    {
+        var act = act(level, complex, cast, power);
+        var target = switch (ComplexRules.trigger(complex.nodes().get(n).rune()).kind())
+        {
+            case TREAD -> place.facing() == Direction.UP ? treading(level, act, cast, false, place) : null;
+            case APPROACH -> nearest(level, act, cast, false, place, RuneBalance.APPROACH_RADIUS, false);
+            case SIGNAL, TIDE, REST, CHANGE, TILTH -> nearest(level, act, cast, false, place, RuneBalance.FACE_SIGNAL_REACH, true);
+            case null, default -> null;
+        };
+        return target != null && aim(level, cast, place, target) != null;
+    }
+
     /** Where a Ward lies: on the rune itself on a floor, else on the ground below the point in front of it. */
     static Vec3 ground(ServerLevel level, Place place)
     {

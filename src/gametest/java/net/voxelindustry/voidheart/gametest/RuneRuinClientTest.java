@@ -71,8 +71,11 @@ public class RuneRuinClientTest implements FabricClientGameTest
         int[] window = context.computeOnClient(minecraft -> new int[] { minecraft.getWindow().getWidth(), minecraft.getWindow().getHeight(),
                 minecraft.options.guiScale().get() });
         var camera = context.computeOnClient(minecraft -> minecraft.options.getCameraType());
+        boolean hidden = context.computeOnClient(minecraft -> minecraft.gui.hud.isHidden());
+        var pins = savePins(context);
         try
         {
+            hideGui(context, false);
             context.runOnClient(minecraft ->
             {
                 minecraft.options.setCameraType(CameraType.FIRST_PERSON);
@@ -89,11 +92,9 @@ public class RuneRuinClientTest implements FabricClientGameTest
         }
         finally
         {
-            context.runOnClient(minecraft ->
-            {
-                minecraft.options.setCameraType(camera);
-                PinnedPage.unpin();
-            });
+            context.runOnClient(minecraft -> minecraft.options.setCameraType(camera));
+            restorePins(context, pins);
+            hideGui(context, hidden);
             resize(context, window[0], window[1], window[2]);
         }
     }
@@ -562,10 +563,16 @@ public class RuneRuinClientTest implements FabricClientGameTest
         var level = minecraft.overworld();
         level.getChunk(x >> 4, z >> 4);
         int top = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-        while (level.getBlockState(new BlockPos(x, top - 1, z)).is(net.minecraft.tags.BlockTags.LOGS)
-               || level.getBlockState(new BlockPos(x, top - 1, z)).is(net.minecraft.tags.BlockTags.LEAVES))
+        // A branch may hang over open air, so whatever holds nobody up is passed as well
+        while (top > level.getMinY() && overLand(level, new BlockPos(x, top - 1, z)))
             top--;
         return top - 1;
+    }
+
+    private static boolean overLand(net.minecraft.server.level.ServerLevel level, BlockPos pos)
+    {
+        var state = level.getBlockState(pos);
+        return state.is(net.minecraft.tags.BlockTags.LOGS) || state.is(net.minecraft.tags.BlockTags.LEAVES) || state.getCollisionShape(level, pos).isEmpty();
     }
 
     private static int metal(MinecraftServer minecraft, BlockPos pos)

@@ -105,6 +105,11 @@ public class ComplexScenesClientTest implements FabricClientGameTest
         });
         context.waitTicks(20);
         expect(server.computeOnServer(minecraft -> minecraft.overworld().getBlockState(set).is(Blocks.SAND)), "Nothing should be smelted before a button is pressed");
+        expect(server.computeOnServer(minecraft ->
+        {
+            var lying = minecraft.overworld().getEntitiesOfClass(ItemEntity.class, new AABB(FORGE).inflate(10), ItemEntity::isAlive);
+            return lying.size() == 1 && lying.getFirst().getItem().is(Items.RAW_IRON) && lying.getFirst().getItem().getCount() == 16;
+        }), "The stack should lie untouched before its button is pressed");
 
         server.runOnServer(minecraft ->
         {
@@ -148,6 +153,7 @@ public class ComplexScenesClientTest implements FabricClientGameTest
                 });
         expect(server.computeOnServer(minecraft -> contents(minecraft, store)).equals("{}"), "No unripe wheat should be taken");
 
+        int seeds = server.computeOnServer(minecraft -> held(minecraft, input, Items.WHEAT_SEEDS));
         server.runOnServer(minecraft ->
         {
             for (int x : new int[] { 3, 5 })
@@ -163,6 +169,8 @@ public class ComplexScenesClientTest implements FabricClientGameTest
         {
             System.out.println("[complex-scenes] crops seed barrel " + contents(minecraft, input) + "; store " + contents(minecraft, store));
             expect(held(minecraft, store, Items.WHEAT_SEEDS) == 0, "Seeds should go back to the planter's barrel");
+            // Each ripe crop drops a seed at least, and each was sown again with one
+            expect(held(minecraft, input, Items.WHEAT_SEEDS) >= seeds, "The seeds reaped should pay for sowing again, " + seeds + " before, now " + contents(minecraft, input));
             expect(lying(minecraft, new AABB(CROPS).inflate(10)) == 0, "No drop should be left lying");
         });
         aimFrom(context, server, CROPS.getX() - 1.5, Y + 2, CROPS.getZ() + 6.5, CROPS.getX() + 3, Y, CROPS.getZ() + 0.5, 10);

@@ -61,17 +61,16 @@ public class ComplexPatternClientTest implements FabricClientGameTest
         int[] window = context.computeOnClient(minecraft -> new int[] { minecraft.getWindow().getWidth(), minecraft.getWindow().getHeight(),
                 minecraft.options.guiScale().get() });
         var camera = context.computeOnClient(minecraft -> minecraft.options.getCameraType());
+        var pins = savePins(context);
         try
         {
+            context.runOnClient(minecraft -> PinnedPage.unpin());
             run(context);
         }
         finally
         {
-            context.runOnClient(minecraft ->
-            {
-                minecraft.options.setCameraType(camera);
-                PinnedPage.unpin();
-            });
+            context.runOnClient(minecraft -> minecraft.options.setCameraType(camera));
+            restorePins(context, pins);
             context.getInput().releaseKey(options -> ReadKey.READ);
             resize(context, window[0], window[1], window[2]);
         }

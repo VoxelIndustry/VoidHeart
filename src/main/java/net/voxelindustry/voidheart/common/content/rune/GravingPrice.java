@@ -10,7 +10,7 @@ import java.util.Map;
 
 /**
  * What several glyphs cost laid together, summed as the Graving Table would take them one after another: ink, the essence of each element, a shard of each
- * temper's habit and corruption. A whole complex also takes the slate of each of its runes, with the memoriam and ink that remember it.
+ * temper's habit, listed under the first temper of that habit, and corruption. A whole complex also takes the slate of each of its runes, with the memoriam and ink that remember it.
  */
 public record GravingPrice(Map<SlateSize, Integer> slates, int memoriam, int ink, Map<Glyph, Integer> essence, Map<Glyph, Integer> shards, int corruption)
 {
@@ -28,7 +28,9 @@ public record GravingPrice(Map<SlateSize, Integer> slates, int memoriam, int ink
             {
                 case INK -> ink += cost.amount();
                 case ESSENCE -> essence.merge(glyph, cost.amount(), Integer::sum);
-                case SHARD -> shards.merge(glyph, cost.amount(), Integer::sum);
+                // Tempers of one habit, as an addon's may share one of the mod's own, are paid from the same shards, so they are counted as one
+                case SHARD -> shards.merge(shards.keySet().stream().filter(temper -> temper.habit() == glyph.habit()).findFirst().orElse(glyph), cost.amount(),
+                        Integer::sum);
                 case CORRUPTION -> corruption += cost.amount();
             }
         }

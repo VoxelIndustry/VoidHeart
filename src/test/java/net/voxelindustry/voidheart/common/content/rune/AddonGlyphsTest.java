@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -134,6 +135,15 @@ class AddonGlyphsTest
         var both = RuneTempering.of(Set.of(Glyph.SEARING, SALTED), false);
         assertThat(both.strength()).isEqualTo(searing.strength() * 1.5F);
         assertThat(both.duration()).isEqualTo(searing.duration());
+    }
+
+    @Test
+    void anAddonTemperSharingAHabitIsPricedWithTheModsOwn()
+    {
+        var own = Glyph.of(GlyphRole.TEMPER).stream().filter(temper -> temper.habit() == SALTED.habit()).findFirst().orElseThrow();
+        var price = GravingPrice.of(List.of(new Rune.Placement(own, 0, 0, 0), new Rune.Placement(SALTED, 1, 0, 0)));
+
+        assertThat(price.shards()).isEqualTo(Map.of(own, RuneBalance.cost(own).amount() + RuneBalance.cost(SALTED).amount()));
     }
 
     @Test

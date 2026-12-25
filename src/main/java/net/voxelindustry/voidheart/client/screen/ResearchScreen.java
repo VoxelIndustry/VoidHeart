@@ -80,7 +80,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.TreeSet;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -1693,6 +1692,18 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         return tree.containsKey(research) && ownState(research, tree.get(research)) != NodeState.HIDDEN;
     }
 
+    /** Whether the reader can grave a glyph, learned from a carving or from a research they finished. */
+    static boolean knowsGlyph(Glyph glyph)
+    {
+        if (learnedGlyphs.contains(glyph))
+            return true;
+        var level = Minecraft.getInstance().level;
+        if (level == null)
+            return false;
+        var tree = Knowledge.tree(level.registryAccess());
+        return snapshot.completed().stream().map(tree::get).anyMatch(research -> research != null && research.glyphs().contains(glyph));
+    }
+
     /** Whether the reader finished a research. */
     static boolean researchDone(Identifier research)
     {
@@ -2841,8 +2852,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         var missing = new java.util.TreeSet<Glyph>();
         research.litanies().forEach(id -> litanies.get().get(ResourceKey.create(Litanies.REGISTRY, id)).ifPresent(litany -> missing.addAll(litany.value().glyphs())));
         missing.removeAll(research.glyphs());
-        missing.removeAll(learnedGlyphs);
-        snapshot.completed().stream().map(tree::get).filter(Objects::nonNull).forEach(done -> missing.removeAll(done.glyphs()));
+        missing.removeIf(ResearchScreen::knowsGlyph);
         if (missing.isEmpty())
             return Optional.empty();
         var names = ComponentUtils.formatList(missing, glyph -> Component.translatable(glyph.translationKey()));
