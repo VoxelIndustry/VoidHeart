@@ -92,6 +92,10 @@ public final class VoidHeartSounds
     public static final MobSounds ABOMINATION_FLESH = mob("abomination.flesh");
     public static final MobSounds ABOMINATION_EARTH = mob("abomination.earth");
     public static final MobSounds ABOMINATION_METAL = mob("abomination.metal");
+    public static final MobSounds ABOMINATION_WRAITH = mob("abomination.wraith");
+    /** A blow passing through a Wraith body, and a rider's mount that finds no way through a wall. */
+    public static final SoundEvent ABOMINATION_WRAITH_SLIP    = register("entity.abomination.wraith.slip");
+    public static final SoundEvent ABOMINATION_WRAITH_REFUSED = register("entity.abomination.wraith.refused");
     public static final SoundEvent ABOMINATION_BITE = register("entity.abomination.bite");
     public static final SoundEvent ABOMINATION_RAM  = register("entity.abomination.ram");
     public static final SoundEvent ABOMINATION_SPIT = register("entity.abomination.spit");

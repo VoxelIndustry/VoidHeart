@@ -36,7 +36,7 @@ public final class GraftRules
             case EARTH -> true;
             case FLESH -> FLESH_HABITS.contains(strain.expressed(Locus.HABIT)) && FLESH_FEEDS.contains(strain.expressed(Locus.FEED))
                           && FLESH_TEMPERS.contains(strain.expressed(Locus.TEMPER));
-            case METAL -> false;
+            case METAL, WRAITH -> false;
         };
     }
 

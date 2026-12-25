@@ -21,6 +21,7 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
 import java.util.concurrent.CompletableFuture;
 
 import net.voxelindustry.voidheart.common.content.palatine.keeper.KeeperContent;
+import net.voxelindustry.voidheart.common.content.palatine.footman.FootmanContent;
 import net.voxelindustry.voidheart.common.content.palatine.forge.ForgeContent;
 import net.voxelindustry.voidheart.common.content.palatine.quickening.QuickeningContent;
 import net.voxelindustry.voidheart.common.content.palatine.seneschal.SeneschalContent;
@@ -54,6 +55,8 @@ public class EntityTypeTagsProvider extends FabricTagsProvider.EntityTypeTagsPro
                 STALKING_WRAITH, FALLEN_BISHOP, MALIGNANT_BOULDER, LEGIONARY, CENTURION, KERNACIAN_DRAGOON, INGROWN, CONDUCTOR, CRIER, DIVER,
                 REGISTRAR, PENDULUM);
         tag(VoidHeartTags.MOBS_SANCTUM, LESSER_SHOGGOTH, VILE_FLESH_MASS);
+        tag(VoidHeartTags.MOBS_PALATINE, KeeperContent.PALLBEARER, KeeperContent.VERGER, KeeperContent.NIGHTJAR, KeeperContent.GISANT, KeeperContent.HANDMAIDEN,
+                FootmanContent.FOOTMAN, ForgeContent.MASTER, SeneschalContent.SENESCHAL, QuickeningContent.QUICKENING);
 
         tag(VoidHeartTags.MOBS_FALLEN, FALLEN_NOVICE, FALLEN_ADEPT, FALLEN_ELDER, FALLEN_BISHOP, FALLEN_GUARD, FALLEN_HALLEBARDIER, FALLEN_KNIGHT, APOSTLE, KEEP_SAPPER);
         tag(VoidHeartTags.MOBS_WRAITHS, WRAITH, STALKING_WRAITH, WRAITH_SCARAB, WRAITH_BEAST, KeeperContent.PALLBEARER, KeeperContent.VERGER, KeeperContent.NIGHTJAR, KeeperContent.GISANT, KeeperContent.HANDMAIDEN,

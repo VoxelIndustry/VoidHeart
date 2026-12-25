@@ -21,6 +21,9 @@ public class AbominationRenderState extends ArmedEntityRenderState
     public float                       bellow;
     public int                         wounds;
     public int                         patched;
+    /** How much of a Wraith body is there to be seen, 1 when it is solid, and how far to its left it has slipped, from -1 to 1. */
+    public float                       presence = 1;
+    public float                       slip;
     /** The colour of each Graven Mark cut into its hide, oldest first, by its element. */
     public int[]                       graven = new int[0];
 }

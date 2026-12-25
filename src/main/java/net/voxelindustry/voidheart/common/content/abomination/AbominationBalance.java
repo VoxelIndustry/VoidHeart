@@ -195,6 +195,11 @@ public final class AbominationBalance
     public static final double METAL_SPEED          = 0.8;
     public static final double METAL_ARMOR          = 4;
     public static final double METAL_HEALTH         = 1.2;
+    /** A Wraith body mends slowest of all that mend, and strikes seldom but harder. What it does out of phase is in {@code WraithRules}. */
+    public static final double WRAITH_REGEN         = 0.004;
+    public static final double WRAITH_DAMAGE        = 1.25;
+    /** What the ticks between its blows and its shots are multiplied by. */
+    public static final double WRAITH_INTERVAL      = 1.75;
 
     // Parts -----------------------------------------------------------------------------------------------------------
 
@@ -314,6 +319,8 @@ public final class AbominationBalance
 
     /** What standing upright leaves of a body's health, the price of its hands. */
     public static final double BIPED_HEALTH         = 0.65;
+    /** Ticks between a beast's bites, as vanilla spaces a mob's blows. */
+    public static final int    BEAST_BLOW           = 20;
     /** Ticks between an upright body's blows: its weapon's own pace, kept within these. */
     public static final int    BIPED_BLOW_MIN       = 10;
     public static final int    BIPED_BLOW_MAX       = 34;

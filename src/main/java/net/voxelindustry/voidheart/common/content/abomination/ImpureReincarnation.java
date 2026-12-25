@@ -69,7 +69,9 @@ public final class ImpureReincarnation
     private static void reincarnate(ServerPlayer player, Abomination body)
     {
         var level = (ServerLevel) player.level();
-        var at = body.position();
+        // Halfway through a wall, it stands them up where it was to come out
+        var exit = body.wraith().exit();
+        var at = exit != null ? exit : body.position();
         double height = body.getBbHeight();
 
         player.stopRiding();
@@ -109,6 +111,7 @@ public final class ImpureReincarnation
             case FLESH -> Blocks.NETHER_WART_BLOCK.defaultBlockState();
             case EARTH -> AbominationContent.KNEADED_EARTH_BLOCK.defaultBlockState();
             case METAL -> Blocks.IRON_BLOCK.defaultBlockState();
+            case WRAITH -> Blocks.WOOL.black().defaultBlockState();
         };
     }
 }

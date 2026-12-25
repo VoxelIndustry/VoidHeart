@@ -104,6 +104,7 @@
     "client.MixinAtmosphericFogClarity",
     "client.MixinFogRendererConvoy",
     "client.MixinFogRendererPalatineAbyss",
+    "client.MixinFogRendererWraithVeil",
     "client.MixinEquipmentLayerRendererChthonian",
     "client.MixinGuiGraphicsAppetiteSparks",
     "client.MixinClientLevelWeeping",
