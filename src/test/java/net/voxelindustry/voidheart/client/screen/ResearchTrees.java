@@ -5,6 +5,7 @@ import com.mojang.serialization.JsonOps;
 import net.minecraft.resources.Identifier;
 import net.voxelindustry.voidheart.common.content.research.Constellation;
 import net.voxelindustry.voidheart.common.content.research.Research;
+import net.voxelindustry.voidheart.common.content.research.ResearchPage;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -34,7 +35,9 @@ final class ResearchTrees
             Map.entry(Constellation.ARTIFICES, "Artifices"), Map.entry(Constellation.ARCHIVE, "The Archive"), Map.entry(Constellation.TRAVEL, "Art of Travel"),
             Map.entry(Constellation.DEITIES, "The Deities"), Map.entry(Constellation.RUNES, "The Graven Tongue"), Map.entry(Constellation.ABOMINATIONS, "Abominations"),
             Map.entry(Constellation.CRYSTALLOGRAPHY, "Crystallography"),
-            Map.entry(Constellation.GLEBE, "The Glebe"), Map.entry(ResearchTrees.HUSBANDRY, "Husbandry of the Deep"), Map.entry(ResearchTrees.TIDES, "Tides"));
+            Map.entry(Constellation.GLEBE, "The Glebe"), Map.entry(ResearchTrees.HUSBANDRY, "Husbandry of the Deep"), Map.entry(ResearchTrees.TIDES, "Tides"),
+            Map.entry(Constellation.of(id("wayfaring")), "Wayfaring"), Map.entry(Constellation.of(id("host")), "The Host"),
+            Map.entry(Constellation.of(id("ascension")), "Ascension"));
 
     private ResearchTrees()
     {
@@ -42,6 +45,13 @@ final class ResearchTrees
 
     /** The shipped tree as the eye's face lays it out. */
     static TreeMap<Identifier, Research> shipped()
+    {
+        // Only the islands round the eye are planned: what stands over the eye and what lies on the star's face are laid out apart
+        return shipped(ResearchPage.EYE);
+    }
+
+    /** The shipped researches laid out on one face of the map. */
+    static TreeMap<Identifier, Research> shipped(ResearchPage page)
     {
         var tree = new TreeMap<Identifier, Research>();
         try (var files = Files.list(Path.of("src/main/resources/data/voidheart/voidheart/research")))
@@ -57,8 +67,7 @@ final class ResearchTrees
         {
             throw new UncheckedIOException(e);
         }
-        // Only the islands round the eye are planned: what stands over the eye and what lies on the star's face are laid out apart
-        return new TreeMap<>(net.voxelindustry.voidheart.common.content.research.ResearchPage.laidOut(tree, net.voxelindustry.voidheart.common.content.research.ResearchPage.EYE));
+        return new TreeMap<>(ResearchPage.laidOut(tree, page));
     }
 
     /**
@@ -197,6 +206,23 @@ final class ResearchTrees
         var widths = new HashMap<Constellation, Integer>();
         NAMES.forEach((constellation, name) -> widths.put(constellation, ResearchMapView.SIGIL_SIZE + ResearchMapView.SIGIL_GAP + name.length() * GLYPH_WIDEST));
         return new ResearchMapPlan.Frame(ResearchMapView.eyeHalfWidth(scale), ResearchMapView.eyeHalfHeight(scale), ResearchMapView.NODE_SIZE, widths, ResearchMapView.NAME_HEIGHT);
+    }
+
+    /** The sizes the star's face is laid out with, where an astra stands over each name. */
+    static ResearchMapPlan.Frame starFrame()
+    {
+        var frame = frame();
+        var widths = new HashMap<Constellation, Integer>();
+        NAMES.forEach((constellation, name) -> widths.put(constellation, Math.max(AstraView.SIZE, name.length() * GLYPH_WIDEST)));
+        return new ResearchMapPlan.Frame(frame.eyeHalfWidth(), frame.eyeHalfHeight(), frame.nodeSize(), widths, AstraView.SIZE + ResearchMapView.NAME_HEIGHT);
+    }
+
+    /** What a screen of this size shows of the star's face, which starts under the search plate. */
+    static int[] starView(int width, int height)
+    {
+        int[] view = view(width, height);
+        view[1] = ResearchSearchPlate.BOTTOM;
+        return view;
     }
 
     /** What a screen of this size shows of the map: left, top, right and bottom. */

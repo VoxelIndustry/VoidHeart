@@ -3,6 +3,7 @@ package net.voxelindustry.voidheart.client.screen;
 import net.minecraft.resources.Identifier;
 import net.voxelindustry.voidheart.common.content.research.Constellation;
 import net.voxelindustry.voidheart.common.content.research.Research;
+import net.voxelindustry.voidheart.common.content.research.ResearchPage;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 
@@ -31,6 +32,9 @@ class ResearchMapPreview
             Constellation.ARCHIVE, new Color(0xCDB36E), Constellation.TRAVEL, new Color(0x7FB2EA), Constellation.DEITIES, new Color(0xD8586A), Constellation.RUNES, new Color(0x6FD6C4), Constellation.ABOMINATIONS, new Color(0xA6C25A),
             Constellation.CRYSTALLOGRAPHY, new Color(0xB79CF0), Constellation.GLEBE, new Color(0xB08A5C));
 
+    /** Any other constellation, as the star's are. */
+    private static final Color OTHER = new Color(0xC0B8D0);
+
     @Test
     void drawMaps() throws IOException
     {
@@ -38,6 +42,7 @@ class ResearchMapPreview
         folder.mkdirs();
 
         draw(ResearchTrees.shipped(), new File(folder, "shipped.png"));
+        draw(ResearchTrees.shipped(ResearchPage.STAR), ResearchTrees.starFrame(), new File(folder, "star.png"));
         draw(ResearchTrees.grown(), new File(folder, "grown.png"));
         draw(ResearchTrees.crowded(), new File(folder, "crowded.png"));
         draw(ResearchTrees.sprawling(40, 7), new File(folder, "sprawling.png"));
@@ -47,7 +52,11 @@ class ResearchMapPreview
     /** The whole map at its one size, with what each screen size shows of it at rest outlined. */
     private static void draw(Map<Identifier, Research> tree, File file) throws IOException
     {
-        var frame = ResearchTrees.frame();
+        draw(tree, ResearchTrees.frame(), file);
+    }
+
+    private static void draw(Map<Identifier, Research> tree, ResearchMapPlan.Frame frame, File file) throws IOException
+    {
         long start = System.nanoTime();
         var plan = ResearchMapPlan.plan(tree, frame);
         System.out.printf("%s: %.1f ms, %s%n", file.getName(), (System.nanoTime() - start) / 1e6, ResearchMapMeasure.report(plan, tree));
@@ -108,7 +117,7 @@ class ResearchMapPreview
         tree.forEach((id, research) ->
         {
             var at = nodes.get(id);
-            var color = COLORS.get(research.constellation());
+            var color = COLORS.getOrDefault(research.constellation(), OTHER);
             g.setColor(new Color(0x241C30));
             g.fillOval(at.x() - half, at.y() - half, frame.nodeSize(), frame.nodeSize());
             g.setColor(color);
@@ -121,7 +130,7 @@ class ResearchMapPreview
         g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 8));
         plan.names().forEach((constellation, name) ->
         {
-            var color = COLORS.get(constellation);
+            var color = COLORS.getOrDefault(constellation, OTHER);
             g.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), 60));
             g.fillRect(name.x(), name.y(), name.width(), name.height());
             g.setColor(color);

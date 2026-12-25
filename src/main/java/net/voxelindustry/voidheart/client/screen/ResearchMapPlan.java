@@ -51,6 +51,8 @@ public final class ResearchMapPlan
     private static final int    NAME_SEARCH = 240;
     private static final int    NAME_STEP   = 2;
     private static final double NAME_CLEAR  = 2;
+    /** How much further a name taller than a research would rather sit aside than stick out over or under the researches, where a small screen cuts it off. */
+    private static final int    TALL_ASIDE  = 4;
     /** A research with this many branches or more hangs them as a bunch of grapes. */
     private static final int    GRAPE_FAN   = 6;
     /** How far apart two grapes of a bunch sit, middle to middle: enough for the branch to an outer grape to pass between the two nearer ones. */
@@ -584,15 +586,26 @@ public final class ResearchMapPlan
             int height = (int) Math.round(halfH * 2);
             int left = (int) Math.round(middleX - halfW);
             int top = (int) Math.round(middleY - halfH);
+            boolean tall = height > frame.nodeSize();
+            int spanTop = (int) Math.floor(Math.min(-frame.eyeHalfHeight(), Arrays.stream(y).min().orElse(0) - half));
+            int spanBottom = (int) Math.ceil(Math.max(frame.eyeHalfHeight(), Arrays.stream(y).max().orElse(0) + half));
+            Name best = null;
+            int bestOff = Integer.MAX_VALUE;
             for (int ring = 0; ring <= NAME_SEARCH; ring += NAME_STEP)
             {
-                Name best = null;
-                int bestOff = Integer.MAX_VALUE;
+                // Any place on this ring or beyond is further than the best one is worth
+                if (best != null && (!tall || ring * ring >= bestOff))
+                    return best;
                 for (int dx = -ring; dx <= ring; dx += NAME_STEP)
                 {
                     for (int dy = -ring; dy <= ring; dy += Math.abs(dx) == ring ? NAME_STEP : Math.max(NAME_STEP, ring * 2))
                     {
                         int off = dx * dx + dy * dy;
+                        if (tall)
+                        {
+                            int out = TALL_ASIDE * (Math.max(0, spanTop - (top + dy)) + Math.max(0, top + dy + height - spanBottom));
+                            off += out * out;
+                        }
                         if (off < bestOff && free(left + dx, top + dy, width, height, x, y, links, taken))
                         {
                             best = new Name(left + dx, top + dy, width, height);
@@ -600,10 +613,8 @@ public final class ResearchMapPlan
                         }
                     }
                 }
-                if (best != null)
-                    return best;
             }
-            return new Name(left, top, width, height);
+            return best != null ? best : new Name(left, top, width, height);
         }
 
         private boolean free(int left, int top, int width, int height, double[] x, double[] y, List<Link> links, List<Name> taken)
