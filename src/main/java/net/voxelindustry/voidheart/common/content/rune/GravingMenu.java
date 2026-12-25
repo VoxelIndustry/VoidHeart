@@ -31,6 +31,7 @@ import net.voxelindustry.voidheart.common.content.rune.complex.ComplexDesign;
 import net.voxelindustry.voidheart.common.content.rune.complex.ComplexPattern;
 import net.voxelindustry.voidheart.common.content.rune.complex.ComplexPatterns;
 import net.voxelindustry.voidheart.common.content.rune.complex.ComplexRules;
+import net.voxelindustry.voidheart.common.content.rune.complex.RuneRubbings;
 import net.voxelindustry.voidheart.common.content.works.Purse;
 import net.voxelindustry.voidheart.common.curse.Corruption;
 import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
@@ -68,6 +69,8 @@ public class GravingMenu extends AbstractContainerMenu
     private static final int TAKE_NODE  = 5;
     private static final int REHEARSE   = 6;
     private static final int LAY_PATTERN = 7;
+    /** The place a press names for the rubbing on the tablet when no research lists it, past any pattern's. */
+    private static final int RUBBING    = 63;
     /** Bits of a button that name the tablet node it edits, above the glyph's. */
     private static final int NODE_SHIFT = 19;
     /** Bits of a lift that name the corner of the glyph seen, above the node's. */
@@ -113,6 +116,8 @@ public class GravingMenu extends AbstractContainerMenu
     private final ContainerData   data;
     /** The node of a Graven Tablet the grid edits, which every button naming a node sets first. */
     private int                   selected;
+    private @Nullable ComplexDesign  rubbed;
+    private @Nullable ComplexPattern rubbing;
 
     public GravingMenu(int containerId, Inventory inventory, BlockPos pos)
     {
@@ -356,7 +361,21 @@ public class GravingMenu extends AbstractContainerMenu
 
     public boolean knowsPattern(ComplexPattern pattern)
     {
-        return (data.get(PATTERNS) & 1 << ComplexPatterns.all().indexOf(pattern)) != 0;
+        int index = ComplexPatterns.all().indexOf(pattern);
+        // One no research lists only waits for the research that joins runes
+        return index < 0 ? largestComplex() > 1 : (data.get(PATTERNS) & 1 << index) != 0;
+    }
+
+    /** The complex the tablet on the table holds a rubbing of, as a pattern to lay on it, or null with none there or other runes set in it since. */
+    public @Nullable ComplexPattern rubbing()
+    {
+        var held = onTablet() ? workStack().get(VoidHeartDataComponents.RUNE_RUBBING) : null;
+        if (!Objects.equals(held, rubbed))
+        {
+            rubbed = held;
+            rubbing = held == null || held.isEmpty() ? null : RuneRubbings.pattern(held);
+        }
+        return rubbing != null && fit(rubbing) != PatternFit.HELD ? rubbing : null;
     }
 
     public ItemStack workStack()
@@ -579,7 +598,16 @@ public class GravingMenu extends AbstractContainerMenu
     /** Lays a whole pattern on the blank tablet or slate seen on the table. */
     public Press layPattern(ComplexPattern pattern)
     {
-        return new Press(LAY_PATTERN | ComplexPatterns.all().indexOf(pattern) << 13, workRevision(), -1);
+        int index = ComplexPatterns.all().indexOf(pattern);
+        int named = index < 0 ? RUBBING : index;
+        return new Press(LAY_PATTERN | named << 13, patternRevision(named), -1);
+    }
+
+    /** The work's digest, with the rubbing on it for a press that lays that one, so another tablet's rubbing is never laid in place of the one seen. */
+    private int patternRevision(int pattern)
+    {
+        var held = pattern == RUBBING ? workStack().get(VoidHeartDataComponents.RUNE_RUBBING) : null;
+        return held == null ? workRevision() : mix(workRevision(), revision(held));
     }
 
     private int workRevision()
@@ -659,9 +687,22 @@ public class GravingMenu extends AbstractContainerMenu
     {
         var items = new LinkedHashMap<Predicate<ItemStack>, Integer>();
         price.slates().forEach((size, count) -> items.put(stack -> isBlankSlate(stack, size), count));
-        items.put(stack -> stack.is(VoidHeartItems.MEMORIAM_SHARD), price.memoriam());
         items.put(stack -> stack.is(RuneContent.GRAVING_INK), price.ink());
-        price.shards().forEach((temper, count) -> items.put(stack -> isShardOf(stack, temper.habit()), count));
+        // A shard of memoriam may carry a temper's habit too, so tempers take the other crystals first and no memoriam is counted for both
+        int memoriam = price.memoriam();
+        for (var shard : price.shards().entrySet())
+        {
+            var habit = shard.getKey().habit();
+            Predicate<ItemStack> other = stack -> isShardOf(stack, habit) && !isMemoriam(stack);
+            int fromOther = (int) Math.min(shard.getValue(), countInInventory(graver, other) + inPurse(purse(graver), other));
+            items.put(other, fromOther);
+            items.put(stack -> isShardOf(stack, habit) && isMemoriam(stack), shard.getValue() - fromOther);
+            memoriam += shard.getValue() - fromOther;
+        }
+        if (!holds(graver, GravingMenu::isMemoriam, memoriam))
+            return false;
+        // Taken last, from what the tempers leave
+        items.put(GravingMenu::isMemoriam, price.memoriam());
         for (var item : items.entrySet())
             if (!holds(graver, item.getKey(), item.getValue()))
                 return false;
@@ -762,7 +803,7 @@ public class GravingMenu extends AbstractContainerMenu
             case TAKE_NODE -> onTablet() && sameNode(press) && revision(design()) == press.revision() && takeNode(player);
             case LINK -> revision(design()) == press.revision() && link(player, x, y == 1);
             case REHEARSE -> rehearse(player);
-            case LAY_PATTERN -> workRevision() == press.revision() && layPattern(player, ComplexPatterns.at(glyph));
+            case LAY_PATTERN -> patternRevision(glyph) == press.revision() && layPattern(player, glyph == RUBBING ? rubbing() : ComplexPatterns.at(glyph));
             default -> false;
         };
         if (!accepted && player instanceof ServerPlayer)
@@ -1117,6 +1158,11 @@ public class GravingMenu extends AbstractContainerMenu
         if (fromReserve > 0)
             purse.takeEssence(essence, fromReserve);
         return true;
+    }
+
+    public static boolean isMemoriam(ItemStack stack)
+    {
+        return stack.is(VoidHeartItems.MEMORIAM_SHARD);
     }
 
     public static boolean isShardOf(ItemStack stack, @Nullable CrystalHabit habit)

@@ -2,17 +2,21 @@ package net.voxelindustry.voidheart.common.content.rune.complex;
 
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.voxelindustry.voidheart.common.content.rune.Glyph;
 import net.voxelindustry.voidheart.common.content.rune.Rune;
 import net.voxelindustry.voidheart.common.content.rune.RuneContent;
+import net.voxelindustry.voidheart.common.content.rune.RuneText;
 
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
+
+import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
  * A complex known to work, which the Graving Table lays whole on a blank Graven Tablet for the price of graving it by hand. Once laid it is a tablet like any
@@ -22,6 +26,14 @@ import java.util.stream.Collectors;
  */
 public record ComplexPattern(Identifier id, List<Identifier> research, ComplexDesign design)
 {
+    private static final Identifier RUBBING = Identifier.fromNamespaceAndPath(MODID, "rubbing");
+
+    /** What a rubbing of a complex that is no known pattern offers, for whoever can join runes at all. */
+    static ComplexPattern rubbing(ComplexDesign design)
+    {
+        return new ComplexPattern(RUBBING, List.of(Identifier.fromNamespaceAndPath(MODID, "woven_runes")), design);
+    }
+
     /** The research that teaches it, where players find it. */
     public Identifier teacher()
     {
@@ -45,9 +57,12 @@ public record ComplexPattern(Identifier id, List<Identifier> research, ComplexDe
         return Component.translatable(key() + ".does");
     }
 
-    /** Where one of its runes goes in the world. */
+    /** Where one of its runes goes in the world, or for a rubbing, which can't tell, the glyphs of that rune. */
     public Component place(int node)
     {
+        if (id.equals(RUBBING))
+            return ComponentUtils.formatList(design.nodes().get(node).placements().stream().map(Rune.Placement::glyph).sorted().map(RuneText::name).toList(),
+                    Component.literal(", "));
         return Component.translatable(key() + ".rune." + (node + 1));
     }
 

@@ -16,7 +16,8 @@ import java.util.UUID;
 /**
  * What a laid complex runs on: who laid it and the charge it holds of each of its runes' elements. An Offering rune also drinks experience orbs as
  * Offering. Never decays, and a rune that can't pay is dark and waits. Black blood graved over it is ink that any of its runes pays from first,
- * leaving the charge untouched until the ink is spent.
+ * leaving the charge untouched until the ink is spent. A ruin's belongs to nobody and runs on what its makers left in it: it pays for every act, holds
+ * nothing and takes nothing in.
  */
 public final class FacePower
 {
@@ -26,6 +27,9 @@ public final class FacePower
             Codec.unboundedMap(Glyph.CODEC, Codec.INT).optionalFieldOf("charge", Map.of()).forGetter(power -> new HashMap<>(power.charge)),
             Codec.INT.optionalFieldOf("ink", 0).forGetter(FacePower::ink)
     ).apply(instance, FacePower::new));
+
+    /** The owner of a ruin's complex, which no player is. */
+    private static final UUID NOBODY = new UUID(0, 0);
 
     private final int                    complex;
     private final UUID                   owner;
@@ -47,6 +51,17 @@ public final class FacePower
             if (element.role() == GlyphRole.ELEMENT && amount > 0)
                 this.charge.put(element, amount);
         });
+    }
+
+    /** What a complex found in a ruin runs on. */
+    public static FacePower ruin()
+    {
+        return new FacePower(-1, NOBODY, Map.of());
+    }
+
+    public boolean ruined()
+    {
+        return owner.equals(NOBODY);
     }
 
     public FacePower withComplex(int id)
@@ -93,7 +108,7 @@ public final class FacePower
     /** @return how much was taken in, never past {@code capacity} */
     public int fillInk(int amount, int capacity)
     {
-        int taken = Math.max(0, Math.min(amount, capacity - ink));
+        int taken = ruined() ? 0 : Math.max(0, Math.min(amount, capacity - ink));
         ink += taken;
         return taken;
     }
@@ -106,7 +121,7 @@ public final class FacePower
     public boolean canPay(Rune rune)
     {
         // A rune paid in what it takes from its container draws no charge
-        if (Tending.paidInItems(rune) || ink >= RuneBalance.castCost(rune))
+        if (ruined() || Tending.paidInItems(rune) || ink >= RuneBalance.castCost(rune))
             return true;
         var element = rune.single(GlyphRole.ELEMENT);
         return element.isPresent() && charge(element.get()) >= RuneBalance.castCost(rune);
@@ -116,7 +131,7 @@ public final class FacePower
     {
         if (!canPay(rune))
             return false;
-        if (Tending.paidInItems(rune))
+        if (ruined() || Tending.paidInItems(rune))
             return true;
         if (ink >= RuneBalance.castCost(rune))
         {
@@ -131,7 +146,7 @@ public final class FacePower
     /** @return how much was taken in, never past {@code capacity} */
     public int fill(Glyph element, int amount, int capacity)
     {
-        int taken = Math.max(0, Math.min(amount, capacity - charge(element)));
+        int taken = Math.min(amount, spaceFor(element, capacity));
         if (taken > 0)
             charge.put(element, charge(element) + taken);
         return taken;
@@ -147,6 +162,6 @@ public final class FacePower
 
     public int spaceFor(Glyph element, int capacity)
     {
-        return Math.max(0, capacity - charge(element));
+        return ruined() ? 0 : Math.max(0, capacity - charge(element));
     }
 }

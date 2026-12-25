@@ -57,6 +57,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Locale;
+import java.util.stream.Stream;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 import static net.voxelindustry.voidheart.client.screen.ResearchScreen.KNOWN_COLOR;
@@ -289,6 +290,8 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     /** The pinned pattern's card, in the same place. */
     private final PatternCard patternCard = new PatternCard();
     private @Nullable PatternView patternView;
+    /** The rubbing on the tablet the player put aside for a pattern or a pin of theirs, until another tablet lies there. */
+    private @Nullable ComplexPattern rubbingAside;
     /** What the pattern was last read against, so its card is only worked out again once that changes. */
     private GravingMenu.@Nullable PatternFit patternFit;
     private int              patternState;
@@ -833,6 +836,8 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     protected void containerTick()
     {
         super.containerTick();
+        if (!menu.onTablet())
+            rubbingAside = null;
         layout();
         if (menu.selected() >= menu.design().size())
             menu.select(menu.design().size() - 1);
@@ -1049,7 +1054,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     /** Whether a litany or a pattern is pinned, the pins the table has a use for. */
     private boolean pinsCard()
     {
-        return PinnedPage.litany(minecraft) != null || PinnedPage.pattern(minecraft) != null;
+        return PinnedPage.litany(minecraft) != null || shownPattern() != null;
     }
 
     /** Whether the pinned litany shows as a mark on the table's title, the screen leaving it no slab. */
@@ -1237,10 +1242,17 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
 
     // The patterns
 
-    /** The pinned pattern as it stands against the table: what laying it takes and what keeps it from being laid, or null with none pinned. */
+    /** The pattern whose card shows: the rubbing the tablet holds unless it was put aside, else the pinned one, or null. */
+    private @Nullable ComplexPattern shownPattern()
+    {
+        var rubbing = menu.rubbing();
+        return rubbing != null && rubbing != rubbingAside ? rubbing : PinnedPage.pattern(minecraft);
+    }
+
+    /** That pattern as it stands against the table: what laying it takes and what keeps it from being laid, or null with none. */
     private @Nullable PatternView patternView()
     {
-        var pattern = PinnedPage.pattern(minecraft);
+        var pattern = shownPattern();
         if (pattern == null)
             return null;
         var fit = menu.fit(pattern);
@@ -1267,7 +1279,8 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         var unknown = pattern.glyphs().stream().sorted().filter(glyph -> !menu.knows(glyph)).map(RuneText::name).toList();
         if (!unknown.isEmpty())
             notes.add(Component.translatable(MODID + ".litany_pin.unknown", joined(unknown)).withColor(LACK_COLOR));
-        if (!pattern.single() && pattern.design().size() > menu.largestComplex())
+        // The research it needs is what lets more runes be joined, so naming that says it
+        if (menu.knowsPattern(pattern) && !pattern.single() && pattern.design().size() > menu.largestComplex())
             notes.add(refusal("too_many"));
         if (pattern.design().weight() > menu.bearableStrain())
             notes.add(Component.translatable(MODID + ".litany_pin.strain").withColor(LACK_COLOR));
@@ -1295,12 +1308,12 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         AbstractWidget.playButtonClickSound(minecraft.getSoundManager());
     }
 
-    /** The patterns the empty tablet's field lists, those the player's research taught them. */
+    /** The patterns the empty tablet's field lists: the one it holds a rubbing of, then those the player's research taught them. */
     private List<ComplexPattern> listedPatterns()
     {
         if (!showsGraph() || !menu.design().isEmpty())
             return List.of();
-        return ComplexPatterns.all().stream().filter(menu::knowsPattern).toList();
+        return Stream.concat(Stream.ofNullable(menu.rubbing()), ComplexPatterns.all().stream().filter(menu::knowsPattern)).distinct().toList();
     }
 
     private void extractPatterns(GuiGraphicsExtractor graphics, List<ComplexPattern> listed, int mouseX, int mouseY)
@@ -1312,7 +1325,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
             var plate = patternPlates.computeIfAbsent(pattern, ignored -> new ResearchButton(0, 0, field.width() - 8, PATTERN_H, true, pressed -> { }));
             plate.setMessage(pattern.name());
             plate.setPosition(field.x() + 4, y);
-            plate.selected = PinnedPage.isPatternPinned(pattern.id());
+            plate.selected = pattern == shownPattern();
             plate.extractRenderState(graphics, mouseX, mouseY, 0);
             y += PATTERN_H + PATTERN_GAP;
         }
@@ -1329,10 +1342,13 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         return null;
     }
 
-    /** Pins a pattern from the list and shows its card, turning to the table where a narrow screen holds only one of the two. */
+    /** Pins a pattern from the list and shows its card, turning to the table where a narrow screen holds only one of the two. A rubbing stays with its tablet. */
     private void pickPattern(ComplexPattern pattern)
     {
-        PinnedPage.pinPattern(pattern.id());
+        var rubbing = menu.rubbing();
+        rubbingAside = pattern == rubbing ? null : rubbing;
+        if (pattern != rubbing)
+            PinnedPage.pinPattern(pattern.id());
         graphTab = false;
         pinOpen = true;
         layout();
@@ -1414,10 +1430,16 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
             pinOpen = false;
             return false;
         }
-        boolean pattern = PinnedPage.pattern(minecraft) != null;
+        var shown = shownPattern();
+        boolean pattern = shown != null;
         if (pattern ? patternCard.overPin(mouseX, mouseY) : litanyCard.overPin(mouseX, mouseY))
         {
-            PinnedPage.unpin();
+            boolean rubbed = pattern && shown == menu.rubbing();
+            if (rubbed)
+                rubbingAside = shown;
+            // A rubbing of the very pattern pinned is one card, which would only show again as the pin
+            if (!rubbed || PinnedPage.isPatternPinned(shown.id()))
+                PinnedPage.unpin();
             pinOpen = false;
             pinView = null;
             patternView = null;
@@ -1443,7 +1465,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     /** The middle of the pin's mark on the card as last drawn, which unpins it. */
     public int[] pinUnpinPosition()
     {
-        return PinnedPage.pattern(minecraft) != null ? patternCard.pinPosition() : litanyCard.pinPosition();
+        return shownPattern() != null ? patternCard.pinPosition() : litanyCard.pinPosition();
     }
 
     public int[] layPosition()
@@ -1485,7 +1507,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
 
     private List<Component> cardTooltip(double mouseX, double mouseY)
     {
-        return PinnedPage.pattern(minecraft) != null ? patternCard.tooltip(mouseX, mouseY) : litanyCard.tooltip(mouseX, mouseY);
+        return shownPattern() != null ? patternCard.tooltip(mouseX, mouseY) : litanyCard.tooltip(mouseX, mouseY);
     }
 
     /** The tooltip the pinned card shows at this point, for tests. */
@@ -2211,7 +2233,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         if (pinMarked() && pinMark().contains(mouseX, mouseY))
         {
             var model = PinnedPage.litany(minecraft);
-            var pattern = PinnedPage.pattern(minecraft);
+            var pattern = shownPattern();
             if (pattern != null)
                 ResearchScreen.wrappedTooltip(graphics, font, List.of(pattern.name(), Component.translatable(MODID + ".pattern_card.mark").withColor(MUTED_COLOR)), mouseX, mouseY);
             else if (model != null)

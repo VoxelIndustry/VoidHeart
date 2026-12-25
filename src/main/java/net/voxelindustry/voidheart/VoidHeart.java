@@ -221,6 +221,7 @@ public class VoidHeart implements ModInitializer
         BlightScytheItem.register();
         EclipseLinks.register();
         LaidComplexes.register();
+        net.voxelindustry.voidheart.common.world.overworld.ruin.RuneRuins.register();
         ComplexPayloads.register();
         net.voxelindustry.voidheart.common.content.carving.Carvings.register();
         net.voxelindustry.voidheart.common.content.daedalus.SpeakingHorns.register();

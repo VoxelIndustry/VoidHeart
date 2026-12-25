@@ -15,7 +15,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.voxelindustry.voidheart.common.content.covenant.Covenants;
+import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.content.rune.Glyph;
+import net.voxelindustry.voidheart.common.content.rune.GlyphReading;
 import net.voxelindustry.voidheart.common.content.rune.GlyphRole;
 import net.voxelindustry.voidheart.common.content.rune.RuneBalance;
 import net.voxelindustry.voidheart.common.content.rune.RuneCarrier;
@@ -33,7 +35,7 @@ import java.util.List;
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * Tells a player looking at a laid rune of theirs, or of their covenant's, what it is waiting for, in one line over the hotbar. The client asks as the
+ * Tells a player looking at a laid rune of theirs, of their covenant's or of a ruin's, what it is waiting for, in one line over the hotbar. The client asks as the
  * player looks, and only then is the reason worked out, from the world as it stands and from what the rune's last try found, so idle runes cost nothing.
  */
 public final class RuneWaits
@@ -73,8 +75,14 @@ public final class RuneWaits
         var laid = LaidComplexes.get(level);
         var graved = laid.gravedOn(new RuneFace(ask.block(), ask.facing()));
         var power = graved == null ? null : laid.power(graved.complex().id());
-        if (power == null || !player.isCreative() && !Covenants.allied(level.getServer(), power.owner(), player.getUUID()))
+        if (power == null || !power.ruined() && !player.isCreative() && !Covenants.allied(level.getServer(), power.owner(), player.getUUID()))
             return;
+        // Anyone may come upon a ruin's, but only one who has studied the glyphs reads them
+        if (power.ruined() && !player.isCreative() && !Knowledge.hasCompleted(level.getServer(), player.getUUID(), GlyphReading.LEY_GLYPHS))
+        {
+            player.sendOverlayMessage(Component.translatable(MODID + ".rune.carving.unread"));
+            return;
+        }
         var line = line(level, graved.complex(), graved.node(), power);
         if (line != null)
             player.sendOverlayMessage(line);

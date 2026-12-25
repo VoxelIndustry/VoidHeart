@@ -125,10 +125,18 @@ final class PatternCard
     static List<Need> needs(GravingPrice price, Player player, Reach reach)
     {
         var needs = new ArrayList<Need>();
+        // Memoriam a temper's shards must be paid from pays for no slate as well
+        int promised = 0;
+        for (var shard : price.shards().entrySet())
+        {
+            var habit = shard.getKey().habit();
+            int plain = carried(player, stack -> GravingMenu.isShardOf(stack, habit) && !GravingMenu.isMemoriam(stack)) + reach.shards(shard.getKey());
+            promised += Math.min(Math.max(0, shard.getValue() - plain), carried(player, stack -> GravingMenu.isShardOf(stack, habit) && GravingMenu.isMemoriam(stack)));
+        }
         price.slates().forEach((size, count) -> needs.add(item(new ItemStack(RuneContent.slate(size)), count, player,
                 stack -> GravingMenu.isBlankSlate(stack, size), reach.slates(size))));
         if (price.memoriam() > 0)
-            needs.add(item(new ItemStack(VoidHeartItems.MEMORIAM_SHARD), price.memoriam(), player, stack -> stack.is(VoidHeartItems.MEMORIAM_SHARD), reach.memoriam()));
+            needs.add(item(new ItemStack(VoidHeartItems.MEMORIAM_SHARD), price.memoriam(), player, GravingMenu::isMemoriam, reach.memoriam() - promised));
         if (price.ink() > 0)
             needs.add(item(new ItemStack(RuneContent.GRAVING_INK), price.ink(), player, stack -> stack.is(RuneContent.GRAVING_INK), reach.ink()));
         price.shards().forEach((temper, count) -> needs.add(item(CrystalBundles.shards(CrystalKind.AZURIUM, 1, temper.habit()), count, player,
@@ -143,12 +151,18 @@ final class PatternCard
 
     private static Need item(ItemStack icon, int count, Player player, Predicate<ItemStack> matches, int beyond)
     {
+        int carried = carried(player, matches);
+        return new Need(icon.getHoverName(), icon, null, count, Math.min(carried, carried + beyond), carried + beyond);
+    }
+
+    private static int carried(Player player, Predicate<ItemStack> matches)
+    {
         int carried = 0;
         var inventory = player.getInventory();
         for (int slot = 0; slot < inventory.getContainerSize(); slot++)
             if (matches.test(inventory.getItem(slot)))
                 carried += inventory.getItem(slot).getCount();
-        return new Need(icon.getHoverName(), icon, null, count, carried, carried + beyond);
+        return carried;
     }
 
     /** Whether the player carries the pattern laid already, on a tablet, or on a slate for one of a single rune. */

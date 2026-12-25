@@ -23,6 +23,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -54,11 +55,16 @@ class ComplexPatternsTest
                     taught(Identifier.parse(parent.getAsString()), done, glyphs);
     }
 
+    private static List<ComplexPattern> everyPattern()
+    {
+        return Stream.concat(ComplexPatterns.all().stream(), ComplexPatterns.found().stream()).toList();
+    }
+
     /** Whoever a pattern is taught to must be able to lay it, but for the strain they bear. */
     @Test
     void everyPattern_isWithinReachOfWhoeverItsResearchTeaches() throws IOException
     {
-        for (var pattern : ComplexPatterns.all())
+        for (var pattern : everyPattern())
         {
             var done = new HashSet<Identifier>();
             var glyphs = new HashSet<String>();
@@ -74,7 +80,7 @@ class ComplexPatternsTest
     @Test
     void patternsOfWovenRunes_areBorneAtAttunementThree()
     {
-        for (var path : List.of("item_line", "crop_farm"))
+        for (var path : List.of("item_line", "crop_farm", "kiln_line"))
             assertThat(ComplexPatterns.named(path).design().weight()).as(path).isLessThanOrEqualTo(Strain.tolerance(3));
     }
 
@@ -82,7 +88,7 @@ class ComplexPatternsTest
     void everyPattern_isNamedAndSaysWhereEachRuneGoes() throws IOException
     {
         var text = json("assets/voidheart/lang/en_us.json");
-        for (var pattern : ComplexPatterns.all())
+        for (var pattern : everyPattern())
         {
             String key = "voidheart.pattern." + pattern.id().getPath();
             assertThat(text.has(key)).as(key).isTrue();
@@ -101,6 +107,25 @@ class ComplexPatternsTest
                 .startsWith("smelter", "item_line", "crop_farm", "tree_farm", "quarry").doesNotHaveDuplicates().hasSizeLessThanOrEqualTo(15);
         assertThat(ComplexPatterns.at(-1)).isNull();
         assertThat(ComplexPatterns.at(ComplexPatterns.all().size())).isNull();
+    }
+
+    @Test
+    void found_areListedApartSoNoPlaceMoves()
+    {
+        assertThat(ComplexPatterns.all()).doesNotContainAnyElementsOf(ComplexPatterns.found());
+        for (var pattern : everyPattern())
+            assertThat(ComplexPatterns.matching(pattern.design())).as("%s", pattern.id()).isSameAs(pattern);
+    }
+
+    @Test
+    void rubbing_isTheKnownPatternOrOneOfItsOwn()
+    {
+        var kiln = ComplexPatterns.named("kiln_line");
+        var own = kiln.design().toggled(0, 2);
+
+        assertThat(RuneRubbings.pattern(new ComplexDesign(kiln.design().nodes(), kiln.design().edges().reversed()))).isSameAs(kiln);
+        assertThat(RuneRubbings.pattern(own).design()).isEqualTo(own);
+        assertThat(RuneRubbings.pattern(own).id().getPath()).isEqualTo("rubbing");
     }
 
     @Test
