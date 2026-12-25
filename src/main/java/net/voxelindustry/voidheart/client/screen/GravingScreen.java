@@ -2036,7 +2036,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         }
         if (chip != null)
         {
-            var lines = new ArrayList<>(RuneText.glyphTooltip(chip));
+            var lines = new ArrayList<>(RuneText.glyphTooltip(chip, menu::knows));
             if (lacking != null)
                 lines.add(lacking);
             ResearchScreen.wrappedTooltip(graphics, font, lines, mouseX, mouseY);

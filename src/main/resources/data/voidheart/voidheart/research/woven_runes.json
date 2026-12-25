@@ -23,8 +23,6 @@
     "concord",
     "tide",
     "rest",
-    "change",
-    "block",
-    "item"
+    "change"
   ]
 }
