@@ -368,6 +368,7 @@ public class VoidHeartClient implements ClientModInitializer
         LevelRenderEvents.COLLECT_SUBMITS.register(net.voxelindustry.voidheart.client.render.carving.CarvingRender::collectSubmits);
         net.voxelindustry.voidheart.client.render.carving.CarvingRender.register();
         ComplexRender.register();
+        net.voxelindustry.voidheart.client.render.rune.RuneWaitReading.register();
         net.voxelindustry.voidheart.common.content.rune.face.RuneKeying.gravedOnClient = face -> ComplexRender.shown().stream()
                 .anyMatch(complex -> complex.nodes().stream().anyMatch(node -> node.faces().contains(face)));
         ClientPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.rune.face.RuneRehearsals.Shown.TYPE,

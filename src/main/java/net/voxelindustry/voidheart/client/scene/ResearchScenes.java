@@ -94,7 +94,9 @@ public final class ResearchScenes
         script("underway_key", UnderwayScenes::key, "underway_key");
         script("second_heart", SecondHeartScenes::ventricle, "heart_cradle", "ventricle_basin", "rubrum_veined_voidstone", "azurium_veined_voidstone",
                 "ravenous_gold_valve");
-        scripts("woven_runes", List.of(ComplexScenes::treeFarm, ComplexScenes::quarry), "graven_tablet");
+        script("graven_faces", ComplexScenes::smelter);
+        script("woven_runes", ComplexScenes::cropFarm, "graven_tablet");
+        scripts("supreme_glyphs", List.of(ComplexScenes::treeFarm, ComplexScenes::quarry));
         script("boundless_archive", CrystalScenes::boundless, "boundless_memoriam", "boundless_knowledge_column");
         script("rubrum_pearls", CrystalScenes::pearls, "fractal_rubrum_seed", "kindled_fractal_seed", "collapsing_rubrum_pearl");
         script("superfluid_azurium", CrystalScenes::superfluid, "tesseract");

@@ -130,6 +130,8 @@ public class VoidHeartDataComponents
     public static DataComponentType<RuneCharge>      RUNE_CHARGE;
     /** The complex a Graven Tablet holds: the rune of each slate set into it and the edges between them. */
     public static DataComponentType<ComplexDesign>   RUNE_COMPLEX;
+    /** The complex a Graven Tablet holds a rubbing of, graved on it only at the Graving Table. */
+    public static DataComponentType<ComplexDesign>   RUNE_RUBBING;
     /** Contravoid the removed Klein Star item held. Still registered so saved stacks that carry it load; nothing reads it. */
     public static DataComponentType<Integer>         CONTRAVOID_CHARGE;
     /** The game time a Rune Staff answers again after its last cast, kept on the staff itself so no other staff waits with it. */
@@ -191,6 +193,7 @@ public class VoidHeartDataComponents
         RUNE = register("rune", Rune.CODEC);
         RUNE_CHARGE = register("rune_charge", RuneCharge.CODEC);
         RUNE_COMPLEX = register("rune_complex", ComplexDesign.CODEC);
+        RUNE_RUBBING = register("rune_rubbing", ComplexDesign.CODEC);
         RUNE_REST = register("rune_rest", Codec.LONG);
         RUNE_CARRIER = register("rune_carrier", net.voxelindustry.voidheart.common.content.rune.RuneHolders.CARRIER_ID_CODEC);
         CONTRAVOID_CHARGE = register("contravoid_charge", Codec.INT);

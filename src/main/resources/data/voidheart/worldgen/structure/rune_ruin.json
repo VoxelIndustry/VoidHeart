@@ -1,0 +1,8 @@
+{
+  "type": "voidheart:rune_ruin",
+  "biomes": "#voidheart:overworld_ruins",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "beard_box",
+  "max_relief": 4
+}

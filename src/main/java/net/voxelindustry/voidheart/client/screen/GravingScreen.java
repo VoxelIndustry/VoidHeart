@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.ChatFormatting;
 import com.mojang.blaze3d.platform.NativeImage;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.KeyEvent;
@@ -19,10 +20,12 @@ import net.voxelindustry.voidheart.common.content.apparatus.ComponentShape;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalBundles;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalKind;
 import net.minecraft.world.entity.player.Inventory;
+import net.voxelindustry.voidheart.common.content.research.Research;
 import net.voxelindustry.voidheart.common.content.rune.RuneContent;
 import net.voxelindustry.voidheart.common.content.rune.Glyph;
 import net.voxelindustry.voidheart.common.content.rune.GlyphRole;
 import net.voxelindustry.voidheart.common.content.rune.GravingMenu;
+import net.voxelindustry.voidheart.common.content.rune.GravingPrice;
 import net.voxelindustry.voidheart.common.content.rune.GravingTableTile;
 import net.voxelindustry.voidheart.common.content.rune.Rune;
 import net.voxelindustry.voidheart.common.content.rune.RuneBalance;
@@ -33,6 +36,8 @@ import net.voxelindustry.voidheart.common.content.rune.RuneSlateItem;
 import net.voxelindustry.voidheart.common.content.rune.RuneCarrier;
 import net.voxelindustry.voidheart.common.content.rune.RuneHolders;
 import net.voxelindustry.voidheart.common.content.rune.RuneText;
+import net.voxelindustry.voidheart.common.content.rune.complex.ComplexPattern;
+import net.voxelindustry.voidheart.common.content.rune.complex.ComplexPatterns;
 import net.voxelindustry.voidheart.common.content.rune.Litanies;
 import net.voxelindustry.voidheart.common.content.rune.LitanyLayout;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -52,6 +57,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Locale;
+import java.util.stream.Stream;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 import static net.voxelindustry.voidheart.client.screen.ResearchScreen.KNOWN_COLOR;
@@ -165,11 +171,15 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     private static final int GRAPH_W      = SIDE_W;
     private static final int GRAPH_H      = 228;
     private static final int GRAPH_FIELD  = 128;
-    private static final int NODE         = 16;
+    static final int         NODE         = 16;
     private static final int ARROW        = 4;
     private static final int GRAPH_LIFT_W = 70;
     private static final int GRAPH_LIFT_H = 14;
-    private static final int EDGE_COLOR   = 0xFF4FA89A;
+    static final int         EDGE_COLOR   = 0xFF4FA89A;
+
+    /** A pattern's plate in the list an empty tablet's field shows. */
+    private static final int PATTERN_H    = 13;
+    private static final int PATTERN_GAP  = 1;
 
     // Narrower than the table and the graph side by side, the two take turns under a pair of tabs above the slab
     private static final int TABBED_BELOW = PANEL_W + SIDE_GAP + GRAPH_W;
@@ -183,7 +193,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     private static final int SLOT_BACK     = 0xF40B0810;
     private static final int OUTLINE_COLOR = 0xFF040208;
     private static final int GHOST_ALPHA   = 0xB0;
-    private static final int FITS_COLOR    = 0xFF7CE8D6;
+    static final int         FITS_COLOR    = 0xFF7CE8D6;
     private static final int PICKED_COLOR  = 0xFFEDE6FF;
     private static final int WEIGHT_COLOR  = 0xFFC9B2F2;
     private static final int ADDED_COLOR   = 0xFF8E78B8;
@@ -277,6 +287,15 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     private ResearchButton graphTabButton;
     /** The pinned litany's card, in a slab of its own right of the table, or opened from its mark on the title where the screen leaves no room for that. */
     private final LitanyCard litanyCard = new LitanyCard();
+    /** The pinned pattern's card, in the same place. */
+    private final PatternCard patternCard = new PatternCard();
+    private @Nullable PatternView patternView;
+    /** The rubbing on the tablet the player put aside for a pattern or a pin of theirs, until another tablet lies there. */
+    private @Nullable ComplexPattern rubbingAside;
+    /** What the pattern was last read against, so its card is only worked out again once that changes. */
+    private GravingMenu.@Nullable PatternFit patternFit;
+    private int              patternState;
+    private final Map<ComplexPattern, ResearchButton> patternPlates = new LinkedHashMap<>();
     private ResearchButton   layButton;
     /** Whether the screen holds the pinned litany's slab beside the table. */
     private boolean          pinFits;
@@ -290,6 +309,15 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
      * The pinned litany against what lies on the table: the card to draw, what keeps it from being laid, and what to lay once nothing does.
      */
     private record PinView(LitanyCard.Model model, LitanyLayout.@Nullable Plan plan, List<Component> notes, boolean ready)
+    {
+    }
+
+    /**
+     * The pinned pattern against what lies on the table.
+     *
+     * @param needs what laying it takes, or null once it is laid there
+     */
+    private record PatternView(ComplexPattern pattern, @Nullable List<PatternCard.Need> needs, List<Component> notes, boolean ready)
     {
     }
 
@@ -808,6 +836,8 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     protected void containerTick()
     {
         super.containerTick();
+        if (!menu.onTablet())
+            rubbingAside = null;
         layout();
         if (menu.selected() >= menu.design().size())
             menu.select(menu.design().size() - 1);
@@ -843,7 +873,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         topPos = (height - imageHeight) / 2;
         int graph = menu.onTablet() ? GRAPH_W + SIDE_GAP : 0;
         int hoard = menu.linked() ? SIDE_GAP + SIDE_W : 0;
-        int pin = PinnedPage.litany(minecraft) != null ? SIDE_GAP + LitanyCard.WIDTH : 0;
+        int pin = pinsCard() ? SIDE_GAP + LitanyCard.WIDTH : 0;
         int room = width - 2 * MARGIN - PANEL_W - graph;
         // The first of these the screen holds, each the Foresight's slab at its least, the pinned litany's and the hoard's stock: the pin is the work at
         // hand, so it gives way last, then the Foresight shrinks to an icon, and the hoard's stock is left to the tablet's own label first of all
@@ -979,14 +1009,17 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     private void extractPin(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick)
     {
         pinDrawn = null;
-        var view = pinView();
-        if (view == null)
+        var pattern = patternView();
+        var view = pattern == null ? pinView() : null;
+        if (view == null && pattern == null)
         {
             pinOpen = false;
             return;
         }
-        layButton.active = view.ready() && !awaitingTable();
-        layButton.visible = view.plan() == null || view.plan().status() != LitanyLayout.Status.LAID;
+        // Once graved, there is nothing left to press
+        boolean laid = pattern != null ? pattern.needs() == null : view.plan() != null && view.plan().status() == LitanyLayout.Status.LAID;
+        layButton.active = (pattern != null ? pattern.ready() : view.ready()) && !awaitingTable();
+        layButton.visible = !laid;
         if (pinMarked())
         {
             var mark = pinMark();
@@ -1012,17 +1045,22 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
             graphics.nextStratum();
         }
         int maxHeight = Math.min(PANEL_H, height - y - MARGIN);
-        // Once graved, there is nothing left to press
-        boolean laid = view.plan() != null && view.plan().status() == LitanyLayout.Status.LAID;
-        int drawn = litanyCard.extract(graphics, font, x, y, maxHeight, view.model(), shardStock(), view.notes(), laid ? null : layButton, mouseX, mouseY,
-                partialTick);
+        int drawn = pattern != null
+                ? patternCard.extract(graphics, font, x, y, maxHeight, pattern.pattern(), pattern.needs(), pattern.notes(), laid ? null : layButton, mouseX, mouseY, partialTick)
+                : litanyCard.extract(graphics, font, x, y, maxHeight, view.model(), shardStock(), view.notes(), laid ? null : layButton, mouseX, mouseY, partialTick);
         pinDrawn = new Bounds(x, y, LitanyCard.WIDTH, drawn);
+    }
+
+    /** Whether a litany or a pattern is pinned, the pins the table has a use for. */
+    private boolean pinsCard()
+    {
+        return PinnedPage.litany(minecraft) != null || shownPattern() != null;
     }
 
     /** Whether the pinned litany shows as a mark on the table's title, the screen leaving it no slab. */
     private boolean pinMarked()
     {
-        return showsTable() && !pinFits && PinnedPage.litany(minecraft) != null;
+        return showsTable() && !pinFits && pinsCard();
     }
 
     private Bounds pinMark()
@@ -1113,6 +1151,12 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         // On a tablet the weight is the whole complex's, which an edge drawn on the graph changes with the node's rune as it was
         hash = hash * 31 + menu.weight();
         hash = hash * 31 + menu.hoardInk();
+        hash = hash * 31 + menu.hoardMemoriam();
+        for (var size : SlateSize.values())
+            hash = hash * 31 + menu.hoardSlates(size);
+        for (var pattern : ComplexPatterns.all())
+            hash = hash * 31 + (menu.knowsPattern(pattern) ? 1 : 0);
+        hash = hash * 31 + menu.largestComplex();
         for (var element : VIALS)
             hash = (hash * 31 + menu.tank(element)) * 31 + menu.reserve(element);
         for (var temper : Glyph.of(GlyphRole.TEMPER))
@@ -1135,45 +1179,193 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         int weight = adding.stream().mapToInt(placement -> placement.glyph().weight()).sum();
         if (menu.weight() + weight > menu.bearableStrain())
             lines.add(Component.translatable(MODID + ".litany_pin.strain").withColor(LACK_COLOR));
-        if (minecraft.player.isCreative())
-            return lines;
-
-        int ink = 0;
-        var essence = new LinkedHashMap<Glyph, Integer>();
-        var shards = new LinkedHashMap<Glyph, Integer>();
-        for (var placement : adding)
-        {
-            var glyph = placement.glyph();
-            var cost = RuneBalance.cost(glyph);
-            switch (cost.payment())
-            {
-                case INK -> ink += cost.amount();
-                case ESSENCE -> essence.merge(glyph, cost.amount(), Integer::sum);
-                case SHARD -> shards.merge(glyph, cost.amount(), Integer::sum);
-                case CORRUPTION -> { }
-            }
-        }
-        var missing = new ArrayList<Component>();
-        int inkHeld = countCarried(stack -> stack.is(RuneContent.GRAVING_INK)) + menu.hoardInk();
-        if (ink > inkHeld)
-            missing.add(Component.translatable(MODID + ".litany_pin.lacking.ink", ink - inkHeld));
-        for (Map.Entry<Glyph, Integer> entry : essence.entrySet())
-        {
-            int held = menu.tank(entry.getKey()) + menu.reserve(entry.getKey());
-            if (entry.getValue() > held)
-                missing.add(Component.translatable(MODID + ".litany_pin.lacking.essence", entry.getValue() - held, RuneText.name(entry.getKey())));
-        }
-        var stock = shardStock();
-        for (Map.Entry<Glyph, Integer> entry : shards.entrySet())
-        {
-            int held = stock.reachable(entry.getKey());
-            if (entry.getValue() > held)
-                missing.add(Component.translatable(MODID + ".litany_pin.lacking.shard", entry.getValue() - held,
-                        Component.translatable(entry.getKey().habit().translationKey())));
-        }
-        if (!missing.isEmpty())
-            lines.add(Component.translatable(MODID + ".litany_pin.lacking", joined(missing)).withColor(LACK_COLOR));
+        lines.addAll(unpaid(GravingPrice.of(adding)));
         return lines;
+    }
+
+    /** One line naming all a price still lacks, or none once it can be paid. */
+    private List<Component> unpaid(GravingPrice price)
+    {
+        if (minecraft.player.isCreative())
+            return List.of();
+        var missing = new ArrayList<Component>();
+        for (var need : PatternCard.needs(price, minecraft.player, reach()))
+        {
+            if (need.lacking() == 0)
+                continue;
+            if (need.element() != null)
+                missing.add(Component.translatable(MODID + ".litany_pin.lacking.essence", need.lacking(), RuneText.name(need.element())));
+            else if (need.icon().is(RuneContent.GRAVING_INK))
+                missing.add(Component.translatable(MODID + ".litany_pin.lacking.ink", need.lacking()));
+            else
+                missing.add(Component.translatable(MODID + ".pattern_card.need", need.lacking(), need.name()));
+        }
+        return missing.isEmpty() ? List.of() : List.of(Component.translatable(MODID + ".litany_pin.lacking", joined(missing)).withColor(LACK_COLOR));
+    }
+
+    /** What the table's tanks and the hoard behind it hold toward a price. */
+    private PatternCard.Reach reach()
+    {
+        return new PatternCard.Reach()
+        {
+            @Override
+            public int slates(SlateSize size)
+            {
+                return menu.hoardSlates(size);
+            }
+
+            @Override
+            public int memoriam()
+            {
+                return menu.hoardMemoriam();
+            }
+
+            @Override
+            public int ink()
+            {
+                return menu.hoardInk();
+            }
+
+            @Override
+            public int shards(Glyph temper)
+            {
+                return menu.hoardShards(temper);
+            }
+
+            @Override
+            public int essence(Glyph element)
+            {
+                return menu.tank(element) + menu.reserve(element);
+            }
+        };
+    }
+
+    // The patterns
+
+    /** The pattern whose card shows: the rubbing the tablet holds unless it was put aside, else the pinned one, or null. */
+    private @Nullable ComplexPattern shownPattern()
+    {
+        var rubbing = menu.rubbing();
+        return rubbing != null && rubbing != rubbingAside ? rubbing : PinnedPage.pattern(minecraft);
+    }
+
+    /** That pattern as it stands against the table: what laying it takes and what keeps it from being laid, or null with none. */
+    private @Nullable PatternView patternView()
+    {
+        var pattern = shownPattern();
+        if (pattern == null)
+            return null;
+        var fit = menu.fit(pattern);
+        int state = 31 * stockDigest() + menu.workStack().hashCode();
+        if (patternView != null && patternView.pattern() == pattern && patternFit == fit && patternState == state)
+            return patternView;
+        patternFit = fit;
+        patternState = state;
+        var notes = new ArrayList<Component>();
+        if (fit == GravingMenu.PatternFit.LAID)
+            return patternView = new PatternView(pattern, null, PatternCard.laying(pattern), false);
+        // Nothing the table holds matters while the pattern itself is out of reach
+        if (!menu.knowsPattern(pattern))
+            notes.add(refusal("untaught", joined(pattern.research().stream().filter(research -> !ResearchScreen.researchDone(research))
+                    .<Component>map(research -> Component.translatable(Research.nameKey(research))).toList())));
+        else
+            switch (fit)
+            {
+                case NOTHING -> notes.add(Component.translatable(MODID + ".pattern_card." + (pattern.single() ? "lay_slate" : "lay_tablet")).withColor(LACK_COLOR));
+                case SLATE -> notes.add(refusal("needs_tablet"));
+                case HELD -> notes.add(refusal(menu.onTablet() ? "tablet_held" : "slate_held"));
+                default -> { }
+            }
+        var unknown = pattern.glyphs().stream().sorted().filter(glyph -> !menu.knows(glyph)).map(RuneText::name).toList();
+        if (!unknown.isEmpty())
+            notes.add(Component.translatable(MODID + ".litany_pin.unknown", joined(unknown)).withColor(LACK_COLOR));
+        // The research it needs is what lets more runes be joined, so naming that says it
+        if (menu.knowsPattern(pattern) && !pattern.single() && pattern.design().size() > menu.largestComplex())
+            notes.add(refusal("too_many"));
+        if (pattern.design().weight() > menu.bearableStrain())
+            notes.add(Component.translatable(MODID + ".litany_pin.strain").withColor(LACK_COLOR));
+        // What is lacking is marked on the card's own slots, so a word is enough
+        var needs = PatternCard.needs(menu.price(pattern), minecraft.player, reach());
+        if (!minecraft.player.isCreative() && needs.stream().anyMatch(need -> need.lacking() > 0))
+            notes.add(refusal("lacking"));
+        return patternView = new PatternView(pattern, needs, notes, notes.isEmpty());
+    }
+
+    private static Component refusal(String key, Object... args)
+    {
+        return Component.translatable(MODID + ".pattern_card." + key, args).withColor(LACK_COLOR);
+    }
+
+    private void layPattern()
+    {
+        var view = patternView();
+        if (view == null || !view.ready() || awaitingTable())
+            return;
+        pressServer(menu.layPattern(view.pattern()));
+        picked = null;
+        laidWork = menu.workStack().copy();
+        laidAt = Util.getMillis();
+        AbstractWidget.playButtonClickSound(minecraft.getSoundManager());
+    }
+
+    /** The patterns the empty tablet's field lists: the one it holds a rubbing of, then those the player's research taught them. */
+    private List<ComplexPattern> listedPatterns()
+    {
+        if (!showsGraph() || !menu.design().isEmpty())
+            return List.of();
+        return Stream.concat(Stream.ofNullable(menu.rubbing()), ComplexPatterns.all().stream().filter(menu::knowsPattern)).distinct().toList();
+    }
+
+    private void extractPatterns(GuiGraphicsExtractor graphics, List<ComplexPattern> listed, int mouseX, int mouseY)
+    {
+        var field = graphField();
+        int y = field.y() + field.height() - 4 - listed.size() * (PATTERN_H + PATTERN_GAP);
+        for (var pattern : listed)
+        {
+            var plate = patternPlates.computeIfAbsent(pattern, ignored -> new ResearchButton(0, 0, field.width() - 8, PATTERN_H, true, pressed -> { }));
+            plate.setMessage(pattern.name());
+            plate.setPosition(field.x() + 4, y);
+            plate.selected = pattern == shownPattern();
+            plate.extractRenderState(graphics, mouseX, mouseY, 0);
+            y += PATTERN_H + PATTERN_GAP;
+        }
+    }
+
+    private @Nullable ComplexPattern patternUnder(double mouseX, double mouseY)
+    {
+        for (var pattern : listedPatterns())
+        {
+            var plate = patternPlates.get(pattern);
+            if (plate != null && plate.isMouseOver(mouseX, mouseY))
+                return pattern;
+        }
+        return null;
+    }
+
+    /** Pins a pattern from the list and shows its card, turning to the table where a narrow screen holds only one of the two. A rubbing stays with its tablet. */
+    private void pickPattern(ComplexPattern pattern)
+    {
+        var rubbing = menu.rubbing();
+        rubbingAside = pattern == rubbing ? null : rubbing;
+        if (pattern != rubbing)
+            PinnedPage.pinPattern(pattern.id());
+        graphTab = false;
+        pinOpen = true;
+        layout();
+        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1.2F));
+    }
+
+    /** The middle of a listed pattern's plate, for tests to press. */
+    public int @Nullable [] patternPosition(ComplexPattern pattern)
+    {
+        var plate = listedPatterns().contains(pattern) ? patternPlates.get(pattern) : null;
+        return plate == null ? null : new int[] { plate.getX() + plate.getWidth() / 2, plate.getY() + plate.getHeight() / 2 };
+    }
+
+    /** The middle of a rune on the pinned pattern's card, for tests to hover. */
+    public int @Nullable [] patternNodePosition(int node)
+    {
+        return patternCard.nodePosition(node);
     }
 
     private static Component joined(List<Component> parts)
@@ -1201,20 +1393,20 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         }
         picked = null;
         // Laid as one, it is not offered again until the table answers, or a moment passes with the slate as it was, every glyph refused
-        laidOn = menu.rune();
+        laidWork = menu.workStack().copy();
         laidAt = Util.getMillis();
         pinView = null;
         AbstractWidget.playButtonClickSound(minecraft.getSoundManager());
     }
 
-    /** The slate the pinned litany was last laid on and when, so its plate waits for the table's answer rather than sending the glyphs again. */
-    private @Nullable Rune laidOn;
-    private long           laidAt;
+    /** The slate or tablet the pin was last laid on and when, so its plate waits for the table's answer rather than sending the glyphs again. */
+    private @Nullable ItemStack laidWork;
+    private long                laidAt;
     private static final long LAID_WAIT_MILLIS = 1000;
 
     private boolean awaitingTable()
     {
-        return laidOn != null && laidOn.equals(menu.rune()) && Util.getMillis() - laidAt < LAID_WAIT_MILLIS;
+        return laidWork != null && ItemStack.isSameItemSameComponents(laidWork, menu.workStack()) && Util.getMillis() - laidAt < LAID_WAIT_MILLIS;
     }
 
     /**
@@ -1225,7 +1417,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
      */
     private boolean clickPin(double mouseX, double mouseY)
     {
-        if (PinnedPage.litany(minecraft) == null)
+        if (!pinsCard())
             return false;
         if (pinMarked() && pinMark().contains(mouseX, mouseY))
         {
@@ -1238,16 +1430,29 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
             pinOpen = false;
             return false;
         }
-        if (litanyCard.overPin(mouseX, mouseY))
+        var shown = shownPattern();
+        boolean pattern = shown != null;
+        if (pattern ? patternCard.overPin(mouseX, mouseY) : litanyCard.overPin(mouseX, mouseY))
         {
-            PinnedPage.unpin();
+            boolean rubbed = pattern && shown == menu.rubbing();
+            if (rubbed)
+                rubbingAside = shown;
+            // A rubbing of the very pattern pinned is one card, which would only show again as the pin
+            if (!rubbed || PinnedPage.isPatternPinned(shown.id()))
+                PinnedPage.unpin();
             pinOpen = false;
             pinView = null;
+            patternView = null;
             layout();
             minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 0.8F));
         }
         else if (layButton.visible && layButton.active && layButton.isMouseOver(mouseX, mouseY))
-            layPinned();
+        {
+            if (pattern)
+                layPattern();
+            else
+                layPinned();
+        }
         return true;
     }
 
@@ -1260,7 +1465,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     /** The middle of the pin's mark on the card as last drawn, which unpins it. */
     public int[] pinUnpinPosition()
     {
-        return litanyCard.pinPosition();
+        return shownPattern() != null ? patternCard.pinPosition() : litanyCard.pinPosition();
     }
 
     public int[] layPosition()
@@ -1270,14 +1475,16 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
 
     public boolean layReady()
     {
-        var view = pinView();
-        return view != null && view.ready();
+        var pattern = patternView();
+        var view = pattern == null ? pinView() : null;
+        return pattern != null ? pattern.ready() : view != null && view.ready();
     }
 
     public List<Component> pinNotes()
     {
-        var view = pinView();
-        return view == null ? List.of() : view.notes();
+        var pattern = patternView();
+        var view = pattern == null ? pinView() : null;
+        return pattern != null ? pattern.notes() : view == null ? List.of() : view.notes();
     }
 
     public int @Nullable [] pinMarkPosition()
@@ -1298,10 +1505,15 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         return litanyCard.crystalCenter();
     }
 
-    /** The tooltip the pinned litany's card shows at this point, for tests. */
+    private List<Component> cardTooltip(double mouseX, double mouseY)
+    {
+        return shownPattern() != null ? patternCard.tooltip(mouseX, mouseY) : litanyCard.tooltip(mouseX, mouseY);
+    }
+
+    /** The tooltip the pinned card shows at this point, for tests. */
     public List<Component> pinTooltip(double mouseX, double mouseY)
     {
-        return pinDrawn != null && pinDrawn.contains(mouseX, mouseY) ? litanyCard.tooltip(mouseX, mouseY) : List.of();
+        return pinDrawn != null && pinDrawn.contains(mouseX, mouseY) ? cardTooltip(mouseX, mouseY) : List.of();
     }
 
     /** The menu's slots belong to the table, so while the graph shows in its place they neither draw nor answer the pointer. */
@@ -2011,7 +2223,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     {
         if (pinDrawn != null && pinDrawn.contains(mouseX, mouseY))
         {
-            var lines = litanyCard.tooltip(mouseX, mouseY);
+            var lines = cardTooltip(mouseX, mouseY);
             if (lines.isEmpty() && layButton.visible && layButton.isMouseOver(mouseX, mouseY) && !layButton.active)
                 lines = pinNotes().isEmpty() ? List.of() : List.of(Component.translatable(MODID + ".litany_pin.lay.blocked").withColor(LACK_COLOR));
             if (!lines.isEmpty())
@@ -2021,8 +2233,18 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         if (pinMarked() && pinMark().contains(mouseX, mouseY))
         {
             var model = PinnedPage.litany(minecraft);
-            if (model != null)
+            var pattern = shownPattern();
+            if (pattern != null)
+                ResearchScreen.wrappedTooltip(graphics, font, List.of(pattern.name(), Component.translatable(MODID + ".pattern_card.mark").withColor(MUTED_COLOR)), mouseX, mouseY);
+            else if (model != null)
                 ResearchScreen.wrappedTooltip(graphics, font, List.of(model.name(), Component.translatable(MODID + ".litany_pin.mark").withColor(MUTED_COLOR)), mouseX, mouseY);
+            return;
+        }
+        var listed = patternUnder(mouseX, mouseY);
+        if (listed != null)
+        {
+            ResearchScreen.wrappedTooltip(graphics, font, List.of(listed.name(), listed.does().copy().withColor(MUTED_COLOR),
+                    Component.translatable(MODID + ".pattern_card.pick").withStyle(ChatFormatting.DARK_AQUA)), mouseX, mouseY);
             return;
         }
         var chip = chipUnder(mouseX, mouseY);
@@ -2036,7 +2258,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         }
         if (chip != null)
         {
-            var lines = new ArrayList<>(RuneText.glyphTooltip(chip));
+            var lines = new ArrayList<>(RuneText.glyphTooltip(chip, menu::knows));
             if (lacking != null)
                 lines.add(lacking);
             ResearchScreen.wrappedTooltip(graphics, font, lines, mouseX, mouseY);
@@ -2258,6 +2480,12 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
      */
     private boolean clickGraph(double mouseX, double mouseY, boolean shift)
     {
+        var pattern = patternUnder(mouseX, mouseY);
+        if (pattern != null)
+        {
+            pickPattern(pattern);
+            return true;
+        }
         int node = nodeUnder(mouseX, mouseY);
         if (node >= 0)
         {
@@ -2310,11 +2538,14 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
             extractEdge(graphics, from[0] + NODE / 2, from[1] + NODE / 2, to[0] + NODE / 2, to[1] + NODE / 2, color);
         }
         for (int node = 0; node < corners.size(); node++)
-            extractNode(graphics, node, corners.get(node), node == hovered);
+            extractNode(graphics, font, design.nodes().get(node), node, corners.get(node)[0], corners.get(node)[1],
+                    node == menu.selected() ? PICKED_COLOR : node == hovered ? FITS_COLOR : 0);
 
         if (design.isEmpty())
         {
-            var lines = font.split(Component.translatable(MODID + ".graving_screen.complex.empty"), field.width() - 12);
+            var listed = listedPatterns();
+            extractPatterns(graphics, listed, mouseX, mouseY);
+            var lines = font.split(Component.translatable(MODID + ".graving_screen.complex.empty" + (listed.isEmpty() ? "" : ".patterns")), field.width() - 12);
             for (int i = 0; i < lines.size(); i++)
                 graphics.text(font, lines.get(i), field.x() + 6, field.y() + 8 + i * 10, MUTED_COLOR, false);
         }
@@ -2351,12 +2582,11 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     /**
      * A node as a small slate: its element's colour sunk into the stone, its number on it, memoriam at the corners of the one laid on the chosen face, rimmed
      * bright while the grid edits it.
+     *
+     * @param rim the colour of its rim, or 0 for none
      */
-    private void extractNode(GuiGraphicsExtractor graphics, int node, int[] corner, boolean hovered)
+    static void extractNode(GuiGraphicsExtractor graphics, Font font, Rune rune, int node, int x, int y, int rim)
     {
-        var rune = menu.design().nodes().get(node);
-        int x = corner[0];
-        int y = corner[1];
         var element = rune.single(GlyphRole.ELEMENT).orElse(null);
         int rgb = element == null ? SLATE_LIGHT : 0xFF000000 | rgb(element);
         graphics.fill(x - 1, y - 1, x + NODE + 1, y + NODE + 1, SLATE_EDGE);
@@ -2372,16 +2602,14 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         boolean reads = RuneGrammar.reads(rune, RuneCarrier.COMPLEX_NODE);
         // A rune that doesn't read yet keeps its number legible, in rose
         graphics.text(font, number, x + (NODE - font.width(number)) / 2 + 1, y + 4, reads ? PICKED_COLOR : LACK_COLOR, false);
-        if (node == menu.selected())
-            graphics.outline(x - 2, y - 2, NODE + 4, NODE + 4, PICKED_COLOR);
-        else if (hovered)
-            graphics.outline(x - 2, y - 2, NODE + 4, NODE + 4, FITS_COLOR);
+        if (rim != 0)
+            graphics.outline(x - 2, y - 2, NODE + 4, NODE + 4, rim);
     }
 
     /**
      * A straight edge from one node's middle to another's, stopping at the second node's rim with an arrowhead, drawn a pixel at a time.
      */
-    private static void extractEdge(GuiGraphicsExtractor graphics, int x0, int y0, int x1, int y1, int color)
+    static void extractEdge(GuiGraphicsExtractor graphics, int x0, int y0, int x1, int y1, int color)
     {
         double dx = x1 - x0;
         double dy = y1 - y0;

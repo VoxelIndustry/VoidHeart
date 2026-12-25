@@ -63,6 +63,21 @@ class FacePowerTest
     }
 
     @Test
+    void aRuinsPaysForEverythingAndTakesNothingIn()
+    {
+        var power = FacePower.ruin();
+
+        assertThat(power.ruined()).isTrue();
+        assertThat(power.pay(FIERY_TREAD)).isTrue();
+        assertThat(power.canPay(FIERY_TREAD)).isTrue();
+        assertThat(power.spaceFor(FIERY, FacePower.capacity(1))).isZero();
+        assertThat(power.fill(FIERY, 25, FacePower.capacity(1))).isZero();
+        assertThat(power.fillInk(25, FacePower.inkCapacity(1))).isZero();
+        assertThat(power.withComplex(4).ruined()).isTrue();
+        assertThat(new FacePower(0, OWNER, Map.of()).ruined()).isFalse();
+    }
+
+    @Test
     void itKeepsItsOwnerAndChargeWhenSaved()
     {
         var power = new FacePower(7, OWNER, Map.of(FIERY, 120, OFFERING, 30));

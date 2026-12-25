@@ -12,6 +12,8 @@
   "strain": 10,
   "glyphs": [
     "tread",
-    "signal"
+    "signal",
+    "block",
+    "item"
   ]
 }

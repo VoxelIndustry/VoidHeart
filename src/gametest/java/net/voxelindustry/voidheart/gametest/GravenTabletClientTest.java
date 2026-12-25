@@ -178,7 +178,12 @@ public class GravenTabletClientTest implements FabricClientGameTest
         click(context, scale, screen -> screen.slotCenter(FIRST_SLOT + 1));
         expect(server.computeOnServer(minecraft -> player(minecraft).getInventory().getItem(1).is(RuneContent.LESSER_SLATE)), "The refused slate should go back");
 
-        server.runOnServer(minecraft -> knowledge(minecraft).grant(id("woven_runes")));
+        server.runOnServer(minecraft ->
+        {
+            knowledge(minecraft).grant(id("woven_runes"));
+            // Graven Faces teaches it, whose lack this test checks later
+            knowledge(minecraft).learnGlyph(Glyph.ITEM);
+        });
         context.waitTicks(5);
         click(context, scale, screen -> screen.slotCenter(FIRST_SLOT + 1));
         click(context, scale, screen -> screen.slotCenter(WORK_SLOT));

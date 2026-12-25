@@ -101,7 +101,7 @@ public final class FaceRunes
     {
     }
 
-    private static final class Watch
+    static final class Watch
     {
         long readyAt = Long.MIN_VALUE;
         /** Whether the signal was read once, so one already on when the rune is first watched isn't taken for a rising one. */
@@ -123,6 +123,15 @@ public final class FaceRunes
         /** The glebe lineage a Tilth rune watches, found in front of it, and the number of the last tillage of it the rune answered. */
         int  lineage     = net.voxelindustry.voidheart.common.content.glebe.Glebe.NONE;
         long tilledUpTo  = Long.MIN_VALUE;
+        /** Whether its last try found nothing to act on, and what it was aimed at then, for {@link RuneWaits} to say why. */
+        boolean failed;
+        @Nullable Touched failedAt;
+
+        void failed(@Nullable Touched aimedAt)
+        {
+            failed = true;
+            failedAt = aimedAt;
+        }
     }
 
     /** A message running along a complex's line, due at the rune it reaches. */
@@ -217,7 +226,7 @@ public final class FaceRunes
         RuneOutputs.clear();
     }
 
-    private static Watch watch(ServerLevel level, int complex, int node)
+    static Watch watch(ServerLevel level, int complex, int node)
     {
         return WATCHES.computeIfAbsent(level.dimension(), key -> new HashMap<>()).computeIfAbsent(key(complex, node), key -> new Watch());
     }
@@ -320,7 +329,7 @@ public final class FaceRunes
      * Whether every face of a complex, its runes' and its lines', is in a ticking chunk, since a complex may straddle a chunk edge, reading a face in an
      * unloaded chunk would load it, and one rune acting may carry to another's place.
      */
-    private static boolean awake(ServerLevel level, LaidComplex complex)
+    static boolean awake(ServerLevel level, LaidComplex complex)
     {
         return faces(complex).allMatch(face -> awake(level, face.block()));
     }
@@ -713,7 +722,10 @@ public final class FaceRunes
         {
             aim = aimedAt == null ? aim(level, cast, place, target) : aimAlong(cast, place, target, aimedAt.point());
             if (aim == null)
+            {
+                watch.failed(null);
                 return null;
+            }
         }
         if (cast.element() == Glyph.VOID && !RunePayment.voidReaches(level, place.block()))
             return null;
@@ -736,7 +748,10 @@ public final class FaceRunes
             {
                 touched = actOnWorld(level, complex, n, cast, aimsAt, place, aimedAt);
                 if (touched == null)
+                {
+                    watch.failed(aimedAt);
                     return null;
+                }
                 power.pay(rune);
             }
         }
@@ -751,6 +766,8 @@ public final class FaceRunes
                 Corruption.raise(owner, corruption);
         }
         watch.readyAt = now + FaceTriggers.rest(rune);
+        watch.failed = false;
+        watch.failedAt = null;
         // Told now whether paying left it dark, so charge brought back before the next scan still wakes it aloud; a rune still dark, recharged and answering
         // before that scan, stays dark until the scan has played its cue
         watch.awake = !Boolean.FALSE.equals(watch.awake) && canPay(level, power, node);
@@ -845,7 +862,7 @@ public final class FaceRunes
     }
 
     /** The places of the runes this one's lines lead to, in line order. */
-    private static List<Carrying.Place> destinations(LaidComplex complex, int n)
+    static List<Carrying.Place> destinations(LaidComplex complex, int n)
     {
         var places = new ArrayList<Carrying.Place>();
         for (var line : complex.lines())
@@ -859,13 +876,13 @@ public final class FaceRunes
     }
 
     /** The blocks a rune upstream touched, or the block at the point it acted around. */
-    private static List<BlockPos> blocksOf(Touched touched)
+    static List<BlockPos> blocksOf(Touched touched)
     {
         return touched.blocks().isEmpty() ? List.of(BlockPos.containing(touched.point())) : touched.blocks();
     }
 
     /** The items a rune upstream touched still lying about, and those lying where its blocks were, or around its point when it touched neither. */
-    private static List<ItemEntity> itemsNear(ServerLevel level, Touched touched)
+    static List<ItemEntity> itemsNear(ServerLevel level, Touched touched)
     {
         var found = new LinkedHashSet<ItemEntity>();
         touched.items().stream().filter(ItemEntity::isAlive).forEach(found::add);
@@ -907,6 +924,23 @@ public final class FaceRunes
             case BURST, WARD -> new RuneCasting.Aim(place.out(), null, target, target == null ? point : target.position(), heading);
             default -> new RuneCasting.Aim(place.out(), null, target, place.out(), heading);
         };
+    }
+
+    /**
+     * Whether a rune aimed at no block or item would find someone to act on were it to wake now. One waking to a gaze or to a rune upstream can't be told
+     * from here, as whom it goes at comes with what wakes it.
+     */
+    static boolean findsSomeone(ServerLevel level, LaidComplex complex, int n, FacePower power, RuneEffects.Cast cast, Place place)
+    {
+        var act = act(level, complex, cast, power);
+        var target = switch (ComplexRules.trigger(complex.nodes().get(n).rune()).kind())
+        {
+            case TREAD -> place.facing() == Direction.UP ? treading(level, act, cast, false, place) : null;
+            case APPROACH -> nearest(level, act, cast, false, place, RuneBalance.APPROACH_RADIUS, false);
+            case SIGNAL, TIDE, REST, CHANGE, TILTH -> nearest(level, act, cast, false, place, RuneBalance.FACE_SIGNAL_REACH, true);
+            case null, default -> null;
+        };
+        return target != null && aim(level, cast, place, target) != null;
     }
 
     /** Where a Ward lies: on the rune itself on a floor, else on the ground below the point in front of it. */

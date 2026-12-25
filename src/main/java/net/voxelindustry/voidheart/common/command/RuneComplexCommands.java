@@ -9,6 +9,7 @@ import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.voxelindustry.voidheart.common.content.rune.face.FacePower;
@@ -23,6 +24,8 @@ import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplex;
 import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplexes;
 import net.voxelindustry.voidheart.common.content.rune.complex.RuneFace;
 import net.voxelindustry.voidheart.common.content.rune.complex.SampleRunes;
+import net.voxelindustry.voidheart.common.world.overworld.ruin.RuneRuinPlan;
+import net.voxelindustry.voidheart.common.world.overworld.ruin.RuneRuins;
 
 import java.util.ArrayList;
 
@@ -32,7 +35,8 @@ import static net.minecraft.commands.Commands.literal;
 /**
  * Lays complexes of made-up runes from the face the player looks at, for reviewing layouts and firing without a Graven Tablet: {@code /voidheart rune complex lay|ghost
  * <sizes> [chain|star]}, {@code rune complex fire [node]} to fire the nearest complex, {@code rune complex charge <amount>} to set what the nearest graved one holds, and {@code rune complex clear}. Sizes are a letter per node, L for Lesser and G for Greater, such as {@code LGLL}; a chain joins each
- * node to the next, a star joins node 0 to all the others. A complex that doesn't fit is shown as a ghost of what fit instead of being laid.
+ * node to the next, a star joins node 0 to all the others. A complex that doesn't fit is shown as a ghost of what fit instead of being laid. {@code /voidheart rune
+ * ruin plot|kiln} builds a ruin with a working complex.
  */
 public class RuneComplexCommands
 {
@@ -53,7 +57,37 @@ public class RuneComplexCommands
                 .then(literal("ink").then(argument("amount", IntegerArgumentType.integer(0))
                         .executes(context -> ink(context, IntegerArgumentType.getInteger(context, "amount")))))
                 .then(literal("fire").executes(context -> fire(context, 0))
-                        .then(argument("node", IntegerArgumentType.integer(0)).executes(context -> fire(context, IntegerArgumentType.getInteger(context, "node")))))));
+                        .then(argument("node", IntegerArgumentType.integer(0)).executes(context -> fire(context, IntegerArgumentType.getInteger(context, "node"))))))
+                .then(ruins()));
+    }
+
+    /** {@code /voidheart rune ruin plot|kiln} builds a rune ruin before the player, its floor set in the land they stand on. */
+    private static LiteralArgumentBuilder<CommandSourceStack> ruins()
+    {
+        var ruin = literal("ruin");
+        for (var kind : RuneRuinPlan.Kind.values())
+            ruin.then(literal(kind.getSerializedName()).executes(context -> ruin(context, kind)));
+        return ruin;
+    }
+
+    private static int ruin(CommandContext<CommandSourceStack> context, RuneRuinPlan.Kind kind) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var ahead = player.getDirection();
+        // Turned so its open side, the south of its plan, looks back at the player
+        var turn = switch (ahead)
+        {
+            case SOUTH -> Rotation.CLOCKWISE_180;
+            case EAST -> Rotation.CLOCKWISE_90;
+            case WEST -> Rotation.COUNTERCLOCKWISE_90;
+            default -> Rotation.NONE;
+        };
+        var middle = player.blockPosition().below().relative(ahead, 3 + kind.depth(Rotation.NONE) / 2);
+        var corner = middle.offset(-kind.width(turn) / 2, 0, -kind.depth(turn) / 2);
+        var laid = RuneRuins.build(player.level(), kind, turn, player.getRandom().nextLong(), corner);
+        context.getSource().sendSuccess(() -> Component.literal("Built a " + kind.getSerializedName() + " ruin at " + corner.toShortString()
+                + (laid == null ? ", its complex found no room" : ", running complex " + laid.id())), false);
+        return laid == null ? 0 : 1;
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> shape(String name, boolean ghost)

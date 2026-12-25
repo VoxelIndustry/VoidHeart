@@ -287,7 +287,7 @@ final class LitanyCard
             return List.of(Component.translatable(MODID + ".page.unpin"));
         var glyph = glyphAt(mouseX, mouseY);
         if (glyph.isPresent())
-            return RuneText.glyphTooltip(glyph.get());
+            return RuneText.glyphTooltip(glyph.get(), ResearchScreen::knowsGlyph);
         for (var slot : crystalSlots)
             if (slot.bounds().contains(mouseX, mouseY))
                 return crystalTooltip(slot.crystal());

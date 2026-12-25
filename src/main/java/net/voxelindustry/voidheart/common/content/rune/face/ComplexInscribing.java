@@ -27,6 +27,7 @@ import net.voxelindustry.voidheart.common.content.rune.complex.ComplexSurfaces;
 import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplex;
 import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplexes;
 import net.voxelindustry.voidheart.common.content.rune.complex.RuneFace;
+import net.voxelindustry.voidheart.common.content.rune.complex.RuneRubbings;
 import net.voxelindustry.voidheart.common.content.works.Purse;
 import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
 
@@ -96,7 +97,12 @@ public final class ComplexInscribing
     {
         var design = tablet.getOrDefault(VoidHeartDataComponents.RUNE_COMPLEX, ComplexDesign.EMPTY);
         if (!(player.level() instanceof ServerLevel level) || !(player instanceof ServerPlayer graver))
-            return design.isEmpty() ? InteractionResult.PASS : InteractionResult.SUCCESS;
+            return design.isEmpty() && !RuneKeying.gravedOnClient.test(new RuneFace(pos, side)) ? InteractionResult.PASS : InteractionResult.SUCCESS;
+
+        // A blank tablet used on a rune takes a rubbing of its complex instead
+        var rubbed = design.isEmpty() ? RuneRubbings.take(level, graver, tablet, new RuneFace(pos.immutable(), side)) : null;
+        if (rubbed != null)
+            return rubbed;
 
         var server = level.getServer();
         var uuid = graver.getUUID();

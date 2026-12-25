@@ -61,11 +61,13 @@ import net.voxelindustry.voidheart.common.content.research.ResearchPage;
 import net.voxelindustry.voidheart.common.content.rune.Glyph;
 import net.voxelindustry.voidheart.common.content.rune.Litanies;
 import net.voxelindustry.voidheart.common.content.rune.RuneContent;
+import net.voxelindustry.voidheart.common.content.rune.complex.ComplexPatterns;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.common.content.covenant.CovenantBook;
 import net.voxelindustry.voidheart.common.content.covenant.CovenantPayloads;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
 import org.joml.Vector2i;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -78,7 +80,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.TreeSet;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -262,7 +263,9 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         ITEM,
         LITANY,
         /** The rites a research teaches that change what is laid on the altar, named by the research's id. */
-        RITES
+        RITES,
+        /** A rune pattern, which has no page: a click pins it. */
+        PATTERN
     }
 
     /** What a research gives that has a page: an item, a litany it teaches, or its rites at the altar. */
@@ -1679,6 +1682,35 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
                 habit -> ResearchText.mention(research.apply(habit), knowing));
     }
 
+    /** Whether a research is in the reader's own sight, so what is pinned of it shows nothing of one still hidden from them. */
+    static boolean researchInSight(Identifier research)
+    {
+        var level = Minecraft.getInstance().level;
+        if (level == null)
+            return false;
+        var tree = Knowledge.tree(level.registryAccess());
+        return tree.containsKey(research) && ownState(research, tree.get(research)) != NodeState.HIDDEN;
+    }
+
+    /** Whether the reader can grave a glyph, learned from a carving or from a research they finished. */
+    static boolean knowsGlyph(Glyph glyph)
+    {
+        if (learnedGlyphs.contains(glyph))
+            return true;
+        var level = Minecraft.getInstance().level;
+        if (level == null)
+            return false;
+        var tree = Knowledge.tree(level.registryAccess());
+        return snapshot.completed().stream().map(tree::get).anyMatch(research -> research != null && research.glyphs().contains(glyph));
+    }
+
+    /** Whether the reader finished a research. */
+    static boolean researchDone(Identifier research)
+    {
+        var tree = Knowledge.tree(Minecraft.getInstance().level.registryAccess());
+        return tree.containsKey(research) && ownState(research, tree.get(research)) == NodeState.DONE;
+    }
+
     /** Whether a research teaching the litany is in the reader's own sight, so a pinned litany shows nothing of one still hidden from them. */
     static boolean litanyInSight(Identifier litany)
     {
@@ -1769,6 +1801,19 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         page.pinnable(!visiting() || visit.reach().contains(owner.get()));
         pages.push(page);
         minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1.1F));
+    }
+
+    /** Pins a rune pattern, or unpins the one pinned. As a mate's page, one only pins once its research is within the reader's own reach. */
+    private void pinPattern(Identifier id)
+    {
+        boolean pinned = PinnedPage.isPatternPinned(id);
+        if (pinned)
+            PinnedPage.unpin();
+        else if (visiting() && ComplexPatterns.byId(id).filter(pattern -> visit.reach().contains(pattern.teacher())).isEmpty())
+            return;
+        else
+            PinnedPage.pinPattern(id);
+        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, pinned ? 0.8F : 1.2F));
     }
 
     private Component litanyText(Identifier litany)
@@ -2325,11 +2370,14 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         return PinnedPage.anyPinned();
     }
 
-    /** What stands for the pinned page on its glyph: the item, a staff for a litany, or the cradle for the Chart of Habits. */
+    /** What stands for the pinned page on its glyph: the item, a staff for a litany, a tablet for a pattern, or the cradle for the Chart of Habits. */
     private static ItemStack pinnedIcon()
     {
         if (PinnedPage.pinnedGuide() != null)
             return new ItemStack(net.voxelindustry.voidheart.common.content.crystal.CrystalContent.CRYSTAL_CRADLE);
+        var pattern = Optional.ofNullable(PinnedPage.pinnedPattern()).flatMap(ComplexPatterns::byId);
+        if (pattern.isPresent())
+            return pattern.get().icon();
         var item = PinnedPage.pinned();
         return item == null ? new ItemStack(RuneContent.RUNE_STAFF) : new ItemStack(BuiltInRegistries.ITEM.getValue(item));
     }
@@ -2339,6 +2387,9 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         var guide = PinnedPage.pinnedGuide();
         if (guide != null)
             return Component.translatable(ResearchGuides.titleKey(guide));
+        var pattern = Optional.ofNullable(PinnedPage.pinnedPattern()).flatMap(ComplexPatterns::byId);
+        if (pattern.isPresent())
+            return pattern.get().name();
         var litany = PinnedPage.pinnedLitany();
         return litany != null ? Litanies.name(litany) : pinnedIcon().getHoverName();
     }
@@ -2718,6 +2769,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         });
         research.litanies().forEach(litany -> given.add(new Given(litany, new ItemStack(RuneContent.RUNE_STAFF),
                 Component.translatable("voidheart.rune.litany", Litanies.name(litany)), GivenKind.LITANY, false)));
+        ComplexPatterns.taughtBy(id).forEach(pattern -> given.add(new Given(pattern.id(), pattern.icon(),
+                Component.translatable("voidheart.pattern", pattern.name()), GivenKind.PATTERN, false)));
         return given;
     }
 
@@ -2799,8 +2852,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         var missing = new java.util.TreeSet<Glyph>();
         research.litanies().forEach(id -> litanies.get().get(ResourceKey.create(Litanies.REGISTRY, id)).ifPresent(litany -> missing.addAll(litany.value().glyphs())));
         missing.removeAll(research.glyphs());
-        missing.removeAll(learnedGlyphs);
-        snapshot.completed().stream().map(tree::get).filter(Objects::nonNull).forEach(done -> missing.removeAll(done.glyphs()));
+        missing.removeIf(ResearchScreen::knowsGlyph);
         if (missing.isEmpty())
             return Optional.empty();
         var names = ComponentUtils.formatList(missing, glyph -> Component.translatable(glyph.translationKey()));
@@ -3016,7 +3068,13 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
                         lines.add(AvengingReachTooltip.taken());
                     if (slot.unfound())
                         lines.add(Component.translatable("voidheart.research.not_found").withColor(MUTED_COLOR));
-                    lines.add(Component.translatable("voidheart.page.read").withColor(MUTED_COLOR));
+                    if (slot.kind() == GivenKind.PATTERN)
+                    {
+                        ComplexPatterns.byId(slot.item()).ifPresent(pattern -> lines.add(pattern.does().copy().withColor(MUTED_COLOR)));
+                        lines.add(Component.translatable(PinnedPage.isPatternPinned(slot.item()) ? "voidheart.page.unpin" : "voidheart.page.pin").withColor(MUTED_COLOR));
+                    }
+                    else
+                        lines.add(Component.translatable("voidheart.page.read").withColor(MUTED_COLOR));
                     wrappedTooltip(graphics, font, lines, mouseX, mouseY);
                 });
 
@@ -3231,6 +3289,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             {
                 case LITANY -> openLitanyPage(unlock.get().item());
                 case RITES -> openRitesPage(unlock.get().item());
+                case PATTERN -> pinPattern(unlock.get().item());
                 case ITEM -> openPage(unlock.get().item());
             }
             return true;
@@ -3795,6 +3854,15 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     {
         var bounds = unlockSlots.get(index).bounds();
         return new int[] { bounds.x() + 8, bounds.y() + 8 };
+    }
+
+    /** The slot of something the selected research gives, by its id, or null when it is out of view, for tests. */
+    public int @Nullable [] unlockPosition(Identifier given)
+    {
+        for (int index = 0; index < unlockSlots.size(); index++)
+            if (unlockSlots.get(index).item().equals(given))
+                return unlockPosition(index);
+        return null;
     }
 
     /** Where the selected research's text names the crystal habits guide, for tests. */

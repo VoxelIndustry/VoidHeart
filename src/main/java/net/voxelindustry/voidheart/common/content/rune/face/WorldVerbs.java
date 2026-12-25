@@ -474,7 +474,7 @@ public final class WorldVerbs
         return open;
     }
 
-    private static boolean acts(ServerLevel level, RuneEffects.Cast cast, ItemStack stack)
+    static boolean acts(ServerLevel level, RuneEffects.Cast cast, ItemStack stack)
     {
         // A Scoured rune burns and destroys nothing
         if (scoured(cast) && (cast.element() == Glyph.FIERY || cast.element() == Glyph.CONTRAVOID))

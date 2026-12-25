@@ -127,7 +127,7 @@ class RuneForetellingTest
     void everyElementAndTemperSaysWhatItDoesAtTheTable()
     {
         for (var glyph : Glyph.values())
-            for (var line : RuneText.glyphTooltip(glyph))
+            for (var line : RuneText.glyphTooltip(glyph, known -> true))
                 checkKeys(line, glyph.name());
         for (var element : Glyph.of(GlyphRole.ELEMENT))
             assertThat(lang.has("voidheart.glyph." + element.getSerializedName() + ".does")).as("%s", element).isTrue();
@@ -136,6 +136,23 @@ class RuneForetellingTest
             assertThat(lang.has("voidheart.glyph." + temper.getSerializedName() + ".gives")).as("%s", temper).isTrue();
             assertThat(lang.has("voidheart.glyph." + temper.getSerializedName() + ".costs")).as("%s", temper).isEqualTo(RuneText.hasCost(temper));
         }
+        for (var role : List.of(GlyphRole.TRIGGER, GlyphRole.TARGET))
+            for (var glyph : Glyph.of(role))
+                assertThat(lang.has("voidheart.glyph." + glyph.getSerializedName() + ".does")).as("%s", glyph).isTrue();
+    }
+
+    @Test
+    void anElementSaysWhatItDoesToTheWorldOnlyOnceItsTargetsAreKnown()
+    {
+        for (var element : Glyph.of(GlyphRole.ELEMENT))
+        {
+            var ley = element.ley().getSerializedName();
+            assertThat(RuneText.doesToWorld(element, glyph -> false)).as("%s", element).isEmpty();
+            assertThat(RuneText.doesToWorld(element, Glyph.ITEM::equals)).extracting(RuneForetellingTest::flatten).singleElement().asString()
+                    .contains("foretell.target.item." + ley);
+            assertThat(RuneText.doesToWorld(element, glyph -> true)).hasSize(2);
+        }
+        assertThat(RuneText.doesToWorld(Glyph.BOLT, glyph -> true)).isEmpty();
     }
 
     @Test
