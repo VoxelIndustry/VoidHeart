@@ -9,10 +9,12 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
@@ -34,13 +36,16 @@ import java.util.EnumSet;
  * maker or its chime, it goes through the wall between by a stain, as a wraith does, one wall at a time. Pressed against a wall at a sprint by its rider,
  * or by the player looking out of it, it carries them straight through. Salt holds it in phase, and what bars a wraith bars it.
  * <p>
- * A crossing moves it from here rather than from a goal, so nothing that stops a goal leaves it in stone; where it is to come out is saved with it.
+ * A crossing moves it from here rather than from a goal, so nothing that stops a goal leaves it in stone; where it is to come out is saved with it. Its way
+ * out shut before it gets there, it goes back the way it came, and with that shut too it comes out at the nearest place with room.
  */
 public final class WraithBody
 {
     private static final double FARTHEST_RESCUE = 32;
     /** Moved farther than this from its way by something else, it lets the crossing go. */
     private static final double ASTRAY          = 4;
+    /** How far round a shut way out it looks for room. */
+    private static final int    ROOM_REACH      = 8;
     private static final float  STAIN_LARGEST   = 1.6F;
     private static final int    CRACKLE_REST    = 20;
 
@@ -49,7 +54,7 @@ public final class WraithBody
     private static final float  FADE_STEP       = 0.25F;
 
     /** A crossing under way: held at the start until the stain has spread, then out. */
-    private record Way(Vec3 start, Vec3 inside, Vec3 exit, int gather, int emerge, boolean burst)
+    private record Way(Vec3 start, Vec3 inside, Vec3 exit, int gather, int emerge, boolean burst, boolean back)
     {
         Vec3 at(int ticks)
         {
@@ -98,8 +103,8 @@ public final class WraithBody
     {
         if (wayOut != null)
         {
-            if (!fits(level, body.position()) && body.position().distanceTo(wayOut) <= FARTHEST_RESCUE)
-                body.setPos(wayOut);
+            if (!fits(level, body.position(), body.getBbHeight()) && body.position().distanceTo(wayOut) <= FARTHEST_RESCUE)
+                body.setPos(roomNear(level, wayOut, body.getBbHeight()));
             wayOut = null;
         }
         if (slipCooldown > 0)
@@ -212,7 +217,7 @@ public final class WraithBody
         if (toward == null)
             return;
         var ground = ground(level, body.getBbHeight());
-        var found = WraithRules.crossing(body.getEyePosition(), toward, body.getBbWidth(), body.getBbHeight(), ground);
+        var found = WraithRules.crossing(body.position(), body.getEyePosition(), toward, body.getBbWidth(), body.getBbHeight(), ground);
         if (found == null)
             return;
         var salt = SaltWard.wardBelow(level, BlockPos.containing(found.exit()));
@@ -222,7 +227,7 @@ public final class WraithBody
             crossCooldown = CRACKLE_REST;
             return;
         }
-        begin(new Way(body.position(), found.inside(), found.exit(), WraithRules.STAIN_TICKS, WraithRules.EMERGE_TICKS, false));
+        begin(new Way(body.position(), found.inside(), found.exit(), WraithRules.STAIN_TICKS, WraithRules.EMERGE_TICKS, false, false));
         stain(level, found.mark(), found.face(), WraithRules.STAIN_TICKS, WraithRules.EMERGE_TICKS);
     }
 
@@ -268,10 +273,7 @@ public final class WraithBody
         if (++pressed < WraithRules.PRESS_TICKS)
             return;
         pressed = 0;
-        double top = body.getBoundingBox().maxY;
-        for (var rider : body.getIndirectPassengers())
-            top = Math.max(top, rider.getBoundingBox().maxY);
-        double height = top - body.getY();
+        double height = heightRidden();
         var exit = WraithRules.burst(body.position(), heading, body.getBbWidth(), height, body.wingsOpen(), ground(level, height));
         var salt = exit == null ? null : SaltWard.wardBelow(level, BlockPos.containing(exit));
         if (exit == null || salt != null)
@@ -286,7 +288,7 @@ public final class WraithBody
         int ticks = Math.max(4, Mth.ceil(exit.distanceTo(body.position()) / WraithRules.BURST_SPEED));
         ink(level, body.position(), 16);
         body.playSound(VoidHeartSounds.ABOMINATION_WRAITH_SLIP, 1, body.getVoicePitch() * 0.8F);
-        begin(new Way(body.position(), exit, exit, ticks, 1, true));
+        begin(new Way(body.position(), exit, exit, ticks, 1, true, false));
         var face = Direction.getApproximateNearest(heading);
         var mark = exit.subtract(heading.scale(body.getBbWidth() / 2)).add(0, body.getBbHeight() / 2, 0);
         stain(level, mark, face, ticks, 4);
@@ -314,6 +316,11 @@ public final class WraithBody
             return;
         }
         wayTicks++;
+        if (wayTicks >= way.gather() && !fits(level, way.exit(), heightRidden()))
+        {
+            shutIn(level, way);
+            return;
+        }
         var at = way.at(wayTicks);
         var heading = at.subtract(body.position());
         if (!way.burst() && heading.horizontalDistanceSqr() > 1.0E-4)
@@ -339,6 +346,21 @@ public final class WraithBody
             end(way);
     }
 
+    /** Its way out was shut while it was in the stone. */
+    private void shutIn(ServerLevel level, Way way)
+    {
+        body.playSound(VoidHeartSounds.ABOMINATION_WRAITH_REFUSED, 0.8F, body.getVoicePitch());
+        if (!way.back())
+        {
+            int ticks = Math.max(4, Mth.ceil(way.start().distanceTo(body.position()) / WraithRules.BURST_SPEED));
+            begin(new Way(body.position(), way.start(), way.start(), ticks, 1, way.burst(), true));
+            return;
+        }
+        body.setPos(roomNear(level, way.exit(), heightRidden()));
+        body.needsSync = true;
+        end(way);
+    }
+
     private void end(Way ended)
     {
         way = null;
@@ -351,6 +373,16 @@ public final class WraithBody
     public @Nullable Vec3 exit()
     {
         return way == null ? wayOut : way.exit();
+    }
+
+    /** Where someone leaving it inside a wall is set down: where it comes out or, with no room for them there, where it went in. */
+    public @Nullable Vec3 exitFor(LivingEntity leaving)
+    {
+        var exit = exit();
+        if (exit == null || way == null)
+            return exit;
+        var box = leaving.getDimensions(Pose.STANDING).makeBoundingBox(exit).deflate(1.0E-4);
+        return leaving.level().noBlockCollision(leaving, box) || !leaving.level().noBlockCollision(leaving, box.move(way.start().subtract(exit))) ? exit : way.start();
     }
 
     private void stain(ServerLevel level, Vec3 mark, Direction face, int grow, int linger)
@@ -366,14 +398,39 @@ public final class WraithBody
         level.sendParticles(ParticleTypes.SQUID_INK, feet.x, feet.y + body.getBbHeight() / 2, feet.z, count, wide, body.getBbHeight() * 0.3, wide, 0.02);
     }
 
-    private boolean fits(Level level, Vec3 feet)
+    /** How tall it is with whoever rides it. */
+    private double heightRidden()
     {
-        return level.noBlockCollision(body, body.getDimensions(body.getPose()).makeBoundingBox(feet));
+        double top = body.getBoundingBox().maxY;
+        for (var rider : body.getIndirectPassengers())
+            top = Math.max(top, rider.getBoundingBox().maxY);
+        return top - body.getY();
+    }
+
+    private boolean fits(Level level, Vec3 feet, double height)
+    {
+        double half = body.getBbWidth() / 2;
+        return level.noBlockCollision(body, new AABB(feet.x - half, feet.y, feet.z - half, feet.x + half, feet.y + height, feet.z + half).deflate(1.0E-4));
+    }
+
+    /** This place, or the nearest round it with room for it and something to stand on, past nothing that bars it, or this place still when there is none. */
+    private Vec3 roomNear(ServerLevel level, Vec3 wanted, double height)
+    {
+        if (fits(level, wanted, height))
+            return wanted;
+        var ground = ground(level, height);
+        for (var pos : BlockPos.withinManhattan(BlockPos.containing(wanted), ROOM_REACH))
+        {
+            var feet = Vec3.atBottomCenterOf(pos);
+            if (level.isLoaded(pos) && !level.getBlockState(pos.below()).getCollisionShape(level, pos.below()).isEmpty() && fits(level, feet, height)
+                && !WraithRules.barred(wanted, feet, body.getBbWidth(), height, ground))
+                return feet;
+        }
+        return wanted;
     }
 
     private WraithRules.Ground ground(ServerLevel level, double height)
     {
-        double half = body.getBbWidth() / 2;
         return new WraithRules.Ground()
         {
             @Override
@@ -388,13 +445,16 @@ public final class WraithBody
                 if (level.isOutsideBuildHeight(pos) || !level.isLoaded(pos))
                     return true;
                 var state = level.getBlockState(pos);
+                // Unbreakable too, but only light
+                if (state.is(Blocks.LIGHT))
+                    return false;
                 return state.is(VoidHeartBlocks.POCKET_WALL) || state.is(SaltPitsContent.WRAITH_PROOF) || state.getDestroySpeed(level, pos) < 0;
             }
 
             @Override
             public boolean fits(Vec3 feet)
             {
-                return level.noBlockCollision(body, new AABB(feet.x - half, feet.y, feet.z - half, feet.x + half, feet.y + height, feet.z + half).deflate(1.0E-4));
+                return WraithBody.this.fits(level, feet, height);
             }
         };
     }

@@ -312,7 +312,7 @@ public final class BipedArms
                 if (rest == 0)
                     body.startUsingItem(InteractionHand.MAIN_HAND);
             }
-            else if (body.getTicksUsingItem() >= AbominationBalance.BIPED_BOW_DRAW)
+            else if (body.getTicksUsingItem() >= paced(body, AbominationBalance.BIPED_BOW_DRAW))
             {
                 body.stopUsingItem();
                 loose(level, weapon, target);
@@ -328,7 +328,7 @@ public final class BipedArms
                 {
                     body.releaseUsingItem();
                     // A moment to level it once wound
-                    rest = AbominationBalance.BIPED_BOW_REST / 2;
+                    rest = paced(body, AbominationBalance.BIPED_BOW_REST / 2);
                 }
                 else if (rest == 0)
                 {
@@ -343,7 +343,9 @@ public final class BipedArms
                     for (var bolt : level.getEntitiesOfClass(AbstractArrow.class, body.getBoundingBox().inflate(4),
                             bolt -> bolt.getOwner() == body && bolt.tickCount == 0))
                         strengthen(bolt, 3);
-                    rest = paced(body, AbominationBalance.BIPED_BOW_REST);
+                    // Winding takes what the crossbow asks, so a slower body makes up for it after
+                    int winding = CrossbowItem.getChargeDuration(weapon, body);
+                    rest = paced(body, AbominationBalance.BIPED_BOW_REST) + paced(body, winding) - winding;
                 }
             }
             else if (!body.isUsingItem() && rest == 0)

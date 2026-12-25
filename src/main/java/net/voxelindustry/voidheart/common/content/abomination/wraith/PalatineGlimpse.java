@@ -22,6 +22,7 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
 import net.voxelindustry.voidheart.common.world.palatine.VoidPalatine;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.UUID;
 
@@ -58,16 +59,17 @@ public final class PalatineGlimpse
 
     private static void look(ServerLevel level)
     {
+        var looking = new HashSet<UUID>();
         for (var player : level.players())
         {
             if (player.isSpectator() || Knowledge.of(level.getServer(), player.getUUID()).knowsBlueprint(Blueprints.WRAITH_FRAME) || !sees(player))
-            {
-                LOOKS.remove(player.getUUID());
                 continue;
-            }
+            looking.add(player.getUUID());
             if (LOOKS.merge(player.getUUID(), CHECK_TICKS, Integer::sum) >= LOOK_TICKS)
                 learn(player);
         }
+        // Whoever looked away, left the halls or left the game begins again
+        LOOKS.keySet().retainAll(looking);
     }
 
     /** Whether one of the halls' creatures lies in the middle of this player's view with nothing before it. */

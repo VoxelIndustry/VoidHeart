@@ -30,16 +30,19 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 /**
  * The Wraith frames. A blow goes through a Wraith body, and an arrow too, but not another until it has rested. It goes after a foe shut in a box through
  * the wall by a stain, never through bedrock nor onto salt, and halfway through is saved with where it was to come out. Ridden, sprinted against a wall it
- * carries its rider through under a veil of ink, unhurt, then rests before the next, and refuses one too thick. Holding one of the palatine halls'
- * creatures in sight teaches its blueprint.
+ * carries its rider through under a veil of ink, unhurt, then rests before the next, and refuses one too thick; its way out shut meanwhile, it goes back, and
+ * shut in on both sides it comes out where there is room. Holding one of the palatine halls' creatures in sight teaches its blueprint, but not in two halves.
  */
 public class WraithFrameClientTest implements FabricClientGameTest
 {
     private static final double SLIP_X  = 40.5;
     private static final double CROSS_X = 80.5;
     private static final double RIDE_X  = 140.5;
+    private static final double SHUT_X  = 170.5;
     private static final double LOOKS_X = 200.5;
     private static final int    G       = FLAT_FEET;
+    /** Long enough for one check of what is in sight, two at most, and never three. */
+    private static final int    GLIMPSE = 8;
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -63,6 +66,8 @@ public class WraithFrameClientTest implements FabricClientGameTest
                 crossing(context, server);
                 barred(context, server);
                 bursting(context, server);
+                shutIn(context, server, false);
+                shutIn(context, server, true);
                 sighting(context, server);
             }
             finally
@@ -337,6 +342,49 @@ public class WraithFrameClientTest implements FabricClientGameTest
         server.runCommand("gamemode creative @a");
     }
 
+    /** Blocks set where it was to come out while it is in the wall, and where it went in too when {@code both}. */
+    private static void shutIn(ClientGameTestContext context, TestServerContext server, boolean both)
+    {
+        int x = (int) SHUT_X;
+        server.runCommand("fill " + (x - 6) + " " + G + " 0 " + (x + 6) + " " + (G + 6) + " 20 minecraft:air");
+        server.runCommand("fill " + (x - 6) + " " + G + " 8 " + (x + 6) + " " + (G + 3) + " 12 minecraft:stone_bricks");
+        place(context, server, "medium wraith saddle_back mount", FrameSize.MEDIUM, SHUT_X, G, 5.5);
+        server.runCommand("gamemode survival @a");
+        server.runOnServer(minecraft ->
+        {
+            heal(minecraft);
+            expect(player(minecraft).startRiding(body(minecraft, FrameSize.MEDIUM)), "Expected the player seated on it");
+        });
+        context.waitTicks(3);
+        look(context, 0, 0);
+        context.getInput().holdKey(options -> options.keySprint);
+        context.getInput().holdKey(options -> options.keyUp);
+        waitFor(context, server, 80, () -> "Expected them taken into the wall, at " + where(server), minecraft -> body(minecraft, FrameSize.MEDIUM).phase() == WraithPhase.CROSSING);
+        server.runCommand("fill " + (x - 6) + " " + G + " 13 " + (x + 6) + " " + (G + 3) + " 18 minecraft:stone_bricks");
+        if (both)
+            server.runCommand("fill " + (x - 6) + " " + G + " 2 " + (x + 6) + " " + (G + 3) + " 7 minecraft:stone_bricks");
+        context.getInput().releaseKey(options -> options.keyUp);
+        context.getInput().releaseKey(options -> options.keySprint);
+        waitFor(context, server, 80, () -> "Expected it out of the stone, at " + where(server), minecraft -> body(minecraft, FrameSize.MEDIUM).phase() == WraithPhase.SOLID);
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            var body = body(minecraft, FrameSize.MEDIUM);
+            expect(player.getVehicle() == body, "Expected the rider still seated");
+            expect(body.level().noBlockCollision(body, body.getBoundingBox().deflate(0.01)), "Expected it clear of the stone, at " + body.position());
+            expect(both || body.getZ() < 8, "Expected it back where it went in, at " + body.position());
+        });
+        context.waitTicks(15);
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            expect(player.level().noBlockCollision(player, player.getBoundingBox().deflate(0.01)), "Expected its rider clear of the stone, at " + player.position());
+            expect(player.getHealth() == player.getMaxHealth(), "Expected the rider unhurt, health " + player.getHealth());
+            player.stopRiding();
+        });
+        server.runCommand("gamemode creative @a");
+    }
+
     // The sighting ----------------------------------------------------------------------------------------------------
 
     private static void sighting(ClientGameTestContext context, TestServerContext server)
@@ -352,11 +400,26 @@ public class WraithFrameClientTest implements FabricClientGameTest
         server.runOnServer(minecraft -> knowledge(minecraft).forgetBlueprint(Blueprints.WRAITH_FRAME));
         context.waitTicks(PalatineGlimpse.LOOK_TICKS + 15);
         server.runOnServer(minecraft -> expect(!knowledge(minecraft).knowsBlueprint(Blueprints.WRAITH_FRAME), "Expected nothing learned from the floor"));
-        var eyes = server.computeOnServer(minecraft -> player(minecraft).getEyePosition());
-        var mask = server.computeOnServer(minecraft -> VoidPalatine.level(minecraft).getEntities(FootmanContent.FOOTMAN, footman -> player(minecraft).hasLineOfSight(footman)).stream()
-                .min(java.util.Comparator.comparingDouble(footman -> footman.distanceToSqr(player(minecraft)))).orElseThrow().getEyePosition());
-        var way = mask.subtract(eyes);
-        look(context, (float) Math.toDegrees(Math.atan2(way.z, way.x)) - 90, (float) -Math.toDegrees(Math.atan2(way.y, way.horizontalDistance())));
+        // Seen a moment, then a moment again after a while out of the halls, which is no steady look
+        lookAtFootman(context, server);
+        context.waitTicks(GLIMPSE);
+        server.runOnServer(minecraft ->
+        {
+            expect(PalatineGlimpse.sees(player(minecraft)), "Expected the Footman in sight");
+            expect(!knowledge(minecraft).knowsBlueprint(Blueprints.WRAITH_FRAME), "Expected a moment's sight to teach nothing yet");
+        });
+        var stood = server.computeOnServer(minecraft -> player(minecraft).position());
+        var turned = server.computeOnServer(minecraft -> player(minecraft).getRotationVector());
+        server.runOnServer(minecraft -> player(minecraft).teleportTo(minecraft.overworld(), 0.5, G, 0.5, java.util.Set.of(), 0, 90, true));
+        context.waitTicks(10);
+        server.runOnServer(minecraft -> player(minecraft).teleportTo(VoidPalatine.level(minecraft), stood.x, stood.y, stood.z, java.util.Set.of(), turned.y, turned.x, true));
+        context.waitTicks(GLIMPSE);
+        server.runOnServer(minecraft ->
+        {
+            expect(PalatineGlimpse.sees(player(minecraft)), "Expected the Footman in sight again");
+            expect(!knowledge(minecraft).knowsBlueprint(Blueprints.WRAITH_FRAME), "Expected two short looks not to add up");
+        });
+        lookAtFootman(context, server);
         waitFor(context, server, PalatineGlimpse.LOOK_TICKS + 20, "Expected sight of a Footman to teach the blueprint",
                 minecraft -> knowledge(minecraft).knowsBlueprint(Blueprints.WRAITH_FRAME));
         hideGui(context, false);
@@ -366,6 +429,15 @@ public class WraithFrameClientTest implements FabricClientGameTest
         hideGui(context, true);
         server.runCommand("execute as @a run voidheart palatine leave");
         context.waitTicks(20);
+    }
+
+    private static void lookAtFootman(ClientGameTestContext context, TestServerContext server)
+    {
+        var eyes = server.computeOnServer(minecraft -> player(minecraft).getEyePosition());
+        var mask = server.computeOnServer(minecraft -> VoidPalatine.level(minecraft).getEntities(FootmanContent.FOOTMAN, footman -> player(minecraft).hasLineOfSight(footman)).stream()
+                .min(java.util.Comparator.comparingDouble(footman -> footman.distanceToSqr(player(minecraft)))).orElseThrow().getEyePosition());
+        var way = mask.subtract(eyes);
+        look(context, (float) Math.toDegrees(Math.atan2(way.z, way.x)) - 90, (float) -Math.toDegrees(Math.atan2(way.y, way.horizontalDistance())));
     }
 
     // Kit -------------------------------------------------------------------------------------------------------------

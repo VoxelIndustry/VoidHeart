@@ -457,7 +457,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     @Override
     public Vec3 getDismountLocationForPassenger(LivingEntity passenger)
     {
-        var exit = wraith.exit();
+        var exit = wraith.exitFor(passenger);
         return exit != null ? exit : super.getDismountLocationForPassenger(passenger);
     }
 

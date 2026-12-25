@@ -82,7 +82,9 @@ public final class ImpureReincarnation
         body.kill(level);
 
         player.setDeltaMovement(Vec3.ZERO);
-        player.connection.teleport(new PositionMoveRotation(at, Vec3.ZERO, 0, 0), Relative.ROTATION);
+        // A creature lower than its player fits where they don't
+        var spot = SecondHeart.safeSpot(player, level, at, null);
+        player.connection.teleport(new PositionMoveRotation(spot, Vec3.ZERO, 0, 0), Relative.ROTATION);
         player.fallDistance = 0;
         player.setHealth(player.getMaxHealth() * ReincarnationRules.HEALTH_SHARE);
         player.clearFire();

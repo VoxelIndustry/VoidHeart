@@ -398,8 +398,11 @@ class ResearchMapPlanTest
         int[] down = ResearchMapPlan.eyeRange(bounds.minY(), bounds.maxY(), view[1], view[3], 10);
         int eyeY = Math.clamp((view[1] + view[3]) / 2, down[0], down[1]);
         assertThat(plan.names()).isNotEmpty();
-        plan.names().forEach((constellation, name) -> assertThat(eyeY + name.y() + AstraView.SIZE / 2).as("middle of %s's astra", ResearchTrees.nameOf(constellation))
-                .isBetween(view[1], view[3]));
+        plan.names().forEach((constellation, name) ->
+        {
+            assertThat(eyeY + name.y()).as("top of %s's astra", ResearchTrees.nameOf(constellation)).isGreaterThanOrEqualTo(view[1]);
+            assertThat(eyeY + name.y() + AstraView.SIZE).as("foot of %s's astra", ResearchTrees.nameOf(constellation)).isLessThanOrEqualTo(view[3]);
+        });
     }
 
     static Stream<Arguments> sizes()
