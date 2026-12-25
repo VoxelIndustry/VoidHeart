@@ -1,7 +1,7 @@
 -- Draws the Abominations' textures: the three sheets their generated bodies sample, the Amalgamation Organ's blocks, the small frames
 -- and harvested parts it takes, and the sigil of their research constellation.
 --
---   entity/abomination/flesh.png, earth.png, metal.png   128x192 sheets of even materials, one per region of AbominationBodyPlan.Region:
+--   entity/abomination/flesh.png, earth.png, metal.png, wraith.png   128x192 sheets of even materials, one per region of AbominationBodyPlan.Region:
 --       HIDE (0,0,128,64), LIMB (0,64,64,32), TRIM (64,64,64,32), TOOTH (0,96,4,3), CLAW (8,96,8,4), SAC (32,96,48,32),
 --       WING (80,96,48,32), FIN (0,104,32,24), SADDLE (0,128,64,32), CARAPACE (64,128,56,16), HORN (64,144,16,16), SPINE (80,144,8,16),
 --       GLAND (88,144,24,16), EYE (112,144,8,4), SEAM (0,160,64,16), PIT (0,176,8,4), GAPE (8,176,24,4);
@@ -15,7 +15,7 @@
 --   block/sinewed_organ_pipe*.png, marrowed_organ_pipe*.png   the later ranks' pipes, bound in sinew and swallowed by flesh
 --   block/organ_pipe_creep_*.png, amalgamation_organ_creep_*.png   the flesh the fleshier ranks spill over those before them and the console
 --   block/knitted_flesh_block.png, kneaded_earth_block.png
---   item/small_flesh_frame.png, small_earth_frame.png, small_metal_frame.png, listless_lead_nugget.png, hollow_femur.png,
+--   item/small_flesh_frame.png, small_earth_frame.png, small_metal_frame.png, small_wraith_frame.png, listless_lead_nugget.png, hollow_femur.png,
 --        severed_chela.png, ghoul_jaw.png, alms_sac.png, clutching_hand.png, the medium and large frames, knitted_flesh.png,
 --        kneaded_earth.png, hooked_dactyl.png, fanned_cirrus.png, flitting_membrane.png, wraith_withers.png, knurled_horn.png,
 --        barbed_elytron.png, acrid_gland.png, unlidded_eye.png, whorled_cochlea.png, tarnished_scute.png, bellowing_larynx.png
@@ -696,8 +696,232 @@ local function metalSheet(img)
   end
 end
 
+-- The Wraith's own regions, kept in one table: smoke-violet hide drawn over bone like a shroud soaked in ink, torn here and there on what it covers
+local WRAITH = {
+  INK = ramp("#0C0A13", "#13101C", "#1A1626", "#221D31", "#2B253D", "#352E4A", "#403859", "#4E4569"),
+  BONE = ramp("#3E382E", "#5E5644", "#7E7456", "#A49A78", "#C2B892", "#D8CEA8", "#E6DEC0"),
+  HORN = ramp("#1C1824", "#2A2432", "#3E3644", "#5A5058", "#7A6E6C", "#9A8E80", "#B8AC94", "#D0C6A8"),
+}
+
+-- Folds hanging down a surface, each a lit crest beside a dark hollow, swaying and dying out along their length
+function WRAITH.folds(s, salt, step)
+  for y = 0, s.h - 1 do
+    local sway = fbm(0, y, s.w, s.h, salt, 16) * 2.2
+    for x = 0, s.w - 1 do
+      local at = (x + math.floor(sway + fbm(x, y, s.w, s.h, salt + 11, 16) * 1.5 + 0.5)) % step
+      local strong = vnoise(x, y, 8, 8, s.w, s.h, salt + 23)
+      if at == 0 and strong > 0.35 then s.add(x, y, 1) elseif at == 1 and strong > 0.45 then s.add(x, y, -2) elseif at == 2 and strong > 0.7 then s.add(x, y, -1) end
+    end
+  end
+end
+
+-- A tear in the shroud: a long slanting rip with a frayed lip, a rib or two crossing it over the dark, never two alike
+function WRAITH.tear(s, x0, y0, w, h, salt)
+  local lean = (hash(salt, 1, 5) - 0.5) * 0.9
+  local gap = 4 + salt % 2
+  for y = -h, h do
+    local half = w * math.sqrt(1 - (y / (h + 0.6)) ^ 2)
+    local left = math.floor(y * lean - half + hash(y, 2, salt) * 1.4)
+    local right = math.floor(y * lean + half - hash(y, 3, salt) * 1.4)
+    for x = left, right do
+      -- Ribs sag from left to right, lit along the top and in shadow at the rip's edge
+      local rib = (y + (x > y * lean and 1 or 0) + salt) % gap
+      local c = rib == 0 and WRAITH.BONE[5] or (rib == 1 and WRAITH.BONE[3] or WRAITH.INK[1])
+      if rib < 2 and (x == left or x == right) then c = WRAITH.BONE[2] end
+      s.paint(x0 + x, y0 + y, c)
+    end
+    if left <= right then
+      if not s.painted(x0 + left - 1, y0 + y) then s.put(x0 + left - 1, y0 + y, 1) end
+      if not s.painted(x0 + right + 1, y0 + y) then s.put(x0 + right + 1, y0 + y, hash(y, 4, salt) < 0.7 and 7 or 4) end
+    end
+  end
+end
+
+function WRAITH.sheet(img)
+  local INK, BONE = WRAITH.INK, WRAITH.BONE
+  -- HIDE: the shroud in long hanging folds, ink run down it, a few tears on the bone beneath
+  local s = surface(128, 64)
+  ground(s, 4.2, 1.1, 1021, 32, 0.12)
+  WRAITH.folds(s, 1031, 8)
+  local R = rng(1041)
+  for _ = 1, 26 do
+    local x, y, len = R.int(0, 127), R.int(0, 63), R.int(5, 14)
+    for k = 0, len do s.put(x, y + k, k == len and 3 or (k > len - 3 and 2 or 1)) end
+  end
+  for _, p in ipairs(scatter(R, 128, 64, 9, 22, 1.6, 3.2)) do WRAITH.tear(s, math.floor(p.x), math.floor(p.y), p.r, R.int(3, 6), R.int(1, 9999)) end
+  s.blit(img, 0, 0, INK)
+
+  -- LIMB: the same cloth wound tight, its turns slanting, the shank of a bone showing between two of them now and then
+  local m = surface(64, 32)
+  ground(m, 3.7, 0.7, 1051, 16, 0.12)
+  for y = 0, 31 do
+    for x = 0, 63 do
+      local row = (y * 4 + x + math.floor(fbm(x, y, 64, 32, 1052, 16) * 4)) % 32
+      if row < 4 then m.add(x, y, 2) elseif row >= 28 then m.add(x, y, -2) end
+    end
+  end
+  for _, p in ipairs(scatter(R, 64, 32, 6, 11, 2, 3)) do
+    local x0, y0 = math.floor(p.x), math.floor(p.y)
+    for y = -2, 2 do
+      for x = 0, 2 do
+        if math.abs(y) < 2 or x == 1 then m.paint(x0 + x, y0 + y, BONE[({ 5, 4, 2 })[x + 1] - (y == -2 and 1 or 0)]) end
+      end
+      m.put(x0 - 1, y0 + y, 1)
+      m.put(x0 + 3, y0 + y, 1)
+    end
+  end
+  m.blit(img, 0, 64, INK)
+
+  -- TRIM: bare old bone, grained along its length, hairline cracks and the ink that has soaked into it
+  local t = surface(64, 32)
+  ground(t, 4.9, 0.8, 1061, 16, 0.12)
+  for y = 0, 31 do
+    for x = 0, 63 do
+      local grain = vnoise(x, y, 16, 2, 64, 32, 1062)
+      if grain > 0.76 then t.add(x, y, 1) elseif grain < 0.2 then t.add(x, y, -1) end
+      if fbm(x, y, 64, 32, 1063, 16) > 0.62 then t.add(x, y, -2) end
+    end
+  end
+  for _ = 1, 9 do
+    for _, q in ipairs((wander(t, R, R.next() * 64, R.next() * 32, (R.next() - 0.5) * 1.2, R.int(4, 9), 0.6))) do t.put(q.x, q.y, 1) end
+  end
+  t.blit(img, 64, 64, BONE)
+
+  -- TOOTH and CLAW: long yellowed teeth, and bone talons black at the root
+  local tooth = { { 5, 6, 4, 4 }, { 5, 6, 4, 3 }, { 4, 5, 3, 2 } }
+  for y = 0, 2 do
+    for x = 0, 3 do img:drawPixel(x, 96 + y, BONE[tooth[y + 1][x + 1]]) end
+  end
+  for y = 0, 3 do
+    for x = 0, 7 do
+      local lit = (x % 4 == 1 and 1 or 0) + y
+      img:drawPixel(8 + x, 96 + y, y == 0 and INK[x % 4 == 1 and 5 or 3] or BONE[clamp(lit + 1, 1, 6)])
+    end
+  end
+end
+
+function WRAITH.sac(img)
+  -- A bag of the same cloth, gathered at two cords and wet at the bottom of its folds
+  local s = surface(48, 32)
+  ground(s, 4.6, 0.8, 1071, 16, 0.12)
+  WRAITH.folds(s, 1072, 6)
+  for x = 0, 47 do
+    for _, cord in ipairs({ 4, 20 }) do
+      s.paint(x, cord, WRAITH.BONE[x % 3 == 0 and 2 or 4])
+      s.put(x, cord + 1, 1)
+      s.add(x, cord - 1, -1)
+    end
+  end
+  s.blit(img, 32, 96, WRAITH.INK)
+end
+
+function WRAITH.movers(img)
+  local INK, BONE = WRAITH.INK, WRAITH.BONE
+  local R = rng(1101)
+  -- Wing: thin ink-black gauze on long finger bones, frayed into holes that show darker
+  local wing = surface(48, 32)
+  ground(wing, 3.6, 1.0, 1102, 16, 0.15)
+  for y = 0, 31 do
+    for x = 0, 47 do
+      local bone = (y + math.floor(fbm(x, 0, 48, 32, 1103, 16) * 1.4 + 0.5)) % 11
+      if bone == 0 then wing.paint(x, y, BONE[x % 9 == 0 and 2 or 4]) elseif bone == 1 then wing.put(x, y, 1)
+      elseif fbm(x, y, 48, 32, 1104, 8) > 0.7 then wing.put(x, y, 1) end
+    end
+  end
+  wing.blit(img, 80, 96, INK)
+  -- Fin: the same gauze drawn between close rays of bone
+  local fin = surface(32, 24)
+  ground(fin, 4.4, 0.7, 1112, 8, 0.15)
+  for x = 0, 31 do
+    for y = 0, 23 do
+      if x % 5 == 0 then fin.paint(x, y, BONE[y % 7 == 0 and 2 or 4]) elseif x % 5 == 1 then fin.put(x, y, 1) end
+    end
+  end
+  fin.blit(img, 0, 104, INK)
+  -- Seat: a folded pall, a hem of bone stitches along every other fold
+  local seat = surface(64, 32)
+  ground(seat, 5, 0.7, 1122, 16, 0.12)
+  for y = 0, 31 do
+    for x = 0, 63 do
+      local row = y % 8
+      if row == 0 then seat.add(x, y, 2) elseif row == 7 then seat.put(x, y, 1) elseif row == 6 then seat.add(x, y, -1) end
+      if y % 16 == 2 and x % 4 < 2 then seat.paint(x, y, BONE[x % 4 == 0 and 4 or 3]) end
+    end
+  end
+  seat.blit(img, 0, 128, INK)
+end
+
+function WRAITH.parts(img)
+  local INK, BONE, HORN = WRAITH.INK, WRAITH.BONE, WRAITH.HORN
+  local shell, horn, spine, gland = surface(56, 16), surface(16, 16), surface(8, 16), surface(24, 16)
+  -- Carapace: plates of bone lapped like a coffin's boards, ink in every joint
+  ground(shell, 5, 0.7, 1201, 8, 0.15)
+  for course = 0, 1 do
+    for x = 0, 55 do
+      shell.add(x, course * 8, 1)
+      shell.put(x, course * 8 + 7, 1)
+      shell.add(x, course * 8 + 6, -2)
+    end
+    for _, sx in ipairs(course == 0 and { 13, 37 } or { 3, 25, 49 }) do
+      for y = course * 8, course * 8 + 6 do
+        shell.put(sx, y, 1)
+        shell.add(sx + 1, y, 1)
+      end
+    end
+  end
+  shell.blit(img, 64, 128, HORN)
+  ground(horn, 5, 0.6, 1211, 8, 0.15)
+  for y = 0, 15 do
+    for x = 0, 15 do if y % 4 == 0 then horn.add(x, y, 1) elseif y % 4 == 3 then horn.add(x, y, -2) end end
+  end
+  horn.blit(img, 64, 144, HORN)
+  for y = 0, 15 do
+    for x = 0, 7 do spine.put(x, y, (x % 2 == 0 and 6 or 4) - (y % 6 == 5 and 2 or 0)) end
+  end
+  spine.blit(img, 80, 144, BONE)
+  -- Gland: a knot of ink-black lumps, the violet it spits showing in their creases
+  lumps(gland, scatter(rng(1221), 24, 16, 10, 4, 3.2, 5.2), function(x, y, p, d1, d2, dx, dy)
+    if d2 - d1 < 0.1 then gland.put(x, y, 1) gland.paint(x, y, hex(hash(x, y, 1222) < 0.4 and "#7A55B8" or "#4C3478"))
+    else gland.put(x, y, math.floor(4.8 - (dx * 0.5 + dy * 0.85) * 1.6 - d1 * 1.1 + 0.5)) end
+  end)
+  gland.blit(img, 88, 144, INK)
+  for y = 0, 3 do
+    for x = 0, 7 do img:drawPixel(112 + x, 144 + y, INK[(x + y) % 3 == 0 and 1 or 2]) end
+  end
+  img:drawPixel(113, 145, hex("#8468C0"))
+  img:drawPixel(114, 145, hex("#5E4494"))
+  img:drawPixel(113, 146, hex("#463272"))
+  img:drawPixel(114, 146, hex("#0A0710"))
+end
+
+function WRAITH.seam(img)
+  -- Cloth drawn shut with bone pins, ink pooled round each
+  local s = surface(64, 16)
+  ground(s, 3, 0.6, 1301, 8, 0.15)
+  for y = 0, 15 do
+    for x = 0, 63 do
+      local d = x % 7
+      if d == 2 then s.paint(x, y, WRAITH.BONE[y % 4 == 3 and 3 or 5]) elseif d == 3 then s.put(x, y, 1) elseif d == 5 then s.add(x, y, 1) end
+    end
+  end
+  s.blit(img, 0, 160, WRAITH.INK)
+end
+
+-- Its eyes, and the wet spark at the bottom of a socket, laid over a body at full light
+function WRAITH.glow()
+  local glow = Image(128, 192, ColorMode.RGB)
+  glow:clear(CLEAR)
+  glow:drawPixel(113, 145, hex("#5C4690"))
+  glow:drawPixel(114, 145, hex("#44306E"))
+  glow:drawPixel(113, 146, hex("#302054"))
+  glow:drawPixel(2, 178, hex("#5C4690"))
+  glow:drawPixel(3, 179, hex("#2A1C48"))
+  save(glow, "entity/abomination/wraith_glow.png")
+end
+
 -- SAC (32,96,48,32): what a pouch is slung in, one even material sampled by boxes of any size like HIDE
 local function sacRegion(img, name)
+  if name == "wraith" then return WRAITH.sac(img) end
   local s = surface(48, 32)
   local P = rng(401)
   if name == "flesh" then
@@ -770,6 +994,7 @@ end
 
 -- WING (80,96,48,32), FIN (0,104,32,24), SADDLE (0,128,64,32): the movement parts and the seat, each one even material like HIDE
 local function moverRegions(img, name)
+  if name == "wraith" then return WRAITH.movers(img) end
   local P = rng(501)
   local wing, fin, seat = surface(48, 32), surface(32, 24), surface(64, 32)
   if name == "flesh" then
@@ -892,6 +1117,7 @@ end
 -- CARAPACE (64,128,56,16), HORN (64,144,16,16), SPINE (80,144,8,16), GLAND (88,144,24,16) and EYE (112,144,8,4): the weapons and senses.
 -- The first four are even materials sampled by boxes of any size; EYE is a 2x2x1 box whose front face is the eye at (1..2, 1..2).
 local function partRegions(img, name)
+  if name == "wraith" then return WRAITH.parts(img) end
   local P = rng(701)
   local shell, horn, spine, gland = surface(56, 16), surface(16, 16), surface(8, 16), surface(24, 16)
   local lid, eye
@@ -1035,6 +1261,7 @@ end
 -- unwraps, so every row carries the whole seam: sinew whip-stitches slanting over puckered flesh, a smear of wet clay dragged along it, or a weld bead
 -- rippling between rivets.
 local function seamRegion(img, name)
+  if name == "wraith" then return WRAITH.seam(img) end
   local s = surface(64, 16)
   if name == "flesh" then
     ground(s, 4, 0.6, 731, 8, 0.25)
@@ -1077,6 +1304,7 @@ local function faceRegion(img, name)
     flesh = { rim = hex("#3A1016"), deep = hex("#120308"), wet = hex("#C8A890"), dim = hex("#5A1A20"), tooth = hex("#CDB48C"), stain = hex("#8A6A4C") },
     earth = { rim = hex("#1E1610"), deep = hex("#090605"), wet = hex("#B08840"), dim = hex("#3A2A1C"), tooth = hex("#9A8A70"), stain = hex("#6A5A44") },
     metal = { rim = hex("#262A34"), deep = hex("#07080C"), wet = hex("#8FBFB4"), dim = hex("#343A48"), tooth = hex("#B4BAC4"), stain = hex("#6E7480") },
+    wraith = { rim = hex("#1A1626"), deep = hex("#060409"), wet = hex("#8468C0"), dim = hex("#4C3480"), tooth = hex("#C2B892"), stain = hex("#7E7456") },
   })[name]
   for y = 176, 179 do
     for x = 0, 31 do img:drawPixel(x, y, C.rim) end
@@ -1177,7 +1405,7 @@ end
 
 local VEINS = veinMask()
 local fleshShape
-for name, paint in pairs({ flesh = fleshSheet, earth = earthSheet, metal = metalSheet }) do
+for name, paint in pairs({ flesh = fleshSheet, earth = earthSheet, metal = metalSheet, wraith = WRAITH.sheet }) do
   local img = Image(128, 192, ColorMode.RGB)
   img:clear(CLEAR)
   paint(img)
@@ -1192,6 +1420,7 @@ for name, paint in pairs({ flesh = fleshSheet, earth = earthSheet, metal = metal
   save(bloodSheet(img, VEINS, VEIN_ICHOR), "entity/abomination/" .. name .. "_ichor.png")
 end
 
+WRAITH.glow()
 do
   local glow = Image(128, 192, ColorMode.RGB)
   glow:clear(CLEAR)
@@ -1212,7 +1441,7 @@ local CRACK = ramp("#0B0806", "#120D0A", "#1E1712", "#6E5A44", "#8A7458")
 local TORN = ramp("#07080C", "#0C0D14", "#1C1F28", "#9CA2AC", "#C0C6CE", "#DDE2E8")
 
 local function wounds(name)
-  local R = rng(({ flesh = 901, earth = 902, metal = 903 })[name])
+  local R = rng(({ flesh = 901, earth = 902, metal = 903, wraith = 904 })[name])
   local list = {}
   for _, a in ipairs(WOUND_AREAS) do
     for _ = 1, math.floor(a.w * a.h / WOUND_SPACING) do
@@ -1233,7 +1462,7 @@ local function woundPixels(name, w, depth)
   local function put(x, y, c) px[#px + 1] = { x = math.floor(x) % a.w, y = math.floor(y) % a.h, c = c } end
   local R = rng(w.salt)
   local s = surface(a.w, a.h)
-  local turn = name == "earth" and 0.9 or (name == "metal" and 0.2 or 0.35)
+  local turn = name == "earth" and 0.9 or (name == "metal" and 0.2 or (name == "wraith" and 0.25 or 0.35))
   local pts = wander(s, R, w.x, w.y, w.angle, w.len + (depth - 1) * 2, turn)
   if name == "flesh" then
     for _, p in ipairs(pts) do put(p.x, p.y - 1, depth >= 2 and GASH[7] or GASH[6]) end
@@ -1262,6 +1491,18 @@ local function woundPixels(name, w, depth)
         put(p.x, p.y, CRACK[1])
         if depth >= 3 and R.next() < 0.35 then put(p.x + 1, p.y, CRACK[2]); put(p.x, p.y + 1, CRACK[3]) end
       end
+    end
+  elseif name == "wraith" then
+    -- The shroud comes apart in long rips: frayed lit threads above, the dark inside, and bone lying bare once it gapes
+    for _, p in ipairs(pts) do
+      if hash(p.x, p.y, w.salt) < 0.7 then put(p.x, p.y - 1, WRAITH.INK[8]) end
+      if depth >= 2 then put(p.x, p.y + 1, depth >= 3 and WRAITH.BONE[p.t % 3 == 0 and 2 or 5] or WRAITH.INK[1]) end
+      if depth >= 3 and p.t % 3 ~= 0 then put(p.x, p.y + 2, WRAITH.BONE[3]) end
+      put(p.x, p.y, hex("#050308"))
+    end
+    if depth >= 2 then
+      local from = pts[R.int(1, #pts)]
+      for d = depth, depth + R.int(2, 4) do put(from.x, from.y + d, WRAITH.INK[1]) end
     end
   else
     for _, p in ipairs(pts) do
@@ -1298,7 +1539,7 @@ local function leadPlate(img, w, pixels)
   end
 end
 
-for _, name in ipairs({ "flesh", "earth", "metal" }) do
+for _, name in ipairs({ "flesh", "earth", "metal", "wraith" }) do
   local list = wounds(name)
   for stage = 1, 3 do
     local img = Image(128, 192, ColorMode.RGB)
@@ -2004,6 +2245,20 @@ frameItem({
   deep = hex("#252931"),
 }, "item/small_metal_frame.png")
 
+-- Old bone wound in strips of inked cloth, an end of one hanging, a spark in the socket
+WRAITH.frame = {
+  rod = ramp("#C2B892", "#A49A78", "#7E7456"),
+  skull = ramp("#D8CEA8", "#B4AA86", "#8A8062"),
+  joint = ramp("#403859", "#2B253D"),
+  eye = hex("#8A6AD0"),
+  out = hex("#1A1626"),
+  deep = hex("#0C0A13"),
+  wrap = function(img)
+    for _, p in ipairs({ { 7, 4 }, { 10, 4 }, { 8, 6 }, { 8, 7 }, { 12, 9 }, { 5, 10 }, { 13, 5 }, { 11, 11 } }) do img:drawPixel(p[1], p[2], WRAITH.INK[(p[1] + p[2]) % 2 == 0 and 7 or 5]) end
+  end,
+}
+frameItem(WRAITH.frame, "item/small_wraith_frame.png")
+
 -- Listless lead nugget: the vanilla nugget's three lumps, in the ingot's palette
 do
   local NUGGET = {
@@ -2497,10 +2752,15 @@ local FRAME_LOOKS = {
     deep = hex("#252931"),
     wraps = {},
   },
+  wraith = {
+    rod = WRAITH.frame.rod, skull = WRAITH.frame.skull, joint = WRAITH.frame.joint, eye = WRAITH.frame.eye, out = WRAITH.frame.out, deep = WRAITH.frame.deep,
+    wraps = { { 6, 3 }, { 9, 3 }, { 7, 5 }, { 7, 6 }, { 5, 9 }, { 10, 5 }, { 13, 4 }, { 12, 10 }, { 12, 11 }, { 4, 11 } },
+    wrap = WRAITH.INK[6],
+  },
 }
 
 for _, size in ipairs({ { "medium", MEDIUM_FRAME }, { "large", LARGE_FRAME } }) do
-  for _, form in ipairs({ "flesh", "earth", "metal" }) do
+  for _, form in ipairs({ "flesh", "earth", "metal", "wraith" }) do
     local L = FRAME_LOOKS[form]
     frameItem({
       pattern = size[2], rod = L.rod, skull = L.skull, joint = L.joint, eye = L.eye, out = L.out, deep = L.deep,

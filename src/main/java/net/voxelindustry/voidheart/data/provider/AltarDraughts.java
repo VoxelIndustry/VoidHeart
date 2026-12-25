@@ -74,6 +74,10 @@ final class AltarDraughts
         suffering(7_000, "large_flesh_frame");
         stillness(7_000, "large_earth_frame");
         fiery(7_000, "large_metal_frame");
+        // A Wraith's is steeped in what it walks through
+        put(EssenceRegistry.VOID, 2_000, "small_wraith_frame");
+        put(EssenceRegistry.VOID, 4_000, "medium_wraith_frame");
+        put(EssenceRegistry.VOID, 7_000, "large_wraith_frame");
 
         contravoid(3_000, "void_blight_crossbow", "void_blight_rapier", "void_blight_scythe", "void_blight_spear");
         contravoid(6_000, "warp_blight_rapier", "warp_blight_scythe", "warp_blight_spear", "warp_blight_crossbow");

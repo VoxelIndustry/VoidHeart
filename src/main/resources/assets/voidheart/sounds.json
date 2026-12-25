@@ -10787,6 +10787,113 @@
       }
     ]
   },
+  "entity.abomination.wraith.ambient": {
+    "subtitle": "subtitles.voidheart.entity.abomination.wraith.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:entity.vex.ambient",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 0.45
+      },
+      {
+        "name": "minecraft:particle.soul_escape",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 0.55
+      },
+      {
+        "name": "minecraft:entity.phantom.ambient",
+        "type": "event",
+        "volume": 0.35,
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.abomination.wraith.hurt": {
+    "subtitle": "subtitles.voidheart.entity.abomination.wraith.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.phantom.hurt",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:entity.skeleton.hurt",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.abomination.wraith.death": {
+    "subtitle": "subtitles.voidheart.entity.abomination.wraith.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.phantom.death",
+        "type": "event",
+        "volume": 1,
+        "pitch": 0.55
+      },
+      {
+        "name": "minecraft:entity.wither_skeleton.death",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 0.7
+      }
+    ]
+  },
+  "entity.abomination.wraith.step": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.skeleton.step",
+        "type": "event",
+        "volume": 0.5,
+        "pitch": 0.55
+      },
+      {
+        "name": "minecraft:block.wool.step",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.abomination.wraith.slip": {
+    "subtitle": "subtitles.voidheart.entity.abomination.wraith.slip",
+    "sounds": [
+      {
+        "name": "minecraft:particle.soul_escape",
+        "type": "event",
+        "volume": 1,
+        "pitch": 0.8
+      },
+      {
+        "name": "minecraft:block.sculk.spread",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 1.1
+      }
+    ]
+  },
+  "entity.abomination.wraith.refused": {
+    "subtitle": "subtitles.voidheart.entity.abomination.wraith.refused",
+    "sounds": [
+      {
+        "name": "minecraft:block.sculk.hit",
+        "type": "event",
+        "volume": 1,
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:particle.soul_escape",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 0.45
+      }
+    ]
+  },
   "entity.abomination.bite": {
     "subtitle": "subtitles.voidheart.entity.abomination.bite",
     "sounds": [

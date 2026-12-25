@@ -771,6 +771,7 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
             case FLESH -> EssenceRegistry.SUFFERING;
             case EARTH -> EssenceRegistry.STILLNESS;
             case METAL -> EssenceRegistry.FIERY;
+            case WRAITH -> EssenceRegistry.VOID;
         };
     }
 

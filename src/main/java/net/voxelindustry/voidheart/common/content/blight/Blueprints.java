@@ -63,8 +63,11 @@ public final class Blueprints
     public static final Identifier DISRUPTION_SPIKE = Identifier.fromNamespaceAndPath(MODID, "disruption_spike");
     /** Learned by whoever fought what grew at the Seat's foot, once it falls, never from a contraption. */
     public static final Identifier EMPTY_SEAT = Identifier.fromNamespaceAndPath(MODID, "empty_seat");
+    /** Learned on first looking at a creature of the palatine halls, never from a contraption. */
+    public static final Identifier WRAITH_FRAME = Identifier.fromNamespaceAndPath(MODID, "wraith_frame");
     public static final Set<Identifier> STUDIED = Set.of(VOID_ARMOR, UNDERWAY_KEY, HOARD_BAG, LOYAL_TOOLS, WORLD_TRAWLER, WIDE_COFFERS, CONTRAVOID_PYLON, HUNGER_BENEATH,
-            IMPURE_REINCARNATION, REVERSE_FIELD_FOLD, CONTRAVOID_CANNON, SIC_MUNDUS, STASIS_FIELD, CHTHONIAN_ARMOR, EMERGENCY_BACK_PORTAL, RUBICON, ABYSS_WELL, DISRUPTION_SPIKE, EMPTY_SEAT);
+            IMPURE_REINCARNATION, REVERSE_FIELD_FOLD, CONTRAVOID_CANNON, SIC_MUNDUS, STASIS_FIELD, CHTHONIAN_ARMOR, EMERGENCY_BACK_PORTAL, RUBICON, ABYSS_WELL, DISRUPTION_SPIKE, EMPTY_SEAT,
+            WRAITH_FRAME);
 
     /** The warp blights, taken from the palatine halls' reliquaries: no contraption offers them. */
     public static final Identifier WARP_BLIGHT_RAPIER = Identifier.fromNamespaceAndPath(MODID, "warp_blight_rapier");

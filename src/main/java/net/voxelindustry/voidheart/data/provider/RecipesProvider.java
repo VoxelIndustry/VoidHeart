@@ -1337,6 +1337,17 @@ public class RecipesProvider extends FabricRecipeProvider
             offerAltarRecipe("large_metal_frame", AbominationContent.frameItem(FrameSize.LARGE, FrameForm.METAL), VoidHeartBlocks.LISTLESS_LEAD_BLOCK,
                     VoidHeartBlocks.LISTLESS_LEAD_BLOCK, Items.BONE_BLOCK, wrath, wrath, plate, plate, pearl, pearl);
 
+            // Wraiths' ink and the coast's cloth and blood, wound over bone; the largest needs a shard of the halls its secret was seen in
+            var envy = VoidHeartItems.COVETOUS_COPPER_INGOT;
+            var ink = VoidHeartItems.WRAITH_INK;
+            var cloth = VoidHeartItems.PILGRIM_CLOTH;
+            offerAltarRecipe("small_wraith_frame", AbominationContent.frameItem(FrameSize.SMALL, FrameForm.WRAITH), AbominationContent.WRAITH_WITHERS,
+                    ink, ink, cloth, Items.BONE, Items.SOUL_SAND, envy, envy, VoidHeartItems.OBSIDIAN_SHARD);
+            offerAltarRecipe("medium_wraith_frame", AbominationContent.frameItem(FrameSize.MEDIUM, FrameForm.WRAITH), cloth,
+                    ink, ink, cloth, Items.BONE, Items.SOUL_SAND, envy, envy, pearl);
+            offerAltarRecipe("large_wraith_frame", AbominationContent.frameItem(FrameSize.LARGE, FrameForm.WRAITH), VoidHeartItems.BLACK_BLOOD,
+                    ink, ink, cloth, Items.BONE_BLOCK, envy, plate, pearl, VoidHeartItems.WARP_SHARD);
+
             // The bottled bloods, rendered at the athanor from what clots in the deep void's dead and in what falls at the end of its halls
             offerAthanorRecipe("quickened_blood", new ItemStack(AbominationContent.QUICKENED_BLOOD, 2), Items.GLASS_BOTTLE, 300,
                     Map.of(EssenceRegistry.SUFFERING, 400, EssenceRegistry.OFFERING, 200),

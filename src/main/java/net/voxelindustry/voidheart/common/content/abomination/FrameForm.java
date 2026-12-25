@@ -29,6 +29,7 @@ public final class FrameForm implements Comparable<FrameForm>
     public static final FrameForm FLESH = builtIn(BuiltInForm.FLESH);
     public static final FrameForm EARTH = builtIn(BuiltInForm.EARTH);
     public static final FrameForm METAL = builtIn(BuiltInForm.METAL);
+    public static final FrameForm WRAITH = builtIn(BuiltInForm.WRAITH);
 
     /** An id, where one without a namespace is the mod's own, as saves name them. */
     public static final Codec<FrameForm> CODEC = Codec.STRING.comapFlatMap(FrameForm::read, FrameForm::getSerializedName);

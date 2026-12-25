@@ -127,10 +127,10 @@ public class AbominationBipedClientTest implements FabricClientGameTest
             var name = "biped-" + size.getSerializedName();
             double away = 3.6 + size.ordinal() * 2.6;
             double up = 0.7 + size.ordinal() * 0.5;
-            // Three at a time, a build of each form
+            // A build at a time, one of each form
             for (var build : BipedBuild.values())
             {
-                double x = LOOKS_X + (build.ordinal() * 3 - 3) * apart;
+                double x = LOOKS_X + (build.ordinal() * ownForms().length + (ownForms().length - 1) / 2.0 - 4) * apart;
                 aimFrom(context, server, x + away * 0.25, FLAT_FEET, SCENE_Z + away * 0.62, x, FLAT_FEET + up, SCENE_Z, 8);
                 context.takeScreenshot(name + "-" + build.name().toLowerCase(java.util.Locale.ROOT));
                 aimFrom(context, server, x + away * 0.4, FLAT_FEET + up * 0.4, SCENE_Z - away * 0.55, x, FLAT_FEET + up, SCENE_Z, 8);
@@ -148,7 +148,7 @@ public class AbominationBipedClientTest implements FabricClientGameTest
             {
                 for (int place = 0; place < weapons.size(); place++)
                 {
-                    var body = stand(minecraft, design(size, ownForms()[place % 3], BipedBuild.values()[place % 3], place >= 3, List.of(), 40 + place),
+                    var body = stand(minecraft, design(size, ownForms()[place % ownForms().length], BipedBuild.values()[place % 3], place >= 3, List.of(), 40 + place),
                             LOOKS_X + (place - 2.5) * apart, SCENE_Z, 0, false);
                     body.setNoAi(true);
                     body.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(weapons.get(place)));
@@ -174,7 +174,7 @@ public class AbominationBipedClientTest implements FabricClientGameTest
             server.runOnServer(minecraft ->
             {
                 for (int place = 0; place < parts.size(); place++)
-                    stand(minecraft, design(FrameSize.MEDIUM, ownForms()[place % 3], build, false, parts.get(place), 80 + place), LOOKS_X + (place - 2.5) * 2.2, SCENE_Z, 0,
+                    stand(minecraft, design(FrameSize.MEDIUM, ownForms()[place % ownForms().length], build, false, parts.get(place), 80 + place), LOOKS_X + (place - 2.5) * 2.2, SCENE_Z, 0,
                             false).setNoAi(true);
             });
             var name = "biped-parts-" + build.name().toLowerCase(java.util.Locale.ROOT);

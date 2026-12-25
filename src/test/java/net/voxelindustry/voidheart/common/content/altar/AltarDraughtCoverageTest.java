@@ -102,6 +102,6 @@ class AltarDraughtCoverageTest
             aspects.addAll(drunk.keySet());
         }
         assertThat(aspects).containsExactlyInAnyOrder("voidheart:fiery", "voidheart:stillness", "voidheart:suffering", "voidheart:contravoid",
-                "voidheart:offering");
+                "voidheart:void", "voidheart:offering");
     }
 }

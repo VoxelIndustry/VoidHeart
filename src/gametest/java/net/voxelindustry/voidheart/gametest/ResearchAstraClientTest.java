@@ -14,6 +14,8 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.voxelindustry.voidheart.client.screen.ResearchScreen;
+import net.voxelindustry.voidheart.common.content.blight.BlessedContraptionItem;
+import net.voxelindustry.voidheart.common.content.blight.Blueprints;
 import net.voxelindustry.voidheart.common.content.research.Astra;
 import net.voxelindustry.voidheart.common.content.research.AstraBalance;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
@@ -37,6 +39,7 @@ public class ResearchAstraClientTest implements FabricClientGameTest
     private static final Identifier ASCENSION           = id("ascension");
     private static final Identifier TRAVEL_ANCHOR       = id("travel_anchor");
     private static final Identifier ABOMINATION_FACTORY = id("abomination_factory");
+    private static final Identifier WRAITH_FRAME        = id("wraith_frame");
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -179,6 +182,17 @@ public class ResearchAstraClientTest implements FabricClientGameTest
             server.runCommand("execute as @a run voidheart research astra " + WAYFARING + " work 250");
             waitFor(context, server, 40, "Fed hard, the astra should burn ablaze", minecraft -> knowledge(minecraft).astraOf(WAYFARING).burn() == Astra.Burn.ABLAZE);
             server.runCommand("execute as @a run voidheart research astra " + HOST + " hold 5");
+            // Held back until its maker has laid eyes on what serves in the palatine halls
+            expectClient(context, "The Wraith Frame should stay off the page until its blueprint is known", client -> screen(client).hides(WRAITH_FRAME));
+            server.runOnServer(minecraft -> BlessedContraptionItem.learn(player(minecraft), Blueprints.WRAITH_FRAME));
+            context.waitFor(client -> !screen(client).hides(WRAITH_FRAME), 100);
+            context.runOnClient(client -> client.gui.toastManager().clear());
+            context.runOnClient(client -> screen(client).show(WRAITH_FRAME));
+            context.waitTicks(30);
+            expectClient(context, "The Host's breakthroughs should reveal the Wraith Frame", client -> screen(client).actionActive());
+            context.takeScreenshot("astra-wraith-frame");
+            context.runOnClient(client -> screen(client).deselect());
+            context.waitTicks(20);
             // The other two worked as hard, to see how each constellation's burns
             server.runCommand("execute as @a run voidheart research insights 600");
             server.runOnServer(minecraft ->

@@ -63,7 +63,7 @@ Match VoidHeart's own numbers. Don't go past them unless the cost goes up with i
 
   The test addon's research is far cheaper so the tests run fast. Don't copy its costs.
 - **Part weight:** VoidHeart's parts weigh 1, or 2 for the strongest, such as wings, a spitting gland or a carapace. `PartStats` factors stay near 1. A part that adds health, damage and armour at once is too much.
-- **Form numbers:** each built-in form trades one strength for a weakness. Flesh mends 0.015 of its health a second and takes fire at 1.6. Earth hits at 1.3, moves at 0.85, takes physical blows at 0.7 and magic at 1.5. Metal has 1.2 health, 4 armour, moves at 0.8, takes physical blows at 0.6 and never mends. A new form needs a weakness as clear as its strength.
+- **Form numbers:** each built-in form trades one strength for a weakness. Flesh mends 0.015 of its health a second and takes fire at 1.6. Earth hits at 1.3, moves at 0.85, takes physical blows at 0.7 and magic at 1.5. Metal has 1.2 health, 4 armour, moves at 0.8, takes physical blows at 0.6 and never mends. Wraith slips out of one blow every 5 s and crosses walls, but mends only 0.004 and strikes 1.75 times slower, at 1.25. A new form needs a weakness as clear as its strength.
 
 ### Play together, play anywhere
 

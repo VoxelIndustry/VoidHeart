@@ -82,6 +82,7 @@
       "net.voxelindustry.voidheart.gametest.AbominationExpeditionClientTest",
       "net.voxelindustry.voidheart.gametest.AbominationWatchClientTest",
       "net.voxelindustry.voidheart.gametest.AbominationTwinGiantsClientTest",
+      "net.voxelindustry.voidheart.gametest.WraithFrameClientTest",
       "net.voxelindustry.voidheart.gametest.AbominationFrameRiteClientTest",
       "net.voxelindustry.voidheart.gametest.AbominationHideClientTest",
       "net.voxelindustry.voidheart.gametest.AbominationClientTest",

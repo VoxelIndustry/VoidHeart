@@ -772,6 +772,7 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
             case FLESH -> 0xFFC04050;
             case EARTH -> 0xFF5C9AD0;
             case METAL -> 0xFFF0A050;
+            case WRAITH -> 0xFF8A62C8;
         };
     }
 
