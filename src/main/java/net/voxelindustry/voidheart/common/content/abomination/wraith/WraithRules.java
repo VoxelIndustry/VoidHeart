@@ -50,6 +50,8 @@ public final class WraithRules
     /** How far below where it comes out there must be ground for a body that cannot fly. */
     public static final int    DROP           = 6;
     static final        double STEP           = 0.25;
+    /** What it only touches is not in its way. */
+    private static final double EDGE          = 1.0E-4;
 
     /** The blocks around a body, as its way through a wall needs them. */
     public interface Ground
@@ -84,10 +86,11 @@ public final class WraithRules
      * The way through the first wall between a body's eyes and where it wants to be, or null when there is none it may take. A gap in the wall too small
      * to stand in counts as wall.
      *
+     * @param feet   where the body stands
      * @param width  how wide the body is
      * @param height how tall
      */
-    public static @Nullable Crossing crossing(Vec3 eyes, Vec3 toward, double width, double height, Ground ground)
+    public static @Nullable Crossing crossing(Vec3 feet, Vec3 eyes, Vec3 toward, double width, double height, Ground ground)
     {
         var way = toward.subtract(eyes);
         double length = way.length();
@@ -118,7 +121,7 @@ public final class WraithRules
                 return null;
             else if (open && last != null && !ground.open(last))
             {
-                var out = comeOut(last, face(last, pos, way), width, height, ground);
+                var out = comeOut(feet, last, face(last, pos, way), width, height, ground);
                 if (out != null)
                     return out;
             }
@@ -145,7 +148,7 @@ public final class WraithRules
         return best == null ? Direction.UP : best;
     }
 
-    private static @Nullable Crossing comeOut(BlockPos block, Direction face, double width, double height, Ground ground)
+    private static @Nullable Crossing comeOut(Vec3 from, BlockPos block, Direction face, double width, double height, Ground ground)
     {
         int farthest = face.getAxis().isVertical() ? 0 : Mth.ceil(width / 2);
         for (int out = 1; out <= 1 + farthest; out++)
@@ -163,10 +166,33 @@ public final class WraithRules
                 var exit = Vec3.atBottomCenterOf(feet);
                 if (!ground.fits(exit) || !stands(feet, ground))
                     continue;
-                return new Crossing(mark(block, face, exit, height, ground), face, inside(block, face, exit, width, height), exit);
+                var inside = inside(block, face, exit, width, height);
+                if (barred(from, inside, width, height, ground) || barred(inside, exit, width, height, ground))
+                    continue;
+                return new Crossing(mark(block, face, exit, height, ground), face, inside, exit);
             }
         }
         return null;
+    }
+
+    /** Whether any part of the body, going straight from one place to another, meets a block nothing goes through. */
+    static boolean barred(Vec3 from, Vec3 to, double width, double height, Ground ground)
+    {
+        int steps = Math.max(1, Mth.ceil(from.distanceTo(to) / STEP));
+        for (int i = 0; i <= steps; i++)
+            if (barred(from.lerp(to, i / (double) steps), width, height, ground))
+                return true;
+        return false;
+    }
+
+    private static boolean barred(Vec3 feet, double width, double height, Ground ground)
+    {
+        double half = width / 2 - EDGE;
+        for (var pos : BlockPos.betweenClosed(Mth.floor(feet.x - half), Mth.floor(feet.y + EDGE), Mth.floor(feet.z - half), Mth.floor(feet.x + half),
+                Mth.floor(feet.y + height - EDGE), Mth.floor(feet.z + half)))
+            if (ground.barred(pos))
+                return true;
+        return false;
     }
 
     private static boolean stands(BlockPos feet, Ground ground)
@@ -216,9 +242,8 @@ public final class WraithRules
         for (double travelled = STEP; travelled <= BURST_DEPTH + width; travelled += STEP)
         {
             var at = feet.add(way.scale(travelled));
-            for (int up = 0; up < Math.max(1, Mth.ceil(height)); up++)
-                if (ground.barred(BlockPos.containing(at.x, at.y + up + 0.01, at.z)))
-                    return null;
+            if (barred(at, width, height, ground))
+                return null;
             if (!walled)
             {
                 // Pressed against it, so it begins at once or there is no wall
@@ -231,7 +256,7 @@ public final class WraithRules
             for (int up = 0; up <= 1; up++)
             {
                 var exit = at.add(0, up, 0);
-                if (ground.fits(exit) && (flies || landing(exit, ground)))
+                if (ground.fits(exit) && (flies || landing(exit, ground)) && !barred(feet, exit, width, height, ground))
                     return exit;
             }
         }

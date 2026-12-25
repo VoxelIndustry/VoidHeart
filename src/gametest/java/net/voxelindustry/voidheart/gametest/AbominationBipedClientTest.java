@@ -49,7 +49,7 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 /**
  * The upright bodies. The organ's shape plate shows only to who has studied In Our Image and stands the laid body up; its maker arms it by using a sword, a
  * shield, a bow or a crossbow on it and takes them back with an empty hand; it strikes harder armed, blocks a blow behind its shield and shoots a foe
- * from afar with either bow, its arrows sparing its maker's side; what it holds stays with it in its jar and falls whole when it dies, unworn. Every
+ * from afar with either bow, its arrows sparing its maker's side, a Wraith's shots as much further apart as its blows; what it holds stays with it in its jar and falls whole when it dies, unworn. Every
  * build is looked at in every size, bare, armed and with parts on.
  */
 public class AbominationBipedClientTest implements FabricClientGameTest
@@ -95,6 +95,8 @@ public class AbominationBipedClientTest implements FabricClientGameTest
                 guarding(context, server);
                 shooting(context, server, Items.BOW);
                 shooting(context, server, Items.CROSSBOW);
+                pacing(context, server, Items.BOW);
+                pacing(context, server, Items.CROSSBOW);
                 keeping(context, server);
                 plate(context, server);
             }
@@ -394,6 +396,48 @@ public class AbominationBipedClientTest implements FabricClientGameTest
         });
         waitFor(context, server, 100, "Expected it to strike a foe up close with its " + name + " in hand", minecraft -> husk(minecraft).getHealth() < 400);
         clear(server);
+    }
+
+    /** A Wraith body's whole round from one shot to the next is longer than an Earth one's, not only its rest. */
+    private static void pacing(ClientGameTestContext context, TestServerContext server, Item bow)
+    {
+        int plain = betweenShots(context, server, FrameForm.EARTH, bow);
+        int wraith = betweenShots(context, server, FrameForm.WRAITH, bow);
+        expect(Math.abs(wraith - plain * AbominationBalance.WRAITH_INTERVAL) <= 4,
+                "Expected a Wraith's shots with a " + bow + " " + AbominationBalance.WRAITH_INTERVAL + " times as far apart as an Earth body's " + plain + ", were " + wraith);
+    }
+
+    private static int betweenShots(ClientGameTestContext context, TestServerContext server, FrameForm form, Item bow)
+    {
+        server.runOnServer(minecraft ->
+        {
+            var body = stand(minecraft, design(FrameSize.MEDIUM, form, BipedBuild.STRETCHED, false, List.of(), 4), SHOOT_X, SCENE_Z, 0, true);
+            body.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(bow));
+            var foe = foe(minecraft, SHOOT_X, SCENE_Z + 11);
+            foe.setNoAi(true);
+            foe.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(400);
+            foe.setHealth(400);
+            body.setTarget(foe);
+        });
+        long first = shotAt(context, server, 0);
+        long second = shotAt(context, server, first);
+        clear(server);
+        server.runCommand("kill @e[type=arrow]");
+        return (int) (second - first);
+    }
+
+    /** The game time at which the next arrow after {@code since} was let go. */
+    private static long shotAt(ClientGameTestContext context, TestServerContext server, long since)
+    {
+        var at = new long[1];
+        waitFor(context, server, 300, "Expected a shot", minecraft ->
+        {
+            var level = minecraft.overworld();
+            for (var arrow : level.getEntities(EntityTypes.ARROW, arrow -> level.getGameTime() - arrow.tickCount > since + 3))
+                at[0] = level.getGameTime() - arrow.tickCount;
+            return at[0] > 0;
+        });
+        return at[0];
     }
 
     // Keeping ---------------------------------------------------------------------------------------------------------
