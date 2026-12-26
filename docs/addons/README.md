@@ -151,7 +151,7 @@ An addon can have a research it doesn't own give more, VoidHeart's or another ad
 Every field but `research` is optional, but the file must give something:
 
 - **`unlocks`:** items shown among what the research unlocks, each with a page.
-- **`recipes`:** recipes locked until the research is done. List what they make in `unlocks`, as clients are never told the recipes. A recipe another research already names stays with that one, with a warning in the log.
+- **`recipes`:** recipes locked until the research is done. List what they make in `unlocks`, as clients are never told the recipes. A recipe another research already names stays with that one, and of two additions naming one, the first by id keeps it. Both log a warning.
 - **`grants`:** items shown there that no recipe makes, each with a page.
 - **`pages`:** items it describes without unlocking them.
 - **`glyphs`** and **`litanies`:** what it teaches.

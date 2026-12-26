@@ -118,6 +118,21 @@ class ResearchAdditionTest
     }
 
     @Test
+    void aRecipeTwoAdditionsNameStaysWithTheFirst()
+    {
+        var other = addon("other");
+        var tree = new HashMap<>(Map.of(LANTERN, research(""), other, research("")));
+        ResearchAddition.addTo(tree, List.of(
+                // Added to nothing, so it keeps nothing from those after it
+                read("{\"research\": \"other:nowhere\", \"recipes\": [\"addon:lamp\"]}").getOrThrow(),
+                read("{\"research\": \"voidheart:azurium_lantern\", \"recipes\": [\"addon:lamp\"]}").getOrThrow(),
+                read("{\"research\": \"addon:other\", \"recipes\": [\"addon:lamp\", \"addon:oil\"]}").getOrThrow()));
+
+        assertThat(tree.get(LANTERN).recipes()).containsExactly(LANTERN, addon("lamp"));
+        assertThat(tree.get(other).recipes()).containsExactly(LANTERN, addon("oil"));
+    }
+
+    @Test
     void anAdditionToAMissingResearchIsSkipped()
     {
         var own = research("");

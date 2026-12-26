@@ -80,14 +80,20 @@ public record ResearchAddition(Identifier research, List<Identifier> unlocks, Li
 
     /**
      * Lays these additions over the tree. One to a research the tree lacks does nothing, and a recipe a research of the tree already names stays with that one,
-     * since a recipe waits on a single research and naming it again could move its lock.
+     * since a recipe waits on a single research and naming it again could move its lock. Of two additions naming one, the first keeps it.
      */
     public static void addTo(Map<Identifier, Research> tree, Collection<ResearchAddition> additions)
     {
         var named = new HashSet<Identifier>();
         if (additions.stream().anyMatch(addition -> !addition.recipes().isEmpty()))
             tree.values().forEach(research -> named.addAll(research.recipes()));
-        additions.forEach(addition -> tree.computeIfPresent(addition.research(), (id, research) -> addition.over(research, named)));
+        additions.forEach(addition -> tree.computeIfPresent(addition.research(), (id, research) ->
+        {
+            var added = addition.over(research, named);
+            // The next addition to name one of these leaves it here
+            named.addAll(addition.recipes());
+            return added;
+        }));
     }
 
     /** The research, giving this too, but for the recipes named already. What it already gives is never listed twice. */
