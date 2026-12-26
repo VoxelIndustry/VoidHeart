@@ -25,6 +25,7 @@ import net.voxelindustry.voidheart.common.content.armor.ArmorModule;
 import net.voxelindustry.voidheart.common.content.armor.ArmorWear;
 import net.voxelindustry.voidheart.common.content.armor.VoidArmorContent;
 import net.voxelindustry.voidheart.common.content.armor.WornArmor;
+import net.voxelindustry.voidheart.common.content.kleinstar.KleinStar;
 import net.voxelindustry.voidheart.common.content.kleinstar.KleinStarBalance;
 import net.voxelindustry.voidheart.common.content.kleinstar.KleinStarLitany;
 import net.voxelindustry.voidheart.common.content.rune.AssaultStaff;
@@ -326,10 +327,9 @@ public class VoidArmorAssaultStaffClientTest implements FabricClientGameTest
         // With nobody to count over it refuses, and takes nothing
         load(context, server, TallymansCountLitany.ARRANGEMENT);
         aimFrom(context, server, STAND.x, STAND.y, STAND.z, 0.5, FLAT_FEET + 0.4, 6.5, 5);
-        long untouched = charge(server);
-        press(context);
-        expect(untouched - charge(server) < 500 && server.computeOnServer(minecraft -> player(minecraft).getAttached(AssaultStaff.SHOT)) == null,
-                "A litany with no prey should not be paid for, drew " + (untouched - charge(server)));
+        long refused = paidOver(server, () -> press(context));
+        expect(refused == 0 && server.computeOnServer(minecraft -> player(minecraft).getAttached(AssaultStaff.SHOT)) == null,
+                "A litany with no prey should not be paid for, paid " + refused);
         var counted = zombie(server, 0.5, 6.5);
         aimFrom(context, server, STAND.x, STAND.y, STAND.z, 0.5, FLAT_FEET + 0.4, 6.5, 5);
         paidFor(context, server, server.computeOnServer(minecraft -> TallymansCountLitany.INSTANCE.cost(minecraft.overworld())), "Tallyman's Count");
@@ -344,14 +344,13 @@ public class VoidArmorAssaultStaffClientTest implements FabricClientGameTest
         waitForClient(context, 20, "Where a star would burst should show with the cannon raised", minecraft -> KleinStarRender.idleAim() != null);
         paidFor(context, server, server.computeOnServer(minecraft -> KleinStarLitany.INSTANCE.cost(minecraft.overworld())), "Klein Star");
         waitFor(context, server, 10, "The cannon should call a Klein Star", minecraft -> stars(minecraft) == 1);
-        context.waitTicks(12);
+        captureStar(context, KleinStarBalance.APPEAR_TICKS, "start");
         double off = server.computeOnServer(minecraft ->
         {
             var star = minecraft.overworld().getEntities(VoidHeartEntities.KLEIN_STAR, found -> true).getFirst();
             return star.center().distanceTo(AssaultStaff.muzzle(player(minecraft), AssaultStaff.REACH + KleinStarBalance.MUZZLE_AHEAD));
         });
         expect(off < 0.2, "The star should grow on the cannon's muzzle, is " + off + " off");
-        context.takeScreenshot("void-armor-assault-klein-first");
         context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK));
         context.waitTicks(3);
         context.takeScreenshot("void-armor-assault-klein-back");
@@ -359,6 +358,9 @@ public class VoidArmorAssaultStaffClientTest implements FabricClientGameTest
         context.waitTicks(3);
         context.takeScreenshot("void-armor-assault-klein-front");
         context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+        captureStar(context, KleinStarBalance.GROW_TICKS / 2, "middle");
+        // It leaves the tick it is full grown, so just before then is both its largest and its last on the muzzle
+        captureStar(context, KleinStarBalance.GROW_TICKS - 3, "grown");
         waitFor(context, server, KleinStarBalance.GROW_TICKS + KleinStarBalance.MAX_FLIGHT_TICKS + 20, "The star should burst on the zombie",
                 minecraft -> stars(minecraft) == 0 && (!(minecraft.overworld().getEntity(target) instanceof LivingEntity struck) || struck.getHealth() < 200));
 
@@ -392,10 +394,50 @@ public class VoidArmorAssaultStaffClientTest implements FabricClientGameTest
     private static void paidFor(ClientGameTestContext context, TestServerContext server, int cost, String litany)
     {
         long price = ArmorDrain.assaultCost(cost);
-        long before = charge(server);
-        press(context);
-        long drawn = before - charge(server);
-        expect(drawn >= price && drawn < price + 500, litany + " should cost the frame " + price + ", cost " + drawn);
+        long paid = paidOver(server, () -> press(context));
+        expect(paid == price, litany + " should cost the frame " + price + ", cost " + paid);
+    }
+
+    private record Reading(long charge, long time, long drain)
+    {
+    }
+
+    /** What the frame spends while this runs, besides its steady drain. */
+    private static long paidOver(TestServerContext server, Runnable work)
+    {
+        var before = read(server);
+        work.run();
+        var after = read(server);
+        return before.charge() - after.charge() - before.drain() * (after.time() - before.time());
+    }
+
+    private static Reading read(TestServerContext server)
+    {
+        return server.computeOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            return new Reading(ArmorWear.charge(player), minecraft.overworld().getGameTime(), ArmorDrain.perTick(ArmorWear.load(player)));
+        });
+    }
+
+    /** Captures the star on the muzzle once the client has seen it grow this long. */
+    private static void captureStar(ClientGameTestContext context, int age, String moment)
+    {
+        waitForClient(context, KleinStarBalance.GROW_TICKS, "The star should reach its " + moment, minecraft -> starAge(minecraft) >= age);
+        context.takeScreenshot("void-armor-assault-klein-" + moment);
+        int captured = context.computeOnClient(VoidArmorAssaultStaffClientTest::starAge);
+        expect(captured >= age, "The star should still be on the muzzle at its " + moment);
+    }
+
+    /** How long the star on the client's muzzle has grown, or -1 with none or once it has left. */
+    private static int starAge(net.minecraft.client.Minecraft minecraft)
+    {
+        for (var entity : minecraft.level.entitiesForRendering())
+        {
+            if (entity instanceof KleinStar star && !star.launched())
+                return star.tickCount;
+        }
+        return -1;
     }
 
     private static int stars(MinecraftServer minecraft)
