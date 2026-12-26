@@ -14,6 +14,7 @@ import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.voxelindustry.voidheart.common.block.FittedShape;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusProp;
 
 import java.util.Map;
@@ -27,14 +28,12 @@ public class DaedalusPropBlock extends Block
     private final Map<Direction, VoxelShape> shapes;
     private final boolean onWall;
 
-    /**
-     * @param northShape the shape when facing north, with a wall prop's wall on the south side
-     */
-    public DaedalusPropBlock(Properties properties, DaedalusProp prop, VoxelShape northShape)
+    /** Its model faces north, a wall prop's wall on the south side. */
+    public DaedalusPropBlock(Properties properties, DaedalusProp prop)
     {
         super(properties);
         this.prop = prop;
-        shapes = Shapes.rotateHorizontal(northShape);
+        shapes = Shapes.rotateHorizontal(FittedShape.ofModel(prop.id()));
         onWall = prop.hangsOnWall();
         registerDefaultState(getStateDefinition().any().setValue(FACING, Direction.NORTH));
     }
@@ -49,6 +48,14 @@ public class DaedalusPropBlock extends Block
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context)
     {
         return shapes.get(state.getValue(FACING));
+    }
+
+    /** Whatever stands on a prop or leans on it finds its whole extent, gaps between its parts included. */
+    @Override
+    protected VoxelShape getBlockSupportShape(BlockState state, BlockGetter level, BlockPos pos)
+    {
+        var shape = getShape(state, level, pos, CollisionContext.empty());
+        return shape.isEmpty() ? shape : Shapes.create(shape.bounds());
     }
 
     @Override

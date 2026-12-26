@@ -20,6 +20,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jspecify.annotations.Nullable;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
@@ -48,7 +49,7 @@ public class RimeIcicleBlock extends Block implements EntityBlock
 
     private static final VoxelShape BASE_SHAPE = Block.column(10, 0, 16);
     private static final VoxelShape MIDDLE_SHAPE = Block.column(6, 0, 16);
-    private static final VoxelShape TIP_SHAPE = Block.column(4, 4, 16);
+    private static final VoxelShape TIP_SHAPE = Shapes.or(Block.column(4, 10, 16), Block.column(2, 3, 10));
     private static final float LOOSEN_PITCH = 0.6F;
 
     public RimeIcicleBlock(Properties properties)

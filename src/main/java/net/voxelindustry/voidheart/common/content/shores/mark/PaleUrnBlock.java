@@ -16,6 +16,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jspecify.annotations.Nullable;
 
@@ -27,7 +28,9 @@ public class PaleUrnBlock extends BaseEntityBlock
 {
     public static final BooleanProperty OPEN = BooleanProperty.create("open");
 
-    private static final VoxelShape SHAPE = Block.box(3, 0, 3, 13, 15, 13);
+    private static final VoxelShape OPENED = Shapes.or(
+            Block.box(5, 0, 5, 11, 2, 11), Block.box(4, 2, 4, 12, 4, 12), Block.box(3, 4, 3, 13, 9, 13), Block.box(4, 9, 4, 12, 14, 12));
+    private static final VoxelShape CLOSED = Shapes.or(OPENED, Block.box(5, 14, 5, 11, 15, 11), Block.box(7, 15, 7, 9, 16, 9));
 
     public PaleUrnBlock(Properties properties)
     {
@@ -50,7 +53,7 @@ public class PaleUrnBlock extends BaseEntityBlock
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context)
     {
-        return SHAPE;
+        return state.getValue(OPEN) ? OPENED : CLOSED;
     }
 
     @Override

@@ -16,7 +16,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.voxelindustry.voidheart.common.block.FittedShape;
 import net.voxelindustry.voidheart.common.content.research.BoundlessContent;
 import org.jspecify.annotations.Nullable;
 
@@ -30,7 +32,8 @@ public class BuildProjectorBlock extends Block implements EntityBlock
 {
     public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
 
-    private static final VoxelShape SHAPE = Block.box(3, 0, 3, 13, 14, 13);
+    /** The crystal turns over its stand, drawn by its renderer. */
+    private static final VoxelShape SHAPE = Shapes.or(FittedShape.ofModel("build_projector"), Block.box(5, 8, 5, 11, 16, 11));
 
     public BuildProjectorBlock(Properties properties)
     {

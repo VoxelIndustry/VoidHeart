@@ -19,9 +19,9 @@ public class AlliciumBundleBlock extends AmethystClusterBlock implements EntityB
 {
     private final BundleSize size;
 
-    public AlliciumBundleBlock(BundleSize size, float height, float inset, Properties properties)
+    public AlliciumBundleBlock(BundleSize size, float height, float width, Properties properties)
     {
-        super(height, inset, properties);
+        super(height, width, properties);
         this.size = size;
     }
 

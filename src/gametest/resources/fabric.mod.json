@@ -509,6 +509,7 @@
       "net.voxelindustry.voidheart.gametest.CollectorLavaClientTest",
       "net.voxelindustry.voidheart.gametest.WorldgenEntityIdClientTest",
       "net.voxelindustry.voidheart.gametest.PotionImmunityClientTest",
+      "net.voxelindustry.voidheart.gametest.BlockOutlineClientTest",
       "net.voxelindustry.voidheart.gametest.ImprovedTransparencyClientTest"
     ]
   },

@@ -14,6 +14,7 @@ import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.voxelindustry.voidheart.common.block.FittedShape;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayProp;
 
 import java.util.Map;
@@ -31,8 +32,7 @@ public class UnderwayPropBlock extends Block
     {
         super(properties);
         this.prop = prop;
-        int[] bounds = prop.bounds();
-        shapes = Shapes.rotateHorizontal(Block.box(bounds[0], bounds[1], bounds[2], bounds[3], bounds[4], bounds[5]));
+        shapes = Shapes.rotateHorizontal(FittedShape.of(prop.boxes()));
         onWall = prop.mount() == UnderwayProp.Mount.WALL;
         registerDefaultState(getStateDefinition().any().setValue(FACING, Direction.NORTH));
     }
@@ -82,6 +82,14 @@ public class UnderwayPropBlock extends Block
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context)
     {
         return shapes.get(state.getValue(FACING));
+    }
+
+    /** Whatever stands on a prop or leans on it finds its whole extent, gaps between its parts included. */
+    @Override
+    protected VoxelShape getBlockSupportShape(BlockState state, BlockGetter level, BlockPos pos)
+    {
+        var shape = getShape(state, level, pos, CollisionContext.empty());
+        return shape.isEmpty() ? shape : Shapes.create(shape.bounds());
     }
 
     @Override

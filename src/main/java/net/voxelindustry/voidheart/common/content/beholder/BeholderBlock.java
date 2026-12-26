@@ -18,6 +18,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.voxelindustry.voidheart.common.block.FittedShape;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTiles;
 import org.jspecify.annotations.Nullable;
 
@@ -29,10 +30,8 @@ import java.util.Optional;
  */
 public class BeholderBlock extends Block implements EntityBlock
 {
-    private static final VoxelShape SHAPE = Shapes.or(
-            Block.box(3, 0, 3, 13, 2, 13),
-            Block.box(5, 2, 5, 11, 7, 11),
-            Block.box(4, 9, 4, 12, 15, 12));
+    /** The eye bobs over its stand, drawn by its renderer. */
+    private static final VoxelShape SHAPE = Shapes.or(FittedShape.ofModel("beholder"), Block.box(5, 8.5, 5, 11, 15.5, 11));
 
     public BeholderBlock(Properties properties)
     {

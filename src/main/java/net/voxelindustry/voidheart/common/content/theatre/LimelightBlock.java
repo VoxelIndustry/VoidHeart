@@ -21,8 +21,10 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jspecify.annotations.Nullable;
+import java.util.Map;
 
 /**
  * A limelight on a gallery or a box front, its lamp head sweeping the stage ({@link LimelightSweep}) and drawn by its renderer, the block itself only its
@@ -34,7 +36,9 @@ public class LimelightBlock extends HorizontalDirectionalBlock implements Entity
 {
     public static final BooleanProperty HEAD = BooleanProperty.create("head");
 
-    private static final VoxelShape SHAPE = Block.box(3, 0, 3, 13, 14, 13);
+    /** The stand and its yoke, with room for the lamp head its renderer turns in them. */
+    private static final Map<Direction, VoxelShape> SHAPES = Shapes.rotateHorizontal(Shapes.or(
+            Block.box(4, 0, 4, 12, 1, 12), Block.box(7, 1, 7, 9, 7, 9), Block.box(3, 7, 7, 13, 11, 9), Block.box(4, 7, 4, 12, 14, 12)));
     private static final float HISS_CHANCE = 0.08F;
 
     public LimelightBlock(Properties properties)
@@ -58,7 +62,7 @@ public class LimelightBlock extends HorizontalDirectionalBlock implements Entity
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context)
     {
-        return SHAPE;
+        return SHAPES.get(state.getValue(FACING));
     }
 
     @Override

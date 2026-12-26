@@ -25,6 +25,7 @@ import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.voxelindustry.voidheart.common.content.shores.ShoresContent;
 import net.voxelindustry.voidheart.common.content.shores.natives.Gleaner;
@@ -51,8 +52,8 @@ public class FlotsamBlock extends BaseEntityBlock
 
     private static final VoxelShape CRATE_NS  = Block.box(2, 0, 3, 14, 10, 13);
     private static final VoxelShape CRATE_EW  = Block.box(3, 0, 2, 13, 10, 14);
-    private static final VoxelShape CASE_NS   = Block.box(1, 0, 4, 15, 7, 12);
-    private static final VoxelShape CASE_EW   = Block.box(4, 0, 1, 12, 7, 15);
+    private static final VoxelShape CASE_NS   = Shapes.or(Block.box(1, 0, 4, 15, 7, 12), Block.box(6, 7, 7, 10, 8.5, 9));
+    private static final VoxelShape CASE_EW   = Shapes.or(Block.box(4, 0, 1, 12, 7, 15), Block.box(7, 7, 6, 9, 8.5, 10));
     private static final VoxelShape BUNDLE    = Block.box(3, 0, 3, 13, 12, 13);
 
     public enum Shape implements StringRepresentable
