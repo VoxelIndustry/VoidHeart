@@ -923,6 +923,8 @@
   "voidheart.works.unserved.smithing": "No smithing table Officiant",
   "voidheart.works.unserved.glebe": "No trellis Officiant",
   "voidheart.works.forge_unfit": "Forge can't run it",
+  "voidheart.works.athanor_crucibles": "Athanor has %s of %s crucibles",
+  "voidheart.works.athanor_no_alembic": "Athanor lacks its alembic",
   "voidheart.forge.lack.broken": "The forge's build is broken",
   "voidheart.forge.lack.one_ingredient": "An old forge takes one ingredient",
   "voidheart.forge.lack.pillars": "Forge has %s of %s source pillars",

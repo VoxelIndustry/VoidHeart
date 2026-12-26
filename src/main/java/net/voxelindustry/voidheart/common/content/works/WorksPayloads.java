@@ -329,16 +329,16 @@ public final class WorksPayloads
     }
 
     /**
-     * @param forgeLacks what the forge nearest to running a recipe lacks for it, by recipe id, for those no forge served can run; empty with no forge
+     * @param stationLacks what a station served lacks to run a recipe, by recipe id: of the forge nearest to running it, or of the athanors
      */
-    public record Roster(int containerId, List<Station> stations, Map<String, List<Component>> forgeLacks) implements CustomPacketPayload
+    public record Roster(int containerId, List<Station> stations, Map<String, List<Component>> stationLacks) implements CustomPacketPayload
     {
         public static final Type<Roster> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "works_roster"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Roster> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, Roster::containerId,
                 Station.STREAM_CODEC.apply(ByteBufCodecs.list()), Roster::stations,
                 ByteBufCodecs.<RegistryFriendlyByteBuf, String, List<Component>, Map<String, List<Component>>>map(HashMap::new, ByteBufCodecs.STRING_UTF8,
-                        ComponentSerialization.STREAM_CODEC.apply(ByteBufCodecs.list())), Roster::forgeLacks,
+                        ComponentSerialization.STREAM_CODEC.apply(ByteBufCodecs.list())), Roster::stationLacks,
                 Roster::new);
 
         @Override
