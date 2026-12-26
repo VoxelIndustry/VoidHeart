@@ -426,7 +426,8 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
         var result = recipe.resultFor(stack);
         if (result.is(stack.getItem()))
             return Component.translatable(MODID + ".altar.rite." + recipe.getId().getPath().replaceFirst("^altar/", ""));
-        return result.getHoverName();
+        // Not its hover name: a result made from the catalyst keeps the name a player gave it
+        return result.getItemName();
     }
 
     /**

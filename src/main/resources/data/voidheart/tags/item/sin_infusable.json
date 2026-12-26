@@ -24,6 +24,14 @@
     "minecraft:mace",
     "minecraft:trident",
     "minecraft:bow",
-    "minecraft:crossbow"
+    "minecraft:crossbow",
+    "voidheart:void_blight_rapier",
+    "voidheart:void_blight_scythe",
+    "voidheart:void_blight_spear",
+    "voidheart:void_blight_crossbow",
+    "voidheart:warp_blight_rapier",
+    "voidheart:warp_blight_scythe",
+    "voidheart:warp_blight_spear",
+    "voidheart:warp_blight_crossbow"
   ]
 }
