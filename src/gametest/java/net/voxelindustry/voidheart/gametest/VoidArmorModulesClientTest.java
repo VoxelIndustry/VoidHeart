@@ -166,7 +166,18 @@ public class VoidArmorModulesClientTest implements FabricClientGameTest
         server.runCommand("execute as @a run voidheart armor charge 1");
         context.waitTicks(3);
 
-        // The socketed shield takes a hit before the wearer does
+        // Under fire, part empty and still waiting, it comes back at a share of that pace, and broken not at all
+        server.runOnServer(minecraft -> player(minecraft).setAttached(ShieldingApparatus.SHIELD, new ShieldState(1, socketCapacity, 200)));
+        context.waitTicks(ticks);
+        float trickled = server.computeOnServer(minecraft -> ShieldingApparatus.state(player(minecraft)).points()) - 1;
+        float slow = rate * ArmorBalance.REFILL_UNDER_FIRE;
+        expect(slow * (ticks - 1) <= trickled + 0.01F && trickled <= slow * (ticks + 2), "Expected " + slow + " a tick under fire, refilled " + trickled);
+        server.runOnServer(minecraft -> player(minecraft).setAttached(ShieldingApparatus.SHIELD, new ShieldState(0, socketCapacity, 200)));
+        context.waitTicks(20);
+        float broken = server.computeOnServer(minecraft -> ShieldingApparatus.state(player(minecraft)).points());
+        expect(broken == 0, "Expected a broken shield to wait in full, refilled " + broken);
+
+        // The frame takes its share of a hit, then the socketed shield the rest before the wearer does
         float left = server.computeOnServer(minecraft ->
         {
             var player = player(minecraft);
@@ -182,7 +193,7 @@ public class VoidArmorModulesClientTest implements FabricClientGameTest
             return ShieldingApparatus.state(player).points();
         });
         float health = server.computeOnServer(minecraft -> player(minecraft).getHealth());
-        expect(Math.abs(left - (socketCapacity - 2)) < 0.01F && health == 20, "Expected the socketed shield to take the hit, " + left + " left, health " + health);
+        expect(Math.abs(left - (socketCapacity - 2 * (1 - ArmorBalance.GUARD_SHARE))) < 0.01F && health == 20, "Expected the socketed shield to take the hit, " + left + " left, health " + health);
 
         double knockback = server.computeOnServer(minecraft -> player(minecraft).getAttributeValue(Attributes.ATTACK_KNOCKBACK));
         expect(Math.abs(knockback - ArmorBalance.EXOSKELETON_KNOCKBACK) < 1.0E-6, "Expected exoskeleton power to add knockback, got " + knockback);

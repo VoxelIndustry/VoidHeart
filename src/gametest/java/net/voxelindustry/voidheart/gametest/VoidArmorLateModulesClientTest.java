@@ -53,8 +53,9 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.waitFor;
  * a blast that throws a husk beside it, paying for each, and shows a ripple at its feet. The arc, thrown from the hotbar at the first of six husks in a
  * row, strikes five of them at once and not the sixth, costs its charge, waits out its cooldown, throws nothing at the empty sky, and is magic to the
  * Kernacian Dragoon. The walking pylon, switched on from the hotbar, runs a void furnace beside its wearer from the frame's charge, which a frame's base
- * can't draw on, and stops when switched off. The ablative plating pays for a heavy blow past its threshold, flashing the plate on the side it came from,
- * lets a light one through and pays nothing once the frame has shed it. Captures show the arc forming and breaking, a sweep around it held still, the ripple and the field's ring.
+ * can't draw on, and stops when switched off. The frame takes its share of each blow, and the ablative plating pays for a heavy one past its
+ * threshold, flashing the plate on the side it came from, then for all of one right after it, lets a light one through a second later and pays nothing once
+ * the frame has shed it. Captures show the arc forming and breaking, a sweep around it held still, the ripple and the field's ring.
  */
 public class VoidArmorLateModulesClientTest implements FabricClientGameTest
 {
@@ -174,12 +175,14 @@ public class VoidArmorLateModulesClientTest implements FabricClientGameTest
         context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
         hideGui(context, true);
 
-        // A heavy blow from the frame's right: the wearer takes the threshold, the battery the rest, and the right shoulder's plate takes it
+        // A heavy blow from the frame's right: the frame takes its share, the wearer the threshold, and the right shoulder's plate the rest
         var heavy = server.computeOnServer(minecraft -> blow(minecraft, husk, HEAVY_BLOW));
         expect(Math.abs(heavy[0] - ArmorBalance.PLATING_THRESHOLD) < 0.01F, "The plating should leave the wearer its threshold, took " + heavy[0]);
         long paid = (long) heavy[1];
-        long expected = (long) ((HEAVY_BLOW - ArmorBalance.PLATING_THRESHOLD) * ArmorBalance.PLATING_DRAIN_PER_POINT);
-        expect(paid >= expected && paid <= expected + ArmorBalance.ANCHOR_HOLD_DRAIN, "The plating should pay " + expected + " for the blow, paid " + paid);
+        float guarded = HEAVY_BLOW * ArmorBalance.GUARD_SHARE;
+        long guard = (long) (guarded * ArmorBalance.GUARD_DRAIN_PER_POINT);
+        long expected = guard + (long) ((HEAVY_BLOW - guarded - ArmorBalance.PLATING_THRESHOLD) * ArmorBalance.PLATING_DRAIN_PER_POINT);
+        expect(paid >= expected && paid <= expected + ArmorBalance.ANCHOR_HOLD_DRAIN, "The frame and its plating should pay " + expected + " for the blow, paid " + paid);
         int plate = server.computeOnServer(minecraft -> player(minecraft).getAttached(AblativePlating.STRUCK).plate());
         expect(plate == PlatingPlate.RIGHT_SHOULDER, "A blow from the right should strike the right shoulder's plate, struck " + plate);
         context.waitFor(minecraft ->
@@ -188,9 +191,21 @@ public class VoidArmorLateModulesClientTest implements FabricClientGameTest
             return struck != null && struck.plate() == PlatingPlate.RIGHT_SHOULDER;
         }, 20);
 
-        // A light blow costs nothing
+        // A heavy blow and a light one at once: the wearer has already lost all the plating lets them, so it takes the light one whole
+        context.waitTicks(ArmorBalance.PLATING_WINDOW + 1);
+        var second = server.computeOnServer(minecraft ->
+        {
+            blow(minecraft, husk, HEAVY_BLOW);
+            return blow(minecraft, husk, LIGHT_BLOW);
+        });
+        expect(second[0] < 0.01F, "A blow right after a heavy one should not reach the wearer, took " + second[0]);
+
+        // Alone, the light blow costs the plating nothing, only the frame its share
+        context.waitTicks(ArmorBalance.PLATING_WINDOW + 1);
+        float lightLeft = LIGHT_BLOW * (1 - ArmorBalance.GUARD_SHARE);
+        long lightGuard = (long) ((LIGHT_BLOW - lightLeft) * ArmorBalance.GUARD_DRAIN_PER_POINT);
         var light = server.computeOnServer(minecraft -> blow(minecraft, husk, LIGHT_BLOW));
-        expect(Math.abs(light[0] - LIGHT_BLOW) < 0.01F && light[1] <= ArmorBalance.ANCHOR_HOLD_DRAIN,
+        expect(Math.abs(light[0] - lightLeft) < 0.01F && light[1] <= lightGuard + ArmorBalance.ANCHOR_HOLD_DRAIN,
                 "A blow under the threshold should pass the plating whole and cost it nothing, took " + light[0] + " and " + light[1]);
 
         // Run low enough that the frame has shed its exoskeleton power, the plating pays nothing more
@@ -201,7 +216,12 @@ public class VoidArmorLateModulesClientTest implements FabricClientGameTest
             ArmorWear.setCharge(player, (long) (VoidArmorItem.stats(ArmorWear.worn(player).frame()).capacity() * (ArmorBalance.SHED_EXOSKELETON - 0.01)));
         });
         var shed = server.computeOnServer(minecraft -> blow(minecraft, husk, HEAVY_BLOW));
-        expect(Math.abs(shed[0] - HEAVY_BLOW) < 0.01F && shed[1] == 0, "Shed plating should let a blow through whole, took " + shed[0] + " and " + shed[1]);
+        expect(Math.abs(shed[0] - guarded) < 0.01F && shed[1] == guard, "Shed plating should leave a blow to the frame alone, took " + shed[0] + " and " + shed[1]);
+
+        // Empty, the frame takes nothing either
+        server.runOnServer(minecraft -> ArmorWear.setCharge(player(minecraft), 0));
+        var limp = server.computeOnServer(minecraft -> blow(minecraft, husk, HEAVY_BLOW));
+        expect(Math.abs(limp[0] - HEAVY_BLOW) < 0.01F, "A limp frame should let a blow through whole, took " + limp[0]);
         server.runOnServer(minecraft ->
         {
             var player = player(minecraft);

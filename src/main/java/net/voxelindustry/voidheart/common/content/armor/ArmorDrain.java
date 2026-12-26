@@ -2,10 +2,12 @@ package net.voxelindustry.voidheart.common.content.armor;
 
 import net.voxelindustry.voidheart.common.content.rune.Glyph;
 import net.voxelindustry.voidheart.common.content.rune.GlyphRole;
+import net.voxelindustry.voidheart.common.content.rune.Litanies;
 import net.voxelindustry.voidheart.common.content.rune.Rune;
 import net.voxelindustry.voidheart.common.content.rune.RuneBalance;
 import net.voxelindustry.voidheart.common.content.rune.RuneCarrier;
 import net.voxelindustry.voidheart.common.content.rune.RuneEffects;
+import net.voxelindustry.voidheart.common.content.rune.RuneGrammar;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -89,8 +91,12 @@ public final class ArmorDrain
      */
     public static long assaultReserve(@Nullable Rune rune)
     {
-        return rune == null || RuneEffects.resolve(rune, RuneCarrier.ASSAULT_STAFF) == null ? 0
-               : ArmorBalance.ASSAULT_RESERVE_CASTS * assaultCost(RuneBalance.castCost(rune));
+        // A litany's glyphs that don't read there never answer as it either, so they are no battery
+        if (rune == null || !RuneGrammar.reads(rune, RuneCarrier.ASSAULT_STAFF))
+            return 0;
+        // As a staff's charge, sized to the litany it is laid as when that asks for more
+        int cost = Math.max(Litanies.demand(rune), RuneEffects.resolve(rune, RuneCarrier.ASSAULT_STAFF) == null ? 0 : RuneBalance.castCost(rune));
+        return ArmorBalance.ASSAULT_RESERVE_CASTS * assaultCost(cost);
     }
 
     public static double walking(double blocks, boolean sprinting)
@@ -120,18 +126,35 @@ public final class ArmorDrain
     }
 
     /**
-     * How much of a blow the ablative plating takes: whatever lies past {@value ArmorBalance#PLATING_THRESHOLD} health, as far as the charge pays. The
-     * rest reaches the wearer.
+     * How much of a blow the frame itself takes: its share, as far as the charge pays. The rest goes on to the socketed apparatus.
      */
-    public static float platingTaken(float damage, long charge)
+    public static float guardTaken(float damage, long charge)
     {
-        return platingTaken(damage, charge, UnderFrame.NONE);
+        if (damage <= 0 || charge <= 0)
+            return 0;
+        return Math.min(damage * ArmorBalance.GUARD_SHARE, charge / (float) ArmorBalance.GUARD_DRAIN_PER_POINT);
+    }
+
+    public static long guardCost(float taken)
+    {
+        return taken <= 0 ? 0 : (long) Math.ceil(taken * ArmorBalance.GUARD_DRAIN_PER_POINT);
+    }
+
+    /**
+     * How much of a blow the ablative plating takes: whatever lies past the health it may still let through, as far as the charge pays. The rest reaches
+     * the wearer.
+     *
+     * @param room the health it may still let through ({@link PlatingWindow#room})
+     */
+    public static float platingTaken(float damage, float room, long charge)
+    {
+        return platingTaken(damage, room, charge, UnderFrame.NONE);
     }
 
     /** How much of a blow the plating takes over this armour, whose chestplate lines it so each point costs less. */
-    public static float platingTaken(float damage, long charge, UnderFrame under)
+    public static float platingTaken(float damage, float room, long charge, UnderFrame under)
     {
-        float past = damage - ArmorBalance.PLATING_THRESHOLD;
+        float past = damage - room;
         if (past <= 0 || charge <= 0)
             return 0;
         return Math.min(past, charge / (float) under.platingDrainPerPoint());

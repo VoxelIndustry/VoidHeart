@@ -37,6 +37,7 @@ import net.voxelindustry.voidheart.common.content.kleinstar.KleinStar;
 import net.voxelindustry.voidheart.common.content.kleinstar.KleinStarBalance;
 import net.voxelindustry.voidheart.common.content.kleinstar.KleinStarBurstPayload;
 import net.voxelindustry.voidheart.common.content.kleinstar.KleinStarLitany;
+import net.voxelindustry.voidheart.common.content.rune.AssaultStaff;
 import net.voxelindustry.voidheart.common.content.rune.RuneStaffItem;
 import net.voxelindustry.voidheart.common.content.kleinstar.KleinStarPath;
 import net.voxelindustry.voidheart.common.content.kleinstar.KleinStarPathPayload;
@@ -145,6 +146,10 @@ public final class KleinStarRender
     private static final double VIEW_ASIDE         = 2.15;
     private static final double VIEW_UP            = 0.1;
     private static final double VIEW_AHEAD         = 2.2;
+    // On an Assault Staff, past the barrels as the hand layer draws them, far enough aside to leave the crosshair clear
+    private static final double CANNON_VIEW_ASIDE  = 1.05;
+    private static final double CANNON_VIEW_UP     = -0.35;
+    private static final double CANNON_VIEW_AHEAD  = 2.6;
     // Ticks it takes to ease from there onto its curve once it leaves
     private static final float  VIEW_EASE_TICKS    = 5;
 
@@ -458,7 +463,7 @@ public final class KleinStarRender
     public static int raisedArm(Entity entity)
     {
         for (var fx : STARS.values())
-            if (!fx.star.launched() && fx.star.bearerId() == entity.getId())
+            if (!fx.star.launched() && !fx.star.onCannon() && fx.star.bearerId() == entity.getId())
                 return fx.star.inRightHand() ? 1 : 2;
         // A Rune Staff being cast is held out the same way, its glyph lighting on the raised end
         if (entity instanceof net.minecraft.world.entity.LivingEntity living && living.isUsingItem()
@@ -495,9 +500,9 @@ public final class KleinStarRender
         var aside = Vec3.directionFromRotation(0, yaw + 90);
         var up = aside.cross(look);
         return viewer.getEyePosition(partialTicks)
-                .add(aside.scale(star.inRightHand() ? VIEW_ASIDE : -VIEW_ASIDE))
-                .add(up.scale(VIEW_UP))
-                .add(look.scale(VIEW_AHEAD));
+                .add(aside.scale((star.inRightHand() ? 1 : -1) * (star.onCannon() ? CANNON_VIEW_ASIDE : VIEW_ASIDE)))
+                .add(up.scale(star.onCannon() ? CANNON_VIEW_UP : VIEW_UP))
+                .add(look.scale(star.onCannon() ? CANNON_VIEW_AHEAD : VIEW_AHEAD));
     }
 
     private static void burst(ClientLevel level, KleinStarBurstPayload payload)
@@ -638,6 +643,10 @@ public final class KleinStarRender
             if (fx.star.bearerId() == player.getId())
                 return null;
 
+        // Raised, the cannon has taken the place of whatever the hands hold
+        if (AssaultStaff.armed(player))
+            return AssaultStaff.readies(player, KleinStarLitany.INSTANCE) ? burstFrom(level, player, KleinStar.muzzle(level, player, 1)) : null;
+
         int cost = player.hasInfiniteMaterials() ? 0 : KleinStarSettings.cost(level);
         for (var hand : InteractionHand.values())
         {
@@ -645,10 +654,14 @@ public final class KleinStarRender
             if (!KleinStarLitany.calls(player, stack, cost) || RuneStaffItem.resting(stack, level))
                 continue;
             boolean right = (hand == InteractionHand.MAIN_HAND) == (player.getMainArm() == HumanoidArm.RIGHT);
-            var tip = KleinStar.tip(level, player, right, 1);
-            return KleinStarTargeting.target(level, tip, player, KleinStarTargeting.visible(level, tip, player), KleinStarSettings.radius(level)).at();
+            return burstFrom(level, player, KleinStar.tip(level, player, right, 1));
         }
         return null;
+    }
+
+    private static Vec3 burstFrom(ClientLevel level, net.minecraft.world.entity.player.Player player, Vec3 tip)
+    {
+        return KleinStarTargeting.target(level, tip, player, KleinStarTargeting.visible(level, tip, player), KleinStarSettings.radius(level)).at();
     }
 
     private static int wantedArcs(int ticks)

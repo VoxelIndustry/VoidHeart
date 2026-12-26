@@ -96,7 +96,7 @@ class ArmorGridsTest
         assertThat(two.stats().speedBonus()).isGreaterThan(one.stats().speedBonus());
         assertThat(two.stats().hitBonus()).isEqualTo(2 * one.stats().hitBonus());
         assertThat(two.stats().jumpBlocks()).isGreaterThan(one.stats().jumpBlocks());
-        assertThat(two.stats().sortieMinutes()).isLessThan(one.stats().sortieMinutes());
+        assertThat(two.stats().fightDrain()).isGreaterThan(one.stats().fightDrain());
         // Two fill twelve of the limbs' sixteen cells, so a third has nowhere to go
         assertThat(two.canPlace(LIMBS, EXOSKELETON_POWER, 0, 0, 1)).isFalse();
     }

@@ -26,6 +26,8 @@ public final class KleinStarBalance
     public static final double TIP_ASIDE        = 0.25;
     public static final double TIP_HEIGHT       = 1.34;
     public static final double TIP_AHEAD        = 0.35;
+    /** How far past an Assault Staff's muzzle it grows, so grown it sits on the barrels rather than round them. */
+    public static final double MUZZLE_AHEAD     = 0.5;
     /** A burst against a wall happens this far back from it. */
     public static final double BURST_BACKOFF    = 0.3;
     /** Share of the damage dealt at the very edge of the blast. */

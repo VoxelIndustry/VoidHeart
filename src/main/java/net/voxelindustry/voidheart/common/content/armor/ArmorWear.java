@@ -60,8 +60,8 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
  * ({@link LoadShedding}) and goes limp when empty. What it spends is counted here and written back to the frame now and then, so clients aren't sent the
  * whole frame every tick.
  * <p>
- * A Shielding Apparatus in the frame's socket gives its wearer that apparatus's shield, which the frame refills faster than the apparatus would and pays
- * for by the point.
+ * A Shielding Apparatus in the frame's socket gives its wearer that apparatus's shield, which the frame refills faster than the apparatus would, a little
+ * even under fire, and pays for by the point. The frame itself takes a share of each blow before it ({@link FrameGuard}).
  */
 public final class ArmorWear
 {
@@ -75,12 +75,13 @@ public final class ArmorWear
     private static final Identifier ENTITY_REACH_ID = id("entity_reach");
     private static final Identifier BLOCK_REACH_ID  = id("block_reach");
     private static final Identifier HIT_ID          = id("hit");
+    private static final Identifier WEIGHT_ID       = id("weight");
     private static final Identifier KNOCKBACK_ID    = id("knockback");
     private static final Identifier STEP_ID         = id("step");
     private static final Identifier FALL_ID         = id("fall");
 
-    private static final List<Identifier> MODIFIERS = List.of(SCALE_ID, SPEED_ID, JUMP_ID, ENTITY_REACH_ID, BLOCK_REACH_ID, HIT_ID, KNOCKBACK_ID, STEP_ID,
-            FALL_ID);
+    private static final List<Identifier> MODIFIERS = List.of(SCALE_ID, SPEED_ID, JUMP_ID, ENTITY_REACH_ID, BLOCK_REACH_ID, HIT_ID, WEIGHT_ID,
+            KNOCKBACK_ID, STEP_ID, FALL_ID);
 
     private static final List<Holder<Attribute>> TOUCHED = List.of(Attributes.SCALE, Attributes.MOVEMENT_SPEED, Attributes.JUMP_STRENGTH,
             Attributes.ENTITY_INTERACTION_RANGE, Attributes.BLOCK_INTERACTION_RANGE, Attributes.ATTACK_DAMAGE, Attributes.ATTACK_KNOCKBACK,
@@ -112,6 +113,7 @@ public final class ArmorWear
         net.minecraft.resources.@Nullable ResourceKey<net.minecraft.world.level.Level> intakeLevel;
         long   writtenAt;
         LoadShedding.@Nullable Stage stage;
+        final PlatingWindow plating = new PlatingWindow();
     }
 
     private static final Map<UUID, Wearer> WEARERS = new HashMap<>();
@@ -242,6 +244,15 @@ public final class ArmorWear
     }
 
     /**
+     * Whether the frame keeps water out, so its wearer loses no breath under it: fully closed, and with charge left.
+     */
+    public static boolean sealed(Player player)
+    {
+        var worn = worn(player);
+        return worn != null && worn.phase() == WornArmor.Phase.WORN && !limp(player);
+    }
+
+    /**
      * Takes up to the amount from the worn frame.
      *
      * @return what it had to give
@@ -334,7 +345,7 @@ public final class ArmorWear
     }
 
     /**
-     * The socketed apparatus's stats as the frame runs it: refilling faster while the frame can spare the charge, not at all once it can't.
+     * The socketed apparatus's stats as the frame runs it: refilling faster, and slowly under fire, while the frame can spare the charge, not at all once it can't.
      */
     public static ShieldStats shieldStats(Player player, ShieldStats stats)
     {
@@ -342,7 +353,12 @@ public final class ArmorWear
         var worn = worn(player);
         if (worn == null || worn.phase() != WornArmor.Phase.WORN)
             return stats.withRegen(0);
-        return stats.withRegen(ArmorDrain.shieldRegen(stats.regenPerTick(), stage(player)));
+        return stats.withRegen(ArmorDrain.shieldRegen(stats.regenPerTick(), stage(player))).refillingUnderFire(ArmorBalance.REFILL_UNDER_FIRE);
+    }
+
+    static PlatingWindow platingWindow(ServerPlayer player)
+    {
+        return wearer(player).plating;
     }
 
     public static void payForShield(ServerPlayer player, float refilled)
@@ -895,6 +911,8 @@ public final class ArmorWear
         set(player, Attributes.ENTITY_INTERACTION_RANGE, ENTITY_REACH_ID, ArmorBalance.ENTITY_REACH, AttributeModifier.Operation.ADD_VALUE);
         set(player, Attributes.BLOCK_INTERACTION_RANGE, BLOCK_REACH_ID, ArmorBalance.BLOCK_REACH, AttributeModifier.Operation.ADD_VALUE);
         set(player, Attributes.ATTACK_DAMAGE, HIT_ID, load.exoskeletons() * ArmorBalance.EXOSKELETON_HIT, AttributeModifier.Operation.ADD_VALUE);
+        // Over the whole blow, so a heavy weapon gains as much for its weight as a light one; a limp frame puts nothing behind it
+        set(player, Attributes.ATTACK_DAMAGE, WEIGHT_ID, load.limp() ? 0 : ArmorBalance.FRAME_HIT, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
         set(player, Attributes.ATTACK_KNOCKBACK, KNOCKBACK_ID, load.exoskeletons() * ArmorBalance.EXOSKELETON_KNOCKBACK,
                 AttributeModifier.Operation.ADD_VALUE);
         set(player, Attributes.STEP_HEIGHT, STEP_ID, ArmorBalance.STEP_HEIGHT_BONUS, AttributeModifier.Operation.ADD_VALUE);

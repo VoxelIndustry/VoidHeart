@@ -114,7 +114,7 @@ public class VoidArmorUnderFrameClientTest implements FabricClientGameTest
                 stepIn(context, server, frame(false));
 
                 sights(context, server);
-                lining(server);
+                lining(context, server);
                 underframe(context, server);
                 looks(context, server);
                 gait(context, server);
@@ -228,10 +228,12 @@ public class VoidArmorUnderFrameClientTest implements FabricClientGameTest
     }
 
     /** The plating takes a heavy blow past its threshold for less over a Chthonian chestplate. */
-    private static void lining(TestServerContext server)
+    private static void lining(ClientGameTestContext context, TestServerContext server)
     {
         dressAll(server, UnderFrame.Seat.NONE);
         long bare = platingPaid(server);
+        // What the first blow let through counts against the second for a second
+        context.waitTicks(ArmorBalance.PLATING_WINDOW + 1);
         dress(server, UnderFrame.Seat.NONE, UnderFrame.Seat.CHTHONIAN, UnderFrame.Seat.NONE, UnderFrame.Seat.NONE);
         long lined = platingPaid(server);
         long past = (long) (HEAVY_BLOW - ArmorBalance.PLATING_THRESHOLD);

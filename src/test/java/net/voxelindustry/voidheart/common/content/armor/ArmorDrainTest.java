@@ -134,6 +134,16 @@ class ArmorDrainTest
     }
 
     @Test
+    void frameTakesItsShareOfABlowAsFarAsTheChargePays()
+    {
+        assertThat(ArmorDrain.guardTaken(10, CAPACITY)).isEqualTo(10 * ArmorBalance.GUARD_SHARE);
+        assertThat(ArmorDrain.guardCost(5)).isEqualTo(5 * ArmorBalance.GUARD_DRAIN_PER_POINT);
+        assertThat(ArmorDrain.guardTaken(10, 2 * ArmorBalance.GUARD_DRAIN_PER_POINT)).isEqualTo(2);
+        assertThat(ArmorDrain.guardTaken(10, 0)).isZero();
+        assertThat(ArmorDrain.guardTaken(0, CAPACITY)).isZero();
+    }
+
+    @Test
     void framePowersTheSocketedShieldUntilItCutsRegen()
     {
         assertThat(ArmorDrain.shieldRegen(0.2F, Stage.FULL)).isEqualTo(0.2F * ArmorBalance.REGEN_BOOST);
