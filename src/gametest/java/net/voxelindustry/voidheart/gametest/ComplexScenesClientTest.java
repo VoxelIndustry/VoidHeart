@@ -40,6 +40,8 @@ public class ComplexScenesClientTest implements FabricClientGameTest
 
     private static final BlockPos FARM   = new BlockPos(300, Y, 0);
     private static final BlockPos QUARRY = new BlockPos(360, Y, 0);
+    private static final BlockPos CROPS  = new BlockPos(420, Y, 0);
+    private static final BlockPos FORGE  = new BlockPos(480, Y, 0);
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -58,6 +60,8 @@ public class ComplexScenesClientTest implements FabricClientGameTest
                 context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
                 hideGui(context, true);
 
+                smelter(context, server);
+                cropFarm(context, server);
                 treeFarm(context, server);
                 quarry(context, server);
             }
@@ -69,9 +73,118 @@ public class ComplexScenesClientTest implements FabricClientGameTest
         }
     }
 
-    private static Scene scene(int index)
+    private static Scene scene(String research, int index)
     {
-        return ResearchScenes.all(net.minecraft.resources.Identifier.fromNamespaceAndPath(MODID, "woven_runes")).get(index);
+        return ResearchScenes.all(net.minecraft.resources.Identifier.fromNamespaceAndPath(MODID, research)).get(index);
+    }
+
+    /**
+     * The furnace as the scene builds it, each rune with only the charge its slate gives it: a stack dropped on the first turns to ingots at the button's
+     * pulse, and the sand set against the second to glass.
+     */
+    private static void smelter(ClientGameTestContext context, TestServerContext server)
+    {
+        loaded(context, server, FORGE);
+        var runes = scene("graven_faces", 0).cues().stream().filter(Scene.Complex.class::isInstance).map(cue -> ((Scene.Complex) cue).complex()).toList();
+        var onItems = FORGE.offset(ComplexScenes.SMELTER_FACE.block()).above();
+        var wall = FORGE.offset(ComplexScenes.FIRER_FACE.block());
+        var set = wall.relative(ComplexScenes.FIRER_FACE.facing());
+        server.runOnServer(minecraft ->
+        {
+            set(minecraft, wall, Blocks.STONE_BRICKS.defaultBlockState());
+            set(minecraft, set, Blocks.SAND.defaultBlockState());
+            for (var button : java.util.List.of(ComplexScenes.SMELTER_BUTTON, ComplexScenes.FIRER_BUTTON))
+                set(minecraft, FORGE.offset(button), Blocks.STONE_BUTTON.defaultBlockState()
+                        .setValue(net.minecraft.world.level.block.ButtonBlock.FACE, net.minecraft.world.level.block.state.properties.AttachFace.FLOOR));
+            for (var rune : runes)
+                laid(minecraft).lay(minecraft.overworld(), id -> moved(rune, FORGE, id), new FacePower(-1, player(minecraft).getUUID(),
+                        Map.of(Glyph.FIERY, net.voxelindustry.voidheart.common.content.rune.RuneBalance.FACE_START_CHARGE)));
+            var ore = new ItemEntity(minecraft.overworld(), onItems.getX() + 0.5, Y + 0.1, onItems.getZ() + 0.5, new ItemStack(Items.RAW_IRON, 16));
+            ore.setDeltaMovement(Vec3.ZERO);
+            minecraft.overworld().addFreshEntity(ore);
+        });
+        context.waitTicks(20);
+        expect(server.computeOnServer(minecraft -> minecraft.overworld().getBlockState(set).is(Blocks.SAND)), "Nothing should be smelted before a button is pressed");
+        expect(server.computeOnServer(minecraft ->
+        {
+            var lying = minecraft.overworld().getEntitiesOfClass(ItemEntity.class, new AABB(FORGE).inflate(10), ItemEntity::isAlive);
+            return lying.size() == 1 && lying.getFirst().getItem().is(Items.RAW_IRON) && lying.getFirst().getItem().getCount() == 16;
+        }), "The stack should lie untouched before its button is pressed");
+
+        server.runOnServer(minecraft ->
+        {
+            for (var at : java.util.List.of(FORGE.offset(ComplexScenes.SMELTER_BUTTON), FORGE.offset(ComplexScenes.FIRER_BUTTON)))
+            {
+                var state = minecraft.overworld().getBlockState(at);
+                ((net.minecraft.world.level.block.ButtonBlock) state.getBlock()).press(state, minecraft.overworld(), at, null);
+            }
+        });
+        waitFor(context, server, 40, "The button should have the whole stack smelted where it lies", minecraft ->
+                minecraft.overworld().getEntitiesOfClass(ItemEntity.class, new AABB(onItems), ItemEntity::isAlive).stream()
+                        .anyMatch(item -> item.getItem().is(Items.IRON_INGOT) && item.getItem().getCount() == 16));
+        waitFor(context, server, 40, "The button should have the sand turned to glass", minecraft -> minecraft.overworld().getBlockState(set).is(Blocks.GLASS));
+        aimFrom(context, server, FORGE.getX() + 0.5, Y + 0.5, FORGE.getZ() + 4.5, FORGE.getX() + 0.5, Y, FORGE.getZ() + 0.5, 10);
+        context.takeScreenshot("complex-scenes-smelter");
+        reset(server, FORGE);
+    }
+
+    /**
+     * The crop farm as the scene builds it: the row sown from the barrel, only ripe wheat taken, its seeds back in the planter's barrel and the wheat in
+     * the store, and the row sown again.
+     */
+    private static void cropFarm(ClientGameTestContext context, TestServerContext server)
+    {
+        loaded(context, server, CROPS);
+        var complex = shown(scene("woven_runes", 0));
+        var input = CROPS.offset(ComplexScenes.SEEDS);
+        var store = CROPS.offset(ComplexScenes.CROP_STORE);
+        int id = server.computeOnServer(minecraft ->
+        {
+            ComplexScenes.cropField().forEach((pos, state) -> set(minecraft, CROPS.offset(pos), state));
+            ((Container) minecraft.overworld().getBlockEntity(input)).setItem(0, new ItemStack(Items.WHEAT_SEEDS, 16));
+            return laid(minecraft).lay(minecraft.overworld(), complexId -> moved(complex, CROPS, complexId),
+                    new FacePower(-1, player(minecraft).getUUID(), Map.of(Glyph.SUFFERING, FacePower.capacity(2)))).id();
+        });
+        waitFor(context, server, 800, () -> "The scene's planter should sow the whole row, " + server.computeOnServer(ComplexScenesClientTest::sown) + " sown",
+                minecraft ->
+                {
+                    charge(minecraft, id, 2);
+                    return sown(minecraft) == ComplexScenes.ROW;
+                });
+        expect(server.computeOnServer(minecraft -> contents(minecraft, store)).equals("{}"), "No unripe wheat should be taken");
+
+        int seeds = server.computeOnServer(minecraft -> held(minecraft, input, Items.WHEAT_SEEDS));
+        server.runOnServer(minecraft ->
+        {
+            for (int x : new int[] { 3, 5 })
+                set(minecraft, CROPS.offset(x, 0, 0), Blocks.WHEAT.defaultBlockState().setValue(net.minecraft.world.level.block.CropBlock.AGE, 7));
+        });
+        waitFor(context, server, 600, () -> "Both ripe crops should be reaped, stored and sown again, store " + server.computeOnServer(
+                minecraft -> contents(minecraft, store)), minecraft ->
+        {
+            charge(minecraft, id, 2);
+            return held(minecraft, store, Items.WHEAT) == 2 && sown(minecraft) == ComplexScenes.ROW;
+        });
+        server.runOnServer(minecraft ->
+        {
+            System.out.println("[complex-scenes] crops seed barrel " + contents(minecraft, input) + "; store " + contents(minecraft, store));
+            expect(held(minecraft, store, Items.WHEAT_SEEDS) == 0, "Seeds should go back to the planter's barrel");
+            // Each ripe crop drops a seed at least, and each was sown again with one
+            expect(held(minecraft, input, Items.WHEAT_SEEDS) >= seeds, "The seeds reaped should pay for sowing again, " + seeds + " before, now " + contents(minecraft, input));
+            expect(lying(minecraft, new AABB(CROPS).inflate(10)) == 0, "No drop should be left lying");
+        });
+        aimFrom(context, server, CROPS.getX() - 1.5, Y + 2, CROPS.getZ() + 6.5, CROPS.getX() + 3, Y, CROPS.getZ() + 0.5, 10);
+        context.takeScreenshot("complex-scenes-crop-farm");
+        reset(server, CROPS);
+    }
+
+    private static int sown(MinecraftServer minecraft)
+    {
+        int sown = 0;
+        for (int x = 0; x < ComplexScenes.ROW; x++)
+            if (minecraft.overworld().getBlockState(CROPS.offset(x, 0, 0)).is(Blocks.WHEAT))
+                sown++;
+        return sown;
     }
 
     /** The complex the scene ends with, every rune keyed as the scene keys it. */
@@ -118,7 +231,7 @@ public class ComplexScenesClientTest implements FabricClientGameTest
         var input = FARM.offset(ComplexScenes.INPUT);
         var output = FARM.offset(ComplexScenes.OUTPUT);
         var spot = FARM.offset(ComplexScenes.SPOT);
-        var complex = shown(scene(0));
+        var complex = shown(scene("supreme_glyphs", 0));
         int id = server.computeOnServer(minecraft ->
         {
             set(minecraft, output, Blocks.BARREL.defaultBlockState().setValue(net.minecraft.world.level.block.BarrelBlock.FACING, net.minecraft.core.Direction.UP));
@@ -229,7 +342,7 @@ public class ComplexScenesClientTest implements FabricClientGameTest
     private static void quarry(ClientGameTestContext context, TestServerContext server)
     {
         loaded(context, server, QUARRY);
-        var complex = shown(scene(1));
+        var complex = shown(scene("supreme_glyphs", 1));
         server.runCommand("fill " + (QUARRY.getX() - 4) + " " + Y + " " + (QUARRY.getZ() - 3) + " " + (QUARRY.getX() + 5) + " " + (Y + ComplexScenes.LAYERS - 1)
                           + " " + (QUARRY.getZ() + 2) + " stone");
         var storeA = QUARRY.offset(ComplexScenes.STORE_A);

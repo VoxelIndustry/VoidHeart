@@ -153,6 +153,17 @@ public class GravingTableClientTest implements FabricClientGameTest
             // A temper's chip says what it gives and what it takes, in words
             aim(context, scale, screen -> screen.chipCenter(Glyph.STILL));
             shot(context, "graving-temper-tooltip");
+            // Once Block and Item are known an element also says what it does to them, and triggers and targets say when and on what they act
+            aim(context, scale, screen -> screen.chipCenter(Glyph.FIERY));
+            shot(context, "graving-element-tooltip-before");
+            for (var glyph : List.of("signal", "block", "item"))
+                server.runCommand("execute as @p run voidheart rune learn " + glyph);
+            waitForClient(context, 40, "The table should show the glyphs just learned", minecraft -> ((GravingScreen) minecraft.gui.screen()).getMenu().knows(Glyph.ITEM));
+            for (var glyph : List.of(Glyph.FIERY, Glyph.SIGNAL, Glyph.BLOCK))
+            {
+                aim(context, scale, screen -> screen.chipCenter(glyph));
+                shot(context, "graving-" + glyph.getSerializedName() + "-tooltip");
+            }
 
             // The Foresight plays the rune at work, and hovering its stage foretells it, here a Fiery Touch cast from a staff
             expect(context.computeOnClient(minecraft -> ((GravingScreen) minecraft.gui.screen()).foreseen() != null), "A reading rune should be foreseen at work");

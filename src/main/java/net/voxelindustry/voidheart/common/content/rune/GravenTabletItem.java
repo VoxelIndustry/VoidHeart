@@ -9,6 +9,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.context.UseOnContext;
 import net.voxelindustry.voidheart.common.content.rune.complex.ComplexDesign;
+import net.voxelindustry.voidheart.common.content.rune.complex.RuneRubbings;
 import net.voxelindustry.voidheart.common.content.rune.face.ComplexInscribing;
 import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
 
@@ -19,6 +20,7 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 /**
  * A slate of slates: a memoriam tablet that slates are set into at the Graving Table, each one a rune of a complex, joined by edges drawn between them. Used on
  * a block face it shows where the complex would lie, and used there again it lays it. It stays a template, so one tablet lays the same complex many times.
+ * A blank one used on a laid rune takes a rubbing of its complex.
  */
 public class GravenTabletItem extends Item
 {
@@ -38,7 +40,10 @@ public class GravenTabletItem extends Item
         var design = design(stack);
         if (design.isEmpty())
         {
-            tooltip.accept(Component.translatable(MODID + ".graven_tablet.empty").withStyle(ChatFormatting.DARK_GRAY));
+            var rubbing = stack.get(VoidHeartDataComponents.RUNE_RUBBING);
+            tooltip.accept(rubbing == null ? Component.translatable(MODID + ".graven_tablet.empty").withStyle(ChatFormatting.DARK_GRAY)
+                                           : Component.translatable(MODID + ".graven_tablet.rubbing", RuneRubbings.describe(rubbing)).withStyle(ChatFormatting.GRAY));
+            tooltip.accept(Component.translatable(MODID + ".graven_tablet." + (rubbing == null ? "rub" : "rubbed")).withStyle(ChatFormatting.DARK_AQUA));
             return;
         }
         tooltip.accept(Component.translatable(MODID + ".graven_tablet.holds", design.size(), design.edges().size(), design.weight()).withStyle(ChatFormatting.GRAY));

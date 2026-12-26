@@ -7,6 +7,7 @@ import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -88,6 +89,7 @@ public class LaidComplexes extends SavedData
     private Set<Integer> inked = Set.of();
     private @Nullable Map<BlockPos, List<LaidComplex>> byBlock;
     private @Nullable Map<BlockPos, List<LaidComplex>> byFront;
+    private boolean lookStale;
 
     public LaidComplexes()
     {
@@ -109,8 +111,9 @@ public class LaidComplexes extends SavedData
 
     public static void register()
     {
-        ServerChunkEvents.CHUNK_LOAD.register((level, chunk, generated) -> get(level).loaded(level, chunk));
-        ServerChunkEvents.CHUNK_UNLOAD.register((level, chunk) -> get(level).unloaded(level, chunk));
+        ServerChunkEvents.CHUNK_LOAD.register((level, chunk, generated) -> get(level).loaded(chunk));
+        ServerChunkEvents.CHUNK_UNLOAD.register((level, chunk) -> get(level).unloaded(chunk));
+        ServerTickEvents.END_LEVEL_TICK.register(level -> get(level).freshenLook(level));
         // The complexes themselves go out with each chunk; which are dark is told for the whole level
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> sendLook(handler.getPlayer()));
         ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, origin, destination) -> sendLook(player));
@@ -144,7 +147,7 @@ public class LaidComplexes extends SavedData
 
     // Chunks coming and going
 
-    private void loaded(ServerLevel level, LevelChunk chunk)
+    private void loaded(LevelChunk chunk)
     {
         long home = chunk.getPos().pack();
         var kept = chunk.getAttached(CHUNK);
@@ -197,10 +200,10 @@ public class LaidComplexes extends SavedData
             changed = true;
         }
         if (changed)
-            reindex(level);
+            reindexLater();
     }
 
-    private void unloaded(ServerLevel level, LevelChunk chunk)
+    private void unloaded(LevelChunk chunk)
     {
         long home = chunk.getPos().pack();
         var leaving = complexes.stream().filter(complex -> complex.home() == home).map(LaidComplex::id).collect(Collectors.toSet());
@@ -209,7 +212,7 @@ public class LaidComplexes extends SavedData
         // What it keeps is already on the chunk, and the powers it holds are the ones it saves
         complexes.removeIf(complex -> leaving.contains(complex.id()));
         powers.keySet().removeAll(leaving);
-        reindex(level);
+        reindexLater();
     }
 
     private void forgetUnhomed()
@@ -254,7 +257,8 @@ public class LaidComplexes extends SavedData
         var complex = build.apply(next++);
         setDirty();
         // The complex is written with its home chunk, which may be saved before the level's own data is: the counter is on disk before the complex is
-        // handed to its chunk, so no stop ever hands its id out again. Laying is a player's deliberate act, rare enough to wait for the write
+        // handed to its chunk, so no stop ever hands its id out again. Laying is a player's deliberate act, or a ruin's
+        // first loading, both rare enough to wait for the write
         level.getDataStorage().saveAndJoin();
         complexes.add(complex);
         changed(level, Set.of(complex.home()));
@@ -499,6 +503,25 @@ public class LaidComplexes extends SavedData
     {
         byBlock = null;
         byFront = null;
+        updateLook(level);
+    }
+
+    /**
+     * Reindexes for a chunk coming or going, leaving the look to the end of the tick: which complexes are dark is read from the containers before their
+     * runes, and reading a block of a chunk still loading waits forever for that same chunk.
+     */
+    private void reindexLater()
+    {
+        byBlock = null;
+        byFront = null;
+        lookStale = true;
+    }
+
+    private void freshenLook(ServerLevel level)
+    {
+        if (!lookStale)
+            return;
+        lookStale = false;
         updateLook(level);
     }
 

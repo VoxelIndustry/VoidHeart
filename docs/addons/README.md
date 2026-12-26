@@ -186,7 +186,7 @@ Identifier soak = registrar.runeEffect("soak", new RuneEffectHandler() { ... });
 - Its text keys are:
   - `<modid>.glyph.<path>` for its name;
   - `.phrase` for its phrase in a rune's description;
-  - `.does` for what an element does;
+  - `.does` for what an element does, and optionally for when a trigger acts, whose phrase shows without it;
   - `.gives` and `.costs` for what a temper gives and costs.
 
 ## Rune carriers

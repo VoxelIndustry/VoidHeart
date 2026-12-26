@@ -197,8 +197,8 @@ public final class ReadKey
         // Over nothing it reads, the page pinned beside the inventory
         if (item != null)
             return new Target(item, Kind.ITEM);
-        // Over nothing it reads, the litany pinned beside the inventory or the Graving Table
-        if (PinnedPage.pinnedLitany() != null)
+        // Over nothing it reads, the litany or pattern pinned beside the inventory or the Graving Table, their cards as wide
+        if (PinnedPage.pinnedLitany() != null || PinnedPage.pinnedPattern() != null)
             return litanyBeside(screen) ? pinned() : null;
         return pinnedBeside(screen) ? pinned() : null;
     }
@@ -209,6 +209,10 @@ public final class ReadKey
         var guide = PinnedPage.readableGuide();
         if (guide != null)
             return new Target(guide, Kind.GUIDE);
+        // A pattern has no page of its own, so its research is read, whose scene shows it at work
+        var pattern = PinnedPage.pattern(Minecraft.getInstance());
+        if (pattern != null)
+            return new Target(pattern.teacher(), Kind.RESEARCH);
         var litany = PinnedPage.readableLitany();
         if (litany != null)
             return new Target(litany, Kind.LITANY);

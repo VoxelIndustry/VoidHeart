@@ -73,6 +73,8 @@ public class ResearchSceneScriptsClientTest implements FabricClientGameTest
     private static final Identifier RIFT    = id("rift_key");
     private static final Identifier HATCH   = id("underway_key");
     private static final Identifier WOVEN   = id("woven_runes");
+    private static final Identifier FACES   = id("graven_faces");
+    private static final Identifier SUPREME = id("supreme_glyphs");
     private static final Identifier BOUNDLESS  = id("boundless_archive");
     private static final Identifier PEARLS     = id("rubrum_pearls");
     private static final Identifier SUPERFLUID = id("superfluid_azurium");
@@ -82,9 +84,10 @@ public class ResearchSceneScriptsClientTest implements FabricClientGameTest
     private static final Map<Identifier, String> NAMES = Map.ofEntries(Map.entry(GRID, "grid"), Map.entry(REACTOR, "reactor"), Map.entry(SPIKE, "spike"),
             Map.entry(FISSURE, "fissure"), Map.entry(STONES, "stones"), Map.entry(PORTAL, "portal"), Map.entry(BARRIER, "barrier"), Map.entry(HEART, "heart"),
             Map.entry(DOORS, "doors"), Map.entry(RIFT, "rift"), Map.entry(HATCH, "hatch"), Map.entry(BOUNDLESS, "boundless"), Map.entry(PEARLS, "pearls"),
-            Map.entry(SUPERFLUID, "superfluid"), Map.entry(COALESCENCE, "coalescence"), Map.entry(PIT, "pit"));
+            Map.entry(SUPERFLUID, "superfluid"), Map.entry(COALESCENCE, "coalescence"), Map.entry(PIT, "pit"),
+            Map.entry(FACES, "rune-smelter"), Map.entry(WOVEN, "rune-crop-farm"));
     private static final List<Identifier> ORDER = List.of(GRID, REACTOR, SPIKE, FISSURE, STONES, PORTAL, BARRIER, HEART, DOORS, RIFT, HATCH, BOUNDLESS, PEARLS,
-            SUPERFLUID, COALESCENCE, PIT);
+            SUPERFLUID, COALESCENCE, PIT, FACES, WOVEN);
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -205,6 +208,24 @@ public class ResearchSceneScriptsClientTest implements FabricClientGameTest
                     captureMoment(context, "pit-tapped", 4, 120);
                     captureMoment(context, "pit-paced", 5, 60);
                 }
+                if (research.equals(FACES))
+                {
+                    captureMoment(context, "rune-smelter-graved", 0, 75);
+                    captureMoment(context, "rune-smelter-dropped", 1, 36);
+                    captureMoment(context, "rune-smelter-smelted", 1, 70);
+                    captureMoment(context, "rune-smelter-carved", 2, 80);
+                    captureMoment(context, "rune-smelter-sand", 2, 112);
+                    captureMoment(context, "rune-smelter-glass", 2, 150);
+                }
+                if (research.equals(WOVEN))
+                {
+                    captureMoment(context, "rune-crop-farm-pinning", 1, 62);
+                    captureMoment(context, "rune-crop-farm-spreading", 1, 135);
+                    captureMoment(context, "rune-crop-farm-keying", 2, 38);
+                    captureMoment(context, "rune-crop-farm-sowing", 3, 58);
+                    captureMoment(context, "rune-crop-farm-reaping", 4, 63);
+                    captureMoment(context, "rune-crop-farm-again", 4, 170);
+                }
                 if (research.equals(HEART))
                 {
                     captureMoment(context, "heart-offering", 4, 60);
@@ -215,10 +236,10 @@ public class ResearchSceneScriptsClientTest implements FabricClientGameTest
                 context.waitTicks(3);
             }
 
-            // The rune complexes' research shows two scenes, one on each tab
-            context.runOnClient(client -> screen(client).showScene(WOVEN));
+            // The supreme glyphs' research shows two scenes, one on each tab
+            context.runOnClient(client -> screen(client).showScene(SUPREME));
             context.waitTicks(3);
-            expect(context.computeOnClient(client -> screen(client).sceneTabs()) == 2, "The rune complexes' research should show two scenes");
+            expect(context.computeOnClient(client -> screen(client).sceneTabs()) == 2, "The supreme glyphs' research should show two scenes");
             hover(context, new int[] { 2, 2 });
             captureSteps(context, "rune-tree-farm");
             captureMoment(context, "rune-tree-farm-pinning", 1, 95);

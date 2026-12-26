@@ -1,6 +1,7 @@
 package net.voxelindustry.voidheart.common.content.rune;
 
 import net.minecraft.ChatFormatting;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 
@@ -10,6 +11,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.function.IntSupplier;
+import java.util.function.Predicate;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
@@ -55,9 +57,11 @@ public final class RuneText
     }
 
     /**
-     * A glyph as the Graving Table names it: what it is, its part in a rune, what it says, how heavy it is and what it is graved with, all in words.
+     * A glyph as the Graving Table names it: what it is, its part in a rune, what it does, how heavy it is and what it is graved with, all in words.
+     *
+     * @param knows which glyphs the reader knows: an element says what it does to blocks and to items only to one who can grave Block or Item beside it
      */
-    public static List<Component> glyphTooltip(Glyph glyph)
+    public static List<Component> glyphTooltip(Glyph glyph, Predicate<Glyph> knows)
     {
         var lines = new ArrayList<Component>();
         lines.add(name(glyph));
@@ -67,6 +71,7 @@ public final class RuneText
             lines.add(phrase(glyph).copy().withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
         else
             lines.addAll(does);
+        lines.addAll(doesToWorld(glyph, knows));
         int weight = glyph.weight();
         String heft = weight == 0 ? "none" : weight <= 5 ? "light" : weight <= 10 ? "heavy" : "grave";
         lines.add(Component.translatable(MODID + ".rune.weight." + heft).withStyle(ChatFormatting.GRAY));
@@ -85,8 +90,8 @@ public final class RuneText
     }
 
     /**
-     * What an element or a temper does, in words: an element in one line, a temper as what it gives and, when it has one, what it costs. Empty for the other
-     * roles, whose phrase already says it.
+     * What a glyph does, in words: a temper as what it gives and, when it has one, what it costs, any other in one line. Empty for a glyph with no such line,
+     * as a form or an addon's trigger, whose phrase says it.
      */
     public static List<Component> does(Glyph glyph)
     {
@@ -94,6 +99,8 @@ public final class RuneText
         return switch (glyph.role())
         {
             case ELEMENT -> List.of(Component.translatable(key + ".does").withStyle(ChatFormatting.WHITE));
+            case TRIGGER, TARGET -> Language.getInstance().has(key + ".does")
+                                    ? List.of(Component.translatable(key + ".does").withStyle(ChatFormatting.WHITE)) : List.of();
             case TEMPER ->
             {
                 var lines = new ArrayList<Component>();
@@ -104,6 +111,20 @@ public final class RuneText
             }
             default -> List.of();
         };
+    }
+
+    /** What an element does to blocks and to items, a line for each target known. Empty for the other roles, and for an addon's element, which does nothing there. */
+    public static List<Component> doesToWorld(Glyph glyph, Predicate<Glyph> knows)
+    {
+        if (glyph.role() != GlyphRole.ELEMENT || glyph.kind() == null)
+            return List.of();
+        return Glyph.of(GlyphRole.TARGET).stream().filter(knows).map(target -> (Component) targetEffect(target, glyph).withStyle(ChatFormatting.GRAY)).toList();
+    }
+
+    /** What an element does to the Block or Item a rune names. */
+    private static MutableComponent targetEffect(Glyph target, Glyph element)
+    {
+        return Component.translatable(MODID + ".foretell.target." + target.getSerializedName() + "." + element.ley().getSerializedName());
     }
 
     /** Whether a temper takes something in return for what it gives, beyond its weight. */

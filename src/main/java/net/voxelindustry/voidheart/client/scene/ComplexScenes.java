@@ -9,8 +9,12 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.BarrelBlock;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ButtonBlock;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.FarmlandBlock;
 import net.minecraft.world.level.block.SaplingBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.scene.Scene.Firing;
 import net.voxelindustry.voidheart.client.scene.Scene.Moment;
@@ -22,11 +26,14 @@ import net.voxelindustry.voidheart.common.content.rune.RunePacking;
 import net.voxelindustry.voidheart.common.content.rune.SlateSize;
 import net.voxelindustry.voidheart.common.content.rune.complex.ComplexGraph;
 import net.voxelindustry.voidheart.common.content.rune.complex.ComplexLayout;
+import net.voxelindustry.voidheart.common.content.rune.complex.ComplexPattern;
+import net.voxelindustry.voidheart.common.content.rune.complex.ComplexPatterns;
 import net.voxelindustry.voidheart.common.content.rune.complex.FaceSurface;
 import net.voxelindustry.voidheart.common.content.rune.complex.GravingSpread;
 import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplex;
 import net.voxelindustry.voidheart.common.content.rune.complex.RuneFace;
 import net.voxelindustry.voidheart.common.content.rune.face.RuneKeys;
+import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -40,20 +47,35 @@ import java.util.Set;
 import static net.voxelindustry.voidheart.client.scene.ResearchScenes.id;
 
 /**
- * What a rune complex can run unattended: a tree farm and a quarry, each built, laid from a Graven Tablet with its runes pinned where they must go, and
- * then shown at work for a little while. Each complex is laid by the same layout the game uses, over the faces the scene's blocks offer, so it lies in the
+ * What runes laid on blocks can run: a furnace of a single rune, and a crop farm, a tree farm and a quarry, each a complex laid from a Graven Tablet with
+ * its runes pinned where they must go, then shown at work for a little while. Each scene uses only glyphs its research and those before it teach. Each complex is laid by the same layout the game uses, over the faces the scene's blocks offer, so it lies in the
  * scene where it would lie in the world.
  */
 public final class ComplexScenes
 {
     private static final int SCENE_COMPLEX = -1;
 
-    // The rune glyphs of each part, read as the game reads them; the farm's and the quarry's are those their game test proves work
-    private static final List<Glyph> PLANTER = List.of(Glyph.OFFERING, Glyph.TOUCH, Glyph.BLOCK, Glyph.TIDE);
-    private static final List<Glyph> FELLER  = List.of(Glyph.SUFFERING, Glyph.CHAIN, Glyph.BLOCK, Glyph.TIDE);
-    private static final List<Glyph> GLEANER = List.of(Glyph.SUFFERING, Glyph.BURST, Glyph.ITEM, Glyph.TIDE);
-    private static final List<Glyph> BREAKER = List.of(Glyph.SUFFERING, Glyph.BURST, Glyph.BLOCK, Glyph.TIDE);
-    private static final List<Glyph> STORE   = List.of(Glyph.SUFFERING, Glyph.TOUCH, Glyph.ITEM, Glyph.ANSWER);
+    // The furnace's glyphs, read as the game reads them; the farms and the quarry are the patterns players learn
+    private static final List<Glyph> SMELTER   = List.of(Glyph.FIERY, Glyph.TOUCH, Glyph.ITEM, Glyph.SIGNAL);
+    private static final List<Glyph> FIRER     = List.of(Glyph.FIERY, Glyph.TOUCH, Glyph.BLOCK, Glyph.SIGNAL);
+
+    // The furnace: a rune on the ground for what lies on it, and one on a wall for the block set against it, each with a button beside it
+    public static final RuneFace SMELTER_FACE   = new RuneFace(new BlockPos(-1, -1, 0), Direction.UP);
+    public static final BlockPos SMELTER_BUTTON = new BlockPos(-2, 0, 0);
+    public static final RuneFace FIRER_FACE     = new RuneFace(new BlockPos(2, 0, -1), Direction.SOUTH);
+    public static final BlockPos FIRER_BUTTON   = new BlockPos(2, 1, -1);
+    private static final int     ORE            = 16;
+
+    // The crop farm: a row of farmland from the planter's barrel to the harvester's wall
+    public static final int      ROW         = 6;
+    public static final BlockPos SEEDS       = new BlockPos(-1, 0, 0);
+    public static final BlockPos CROP_STORE  = new BlockPos(ROW, 0, 2);
+    public static final BlockPos WATER       = new BlockPos(2, -1, -1);
+    /** Each barrel is set in a wall whose foot meets the ground beside the row: a lone block's faces join no others, so a tablet could lay nothing from it. */
+    public static final List<BlockPos> CROP_WALLS = List.of(new BlockPos(-1, 0, 1), new BlockPos(-1, 0, 2), new BlockPos(ROW, 0, 0), new BlockPos(ROW, 0, 1));
+    public static final RuneFace CROP_START  = new RuneFace(SEEDS, Direction.EAST);
+    /** Where the harvester and the store are pinned, in their order. */
+    public static final List<RuneFace> CROP_PINS = List.of(new RuneFace(new BlockPos(ROW, 0, 0), Direction.WEST), new RuneFace(CROP_STORE, Direction.WEST));
 
     // The tree farm, around the spot the sapling stands on
     public static final BlockPos  SPOT       = BlockPos.ZERO;
@@ -167,28 +189,38 @@ public final class ComplexScenes
 
     private static Rune rune(List<Glyph> glyphs, SlateSize slate)
     {
-        var rune = RunePacking.pack(glyphs, RuneCarrier.COMPLEX_NODE, slate, slate);
+        return rune(glyphs, slate, RuneCarrier.COMPLEX_NODE);
+    }
+
+    private static Rune rune(List<Glyph> glyphs, SlateSize slate, RuneCarrier carrier)
+    {
+        var rune = RunePacking.pack(glyphs, carrier, slate, slate);
         if (rune == null)
-            throw new IllegalStateException(glyphs + " should read as a rune of a complex on a " + slate + " slate");
+            throw new IllegalStateException(glyphs + " should read on " + carrier + " on a " + slate + " slate");
         return rune;
+    }
+
+    private static Design designOf(ComplexPattern pattern)
+    {
+        return new Design(pattern.design().nodes(), pattern.design().graph());
+    }
+
+    /** The crop farm's tablet: planter, harvester and store; the harvester carries seeds to the planter first, then the rest to the store. */
+    public static Design cropDesign()
+    {
+        return designOf(ComplexPatterns.named("crop_farm"));
     }
 
     /** The tree farm's tablet: planter, feller, gleaner and store; the feller carries to the store, the gleaner to the planter first, then the store. */
     public static Design farmDesign()
     {
-        var runes = List.of(rune(PLANTER, SlateSize.LESSER), rune(FELLER, SlateSize.GREATER), rune(GLEANER, SlateSize.GREATER), rune(STORE, SlateSize.LESSER));
-        var graph = new ComplexGraph(runes.stream().map(Rune::slate).toList(),
-                List.of(new ComplexGraph.Edge(1, 3), new ComplexGraph.Edge(2, 0), new ComplexGraph.Edge(2, 3)));
-        return new Design(runes, graph);
+        return designOf(ComplexPatterns.named("tree_farm"));
     }
 
     /** The quarry's tablet: two breakers, each carrying to the first store, then the second. */
     public static Design quarryDesign()
     {
-        var runes = List.of(rune(BREAKER, SlateSize.GREATER), rune(BREAKER, SlateSize.GREATER), rune(STORE, SlateSize.LESSER), rune(STORE, SlateSize.LESSER));
-        var graph = new ComplexGraph(runes.stream().map(Rune::slate).toList(),
-                List.of(new ComplexGraph.Edge(0, 2), new ComplexGraph.Edge(0, 3), new ComplexGraph.Edge(1, 2), new ComplexGraph.Edge(1, 3)));
-        return new Design(runes, graph);
+        return designOf(ComplexPatterns.named("quarry"));
     }
 
     /**
@@ -236,12 +268,13 @@ public final class ComplexScenes
     /**
      * The tablet used on the first rune's face, a sneak-use pinning each rune after it, the ghost following each, and the complex laid by a last use.
      *
-     * @param opens whether the first rune's block opens on a use, as a barrel, so the tablet is sneak-used on it too
+     * @param opens     whether the first rune's block opens on a use, as a barrel, so the tablet is sneak-used on it too
+     * @param namedOver how far over each rune its name stands, clear of the click shown on it: more for a wider view
      *
      * @return the complex as laid
      */
     private static LaidComplex layWithPins(Stage stage, Design design, RuneFace start, List<RuneFace> pins, int layStep, int firstClick, int pinEvery,
-                                           List<Component> names, boolean opens)
+                                           List<Component> names, boolean opens, double namedOver)
     {
         var scene = stage.scene;
         var surface = stage.surface();
@@ -277,7 +310,7 @@ public final class ComplexScenes
         var laid = laid(design, layout(design, surface, start, pins));
         // Each rune named over where it goes while it is the one being placed, so the names never pile up
         for (int node = 0; node < laid.nodes().size() && node < names.size(); node++)
-            scene.label(firstClick + pinEvery * node, scene.at(firstClick + pinEvery * (node + 1)), middle(laid.nodes().get(node), 0.35).add(0, 1.6, 0),
+            scene.label(firstClick + pinEvery * node, scene.at(firstClick + pinEvery * (node + 1)), middle(laid.nodes().get(node), 0.35).add(0, namedOver, 0),
                     names.get(node));
         return laid;
     }
@@ -287,12 +320,232 @@ public final class ComplexScenes
         return Component.translatable("voidheart.scene." + scene + "." + part);
     }
 
-    // ---------------------------------------------------------------------------------------------------------------------------------------- tree farm
-
     private static BlockState barrel(Direction facing)
     {
         return Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, facing);
     }
+
+    // ------------------------------------------------------------------------------------------------------------------------------------------ smelter
+
+    private static BlockState button(boolean pressed)
+    {
+        return Blocks.STONE_BUTTON.defaultBlockState().setValue(ButtonBlock.FACE, AttachFace.FLOOR).setValue(ButtonBlock.POWERED, pressed);
+    }
+
+    /** A rune graved alone on a face, as its slate lays it: a Lesser one covers the face it was used on. */
+    private static LaidComplex alone(List<Glyph> glyphs, RuneFace face)
+    {
+        return new LaidComplex(SCENE_COMPLEX, List.of(new LaidComplex.Node(rune(glyphs, SlateSize.LESSER, RuneCarrier.FACE), List.of(face))), List.of());
+    }
+
+    private static ItemStack slate(LaidComplex laid)
+    {
+        // Unset where the game's items are not registered, as in a unit test
+        if (RuneContent.LESSER_SLATE == null)
+            return ItemStack.EMPTY;
+        var slate = new ItemStack(RuneContent.LESSER_SLATE);
+        slate.set(VoidHeartDataComponents.RUNE, laid.nodes().getFirst().rune());
+        return slate;
+    }
+
+    /** A slate brought to a face and sneak-used on it, the rune's glyphs named over it until {@code named}. */
+    private static void grave(Scene.Builder scene, LaidComplex laid, RuneFace face, int at, Moment named, Component name)
+    {
+        var into = onFace(face);
+        scene.flight(at - 14, 12, scene.at(at + 2), slate(laid), into.add(0.6, 1.4, 1.4), into);
+        scene.sneakClick(at, into);
+        scene.label(at + 4, named, into.add(0, 1.3, 0), name);
+    }
+
+    static Scene smelter()
+    {
+        var scene = Scene.builder(id("rune_smelter"));
+        scene.floor(-4, -3, 4, 3, -1, Blocks.SMOOTH_STONE.defaultBlockState());
+        var item = alone(SMELTER, SMELTER_FACE);
+        var block = alone(FIRER, FIRER_FACE);
+        var onRune = onFace(SMELTER_FACE);
+        var set = FIRER_FACE.block().relative(FIRER_FACE.facing());
+
+        var near = new SceneView(205, 45, 4.5F, -1, 0.3F, 0);
+        var wall = new SceneView(205, 32, 4.5F, 2, 0.6F, -0.3F);
+        var both = new SceneView(200, 38, 7, 0.5F, 0.3F, 0);
+
+        // Graved from its slate on the top of a block, a button beside it
+        scene.use("grave", 90, near, onRune);
+        scene.place(4, SMELTER_BUTTON, button(false));
+        int graved = 34;
+        grave(scene, item, SMELTER_FACE, graved, scene.next(), name("rune_smelter", "item"));
+        var itemGraved = scene.at(graved + 2);
+
+        // A stack dropped on it, and the button's pulse smelts the whole of it where it lies
+        var firings = new ArrayList<Firing>();
+        scene.use("drop", 110, near, onRune);
+        var lying = onRune.add(0, 0.05, 0);
+        int pressed = 44;
+        scene.flight(4, 12, scene.at(pressed + 3), new ItemStack(Items.RAW_IRON, ORE), lying.add(0.5, 1.6, 1), lying);
+        pulse(scene, SMELTER_BUTTON, pressed);
+        firings.add(new Firing(scene.at(pressed + 1), 0));
+        scene.puff(pressed + 3, SceneFx.poof(lying.add(0, 0.15, 0), new Vec3(0.3, 0.15, 0.3)));
+        scene.particles(pressed + 2, scene.at(pressed + 16), SceneFx.flame(lying, 0.3));
+        scene.flight(pressed + 3, 0, scene.next(), new ItemStack(Items.IRON_INGOT, ORE), lying, lying);
+        scene.complex(itemGraved, Moment.NEVER, item, false, itemGraved, firings);
+
+        // Block in place of Item, on a wall: the block set against it is smelted in place
+        var fired = new ArrayList<Firing>();
+        scene.use("block", 170, wall, onFace(FIRER_FACE));
+        scene.place(4, FIRER_FACE.block(), Blocks.STONE_BRICKS.defaultBlockState());
+        scene.place(8, FIRER_BUTTON, button(false));
+        int carved = 36;
+        grave(scene, block, FIRER_FACE, carved, scene.at(90), name("rune_smelter", "on_block"));
+        var blockGraved = scene.at(carved + 2);
+        scene.place(94, set, Blocks.SAND.defaultBlockState());
+        pulse(scene, FIRER_BUTTON, 120);
+        fired.add(new Firing(scene.at(121), 0));
+        scene.puff(123, SceneFx.poof(Vec3.atCenterOf(set), new Vec3(0.5, 0.5, 0.5)));
+        scene.place(123, set, Blocks.GLASS.defaultBlockState());
+        scene.complex(blockGraved, Moment.NEVER, block, false, blockGraved, fired);
+
+        scene.step("charge", 80, both, onRune);
+        return scene.build();
+    }
+
+    /** A button pressed, and let up as soon as a stone one lets go. */
+    private static void pulse(Scene.Builder scene, BlockPos button, int at)
+    {
+        scene.click(at, Vec3.atBottomCenterOf(button).add(0, 0.1, 0));
+        scene.place(at, button, button(true));
+        scene.place(at + 20, button, button(false));
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------------------------------- crop farm
+
+    /** What the crop farm stands on and in, laid out the scene's way, for its game test to build in the world: everything but the ground round the row. */
+    public static Map<BlockPos, BlockState> cropField()
+    {
+        var blocks = new LinkedHashMap<BlockPos, BlockState>();
+        blocks.put(WATER, Blocks.WATER.defaultBlockState());
+        for (int x = 0; x < ROW; x++)
+            blocks.put(new BlockPos(x, -1, 0), Blocks.FARMLAND.defaultBlockState().setValue(FarmlandBlock.MOISTURE, FarmlandBlock.MAX_MOISTURE));
+        blocks.put(SEEDS, barrel(Direction.EAST));
+        for (var wall : CROP_WALLS)
+            blocks.put(wall, Blocks.STONE.defaultBlockState());
+        blocks.put(CROP_STORE, barrel(Direction.WEST));
+        return blocks;
+    }
+
+    private static BlockState wheat(int age)
+    {
+        return Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, age);
+    }
+
+    static Scene cropFarm()
+    {
+        var design = cropDesign();
+        var builder = Scene.builder(id("rune_crop_farm"));
+        var stage = new Stage(builder);
+        var field = cropField();
+        stage.floor(-2, -3, ROW + 1, 3, -1, Blocks.PODZOL.defaultBlockState(), field.keySet());
+
+        // The harvester and the store face west, the planter east: the first are seen from the south-west and the planter from the south-east
+        var whole = new SceneView(205, 42, 9, 2.5F, 0, 0.3F);
+        var east = new SceneView(225, 38, 8, 3.2F, 0.2F, 0.6F);
+        var west = new SceneView(140, 38, 5.5F, 0.2F, 0.2F, 0.4F);
+        var above = new SceneView(170, 48, 8.5F, 2.5F, 0, 0.3F);
+
+        var seeds = new ItemStack(Items.WHEAT_SEEDS);
+        var planterAt = onFace(CROP_START);
+        var harvesterAt = onFace(CROP_PINS.get(0));
+        var storeAt = onFace(CROP_PINS.get(1));
+
+        builder.step("build", 100, whole, new Vec3(ROW / 2.0, 0, 0.5));
+        field.forEach((pos, state) ->
+        {
+            if (pos.getY() < 0)
+                stage.place(0, pos, state);
+        });
+        stage.place(14, SEEDS, barrel(Direction.EAST));
+        builder.highlight(14, builder.next(), SEEDS);
+        for (int index = 0; index < CROP_WALLS.size(); index++)
+            stage.place((index < 2 ? 22 : 38) + index % 2 * 4, CROP_WALLS.get(index), Blocks.STONE.defaultBlockState());
+        stage.place(50, CROP_STORE, barrel(Direction.WEST));
+        builder.highlight(50, builder.next(), CROP_STORE);
+
+        // The tablet used on the seed barrel, the harvester and the store pinned, and laid
+        int lay = 1;
+        builder.use("lay", 170, east, harvesterAt);
+        builder.seeThrough(0, builder.next(), Vec3.atCenterOf(SEEDS), 1.2F);
+        var names = List.of(name("rune_crop_farm", "planter"), name("rune_crop_farm", "harvester"), name("rune_crop_farm", "store"));
+        var laid = layWithPins(stage, design, CROP_START, CROP_PINS, lay, 14, 34, names, true, 2.2);
+        int laidAt = 14 + 2 + 34 * (CROP_PINS.size() + 1);
+        float spread = GravingSpread.done(laid.nodes().size());
+
+        // The harvester keyed while it is in sight, then the planter from the other side, and its barrel filled
+        int reaperKeyed = laidAt + (int) spread + 12;
+        builder.flight(reaperKeyed - 12, 10, builder.at(reaperKeyed + 2), seeds, harvesterAt.add(-0.9, 0.9, 0.9), harvesterAt);
+        builder.sneakClick(reaperKeyed, harvesterAt);
+        var reaper = keyed(laid, 1, Items.WHEAT_SEEDS);
+        var keyedAll = keyed(reaper, 0, Items.WHEAT_SEEDS);
+
+        int key = 2;
+        var inBarrel = Vec3.atCenterOf(SEEDS).add(0, 0.6, 0);
+        // Once the camera has come round to the planter
+        int sowerKeyed = 40;
+        builder.use("key", 110, west, planterAt);
+        builder.flight(sowerKeyed - 12, 10, builder.at(sowerKeyed + 2), seeds, planterAt.add(0.9, 0.8, 0.9), planterAt);
+        builder.sneakClick(sowerKeyed, planterAt);
+        builder.flight(60, 12, builder.at(74), new ItemStack(Items.WHEAT_SEEDS, 16), inBarrel.add(0.4, 1.5, 0.8), inBarrel);
+
+        builder.complex(new Moment(lay, laidAt), new Moment(lay, reaperKeyed), laid, false, new Moment(lay, laidAt),
+                List.of(new Firing(new Moment(lay, laidAt + (int) spread), 0)));
+        builder.complex(new Moment(lay, reaperKeyed), new Moment(key, sowerKeyed), reaper, false, Moment.NEVER, List.of());
+
+        var firings = new ArrayList<Firing>();
+
+        // Beat by beat the planter sows the row, the nearest bare farmland first
+        builder.step("sow", 20 + ROW * 16, above, new Vec3(ROW / 2.0, 0.4, 0.5));
+        for (int x = 0; x < ROW; x++)
+            sow(builder, stage, firings, x, 8 + x * 16, seeds, planterAt);
+
+        // The crops ripen each at its own pace, and the harvester takes the nearest ripe one, its seeds back to the planter and its wheat to the store
+        builder.step("reap", 200, above, new Vec3(ROW / 2.0, 0.4, 0.5));
+        // Of these only the ones reaped ripen before the scene ends, so none stands ripe with the harvester idle
+        int[] ripe = { 220, 160, 250, 48, 96, 60 };
+        for (int x = 0; x < ROW; x++)
+        {
+            stage.place(ripe[x] / 3, new BlockPos(x, 0, 0), wheat(3));
+            stage.place(ripe[x] * 2 / 3, new BlockPos(x, 0, 0), wheat(5));
+        }
+        int[] reaped = { 3, 5, 4 };
+        for (int x : reaped)
+            stage.place(ripe[x], new BlockPos(x, 0, 0), wheat(CropBlock.MAX_AGE));
+        for (int index = 0; index < reaped.length; index++)
+        {
+            var crop = new BlockPos(reaped[index], 0, 0);
+            var middle = Vec3.atCenterOf(crop);
+            // Each a beat after it ripens, the harvester taking the nearest to it that is ripe
+            int at = 56 + index * 26;
+            firings.add(new Firing(builder.at(at), 1));
+            stage.clear(at + 2, crop);
+            builder.particles(at + 2, builder.at(at + 12), SceneFx.crumbs(seeds, middle, planterAt));
+            builder.particles(at + 2, builder.at(at + 12), SceneFx.crumbs(new ItemStack(Items.WHEAT), middle, storeAt));
+            sow(builder, stage, firings, reaped[index], at + 20, seeds, planterAt);
+        }
+        builder.label(140, Moment.NEVER, new Vec3(4.5, 1.6, 0.5), name("rune_crop_farm", "again"));
+
+        builder.complex(new Moment(key, sowerKeyed), Moment.NEVER, keyedAll, false, Moment.NEVER, firings);
+        return builder.build();
+    }
+
+    /** The planter setting a seed from its barrel on a bare farmland of the row. */
+    private static void sow(Scene.Builder builder, Stage stage, List<Firing> firings, int x, int at, ItemStack seeds, Vec3 planter)
+    {
+        var crop = new BlockPos(x, 0, 0);
+        firings.add(new Firing(builder.at(at), 0));
+        builder.particles(at, builder.at(at + 6), SceneFx.crumbs(seeds, planter, Vec3.atBottomCenterOf(crop).add(0, 0.2, 0)));
+        stage.place(at + 6, crop, wheat(0));
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------------------------------- tree farm
 
     /** A small spruce as bone meal grows one: a trunk of six, its boughs wide and narrow by turns up to a tip. */
     public static List<BlockPos> leaves()
@@ -353,7 +606,7 @@ public final class ComplexScenes
         builder.seeThrough(0, builder.next(), new Vec3(-0.2, 0.4, -0.4), 1.2F);
         var names = List.of(name("rune_tree_farm", "planter"), name("rune_tree_farm", "feller"), name("rune_tree_farm", "gleaner"),
                 name("rune_tree_farm", "store"));
-        var laid = layWithPins(stage, design, FARM_START, FARM_PINS, lay, 14, 34, names, true);
+        var laid = layWithPins(stage, design, FARM_START, FARM_PINS, lay, 14, 34, names, true, 1.6);
         int laidAt = 14 + 2 + 34 * (FARM_PINS.size() + 1);
         float spread = GravingSpread.done(laid.nodes().size());
 
@@ -553,7 +806,7 @@ public final class ComplexScenes
         builder.use("lay", 200, under, onFace(QUARRY_START));
         var breakerName = name("rune_quarry", "breaker");
         var storeName = name("rune_quarry", "store");
-        var laid = layWithPins(stage, design, QUARRY_START, QUARRY_PINS, lay, 14, 34, List.of(breakerName, breakerName, storeName, storeName), false);
+        var laid = layWithPins(stage, design, QUARRY_START, QUARRY_PINS, lay, 14, 34, List.of(breakerName, breakerName, storeName, storeName), false, 1.6);
         int laidAt = 14 + 2 + 34 * (QUARRY_PINS.size() + 1);
         float spread = GravingSpread.done(laid.nodes().size());
         var firings = new ArrayList<Firing>();

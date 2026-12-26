@@ -26,8 +26,14 @@ public final class RuinGround
      */
     public static boolean accepts(int startX, int startZ, IntBinaryOperator surface, IntBinaryOperator floor, int maxRelief)
     {
-        return passes(startX, startZ, REACH, STEP, surface, floor, maxRelief)
-               && passes(startX, startZ, REACH + RIM, 1, surface, floor, maxRelief);
+        return accepts(startX, startZ, REACH, surface, floor, maxRelief);
+    }
+
+    /** @param reach how far the ruin's blocks may fall from its start on either side */
+    public static boolean accepts(int startX, int startZ, int reach, IntBinaryOperator surface, IntBinaryOperator floor, int maxRelief)
+    {
+        return passes(startX, startZ, reach, STEP, surface, floor, maxRelief)
+               && passes(startX, startZ, reach + RIM, 1, surface, floor, maxRelief);
     }
 
     private static boolean passes(int startX, int startZ, int reach, int step, IntBinaryOperator surface, IntBinaryOperator floor, int maxRelief)

@@ -20,6 +20,8 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.screen.PinnedPage;
+import net.voxelindustry.voidheart.common.config.VoidHeartConfig;
 import net.voxelindustry.voidheart.common.content.essence.EssenceStorage;
 import net.voxelindustry.voidheart.common.content.essence.EssenceType;
 import net.voxelindustry.voidheart.common.content.essence.RavenousStorageTile;
@@ -317,6 +319,35 @@ public final class GameTestKit
         });
         if (saved.width() > 0)
             resize(context, saved.width(), saved.height(), saved.guiScale());
+    }
+
+    /** What the player's config pins, for a test that pins or unpins to hand back. */
+    public record Pins(String page, String litany, String guide, String pattern)
+    {
+    }
+
+    public static Pins savePins(ClientGameTestContext context)
+    {
+        return context.computeOnClient(minecraft ->
+        {
+            var config = VoidHeartConfig.HANDLER.instance();
+            return new Pins(config.researchPinnedPage, config.researchPinnedLitany, config.researchPinnedGuide, config.researchPinnedPattern);
+        });
+    }
+
+    public static void restorePins(ClientGameTestContext context, Pins saved)
+    {
+        context.runOnClient(minecraft ->
+        {
+            // Unpinning first forgets the card last drawn
+            PinnedPage.unpin();
+            var config = VoidHeartConfig.HANDLER.instance();
+            config.researchPinnedPage = saved.page();
+            config.researchPinnedLitany = saved.litany();
+            config.researchPinnedGuide = saved.guide();
+            config.researchPinnedPattern = saved.pattern();
+            VoidHeartConfig.HANDLER.save();
+        });
     }
 
     public static void rightClick(ClientGameTestContext context)

@@ -143,6 +143,9 @@ public class VoidHeartConfig
     @SerialEntry(value = "research_pinned_guide", comment = "The research guide pinned to the screen, set from the guide itself, empty for none")
     public String researchPinnedGuide = "";
 
+    @SerialEntry(value = "research_pinned_pattern", comment = "The rune pattern pinned to the screen, set at the Graving Table or from its research, empty for none")
+    public String researchPinnedPattern = "";
+
     @AutoGen(category = RESEARCH)
     @FloatSlider(min = 0.01F, max = 5, step = 0.01F, format = "%.2f")
     @SerialEntry(value = "knowledge_base_rate", comment = "Knowledge per second a repository gathers, before research")

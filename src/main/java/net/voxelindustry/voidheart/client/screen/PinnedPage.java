@@ -23,6 +23,9 @@ import net.minecraft.world.inventory.CraftingMenu;
 import net.voxelindustry.voidheart.common.config.VoidHeartConfig;
 import net.voxelindustry.voidheart.common.content.research.PinnedPayloads;
 import net.voxelindustry.voidheart.common.content.research.RecipeSheet;
+import net.voxelindustry.voidheart.common.content.rune.GravingPrice;
+import net.voxelindustry.voidheart.common.content.rune.complex.ComplexPattern;
+import net.voxelindustry.voidheart.common.content.rune.complex.ComplexPatterns;
 import net.voxelindustry.voidheart.mixin.client.ContainerScreenHoveredSlotAccessor;
 import org.jspecify.annotations.Nullable;
 
@@ -34,8 +37,8 @@ import java.util.Map;
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * One research page pinned to the screen while the player builds: a card of how its item is made, of a litany, or of a guide such as the Chart of
- * Habits, in the corner of the world and beside any inventory with room for it. The page pins and unpins it, as does the pin's mark on the card beside any screen, and the read key held over nothing opens it
+ * One research page pinned to the screen while the player builds: a card of how its item is made, of a litany, of a rune pattern, or of a
+ * guide such as the Chart of Habits, in the corner of the world and beside any inventory with room for it. The page pins and unpins it, as does the pin's mark on the card beside any screen, and the read key held over nothing opens it
  * again. Beside a container it marks what the container holds and offers to take what the craft lacks, and beside a crafting table it offers to lay the
  * craft out.
  */
@@ -62,6 +65,9 @@ public final class PinnedPage
     private static @Nullable ResearchItemPage card;
     private static final LitanyCard           litanyCard = new LitanyCard();
     private static final HabitsCard           habitsCard = new HabitsCard();
+    private static final PatternCard          patternCard = new PatternCard();
+    /** Whether the pattern's card was drawn beside the open screen this frame, so its pin's mark takes a click. */
+    private static boolean                    patternBeside;
     /** Whether the guide's card was drawn beside the open screen this frame, so its pin's mark and tooltips answer the cursor. */
     private static boolean                    guideBeside;
     private static HabitsCard.@Nullable Model guideModel;
@@ -136,6 +142,18 @@ public final class PinnedPage
         return saved.isEmpty() ? null : Identifier.tryParse(saved);
     }
 
+    /** The rune pattern pinned, or null when none is. */
+    public static @Nullable Identifier pinnedPattern()
+    {
+        var saved = VoidHeartConfig.HANDLER.instance().researchPinnedPattern;
+        return saved.isEmpty() ? null : Identifier.tryParse(saved);
+    }
+
+    public static boolean isPatternPinned(Identifier pattern)
+    {
+        return pattern.equals(pinnedPattern());
+    }
+
     public static boolean isGuidePinned(Identifier guide)
     {
         return guide.equals(pinnedGuide());
@@ -154,7 +172,7 @@ public final class PinnedPage
     /** Whether anything is pinned, an item's page or a litany's. */
     public static boolean anyPinned()
     {
-        return pinned() != null || pinnedLitany() != null || pinnedGuide() != null;
+        return pinned() != null || pinnedLitany() != null || pinnedGuide() != null || pinnedPattern() != null;
     }
 
     /** Pins the page, or unpins it if it was the one pinned. Only one page is pinned at once, so pinning it unpins a litany. */
@@ -164,6 +182,7 @@ public final class PinnedPage
         config.researchPinnedPage = isPinned(item) ? "" : item.toString();
         config.researchPinnedLitany = "";
         config.researchPinnedGuide = "";
+        config.researchPinnedPattern = "";
         VoidHeartConfig.HANDLER.save();
         forget();
     }
@@ -175,6 +194,7 @@ public final class PinnedPage
         config.researchPinnedLitany = isLitanyPinned(litany) ? "" : litany.toString();
         config.researchPinnedPage = "";
         config.researchPinnedGuide = "";
+        config.researchPinnedPattern = "";
         VoidHeartConfig.HANDLER.save();
         forget();
     }
@@ -184,8 +204,21 @@ public final class PinnedPage
     {
         var config = VoidHeartConfig.HANDLER.instance();
         config.researchPinnedGuide = isGuidePinned(guide) ? "" : guide.toString();
+        config.researchPinnedPattern = "";
         config.researchPinnedPage = "";
         config.researchPinnedLitany = "";
+        VoidHeartConfig.HANDLER.save();
+        forget();
+    }
+
+    /** Pins a rune pattern in place of whatever was pinned. */
+    public static void pinPattern(Identifier pattern)
+    {
+        var config = VoidHeartConfig.HANDLER.instance();
+        config.researchPinnedPattern = pattern.toString();
+        config.researchPinnedPage = "";
+        config.researchPinnedLitany = "";
+        config.researchPinnedGuide = "";
         VoidHeartConfig.HANDLER.save();
         forget();
     }
@@ -197,6 +230,7 @@ public final class PinnedPage
         config.researchPinnedPage = "";
         config.researchPinnedLitany = "";
         config.researchPinnedGuide = "";
+        config.researchPinnedPattern = "";
         VoidHeartConfig.HANDLER.save();
         forget();
     }
@@ -293,11 +327,20 @@ public final class PinnedPage
         return guideModel;
     }
 
+    /** The pinned rune pattern, or null while the research teaching it is hidden from the player, as a pin carried into another world may be. */
+    static @Nullable ComplexPattern pattern(Minecraft minecraft)
+    {
+        var id = pinnedPattern();
+        if (id == null || minecraft.level == null)
+            return null;
+        return ComplexPatterns.byId(id).filter(pattern -> ResearchScreen.researchInSight(pattern.teacher())).orElse(null);
+    }
+
     /** Whether a card is drawn now, for tests: in the world or beside the open screen. */
     public static boolean showing()
     {
         var minecraft = Minecraft.getInstance();
-        return card(minecraft) != null || litany(minecraft) != null || guide(minecraft) != null;
+        return card(minecraft) != null || litany(minecraft) != null || guide(minecraft) != null || pattern(minecraft) != null;
     }
 
     /** What the player carries of each temper's shards. */
@@ -326,6 +369,16 @@ public final class PinnedPage
         };
     }
 
+    /** What laying the pinned pattern on a tablet takes, or null once the player carries it laid. */
+    private static @Nullable List<PatternCard.Need> patternNeeds(Minecraft minecraft, ComplexPattern pattern)
+    {
+        if (PatternCard.carries(minecraft.player, pattern))
+            return null;
+        // A pattern of one rune is meant for a slate first, whose glyphs are then its whole price
+        var price = pattern.single() ? GravingPrice.of(pattern.design().nodes().getFirst().placements()) : GravingPrice.of(pattern.design());
+        return PatternCard.needs(price, minecraft.player, PatternCard.Reach.NOTHING);
+    }
+
     private static void extractHud(GuiGraphicsExtractor graphics, DeltaTracker delta)
     {
         var minecraft = Minecraft.getInstance();
@@ -337,6 +390,18 @@ public final class PinnedPage
             var footer = ReadKey.READ.isUnbound() ? null : Component.translatable(MODID + ".research.pin.read", ReadKey.READ.getTranslatedKeyMessage());
             // The chart is a row per habit, so it is given more of the screen's height than a recipe's card
             habitsCard.extract(graphics, minecraft.font, MARGIN, MARGIN, graphics.guiHeight() * 2 / 3, guide, footer, -1, -1);
+            return;
+        }
+        var pattern = pattern(minecraft);
+        if (pattern != null)
+        {
+            var footer = ReadKey.READ.isUnbound() ? List.<Component>of() : List.<Component>of(Component.translatable(MODID + ".research.pin.read", ReadKey.READ.getTranslatedKeyMessage()));
+            var needs = patternNeeds(minecraft, pattern);
+            var notes = new ArrayList<Component>(needs == null ? PatternCard.laying(pattern) : List.of());
+            notes.addAll(footer);
+            // How to lay it takes more lines than what it costs, and is what the card is for out there
+            int height = needs == null ? graphics.guiHeight() - MARGIN * 2 : graphics.guiHeight() * 2 / 3;
+            patternCard.extract(graphics, minecraft.font, MARGIN, MARGIN, height, pattern, needs, notes, null, -1, -1, 0);
             return;
         }
         var litany = litany(minecraft);
@@ -360,6 +425,7 @@ public final class PinnedPage
         shownBeside = null;
         litanyBeside = false;
         guideBeside = false;
+        patternBeside = false;
         besideBounds = null;
         var minecraft = Minecraft.getInstance();
         int left = ((ContainerScreenHoveredSlotAccessor) container).voidheart$leftPos();
@@ -374,6 +440,26 @@ public final class PinnedPage
             guideBeside = true;
             besideBounds = new ResearchItemPage.Rect(guideX, MARGIN, HabitsCard.WIDTH, drawn);
             var tooltip = habitsCard.tooltip(mouseX, mouseY);
+            if (!tooltip.isEmpty())
+            {
+                ResearchScreen.wrappedTooltip(graphics, minecraft.font, tooltip, mouseX, mouseY);
+                graphics.extractDeferredElements(mouseX, mouseY, partialTick);
+            }
+            return;
+        }
+        var pattern = pattern(minecraft);
+        if (pattern != null)
+        {
+            if (left < PatternCard.WIDTH + MARGIN * 2)
+                return;
+            graphics.nextStratum();
+            int patternX = Math.max(MARGIN, (left - PatternCard.WIDTH) / 2);
+            var needs = patternNeeds(minecraft, pattern);
+            int drawn = patternCard.extract(graphics, minecraft.font, patternX, MARGIN, graphics.guiHeight() - MARGIN * 2, pattern, needs,
+                    needs == null ? PatternCard.laying(pattern) : List.of(), null, mouseX, mouseY, partialTick);
+            patternBeside = true;
+            besideBounds = new ResearchItemPage.Rect(patternX, MARGIN, PatternCard.WIDTH, drawn);
+            var tooltip = patternCard.tooltip(mouseX, mouseY);
             if (!tooltip.isEmpty())
             {
                 ResearchScreen.wrappedTooltip(graphics, minecraft.font, tooltip, mouseX, mouseY);
@@ -505,6 +591,13 @@ public final class PinnedPage
             Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 0.8F));
             return true;
         }
+        if (patternBeside && patternCard.overPin(mouseX, mouseY))
+        {
+            unpin();
+            patternBeside = false;
+            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 0.8F));
+            return true;
+        }
         if (litanyBeside && litanyCard.overPin(mouseX, mouseY))
         {
             unpin();
@@ -549,6 +642,8 @@ public final class PinnedPage
             return habitsCard.pinPosition();
         if (litanyBeside)
             return litanyCard.pinPosition();
+        if (patternBeside)
+            return patternCard.pinPosition();
         return shownBeside == null ? null : shownBeside.cardPinPosition();
     }
 

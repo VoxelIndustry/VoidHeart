@@ -129,6 +129,18 @@ public class PinnedLitanyClientTest implements FabricClientGameTest
                 var cell = screen(minecraft).pinCellPosition(0, 0);
                 return screen(minecraft).pinTooltip(cell[0], cell[1]).stream().map(Component::getString).anyMatch(line -> line.contains("Contravoid"));
             });
+            // Block and Item are learned from research rather than a carving, and count as much
+            server.runOnServer(minecraft ->
+            {
+                knowledge(minecraft).grant(id("graven_faces"));
+                Knowledge.sendSnapshot(player(minecraft));
+            });
+            waitForClient(context, 40, "Once Block is known the glyph should say what it does to blocks", minecraft ->
+            {
+                var cell = screen(minecraft).pinCellPosition(0, 0);
+                return screen(minecraft).pinTooltip(cell[0], cell[1]).contains(Component.translatable("voidheart.foretell.target.block.contravoid")
+                        .withStyle(net.minecraft.ChatFormatting.GRAY));
+            });
             context.takeScreenshot("pinned-litany-lacking-glyph");
             hover(context, context.computeOnClient(minecraft -> screen(minecraft).pinCrystalPosition()));
             context.takeScreenshot("pinned-litany-lacking-shard");

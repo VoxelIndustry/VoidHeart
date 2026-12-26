@@ -11,12 +11,15 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.levelgen.GenerationStep;
+import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.voxelindustry.voidheart.common.ley.LeyLattice;
 import net.voxelindustry.voidheart.common.world.VoidMonolithFeature;
 import net.voxelindustry.voidheart.common.world.overworld.LevelRuinStructure;
 import net.voxelindustry.voidheart.common.world.overworld.LeyVeinFeature;
 import net.voxelindustry.voidheart.common.world.overworld.RuinOfferingProcessor;
+import net.voxelindustry.voidheart.common.world.overworld.ruin.RuneRuinPiece;
+import net.voxelindustry.voidheart.common.world.overworld.ruin.RuneRuinStructure;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusBiomeSource;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusChunkGenerator;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonBiomeSource;
@@ -40,6 +43,9 @@ public class VoidHeartWorld
         Registry.register(BuiltInRegistries.FEATURE_TYPE, Identifier.fromNamespaceAndPath(MODID, "ley_veins"), LeyVeinFeature.CODEC);
         Registry.register(BuiltInRegistries.STRUCTURE_PROCESSOR, Identifier.fromNamespaceAndPath(MODID, "ruin_offering"), RuinOfferingProcessor.CODEC);
         LevelRuinStructure.TYPE = Registry.register(BuiltInRegistries.STRUCTURE_TYPE, Identifier.fromNamespaceAndPath(MODID, "level_ruin"), () -> LevelRuinStructure.CODEC);
+        RuneRuinStructure.TYPE = Registry.register(BuiltInRegistries.STRUCTURE_TYPE, Identifier.fromNamespaceAndPath(MODID, "rune_ruin"), () -> RuneRuinStructure.CODEC);
+        RuneRuinPiece.TYPE = Registry.register(BuiltInRegistries.STRUCTURE_PIECE, Identifier.fromNamespaceAndPath(MODID, "rune_ruin"),
+                (StructurePieceType.ContextlessType) RuneRuinPiece::new);
         Registry.register(BuiltInRegistries.CHUNK_GENERATOR, Identifier.fromNamespaceAndPath(MODID, "dungeon_gen"), DungeonChunkGenerator.CODEC);
         Registry.register(BuiltInRegistries.BIOME_SOURCE, Identifier.fromNamespaceAndPath(MODID, "dungeon_biomes"), DungeonBiomeSource.CODEC);
         Registry.register(BuiltInRegistries.CHUNK_GENERATOR, Identifier.fromNamespaceAndPath(MODID, "daedalus_gen"), DaedalusChunkGenerator.CODEC);

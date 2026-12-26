@@ -61,6 +61,12 @@ public final class BloodInking
             pourer.sendOverlayMessage(Component.translatable(MODID + ".blood_ink.unknown"));
             return InteractionResult.FAIL;
         }
+        // A ruin pays for itself and drinks nothing
+        if (power.ruined())
+        {
+            pourer.sendOverlayMessage(Component.translatable(MODID + ".blood_ink.ruined"));
+            return InteractionResult.FAIL;
+        }
         if (power.fillInk(RuneBalance.BLOOD_INK, FacePower.inkCapacity(graved.complex().nodes().size())) == 0)
         {
             pourer.sendOverlayMessage(Component.translatable(MODID + ".blood_ink.full"));
