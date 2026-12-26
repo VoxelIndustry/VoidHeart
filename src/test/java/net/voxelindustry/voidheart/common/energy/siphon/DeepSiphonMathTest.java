@@ -161,8 +161,8 @@ class DeepSiphonMathTest
         for (long now = 0; now < STRAY_TICKS * 3L; now++)
             assertThat(notice.forgetStrays(now, false, _ -> false)).as("nobody near to look").isFalse();
         long arrival = STRAY_TICKS * 3L;
-        assertThat(notice.forgetStrays(arrival, true, mob -> !mob.equals(lost))).isFalse();
-        assertThat(notice.forgetStrays(arrival + STRAY_TICKS - 1, true, mob -> !mob.equals(lost))).isFalse();
+        for (long now = arrival; now < arrival + STRAY_TICKS; now++)
+            assertThat(notice.forgetStrays(now, true, mob -> !mob.equals(lost))).isFalse();
         assertThat(notice.waiting()).isZero();
         assertThat(notice.forgetStrays(arrival + STRAY_TICKS, true, mob -> !mob.equals(lost))).isTrue();
 
@@ -185,6 +185,21 @@ class DeepSiphonMathTest
         assertThat(notice.forgetStrays(STRAY_TICKS, false, _ -> false)).isFalse();
         assertThat(notice.forgetStrays(STRAY_TICKS, true, _ -> false)).isTrue();
         assertThat(notice.waiting()).isEqualTo(1);
+    }
+
+    @Test
+    void timeNoSiphonWatchedDoesNotCountTowardForgettingAStray()
+    {
+        var notice = new SiphonNotice();
+        notice.setBanked(NOTICE_PER_MOB);
+        climb(notice, notice.wave(0, true));
+        assertThat(notice.forgetStrays(100, true, _ -> false)).isFalse();
+
+        // The last siphon was taken down and set back once the player returned
+        long back = 100 + STRAY_TICKS * 2L;
+        for (long now = back; now < back + STRAY_TICKS; now++)
+            assertThat(notice.forgetStrays(now, true, _ -> false)).isFalse();
+        assertThat(notice.forgetStrays(back + STRAY_TICKS, true, _ -> false)).isTrue();
     }
 
     @Test

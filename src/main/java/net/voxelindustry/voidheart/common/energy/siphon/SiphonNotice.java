@@ -166,12 +166,11 @@ public final class SiphonNotice
      */
     public boolean forgetStrays(long now, boolean playerNear, Predicate<UUID> found)
     {
+        // Also when a player is near, since no siphon may have been left to ask while everyone was away
+        if (now > lastNearAt + 1)
+            missingSince.clear();
         if (!playerNear)
-        {
-            if (now > lastNearAt + 1)
-                missingSince.clear();
             return false;
-        }
         lastNearAt = now;
         return climbed.removeIf(mob ->
         {
