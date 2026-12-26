@@ -8,12 +8,18 @@ import java.util.Set;
  *
  * @param regenPerTick points refilled each tick once the wait is over
  * @param grudge       whether a Grudge Ward is set, warding the kind of hit that last broke the shield
+ * @param underFire    the share of its refill it keeps while it waits after a hit, unless the hit broke it
  */
-public record ShieldStats(float capacity, float regenPerTick, int delayTicks, Set<WardKind> wards, Optional<BreakEffect> breakEffect, boolean grudge)
+public record ShieldStats(float capacity, float regenPerTick, int delayTicks, Set<WardKind> wards, Optional<BreakEffect> breakEffect, boolean grudge, float underFire)
 {
     public ShieldStats(float capacity, float regenPerTick, int delayTicks, Set<WardKind> wards, Optional<BreakEffect> breakEffect)
     {
         this(capacity, regenPerTick, delayTicks, wards, breakEffect, false);
+    }
+
+    public ShieldStats(float capacity, float regenPerTick, int delayTicks, Set<WardKind> wards, Optional<BreakEffect> breakEffect, boolean grudge)
+    {
+        this(capacity, regenPerTick, delayTicks, wards, breakEffect, grudge, 0);
     }
 
     public static final int   MIN_DELAY_TICKS = 20;
@@ -29,6 +35,11 @@ public record ShieldStats(float capacity, float regenPerTick, int delayTicks, Se
 
     public ShieldStats withRegen(float regen)
     {
-        return new ShieldStats(capacity, regen, delayTicks, wards, breakEffect, grudge);
+        return new ShieldStats(capacity, regen, delayTicks, wards, breakEffect, grudge, underFire);
+    }
+
+    public ShieldStats refillingUnderFire(float share)
+    {
+        return new ShieldStats(capacity, regenPerTick, delayTicks, wards, breakEffect, grudge, share);
     }
 }

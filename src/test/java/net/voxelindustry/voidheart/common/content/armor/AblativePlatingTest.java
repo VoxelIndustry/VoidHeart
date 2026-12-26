@@ -15,30 +15,49 @@ import static org.assertj.core.api.Assertions.within;
 class AblativePlatingTest
 {
     private static final double HEIGHT = ArmorBalance.WEARER_HEIGHT;
+    private static final float  ROOM   = ArmorBalance.PLATING_THRESHOLD;
 
     @Test
     void takesWhatLiesPastTheThreshold()
     {
-        assertThat(ArmorDrain.platingTaken(17.3F, Long.MAX_VALUE)).isCloseTo(17.3F - ArmorBalance.PLATING_THRESHOLD, within(1E-4F));
-        assertThat(ArmorDrain.platingTaken(ArmorBalance.PLATING_THRESHOLD, Long.MAX_VALUE)).isZero();
-        assertThat(ArmorDrain.platingTaken(4, Long.MAX_VALUE)).isZero();
+        assertThat(ArmorDrain.platingTaken(17.3F, ROOM, Long.MAX_VALUE)).isCloseTo(17.3F - ROOM, within(1E-4F));
+        assertThat(ArmorDrain.platingTaken(ROOM, ROOM, Long.MAX_VALUE)).isZero();
+        assertThat(ArmorDrain.platingTaken(ROOM / 2, ROOM, Long.MAX_VALUE)).isZero();
+    }
+
+    @Test
+    void holdsManySmallBlowsAsOneHeavyOne()
+    {
+        var window = new PlatingWindow();
+        float lost = 0;
+        for (int tick = 0; tick < ArmorBalance.PLATING_WINDOW; tick += 5)
+        {
+            float let = 2 - ArmorDrain.platingTaken(2, window.room(tick), Long.MAX_VALUE);
+            window.lose(tick, let);
+            lost += let;
+        }
+        assertThat(lost).isCloseTo(ROOM, within(1E-4F));
+        // The first blow, of 2, is forgotten a window after it landed, and the second, of 1, five ticks later
+        assertThat(window.room(ArmorBalance.PLATING_WINDOW - 1)).isZero();
+        assertThat(window.room(ArmorBalance.PLATING_WINDOW)).isCloseTo(2, within(1E-4F));
+        assertThat(window.room(ArmorBalance.PLATING_WINDOW + 5)).isCloseTo(ROOM, within(1E-4F));
+    }
+
+    @Test
+    void forgetsBlowsFromBeforeTheClockWasSetBack()
+    {
+        var window = new PlatingWindow();
+        window.lose(1000, ROOM);
+        assertThat(window.room(10)).isEqualTo(ROOM);
     }
 
     @Test
     void takesOnlyAsMuchAsTheChargePays()
     {
         long threePoints = 3 * ArmorBalance.PLATING_DRAIN_PER_POINT;
-        assertThat(ArmorDrain.platingTaken(30, threePoints)).isCloseTo(3, within(1E-4F));
-        assertThat(ArmorDrain.platingTaken(30, 0)).isZero();
-        assertThat(ArmorDrain.platingCost(ArmorDrain.platingTaken(30, threePoints))).isEqualTo(threePoints);
-    }
-
-    @Test
-    void costsTheBriefsNumbers()
-    {
-        // A refitted cart's ram on Hard, about 17.3 felt, costs about 17k; a Normal lance under the threshold costs nothing
-        assertThat(ArmorDrain.platingCost(ArmorDrain.platingTaken(17.3F, Long.MAX_VALUE))).isBetween(16_000L, 17_500L);
-        assertThat(ArmorDrain.platingCost(ArmorDrain.platingTaken(5.5F, Long.MAX_VALUE))).isZero();
+        assertThat(ArmorDrain.platingTaken(30, ROOM, threePoints)).isCloseTo(3, within(1E-4F));
+        assertThat(ArmorDrain.platingTaken(30, ROOM, 0)).isZero();
+        assertThat(ArmorDrain.platingCost(ArmorDrain.platingTaken(30, ROOM, threePoints))).isEqualTo(threePoints);
     }
 
     @Test

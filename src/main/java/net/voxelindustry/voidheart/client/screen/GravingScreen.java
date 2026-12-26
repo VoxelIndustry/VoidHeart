@@ -2104,10 +2104,15 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     {
     }
 
+    private static boolean castsLitanies(RuneCarrier carrier)
+    {
+        return carrier == RuneCarrier.STAFF || carrier == RuneCarrier.ASSAULT_STAFF;
+    }
+
     /** The litany a staff's rune answers as for this player, as the server told which they know, or null: a staff casts it in place of its glyphs. */
     private @Nullable Identifier knownLitany(@Nullable Rune rune, RuneCarrier carrier)
     {
-        if (rune == null || carrier != RuneCarrier.STAFF || minecraft.level == null)
+        if (rune == null || !castsLitanies(carrier) || minecraft.level == null)
             return null;
         var answer = Litanies.shown(minecraft.level.registryAccess(), rune, carrier);
         return answer == null ? null : answer.id();
@@ -2116,7 +2121,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     /** The litany a staff's rune is laid as that this player doesn't know, which then answers as its glyphs, or null. */
     private @Nullable Identifier laidAsLitany(@Nullable Rune rune, RuneCarrier carrier, @Nullable Identifier known)
     {
-        if (known != null || rune == null || carrier != RuneCarrier.STAFF || minecraft.level == null)
+        if (known != null || rune == null || !castsLitanies(carrier) || minecraft.level == null)
             return null;
         var answer = Litanies.matching(minecraft.level.registryAccess(), rune, carrier, litany -> true);
         return answer == null ? null : answer.id();

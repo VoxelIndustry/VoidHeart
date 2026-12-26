@@ -1510,7 +1510,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             case "belt_flight_cost" -> wholeNumber(LevitationBalance.FLIGHT_COST);
             case "wing_flight_cost" -> wholeNumber(net.voxelindustry.voidheart.common.content.armor.ArmorBalance.LEVITATION_DRAIN);
             case "anchor_hold_cost" -> wholeNumber(net.voxelindustry.voidheart.common.content.armor.ArmorBalance.ANCHOR_HOLD_DRAIN);
-            case "plating_hearts" -> wholeNumber(net.voxelindustry.voidheart.common.content.armor.ArmorBalance.PLATING_THRESHOLD / 2);
+            case "guard_heart_cost" -> wholeNumber(net.voxelindustry.voidheart.common.content.armor.ArmorBalance.GUARD_DRAIN_PER_POINT * 2);
+            case "plating_hearts" -> String.format(Locale.ROOT, "%.1f", net.voxelindustry.voidheart.common.content.armor.ArmorBalance.PLATING_THRESHOLD / 2);
             case "plating_heart_cost" -> wholeNumber(net.voxelindustry.voidheart.common.content.armor.ArmorBalance.PLATING_DRAIN_PER_POINT * 2);
             case "arc_cost" -> wholeNumber(net.voxelindustry.voidheart.common.content.armor.ArmorBalance.ARC_DRAIN);
             case "arc_reach" -> wholeNumber(net.voxelindustry.voidheart.common.content.armor.ArmorBalance.ARC_REACH);

@@ -5,7 +5,7 @@ package net.voxelindustry.voidheart.common.content.armor;
  *
  * @param runeReserve     what its rune mounts and Assault Staff add to the capacity, sized to the runes set in them
  * @param intakes         how many void intakes it breathes charge in through while worn
- * @param ablativePlating the frame pays for the heavy part of a blow from its charge
+ * @param ablativePlating the frame pays from its charge for what its wearer would lose past a little health a second
  */
 public record ArmorStats(int batteries, boolean nightVision, boolean spectralLens, int exoskeletons, boolean levitation, boolean inertialAnchor,
                          boolean arcConductor, boolean walkingPylon, long runeReserve, int intakes, boolean ablativePlating)
@@ -84,7 +84,7 @@ public record ArmorStats(int batteries, boolean nightVision, boolean spectralLen
     public long fightDrain(UnderFrame under)
     {
         long moving = ArmorBalance.FIGHT_DRAIN - ArmorBalance.STANDING_DRAIN;
-        long drain = ArmorBalance.STANDING_DRAIN + Math.round(moving * under.walkShare());
+        long drain = ArmorBalance.STANDING_DRAIN + ArmorBalance.GUARD_FIGHT_DRAIN + Math.round(moving * under.walkShare());
         drain += exoskeletons * ArmorBalance.EXOSKELETON_FIGHT_DRAIN;
         if (nightVision)
             drain += under.nightVisionDrain(ArmorBalance.NIGHT_VISION_DRAIN);

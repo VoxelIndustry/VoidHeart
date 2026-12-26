@@ -30,7 +30,7 @@ public interface LitanyCast
     int cooldown();
 
     /**
-     * Casts it, once paid, from the carrier held in that hand.
+     * Casts it, once paid, from the carrier held in that hand, or from the Assault Staff while {@link AssaultStaff#firing} names one.
      */
     void cast(ServerLevel level, Player caster, InteractionHand hand);
 

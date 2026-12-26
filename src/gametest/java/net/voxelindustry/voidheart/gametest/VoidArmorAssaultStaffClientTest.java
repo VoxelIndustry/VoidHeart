@@ -5,6 +5,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -13,6 +14,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.render.KleinStarRender;
 import net.voxelindustry.voidheart.common.content.armor.ArmorBalance;
 import net.voxelindustry.voidheart.common.content.armor.ArmorDrain;
 import net.voxelindustry.voidheart.common.content.armor.ArmorGridKind;
@@ -23,21 +25,28 @@ import net.voxelindustry.voidheart.common.content.armor.ArmorModule;
 import net.voxelindustry.voidheart.common.content.armor.ArmorWear;
 import net.voxelindustry.voidheart.common.content.armor.VoidArmorContent;
 import net.voxelindustry.voidheart.common.content.armor.WornArmor;
+import net.voxelindustry.voidheart.common.content.kleinstar.KleinStarBalance;
+import net.voxelindustry.voidheart.common.content.kleinstar.KleinStarLitany;
 import net.voxelindustry.voidheart.common.content.rune.AssaultStaff;
 import net.voxelindustry.voidheart.common.content.rune.Glyph;
 import net.voxelindustry.voidheart.common.content.rune.GravingMenu;
 import net.voxelindustry.voidheart.common.content.rune.GravingTableBlock;
 import net.voxelindustry.voidheart.common.content.rune.GravingTableTile;
+import net.voxelindustry.voidheart.common.content.rune.Litanies;
 import net.voxelindustry.voidheart.common.content.rune.Rune;
 import net.voxelindustry.voidheart.common.content.rune.RuneBalance;
 import net.voxelindustry.voidheart.common.content.rune.RuneCarrier;
 import net.voxelindustry.voidheart.common.content.rune.RuneContent;
+import net.voxelindustry.voidheart.common.content.rune.RuneEffects;
 import net.voxelindustry.voidheart.common.content.rune.RuneHolders;
 import net.voxelindustry.voidheart.common.content.rune.SlateSize;
+import net.voxelindustry.voidheart.common.content.rune.TallymansCountLitany;
 import net.voxelindustry.voidheart.common.energy.storage.RubrumContent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
+import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 import org.jspecify.annotations.Nullable;
 
+import java.util.List;
 import java.util.UUID;
 
 import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
@@ -45,7 +54,8 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 /**
  * The Void Armor's Assault Staff. Laid on the Graving Table it is read as its own carrier and takes a staff's slate, a Supreme one included, with no memoriam
  * or ink. Set in the frame's limbs and worn, it takes a key after the racks'; pressed, it winds up without casting or paying, then lets a Fiery Bolt go at a
- * zombie for a fifth of a mount's price, and rests. Captures show the cannon on the frame from behind and before it, recoiling, and its key in the hotbar.
+ * zombie for a fifth of a mount's price, and rests. Captures show the cannon on the frame from behind and before it, recoiling, and its key in the hotbar. Every
+ * litany reads on it: a Tallyman's Count marks the zombie it looks at and a Klein Star grows on its muzzle, each at the litany's price and rest.
  */
 public class VoidArmorAssaultStaffClientTest implements FabricClientGameTest
 {
@@ -55,6 +65,8 @@ public class VoidArmorAssaultStaffClientTest implements FabricClientGameTest
     /** A staff's slate: no trigger glyph, as a staff needs none. */
     private static final Rune BOLT    = GearRuneClientTest.rune(SlateSize.GREATER, RuneCarrier.STAFF, Glyph.FIERY, Glyph.BOLT);
     private static final Rune SUPREME = GearRuneClientTest.rune(SlateSize.SUPREME, RuneCarrier.STAFF, Glyph.FIERY, Glyph.BOLT);
+
+    private static final Identifier TALLY = Identifier.fromNamespaceAndPath("voidheart", "tallymans_count");
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -84,6 +96,8 @@ public class VoidArmorAssaultStaffClientTest implements FabricClientGameTest
                 looks(context, server);
                 fire(context, server);
                 disarm(context, server);
+                swordHits(context, server);
+                litanies(context, server);
                 clearScene(server);
             }
             finally
@@ -137,9 +151,14 @@ public class VoidArmorAssaultStaffClientTest implements FabricClientGameTest
 
     private static ItemStack frame()
     {
+        return frame(BOLT);
+    }
+
+    private static ItemStack frame(Rune rune)
+    {
         var grids = ArmorGrids.EMPTY
                 .with(ArmorGridKind.CORE, new Placement(ArmorModule.BATTERY_CELL, 0, 0, 0))
-                .with(ArmorGridKind.LIMBS, new Placement(ArmorModule.ASSAULT_STAFF, 0, 0, 0, BOLT));
+                .with(ArmorGridKind.LIMBS, new Placement(ArmorModule.ASSAULT_STAFF, 0, 0, 0, rune));
         expect(grids.mounts().size() == 1, "The test frame should hold the staff, holds " + grids);
         var frame = new ItemStack(VoidArmorContent.VOID_ARMOR);
         frame.set(VoidArmorContent.ARMOR_GRIDS, grids);
@@ -257,6 +276,131 @@ public class VoidArmorAssaultStaffClientTest implements FabricClientGameTest
         context.getInput().pressKey(options -> options.keyHotbarSlots[0]);
         context.waitTicks(10);
         context.takeScreenshot("void-armor-assault-disarmed-first");
+    }
+
+    /**
+     * The frame's weight is behind the rack's sword, an exoskeleton or none.
+     */
+    private static void swordHits(ClientGameTestContext context, TestServerContext server)
+    {
+        clearScene(server);
+        var golem = server.computeOnServer(minecraft ->
+        {
+            var spawned = spawn(minecraft, EntityTypes.IRON_GOLEM, 0.5, FLAT_FEET, 3.5);
+            spawned.setNoAi(true);
+            return spawned.getUUID();
+        });
+        aimFrom(context, server, STAND.x, STAND.y, STAND.z, 0.5, FLAT_FEET + 1.2, 3.5, 20);
+        float before = server.computeOnServer(minecraft -> living(minecraft, golem).getHealth());
+        context.getInput().pressKey(options -> options.keyAttack);
+        waitFor(context, server, 10, "The sword should strike the golem", minecraft -> living(minecraft, golem).getHealth() < before);
+        float lost = before - server.computeOnServer(minecraft -> living(minecraft, golem).getHealth());
+        // An iron sword's 6, with the frame's weight behind it
+        expect(Math.abs(lost - 6 * (1 + ArmorBalance.FRAME_HIT)) < 0.01, "The frame should put its weight behind the sword, struck for " + lost);
+    }
+
+    private static void litanies(ClientGameTestContext context, TestServerContext server)
+    {
+        clearScene(server);
+        server.runOnServer(minecraft ->
+        {
+            knowledge(minecraft).attune(4);
+            var registries = minecraft.registryAccess();
+            registries.lookupOrThrow(Litanies.REGISTRY).listElements().forEach(entry ->
+            {
+                var id = entry.key().identifier();
+                var example = Litanies.castOf(id) == null ? null : Litanies.castOf(id).example();
+                if (example == null)
+                    return;
+                var answer = Litanies.matching(registries, example, RuneCarrier.ASSAULT_STAFF, any -> true);
+                expect(answer != null && answer.id().equals(id), "The Assault Staff should answer as " + id + ", answers " + answer);
+                expect((RuneEffects.resolve(example, RuneCarrier.ASSAULT_STAFF) == null) == (RuneEffects.resolve(example, RuneCarrier.STAFF) == null),
+                        id + " should read on the Assault Staff as on a Rune Staff");
+            });
+        });
+        for (var id : List.of(TALLY, KleinStarLitany.ID))
+            server.runCommand("execute as @p run voidheart rune litany learn " + id);
+        waitForClient(context, 60, "The client should be told it knows the litanies",
+                minecraft -> Litanies.knows(minecraft.player, TALLY) && Litanies.knows(minecraft.player, KleinStarLitany.ID));
+
+        // With nobody to count over it refuses, and takes nothing
+        load(context, server, TallymansCountLitany.ARRANGEMENT);
+        aimFrom(context, server, STAND.x, STAND.y, STAND.z, 0.5, FLAT_FEET + 0.4, 6.5, 5);
+        long untouched = charge(server);
+        press(context);
+        expect(untouched - charge(server) < 500 && server.computeOnServer(minecraft -> player(minecraft).getAttached(AssaultStaff.SHOT)) == null,
+                "A litany with no prey should not be paid for, drew " + (untouched - charge(server)));
+        var counted = zombie(server, 0.5, 6.5);
+        aimFrom(context, server, STAND.x, STAND.y, STAND.z, 0.5, FLAT_FEET + 0.4, 6.5, 5);
+        paidFor(context, server, server.computeOnServer(minecraft -> TallymansCountLitany.INSTANCE.cost(minecraft.overworld())), "Tallyman's Count");
+        waitFor(context, server, 10, "The cannon should count over the zombie", minecraft ->
+                !minecraft.overworld().getEntities(VoidHeartEntities.TALLY_MARK, mark -> mark.countsDown(living(minecraft, counted))).isEmpty());
+
+        // The star grows on the muzzle, not on a hand's staff, and leaves for the zombie
+        clearScene(server);
+        load(context, server, KleinStarLitany.ARRANGEMENT);
+        var target = zombie(server, 0.5, 14.5);
+        aimFrom(context, server, STAND.x, STAND.y, STAND.z, 0.5, FLAT_FEET + 0.4, 14.5, 5);
+        waitForClient(context, 20, "Where a star would burst should show with the cannon raised", minecraft -> KleinStarRender.idleAim() != null);
+        paidFor(context, server, server.computeOnServer(minecraft -> KleinStarLitany.INSTANCE.cost(minecraft.overworld())), "Klein Star");
+        waitFor(context, server, 10, "The cannon should call a Klein Star", minecraft -> stars(minecraft) == 1);
+        context.waitTicks(12);
+        double off = server.computeOnServer(minecraft ->
+        {
+            var star = minecraft.overworld().getEntities(VoidHeartEntities.KLEIN_STAR, found -> true).getFirst();
+            return star.center().distanceTo(AssaultStaff.muzzle(player(minecraft), AssaultStaff.REACH + KleinStarBalance.MUZZLE_AHEAD));
+        });
+        expect(off < 0.2, "The star should grow on the cannon's muzzle, is " + off + " off");
+        context.takeScreenshot("void-armor-assault-klein-first");
+        context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+        context.waitTicks(3);
+        context.takeScreenshot("void-armor-assault-klein-back");
+        context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+        context.waitTicks(3);
+        context.takeScreenshot("void-armor-assault-klein-front");
+        context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+        waitFor(context, server, KleinStarBalance.GROW_TICKS + KleinStarBalance.MAX_FLIGHT_TICKS + 20, "The star should burst on the zombie",
+                minecraft -> stars(minecraft) == 0 && (!(minecraft.overworld().getEntity(target) instanceof LivingEntity struck) || struck.getHealth() < 200));
+
+        // Resting as long as the litany asks, not as long as its glyphs would
+        press(context);
+        context.waitTicks(5);
+        expect(server.computeOnServer(VoidArmorAssaultStaffClientTest::stars) == 0, "The cannon should rest as long as the star asks");
+    }
+
+    /** Sets the rune in the worn frame's staff, full, and raises it. */
+    private static void load(ClientGameTestContext context, TestServerContext server, Rune rune)
+    {
+        server.runOnServer(minecraft ->
+        {
+            player(minecraft).setAttached(ArmorWear.WORN, ArmorWear.worn(player(minecraft)).withFrame(frame(rune)));
+            ArmorWear.setCharge(player(minecraft), Long.MAX_VALUE);
+            player(minecraft).removeAttached(AssaultStaff.SHOT);
+            AssaultStaff.arm(player(minecraft));
+        });
+        waitForClient(context, 10, "The client should see the cannon raised", minecraft -> AssaultStaff.armed(minecraft.player));
+    }
+
+    private static void press(ClientGameTestContext context)
+    {
+        context.getInput().holdKey(options -> options.keyUse);
+        context.waitTicks(3);
+        context.getInput().releaseKey(options -> options.keyUse);
+        context.waitTicks(ArmorBalance.ASSAULT_WINDUP + 2);
+    }
+
+    private static void paidFor(ClientGameTestContext context, TestServerContext server, int cost, String litany)
+    {
+        long price = ArmorDrain.assaultCost(cost);
+        long before = charge(server);
+        press(context);
+        long drawn = before - charge(server);
+        expect(drawn >= price && drawn < price + 500, litany + " should cost the frame " + price + ", cost " + drawn);
+    }
+
+    private static int stars(MinecraftServer minecraft)
+    {
+        return minecraft.overworld().getEntities(VoidHeartEntities.KLEIN_STAR, star -> true).size();
     }
 
     private static ItemStack staff(@Nullable Rune rune)

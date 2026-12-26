@@ -18,6 +18,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
@@ -26,6 +27,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.config.VoidHeartConfig;
+import net.voxelindustry.voidheart.common.content.rune.AssaultStaff;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEffects;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 import org.joml.Vector3f;
@@ -54,6 +56,8 @@ public class KleinStar extends Entity
     // Who holds the staff it grows on and in which hand, so each client can keep it on the staff's end between ticks
     private static final EntityDataAccessor<Integer>   DATA_OWNER    = SynchedEntityData.defineId(KleinStar.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean>   DATA_RIGHT    = SynchedEntityData.defineId(KleinStar.class, EntityDataSerializers.BOOLEAN);
+    // Whether that staff is a Void Armor's cannon rather than one held in a hand
+    private static final EntityDataAccessor<Boolean>   DATA_CANNON   = SynchedEntityData.defineId(KleinStar.class, EntityDataSerializers.BOOLEAN);
     // Where it would burst if it left now, as an offset from where it is, for its caster to see while they steer it
     private static final EntityDataAccessor<Vector3fc> DATA_AIM      = SynchedEntityData.defineId(KleinStar.class, EntityDataSerializers.VECTOR3);
 
@@ -81,15 +85,17 @@ public class KleinStar extends Entity
     }
 
     /**
-     * @param right whether the staff is in the caster's right hand
+     * @param right  whether the staff is in the caster's right hand
+     * @param cannon whether it grows on the muzzle of the caster's Assault Staff instead
      */
-    public KleinStar(Level level, LivingEntity owner, boolean right)
+    public KleinStar(Level level, LivingEntity owner, boolean right, boolean cannon)
     {
         this(VoidHeartEntities.KLEIN_STAR, level);
         this.owner = owner;
         entityData.set(DATA_OWNER, owner.getId());
         entityData.set(DATA_RIGHT, right);
-        moveCenterTo(tip(level, owner, right, 1));
+        entityData.set(DATA_CANNON, cannon);
+        moveCenterTo(growsAt(owner, 1));
     }
 
     /**
@@ -106,7 +112,25 @@ public class KleinStar extends Entity
                 .add(aside.scale(right ? KleinStarBalance.TIP_ASIDE : -KleinStarBalance.TIP_ASIDE))
                 .add(0, bearer.getBbHeight() * KleinStarBalance.TIP_HEIGHT, 0)
                 .add(ahead.scale(KleinStarBalance.TIP_AHEAD));
+        return within(level, bearer, eyes, wanted);
+    }
 
+    /**
+     * Just past the muzzle of the Assault Staff its bearer has raised, following their gaze as the barrels do, or as far that way as the room lets it.
+     */
+    public static Vec3 muzzle(Level level, Player bearer, float partialTicks)
+    {
+        return within(level, bearer, bearer.getEyePosition(partialTicks), AssaultStaff.muzzle(bearer, AssaultStaff.REACH + KleinStarBalance.MUZZLE_AHEAD, partialTicks));
+    }
+
+    private Vec3 growsAt(LivingEntity bearer, float partialTicks)
+    {
+        return entityData.get(DATA_CANNON) && bearer instanceof Player player ? muzzle(level(), player, partialTicks)
+                                                                              : tip(level(), bearer, entityData.get(DATA_RIGHT), partialTicks);
+    }
+
+    private static Vec3 within(Level level, LivingEntity bearer, Vec3 eyes, Vec3 wanted)
+    {
         var hit = level.clip(new ClipContext(eyes, wanted, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, bearer));
         if (hit.getType() == HitResult.Type.MISS)
             return wanted;
@@ -120,6 +144,7 @@ public class KleinStar extends Entity
         builder.define(DATA_LAUNCHED, false);
         builder.define(DATA_OWNER, -1);
         builder.define(DATA_RIGHT, true);
+        builder.define(DATA_CANNON, false);
         builder.define(DATA_AIM, new Vector3f());
     }
 
@@ -134,7 +159,7 @@ public class KleinStar extends Entity
     public Vec3 center(float partialTicks)
     {
         if (!launched() && level().getEntity(entityData.get(DATA_OWNER)) instanceof LivingEntity bearer && bearer.isAlive())
-            return tip(level(), bearer, entityData.get(DATA_RIGHT), partialTicks);
+            return growsAt(bearer, partialTicks);
         return getPosition(partialTicks).add(0, getBbHeight() / 2, 0);
     }
 
@@ -149,6 +174,14 @@ public class KleinStar extends Entity
     public boolean inRightHand()
     {
         return entityData.get(DATA_RIGHT);
+    }
+
+    /**
+     * @return whether the staff it grows on is a Void Armor's Assault Staff
+     */
+    public boolean onCannon()
+    {
+        return entityData.get(DATA_CANNON);
     }
 
     /**
@@ -185,7 +218,7 @@ public class KleinStar extends Entity
             // Carried on the staff until it is grown, and steered by its bearer's gaze. Without its bearer it stays where it was
             if (carried)
             {
-                moveCenterTo(tip(level, owner, entityData.get(DATA_RIGHT), 1));
+                moveCenterTo(growsAt(owner, 1));
                 var target = lookFor(level);
                 entityData.set(DATA_AIM, target.at().subtract(center()).toVector3f());
             }

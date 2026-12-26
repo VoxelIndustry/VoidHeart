@@ -44,7 +44,7 @@ class UnderFrameTest
         var chest = new UnderFrame(Seat.NONE, Seat.CHTHONIAN, Seat.NONE, Seat.NONE);
         assertThat(ArmorDrain.platingCost(4, chest)).isLessThan(ArmorDrain.platingCost(4));
         // The same charge pays for more of a blow
-        assertThat(ArmorDrain.platingTaken(30, 9_000, chest)).isGreaterThan(ArmorDrain.platingTaken(30, 9_000));
+        assertThat(ArmorDrain.platingTaken(30, 3, 9_000, chest)).isGreaterThan(ArmorDrain.platingTaken(30, 3, 9_000));
     }
 
     @Test

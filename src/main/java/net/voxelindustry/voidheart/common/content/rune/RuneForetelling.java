@@ -53,7 +53,7 @@ public final class RuneForetelling
         {
             lines.add(line(Component.translatable(KEY + "litany", Litanies.name(litany)), ChatFormatting.GOLD));
             lines.add(line(Component.translatable(Litanies.doesKey(litany)), ChatFormatting.WHITE));
-            lines.add(litanyCost(rune, litany));
+            lines.add(litanyCost(rune, litany, carrier));
             return lines;
         }
         // A rune naming a target acts on blocks or items instead of on creatures
@@ -283,12 +283,15 @@ public final class RuneForetelling
             lines.add(line(Component.translatable(KEY + "sin." + name + ".kindred"), ChatFormatting.GOLD));
     }
 
-    /** What a cast of the litany draws from the staff, how many a full staff holds, and its rest, as the litany's own code has them. */
-    private static Component litanyCost(Rune rune, Identifier litany)
+    /** What a cast of the litany draws from the staff, how many a full staff holds, and its rest, or its price in void energy on the Assault Staff, as the litany's own code has them. */
+    private static Component litanyCost(Rune rune, Identifier litany, RuneCarrier carrier)
     {
         var cast = Litanies.castOf(litany);
         if (cast == null)
-            return cost(rune, RuneCarrier.STAFF);
+            return cost(rune, carrier);
+        if (carrier == RuneCarrier.ASSAULT_STAFF)
+            return line(Component.translatable(KEY + "cost.assault_staff", net.voxelindustry.voidheart.common.content.armor.ArmorDrain.assaultCost(cast.demand()),
+                    seconds(cast.cooldown())), ChatFormatting.DARK_GRAY);
         int demand = Math.max(1, cast.demand());
         int capacity = RuneBalance.staffCapacity(Math.max(RuneBalance.castCost(rune), demand));
         return line(Component.translatable(KEY + "cost.staff", demand, capacity / demand, seconds(cast.cooldown())), ChatFormatting.DARK_GRAY);

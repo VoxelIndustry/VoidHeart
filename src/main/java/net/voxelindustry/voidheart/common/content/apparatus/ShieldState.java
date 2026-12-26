@@ -50,7 +50,11 @@ public record ShieldState(float points, float capacity, int delay)
     public ShieldState tick(ShieldStats stats)
     {
         if (delay > 0)
-            return new ShieldState(points, capacity, delay - 1);
+        {
+            // A shield with nothing left was broken, or is new, and waits in full
+            float trickle = points > 0 ? stats.regenPerTick() * stats.underFire() : 0;
+            return new ShieldState(Math.min(capacity, points + trickle), capacity, delay - 1);
+        }
         if (isFull())
             return this;
         return new ShieldState(Math.min(capacity, points + stats.regenPerTick()), capacity, 0);

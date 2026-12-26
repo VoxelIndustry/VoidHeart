@@ -13,6 +13,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.voxelindustry.voidheart.common.advancement.Milestone;
 import net.voxelindustry.voidheart.common.config.VoidHeartConfig;
+import net.voxelindustry.voidheart.common.content.rune.AssaultStaff;
 import net.voxelindustry.voidheart.common.content.rune.Litanies;
 import net.voxelindustry.voidheart.common.content.rune.LitanyCast;
 import net.voxelindustry.voidheart.common.content.rune.Rune;
@@ -29,8 +30,8 @@ import static net.voxelindustry.voidheart.common.content.rune.Glyph.*;
 
 /**
  * The Klein Star as a litany: Contravoid and a Burst, tempered Deep so it reaches and steers and Still so it grows on the staff before it flies. Cast, a star
- * grows on the end of the staff, is aimed by its caster's gaze and bursts where it lands, burning Contravoid. Only a Rune Staff holding the arrangement casts
- * it, and only for a holder who knows the litany and bears its weight.
+ * grows on the end of the staff, is aimed by its caster's gaze and bursts where it lands, burning Contravoid. Only a Rune Staff or an
+ * Assault Staff holding the arrangement casts it, and only for a holder who knows the litany and bears its weight.
  */
 public final class KleinStarLitany implements LitanyCast
 {
@@ -89,13 +90,13 @@ public final class KleinStarLitany implements LitanyCast
     }
 
     /**
-     * Calls a star onto the end of the staff in that hand.
+     * Calls a star onto the end of the staff in that hand, or the muzzle of the Assault Staff casting it.
      */
     @Override
     public void cast(ServerLevel level, Player caster, InteractionHand hand)
     {
         boolean right = (hand == InteractionHand.MAIN_HAND) == (caster.getMainArm() == HumanoidArm.RIGHT);
-        var star = new KleinStar(level, caster, right);
+        var star = new KleinStar(level, caster, right, AssaultStaff.firing(caster) != null);
         level.addFreshEntity(star);
         level.playSound(null, star.getX(), star.getY(), star.getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.5F, 1.8F);
         if (caster instanceof ServerPlayer player)

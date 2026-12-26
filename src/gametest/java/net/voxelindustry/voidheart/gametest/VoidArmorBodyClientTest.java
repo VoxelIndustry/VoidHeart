@@ -284,12 +284,12 @@ public class VoidArmorBodyClientTest implements FabricClientGameTest
         charge(context, server, 0.07F);
         load = server.computeOnServer(minecraft -> ArmorWear.load(player(minecraft)));
         double hit = attribute(server, minecraft -> player(minecraft).getAttributeValue(Attributes.ATTACK_DAMAGE));
-        expect(!load.nightVision() && load.exoskeleton() && hit == 1 + ArmorBalance.EXOSKELETON_HIT, "Expected night vision cut next, got " + load + ", hit " + hit);
+        expect(!load.nightVision() && load.exoskeleton() && Math.abs(hit - (1 + ArmorBalance.EXOSKELETON_HIT) * (1 + ArmorBalance.FRAME_HIT)) < 1.0E-6, "Expected night vision cut next, got " + load + ", hit " + hit);
         charge(context, server, 0.03F);
         load = server.computeOnServer(minecraft -> ArmorWear.load(player(minecraft)));
         hit = attribute(server, minecraft -> player(minecraft).getAttributeValue(Attributes.ATTACK_DAMAGE));
         double speed = attribute(server, minecraft -> player(minecraft).getAttributeValue(Attributes.MOVEMENT_SPEED));
-        expect(!load.exoskeleton() && hit == 1 && Math.abs(speed - 0.1 * (1 + ArmorBalance.FRAME_SPEED)) < 1.0E-6,
+        expect(!load.exoskeleton() && Math.abs(hit - (1 + ArmorBalance.FRAME_HIT)) < 1.0E-6 && Math.abs(speed - 0.1 * (1 + ArmorBalance.FRAME_SPEED)) < 1.0E-6,
                 "Expected exoskeleton power cut last, got " + load + ", hit " + hit + ", speed " + speed);
 
         charge(context, server, 0);
@@ -297,6 +297,8 @@ public class VoidArmorBodyClientTest implements FabricClientGameTest
         boolean clientLimp = context.computeOnClient(minecraft -> ArmorWear.limp(minecraft.player));
         speed = attribute(server, minecraft -> player(minecraft).getAttributeValue(Attributes.MOVEMENT_SPEED));
         double jump = attribute(server, minecraft -> player(minecraft).getAttributeValue(Attributes.JUMP_STRENGTH));
+        hit = attribute(server, minecraft -> player(minecraft).getAttributeValue(Attributes.ATTACK_DAMAGE));
+        expect(hit == 1, "Expected a limp frame to put nothing behind a blow, hit " + hit);
         expect(stage == LoadShedding.Stage.LIMP && clientLimp, "Expected an empty frame limp on both sides, server " + stage + ", client " + clientLimp);
         expect(Math.abs(speed - 0.1 * (1 - ArmorBalance.LIMP_SLOW)) < 1.0E-6 && jump == 0, "Expected a limp frame very slow and unable to jump, speed " + speed + ", jump " + jump);
 
