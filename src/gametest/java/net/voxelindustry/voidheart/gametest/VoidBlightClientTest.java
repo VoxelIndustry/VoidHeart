@@ -16,6 +16,8 @@ import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
@@ -91,6 +93,8 @@ public class VoidBlightClientTest implements FabricClientGameTest
             spear(context, server);
             spearFarOut(context, server);
             crossbow(context, server);
+            crossbowArrowsBack(context, server, false);
+            crossbowArrowsBack(context, server, true);
         }
         finally
         {
@@ -759,6 +763,41 @@ public class VoidBlightClientTest implements FabricClientGameTest
         context.getInput().pressKey(InputConstants.KEY_ESCAPE);
         context.waitTicks(3);
         server.runCommand("kill @e[type=!player]");
+    }
+
+    /** A bolt fired into the ground at the player's feet gives back the arrow spent on it, and nothing when Infinity spent none. */
+    private static void crossbowArrowsBack(ClientGameTestContext context, TestServerContext server, boolean infinity)
+    {
+        server.runCommand("kill @e[type=!player]");
+        server.runCommand("tp @a 0.5 " + FLAT_FEET + " 0.5 0 90");
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            player.getInventory().clearContent();
+            var repeater = new ItemStack(VoidHeartItems.VOID_BLIGHT_CROSSBOW);
+            if (infinity)
+                repeater.enchant(minecraft.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.INFINITY), 1);
+            player.setItemInHand(InteractionHand.MAIN_HAND, repeater);
+            player.getInventory().add(new ItemStack(Items.ARROW));
+        });
+        context.waitTicks(5);
+        context.getInput().holdMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+        context.waitTicks(BlightBalance.CROSSBOW_CHARGE_TICKS + 4);
+        context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+        waitFor(context, server, 10, "Expected the repeater loaded", minecraft -> CrossbowItem.isCharged(player(minecraft).getMainHandItem()));
+        int kept = infinity ? 1 : 0;
+        server.runOnServer(minecraft -> expect(arrows(minecraft) == kept, "Expected " + kept + " arrows once loaded, got " + arrows(minecraft)));
+        // The click that fires only counts once the use delay of the loading one is over
+        context.waitTicks(5);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+        // Long enough for the bolt to stick and settle, after which it is picked up if it can be
+        context.waitTicks(40);
+        server.runOnServer(minecraft -> expect(arrows(minecraft) == 1, "Expected 1 arrow after firing with infinity " + infinity + ", got " + arrows(minecraft)));
+    }
+
+    private static int arrows(MinecraftServer minecraft)
+    {
+        return player(minecraft).getInventory().countItem(Items.ARROW);
     }
 
     /** Loads the repeater by holding right click, then fires it at a mob with a real click and waits for the bolt to strike. */

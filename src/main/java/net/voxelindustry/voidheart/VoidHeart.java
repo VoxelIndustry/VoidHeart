@@ -222,6 +222,7 @@ public class VoidHeart implements ModInitializer
         net.voxelindustry.voidheart.common.content.blight.FallThrough.register();
         net.voxelindustry.voidheart.common.content.blight.Cinch.register();
         BlightScytheItem.register();
+        net.voxelindustry.voidheart.common.content.blight.BlightCrossbowItem.register();
         EclipseLinks.register();
         LaidComplexes.register();
         net.voxelindustry.voidheart.common.world.overworld.ruin.RuneRuins.register();

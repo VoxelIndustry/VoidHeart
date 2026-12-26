@@ -29,6 +29,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.armor.ArmorHotbar;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.common.util.PlayerPull;
@@ -97,6 +98,8 @@ public class ThrownBlightSpear extends AbstractArrow
     {
         super(VoidHeartEntities.THROWN_BLIGHT_SPEAR, owner, level, stack, null);
         entityData.set(DATA_WARP, stack.is(VoidHeartItems.WARP_BLIGHT_SPEAR));
+        if (!level.isClientSide() && owner instanceof Player player)
+            ArmorHotbar.thrown(this, player);
     }
 
     @Override
@@ -354,7 +357,7 @@ public class ThrownBlightSpear extends AbstractArrow
         {
             if (player.getMainHandItem().isEmpty())
                 player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, spear);
-            else if (!player.getInventory().add(spear))
+            else if (!ArmorHotbar.pickUp(this, player, spear) && !player.getInventory().add(spear))
                 player.spawnAtLocation(level, spear, 0.1F);
         }
         return true;
@@ -480,12 +483,12 @@ public class ThrownBlightSpear extends AbstractArrow
         var toward = owner.getEyePosition().subtract(position());
         if (toward.length() < CATCH_REACH)
         {
-            if (!(owner instanceof Player player) || pickup != Pickup.ALLOWED || player.getInventory().add(getPickupItem()))
+            if (owner instanceof Player player && pickup == Pickup.ALLOWED)
             {
-                discard();
-                return;
+                var spear = getPickupItem();
+                if (!ArmorHotbar.pickUp(this, player, spear) && !player.getInventory().add(spear))
+                    spawnAtLocation(level, spear, 0.1F);
             }
-            spawnAtLocation(level, getPickupItem(), 0.1F);
             discard();
             return;
         }

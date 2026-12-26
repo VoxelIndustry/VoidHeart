@@ -572,21 +572,21 @@ public class RecipesProvider extends FabricRecipeProvider
                     VoidHeartBlocks.VOIDSTONE_POLISHED, VoidHeartBlocks.VOIDSTONE_POLISHED, VoidHeartBlocks.VOIDSTONE_POLISHED, VoidHeartBlocks.VOIDSTONE_POLISHED,
                     VoidHeartItems.RAVENOUS_GOLD_INGOT, VoidHeartItems.MEMORIAM_SHARD);
 
-            // The void blights, drawn from a contraption's design onto a blade the wielder already trusts, around a collapsing pearl's pull
-            offerAltarRecipe("void_blight_rapier", VoidHeartItems.VOID_BLIGHT_RAPIER, Items.NETHERITE_SWORD,
+            // The void blights, drawn from a contraption's design onto a blade the wielder already trusts, around a collapsing pearl's pull, keeping everything set in it
+            offerTierRecipe("void_blight_rapier", VoidHeartItems.VOID_BLIGHT_RAPIER, Items.NETHERITE_SWORD,
                     VoidHeartItems.WRAITH_INK, VoidHeartItems.WRAITH_INK, VoidHeartItems.WRAITH_INK, VoidHeartItems.WRAITH_INK,
                     VoidHeartItems.MEMORIAM_SHARD, VoidHeartItems.MEMORIAM_SHARD, PearlContent.COLLAPSING_RUBRUM_PEARL);
 
             // A reaper's blade: the hoe is the closest thing the world has to a scythe
-            offerAltarRecipe("void_blight_scythe", VoidHeartItems.VOID_BLIGHT_SCYTHE, Items.NETHERITE_HOE,
+            offerTierRecipe("void_blight_scythe", VoidHeartItems.VOID_BLIGHT_SCYTHE, Items.NETHERITE_HOE,
                     VoidHeartItems.WRAITH_INK, VoidHeartItems.WRAITH_INK, VoidHeartItems.WRAITH_INK, VoidHeartItems.WRAITH_INK,
                     VoidHeartItems.MEMORIAM_SHARD, VoidHeartItems.MEMORIAM_SHARD, PearlContent.COLLAPSING_RUBRUM_PEARL);
 
-            offerAltarRecipe("void_blight_spear", VoidHeartItems.VOID_BLIGHT_SPEAR, Items.NETHERITE_SPEAR,
+            offerTierRecipe("void_blight_spear", VoidHeartItems.VOID_BLIGHT_SPEAR, Items.NETHERITE_SPEAR,
                     VoidHeartItems.WRAITH_INK, VoidHeartItems.WRAITH_INK, VoidHeartItems.WRAITH_INK, VoidHeartItems.WRAITH_INK,
                     VoidHeartItems.MEMORIAM_SHARD, VoidHeartItems.MEMORIAM_SHARD, PearlContent.COLLAPSING_RUBRUM_PEARL);
 
-            offerAltarRecipe("void_blight_crossbow", VoidHeartItems.VOID_BLIGHT_CROSSBOW, Items.CROSSBOW,
+            offerTierRecipe("void_blight_crossbow", VoidHeartItems.VOID_BLIGHT_CROSSBOW, Items.CROSSBOW,
                     VoidHeartItems.WRAITH_INK, VoidHeartItems.WRAITH_INK, VoidHeartItems.WRAITH_INK, VoidHeartItems.WRAITH_INK,
                     VoidHeartItems.MEMORIAM_SHARD, VoidHeartItems.MEMORIAM_SHARD, PearlContent.COLLAPSING_RUBRUM_PEARL);
 

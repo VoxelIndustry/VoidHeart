@@ -5,6 +5,8 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.minecraft.client.CameraType;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.component.ChargedProjectiles;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.InteractionHand;
@@ -34,10 +36,14 @@ import net.voxelindustry.voidheart.common.content.blight.Wound;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.common.setup.VoidHeartRecipes;
+import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
+import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
+import net.voxelindustry.voidheart.common.content.sin.Sin;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.Map;
 
 import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 
@@ -111,6 +117,42 @@ public class WarpBlightClientTest implements FabricClientGameTest
     {
         server.runOnServer(minecraft ->
         {
+            // And the blades the void blights are first drawn onto keep theirs, sin included
+            for (var made : List.of(Map.entry("rapier", Items.NETHERITE_SWORD), Map.entry("scythe", Items.NETHERITE_HOE),
+                    Map.entry("spear", Items.NETHERITE_SPEAR), Map.entry("crossbow", Items.CROSSBOW)))
+            {
+                var rite = VoidHeartRecipes.ALTAR_CATEGORY.getRecipe(id("altar/void_blight_" + made.getKey()))
+                        .orElseThrow(() -> new AssertionError("No void blight " + made.getKey() + " rite"));
+                var blade = new ItemStack(made.getValue());
+                var unbreaking = minecraft.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.UNBREAKING);
+                blade.enchant(unbreaking, 3);
+                blade.set(VoidHeartDataComponents.SIN, Sin.WRATH);
+                blade.setDamageValue(20);
+                var drawn = rite.resultFor(blade);
+                expect(!drawn.is(made.getValue()) && rite.changes(blade), "The rite should give a void blight, gave " + drawn);
+                expect(drawn.getEnchantments().getLevel(unbreaking) == 3 && drawn.get(VoidHeartDataComponents.SIN) == Sin.WRATH && drawn.getDamageValue() == 20,
+                        "The void blight " + made.getKey() + " should keep what was set in it, has " + drawn.getComponentsPatch());
+            }
+
+            var rocketed = new ItemStack(Items.CROSSBOW);
+            rocketed.set(DataComponents.CHARGED_PROJECTILES, ChargedProjectiles.ofNonEmpty(List.of(new ItemStack(Items.FIREWORK_ROCKET))));
+            var drawing = VoidHeartRecipes.ALTAR_CATEGORY.getRecipe(id("altar/void_blight_crossbow")).orElseThrow();
+            expect(!drawing.changes(rocketed), "The rite should refuse a crossbow loaded with a rocket");
+
+            // Every blight can take another sin, and have salt draw it out
+            for (var blight : List.of(VoidHeartItems.VOID_BLIGHT_RAPIER, VoidHeartItems.VOID_BLIGHT_SCYTHE, VoidHeartItems.VOID_BLIGHT_SPEAR,
+                    VoidHeartItems.VOID_BLIGHT_CROSSBOW, VoidHeartItems.WARP_BLIGHT_RAPIER, VoidHeartItems.WARP_BLIGHT_SCYTHE,
+                    VoidHeartItems.WARP_BLIGHT_SPEAR, VoidHeartItems.WARP_BLIGHT_CROSSBOW))
+            {
+                var infusion = VoidHeartRecipes.ALTAR_CATEGORY.getRecipe(id("altar/sin_infusion_pride")).orElseThrow(() -> new AssertionError("No pride infusion"));
+                var cleansing = VoidHeartRecipes.ALTAR_CATEGORY.getRecipe(id("altar/sin_cleansing")).orElseThrow(() -> new AssertionError("No cleansing"));
+                var held = new ItemStack(blight);
+                held.set(VoidHeartDataComponents.SIN, Sin.WRATH);
+                expect(held.is(VoidHeartTags.SIN_INFUSABLE) && infusion.changes(held) && infusion.resultFor(held).get(VoidHeartDataComponents.SIN) == Sin.PRIDE,
+                        "Expected another sin to replace the one on " + held);
+                expect(held.is(VoidHeartTags.SIN_CLEANSABLE) && !cleansing.resultFor(held).has(VoidHeartDataComponents.SIN), "Expected salt to cleanse " + held);
+            }
+
             var recipe = VoidHeartRecipes.ALTAR_CATEGORY.getRecipe(id("altar/warp_blight_rapier")).orElseThrow(() -> new AssertionError("No Seamrend rite"));
             var needle = new ItemStack(VoidHeartItems.VOID_BLIGHT_RAPIER);
             var sharpness = minecraft.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SHARPNESS);
