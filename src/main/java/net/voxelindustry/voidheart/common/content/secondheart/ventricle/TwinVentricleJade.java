@@ -63,6 +63,12 @@ public final class TwinVentricleJade
             tag.putString("phase", ceremony.phase().name());
             tag.putBoolean("complete", cradle.isComplete());
             tag.putBoolean("running", cradle.isRunning());
+            if (!cradle.isComplete())
+                for (var expected : cradle.missingBlocks())
+                {
+                    var key = "lack_" + expected.part().name();
+                    tag.putInt(key, tag.getIntOr(key, 0) + 1);
+                }
             tag.putBoolean("itemsIn", ceremony.itemsComplete());
             for (var ingredient : Ingredient.values())
                 tag.putInt("need_" + ingredient.name(), ceremony.stillNeeded(ingredient));
@@ -99,7 +105,15 @@ public final class TwinVentricleJade
             if (!data.contains("phase"))
                 return;
             if (!data.getBooleanOr("complete", false))
+            {
                 tooltip.add(Component.translatable(MODID + ".jade.heart_cradle.incomplete"));
+                for (var part : VentricleLayout.Part.values())
+                {
+                    int lacking = data.getIntOr("lack_" + part.name(), 0);
+                    if (lacking > 0)
+                        tooltip.add(Component.translatable(MODID + ".heart_cradle.lacking_block", lacking, TwinVentricleContent.blockOf(part).getName()));
+                }
+            }
             var phase = parse(data.getStringOr("phase", "IDLE"));
             boolean running = data.getBooleanOr("running", false);
             tooltip.add(switch (phase)

@@ -15,13 +15,20 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.render.ForgePreviewRender;
 import net.voxelindustry.voidheart.client.render.VoidBeamRender;
+import net.voxelindustry.voidheart.client.render.state.ShatterForgeRenderState.HintDraw;
+import net.voxelindustry.voidheart.client.render.state.ShatterForgeRenderState.HintKind;
 import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
 import net.voxelindustry.voidheart.common.content.secondheart.ventricle.HeartCradleTile;
+import net.voxelindustry.voidheart.common.content.secondheart.ventricle.TwinVentricleContent;
 import net.voxelindustry.voidheart.common.content.secondheart.ventricle.VentricleCeremony.Phase;
 import net.voxelindustry.voidheart.common.content.secondheart.ventricle.VentricleRhythm;
 import org.jspecify.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.List;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
@@ -32,7 +39,7 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
  * <p>
  * Render types: the surfaces and the heart in vanilla's emissive translucency, flat and alone in their planes; the strands as relay beams are,
  * through the translucent beacon beam with the void veil texture. Per frame: two surfaces, the
- * heart and two strands of {@link #STRAND_SEGMENTS} segments each.
+ * heart and two strands of {@link #STRAND_SEGMENTS} segments each. An incomplete chamber's ghosts are drawn as the Shatter Forge draws its hints.
  */
 public class HeartCradleRender implements BlockEntityRenderer<HeartCradleTile, HeartCradleRender.State>
 {
@@ -78,6 +85,7 @@ public class HeartCradleRender implements BlockEntityRenderer<HeartCradleTile, H
         boolean rite;
         float time;
         VentricleRhythm.Pulses pulses = VentricleRhythm.Pulses.NONE;
+        final List<HintDraw> hints = new ArrayList<>();
     }
 
     public HeartCradleRender(BlockEntityRendererProvider.Context context)
@@ -99,8 +107,11 @@ public class HeartCradleRender implements BlockEntityRenderer<HeartCradleTile, H
         state.contravoidBasin = null;
         state.rite = false;
         state.pulses = VentricleRhythm.Pulses.NONE;
+        state.hints.clear();
         if (level == null)
             return;
+        if (cradle.isPreviewing())
+            collectHints(cradle, state.hints);
         var basins = cradle.basins(level);
         if (basins == null)
             return;
@@ -121,9 +132,31 @@ public class HeartCradleRender implements BlockEntityRenderer<HeartCradleTile, H
         state.pulses = phase == Phase.KINDLING ? VentricleRhythm.kindling(ticks) : VentricleRhythm.beating(ticks);
     }
 
+    /**
+     * Ghosts of the blocks the chamber lacks: pale where the place is free, and where something else stands in it, that block drawn red.
+     */
+    private static void collectHints(HeartCradleTile cradle, List<HintDraw> hints)
+    {
+        for (var expected : cradle.missingBlocks())
+        {
+            var standing = cradle.getLevel().getBlockState(cradle.getBlockPos().offset(expected.offset()));
+            var ghost = TwinVentricleContent.blockOf(expected.part()).defaultBlockState();
+            boolean free = standing.isAir() || !standing.getFluidState().isEmpty() && standing.canBeReplaced();
+            if (free)
+            {
+                hints.add(new HintDraw(expected.offset(), ghost, HintKind.MISSING, ghost.isSolidRender(), null, 0));
+                continue;
+            }
+            // A chest or a sign has no quads to redden, so the block that belongs there covers it instead
+            var reddened = ForgePreviewRender.quadsOf(standing).isEmpty() ? ghost : standing;
+            hints.add(new HintDraw(expected.offset(), reddened, HintKind.BLOCKED, false, null, 0));
+        }
+    }
+
     @Override
     public void submit(State state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera)
     {
+        ForgePreviewRender.submitHints(state.hints, poseStack, collector, camera);
         if (state.essenceBasin == null || state.contravoidBasin == null)
             return;
         var pulses = state.pulses;

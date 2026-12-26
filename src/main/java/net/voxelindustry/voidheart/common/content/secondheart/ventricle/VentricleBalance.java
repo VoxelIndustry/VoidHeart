@@ -45,6 +45,9 @@ public final class VentricleBalance
     /** How close to the cradle's centre the celebrant must stand. */
     public static final double CRADLE_REACH   = 0.8;
 
+    /** How long the ghost of an incomplete chamber stays after a use. */
+    public static final int PREVIEW_TICKS = 600;
+
     private VentricleBalance()
     {
     }
