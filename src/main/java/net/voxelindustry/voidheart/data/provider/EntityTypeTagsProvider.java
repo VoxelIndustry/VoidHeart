@@ -31,6 +31,12 @@ import static net.voxelindustry.voidheart.common.setup.VoidHeartEntities.*;
 
 public class EntityTypeTagsProvider extends FabricTagsProvider.EntityTypeTagsProvider
 {
+    /** Automatons, engines, statues and things of stone, glass, wood or wreck, bones and spirits, beside the constructs' and wraiths' own tags. */
+    private static final EntityType<?>[] NON_LIVING = {VOID_SKELETON, MALEFICENT_WISP, KERNACIAN_DRAGOON, KERNACIAN_MESS, CONDUCTOR, CRIER, DIVER, REGISTRAR, PENDULUM,
+            ARMORED_CONVOY, SENTINEL_EYE, TURRET_CUPOLA, EMBRASURE_GUN, AUTOMATON, TRIPWIRE, TURRET_WELL, SEARCHLIGHT, MANTLET, RAM_CART, SAPPER,
+            FITTER, STOKER, MARSHAL, GUNLAYER, SENTINEL_STATUE, FOREMAN, SANDCLAD, UNDERSTUDY, UNDERTOW, PEACOCK, WRECK_ENGINE, WRECKBOUND, BACKWASH,
+            UNRAISED_HUSK, KEEP_BALLISTA, KEEP_TURRET, KEEP_SIEGE_RAM, WYVERN, SENESCHAL, TREANT, HARVEST_WRAITH};
+
     public EntityTypeTagsProvider(FabricPackOutput output, CompletableFuture<Provider> registriesFuture)
     {
         super(output, registriesFuture);
@@ -128,11 +134,17 @@ public class EntityTypeTagsProvider extends FabricTagsProvider.EntityTypeTagsPro
         tag(VoidHeartTags.DEAF_TO_CHEWING).add(vanilla("warden")).add(vanilla("wither")).add(vanilla("ender_dragon")).addTag(VoidHeartTags.RUNE_BOSSES);
         // The same bosses stand fast against the spear blight's hole
         tag(ThrownBlightSpear.UNPULLABLE).addTag(HarvestWraith.UNHARVESTABLE);
-        // Nothing without blood bleeds: automatons, engines, statues and things of stone, glass, wood or wreck, bones and spirits
-        tag(VoidHeartTags.BLOODLESS, VOID_SKELETON, MALEFICENT_WISP, KERNACIAN_DRAGOON, KERNACIAN_MESS, CONDUCTOR, CRIER, DIVER, REGISTRAR, PENDULUM,
-                ARMORED_CONVOY, SENTINEL_EYE, TURRET_CUPOLA, EMBRASURE_GUN, AUTOMATON, TRIPWIRE, TURRET_WELL, SEARCHLIGHT, MANTLET, RAM_CART, SAPPER,
-                FITTER, STOKER, MARSHAL, GUNLAYER, SENTINEL_STATUE, FOREMAN, SANDCLAD, UNDERSTUDY, UNDERTOW, PEACOCK, WRECK_ENGINE, WRECKBOUND, BACKWASH,
-                UNRAISED_HUSK, KEEP_BALLISTA, KEEP_TURRET, KEEP_SIEGE_RAM, WYVERN, SENESCHAL, TREANT, HARVEST_WRAITH)
+        // What isn't alive takes neither Poison nor Regeneration. Vanilla's own golems and spirits are left as vanilla has them
+        tag(EntityTypeTags.IGNORES_POISON_AND_REGEN, NON_LIVING)
+                .setReplace(false)
+                .addTag(VoidHeartTags.MOBS_CONSTRUCTS)
+                .addTag(VoidHeartTags.MOBS_WRAITHS);
+        // A boss is neither hurt nor mended by a potion, which would go round what its fight guards it with
+        tag(VoidHeartTags.IGNORES_HEALING_AND_HARM, DULLAHAN, KERNACIAN_MESS, KeeperContent.PALLBEARER, KeeperContent.VERGER, KeeperContent.NIGHTJAR,
+                KeeperContent.GISANT, KeeperContent.HANDMAIDEN, WEEPER, FERRYMAN, LAMPLIGHTER, TALLYMAN, ALMONER, THURIFER, PRECENTOR)
+                .addTag(VoidHeartTags.MOBS_BOSSES);
+        // Nothing without blood bleeds
+        tag(VoidHeartTags.BLOODLESS, NON_LIVING)
                 .addTag(VoidHeartTags.MOBS_CONSTRUCTS)
                 .addTag(VoidHeartTags.MOBS_WRAITHS)
                 .addOptionalTag(EntityTypeTags.SKELETONS)
