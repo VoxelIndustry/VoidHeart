@@ -104,6 +104,8 @@
       "net.voxelindustry.voidheart.gametest.PocketHoldClientTest",
       "net.voxelindustry.voidheart.gametest.KleinStarClientTest",
       "net.voxelindustry.voidheart.gametest.VoidBlightClientTest",
+      "net.voxelindustry.voidheart.gametest.OfferScreenClientTest",
+      "net.voxelindustry.voidheart.gametest.BlessedRayClientTest",
       "net.voxelindustry.voidheart.gametest.WarpBlightClientTest",
       "net.voxelindustry.voidheart.gametest.WraithVeilClientTest",
       "net.voxelindustry.voidheart.gametest.WraithPallClientTest",

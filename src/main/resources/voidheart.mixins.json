@@ -115,6 +115,7 @@
     "client.MixinGuiReadingParent",
     "client.MixinScreenSharedPage",
     "client.MixinHumanoidCarried",
+    "client.MixinItemEntityRendererBlessedRay",
     "client.MixinClientPacketListenerCarried",
     "client.MixinAbstractClientPlayerMosaic",
     "client.MixinLivingEntityRendererMemory",

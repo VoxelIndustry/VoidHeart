@@ -7,6 +7,7 @@ import lombok.Getter;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.resources.Identifier;
+import net.voxelindustry.voidheart.common.content.blight.Blueprints;
 import net.voxelindustry.voidheart.common.content.rune.Glyph;
 
 import java.util.Collections;
@@ -33,6 +34,9 @@ public class PlayerKnowledge
     public static final Identifier STEADY_MIND       = Identifier.fromNamespaceAndPath("voidheart", "steady_mind");
     /** Whose owner gathers more for every discovery made. */
     public static final Identifier OUTSIDE_THOUGHT   = Identifier.fromNamespaceAndPath("voidheart", "outside_thought");
+
+    /** What contraptions called {@link Blueprints#WIDE_COFFERS} before its research asked for it by the id entering the Underway teaches. */
+    private static final Identifier OLD_WIDE_COFFERS = Identifier.fromNamespaceAndPath("voidheart", "wide_coffers");
 
     private static final double FINISHED = 1E-6;
 
@@ -84,7 +88,8 @@ public class PlayerKnowledge
         data.fedAt.putAll(fedAt);
         data.noticed.addAll(noticed);
         data.insightProgress = Math.max(0, insightProgress);
-        data.blueprints.addAll(blueprints);
+        // The wider hoard's blueprint was offered under another id once
+        blueprints.forEach(blueprint -> data.blueprints.add(blueprint.equals(OLD_WIDE_COFFERS) ? Blueprints.WIDE_COFFERS : blueprint));
         data.discovered.addAll(discovered);
         data.boundlessColumns = boundless;
         // A glyph renamed or removed since is dropped rather than failing the whole save
