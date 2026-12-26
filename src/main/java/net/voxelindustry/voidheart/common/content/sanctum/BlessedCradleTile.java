@@ -22,6 +22,9 @@ public class BlessedCradleTile extends TileBase
 {
     @Getter
     private ItemStack contents = ItemStack.EMPTY;
+    /** The game time it was last filled at while empty, or below 0 if that isn't known. */
+    @Getter
+    private long filledAt = -1;
 
     public BlessedCradleTile(BlockPos pos, BlockState state)
     {
@@ -37,6 +40,8 @@ public class BlessedCradleTile extends TileBase
 
     public void hold(ItemStack stack)
     {
+        if (contents.isEmpty() && !stack.isEmpty() && level != null)
+            filledAt = level.getGameTime();
         contents = stack;
         setChanged();
         sync();
@@ -63,12 +68,14 @@ public class BlessedCradleTile extends TileBase
     {
         super.loadAdditional(input);
         contents = input.read("contents", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
+        filledAt = input.getLongOr("filledAt", -1);
     }
 
     @Override
     protected void saveAdditional(ValueOutput output)
     {
         output.store("contents", ItemStack.OPTIONAL_CODEC, contents);
+        output.putLong("filledAt", filledAt);
         super.saveAdditional(output);
     }
 }

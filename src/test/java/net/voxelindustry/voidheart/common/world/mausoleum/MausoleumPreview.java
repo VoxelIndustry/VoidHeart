@@ -27,6 +27,7 @@ class MausoleumPreview
     static
     {
         COLORS.put(MausoleumMaterial.AIR, 0x0B0910);
+        COLORS.put(MausoleumMaterial.BOUND, 0x15111A);
         COLORS.put(MausoleumMaterial.FOUNDATION, 0x26202A);
         COLORS.put(MausoleumMaterial.WALL, 0x3B353E);
         COLORS.put(MausoleumMaterial.WALL_CRACKED, 0x332E36);

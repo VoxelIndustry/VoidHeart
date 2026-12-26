@@ -23,6 +23,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
+import net.voxelindustry.voidheart.client.render.blight.BlessedRay;
 import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.mausoleum.SarcophagusBlock;
 import net.voxelindustry.voidheart.common.content.mausoleum.SarcophagusTile;
@@ -33,7 +34,7 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 /**
  * The lid of a sarcophagus, drawn by its middle block over the whole length of the chest: two halves of polished stone meeting down the middle, a
  * raised bronze mask at the head and bronze arms crossed over the breast. Once the rider is dead a green light runs down the crack between them,
- * then the halves slide apart and tip off either side onto the dais, baring the chest and what lies in it.
+ * then the halves slide apart and tip off either side onto the dais, baring the chest and what lies in it, on which a ray of light comes down.
  * <p>
  * Local space runs along the chest: {@code z} from the foot to the head, {@code x} across, in blocks from the middle block's corner.
  * Per frame: two halves of a few boxes each, the crack's glow, and the item inside.
@@ -62,6 +63,9 @@ public class SarcophagusRender implements BlockEntityRenderer<SarcophagusTile, S
     /** It lies in the chest, on the dark of its hollow. */
     private static final float ITEM_Y = 11.4F * PX;
     private static final float ITEM_SCALE = 0.75F;
+    /** The light on what it holds lands on the chest's dark, from the moment the halves are apart. */
+    private static final float RAY_Y = 11.05F * PX, RAY_POOL = 6 * PX;
+    private static final float RAY_TICKS = 50;
     private static final int VIEW_DISTANCE = 96;
 
     private final ItemModelResolver itemModelResolver;
@@ -109,6 +113,14 @@ public class SarcophagusRender implements BlockEntityRenderer<SarcophagusTile, S
             state.split = split * split;
         }
         state.shake = state.crack > 0 && state.split == 0 ? Mth.sin((float) since * 2.7F) * SHAKE * state.crack : 0;
+        BlessedRay.Look ray = null;
+        if (state.split > 0 && BlessedRay.fallsOn(sarcophagus.getContents()))
+        {
+            var pos = sarcophagus.getBlockPos();
+            float shown = (float) (since - SarcophagusTile.CRACK_TICKS - SarcophagusTile.SPLIT_TICKS / 2F) / RAY_TICKS;
+            ray = BlessedRay.at(level, new Vec3(pos.getX() + 0.5, pos.getY() + RAY_Y, pos.getZ() + 0.5), partialTicks, pos.hashCode(), 0, RAY_POOL, shown);
+        }
+        state.setData(BlessedRay.KEY, ray);
         itemModelResolver.updateForTopItem(state.contents, sarcophagus.getContents(), ItemDisplayContext.FIXED, level, null, (int) sarcophagus.getBlockPos().asLong());
     }
 
@@ -127,6 +139,15 @@ public class SarcophagusRender implements BlockEntityRenderer<SarcophagusTile, S
     @Override
     public void submit(State state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera)
     {
+        var ray = state.getData(BlessedRay.KEY);
+        if (ray != null)
+        {
+            poseStack.pushPose();
+            poseStack.translate(0.5, RAY_Y, 0.5);
+            BlessedRay.submit(ray, poseStack, collector, camera);
+            poseStack.popPose();
+        }
+
         poseStack.pushPose();
         poseStack.translate(0.5, 0, 0.5);
         poseStack.rotateDegrees(Axis.YP, state.headYaw);

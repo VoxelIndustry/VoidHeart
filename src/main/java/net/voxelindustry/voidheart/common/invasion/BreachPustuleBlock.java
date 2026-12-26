@@ -37,6 +37,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import net.voxelindustry.voidheart.common.content.mob.VoidMonster;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
 
+import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -52,8 +54,11 @@ public class BreachPustuleBlock extends Block
     public static final BooleanProperty         PRIMED = BooleanProperty.create("primed");
     public static final IntegerProperty         PIECE  = BreachFleshBlock.PIECE;
 
-    // Keyed by the side it stands on
-    private static final Map<Direction, VoxelShape> SHAPES = Shapes.rotateAll(Block.boxZ(15, 0, 14));
+    /** How wide the blisters of each stage spread over the flesh, then how far they stand out of it, in pixels, primed ones last. */
+    private static final int[][] SIZES = { { 6, 4 }, { 11, 6 }, { 14, 12 }, { 15, 15 }, { 16, 15 } };
+    // By stage, then keyed by the side it stands on
+    private static final List<Map<Direction, VoxelShape>> SHAPES = Arrays.stream(SIZES)
+            .map(size -> Shapes.rotateAll(Block.boxZ(size[0], 0, size[1]))).toList();
     private static final int                         PUS    = 0xD8C878;
 
     public BreachPustuleBlock(Properties properties)
@@ -126,7 +131,7 @@ public class BreachPustuleBlock extends Block
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context)
     {
-        return SHAPES.get(state.getValue(FACING).getOpposite());
+        return SHAPES.get(state.getValue(PRIMED) ? SIZES.length - 1 : state.getValue(STAGE)).get(state.getValue(FACING).getOpposite());
     }
 
     @Override

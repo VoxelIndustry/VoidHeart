@@ -18,14 +18,17 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jspecify.annotations.Nullable;
+import java.util.Map;
 
 /**
  * A timber mine tub heaped with ore, chocked at the head of a line. It faces down the line, the way it will run once its tripwire is crossed.
  */
 public class OreCartBlock extends HorizontalDirectionalBlock implements EntityBlock
 {
-    /** The tub to its rim, and the heap's two upper tiers over it, so the outline reaches the top of the ore. Both are square, so they hold for every facing. */
-    private static final VoxelShape SHAPE = Shapes.or(Block.box(1, 0, 1, 15, 12, 15), Block.box(3, 12, 3, 13, 14, 13));
+    /** The wheels and the tub to its rim, and the heap's two upper tiers over it, so the outline reaches the top of the ore. */
+    private static final Map<Direction, VoxelShape> SHAPES = Shapes.rotateHorizontal(Shapes.or(
+            Block.box(0, 0, 2, 2, 4, 14), Block.box(14, 0, 2, 16, 4, 14), Block.box(2, 2, 2, 14, 4, 14), Block.box(1, 3, 1, 15, 12, 15),
+            Block.box(3, 12, 3, 13, 13, 13), Block.box(5, 13, 5, 11, 14, 10)));
 
     public OreCartBlock(Properties properties)
     {
@@ -48,7 +51,7 @@ public class OreCartBlock extends HorizontalDirectionalBlock implements EntityBl
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context)
     {
-        return SHAPE;
+        return SHAPES.get(state.getValue(FACING));
     }
 
     @Override

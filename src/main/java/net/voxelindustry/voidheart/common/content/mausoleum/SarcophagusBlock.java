@@ -27,10 +27,12 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Locale;
+import java.util.Map;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
@@ -43,7 +45,11 @@ public class SarcophagusBlock extends Block implements EntityBlock
     public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final EnumProperty<Part> PART = EnumProperty.create("part", Part.class);
 
-    private static final VoxelShape SHAPE = box(1, 0, 1, 15, 14, 15);
+    /** The lid lies over all three parts, its ends flush with the coffin's. */
+    private static final Map<Part, Map<Direction, VoxelShape>> SHAPES = Map.of(
+            Part.FOOT, Shapes.rotateHorizontal(box(1, 0, 0, 15, 14, 15)),
+            Part.BODY, Shapes.rotateHorizontal(box(1, 0, 0, 15, 14, 16)),
+            Part.HEAD, Shapes.rotateHorizontal(box(1, 0, 1, 15, 14, 16)));
 
     public enum Part implements StringRepresentable
     {
@@ -158,7 +164,7 @@ public class SarcophagusBlock extends Block implements EntityBlock
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context)
     {
-        return SHAPE;
+        return SHAPES.get(state.getValue(PART)).get(state.getValue(FACING));
     }
 
     @Override

@@ -20,10 +20,12 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierPayloads;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import org.jspecify.annotations.Nullable;
+import java.util.Map;
 
 /** The strongbox in the greatest machine's chest: its order, to read, and what its maker sent along with it, once for each who climbs to it. */
 public class KernacianCasketBlock extends Block
@@ -34,8 +36,8 @@ public class KernacianCasketBlock extends Block
     public static final String ORDER = "voidheart.kernacian_order";
     static final int SPIKES = 3;
 
-    private static final VoxelShape ALONG_X = Block.box(1, 0, 3, 15, 11, 13);
-    private static final VoxelShape ALONG_Z = Block.box(3, 0, 1, 13, 11, 15);
+    private static final Map<Direction, VoxelShape> SHAPES = Shapes.rotateHorizontal(Shapes.or(
+            Block.box(2, 0, 4, 14, 7, 12), Block.box(1, 7, 3, 15, 11, 13), Block.box(6, 5, 2, 10, 9, 3)));
 
     public KernacianCasketBlock(Properties properties)
     {
@@ -75,7 +77,7 @@ public class KernacianCasketBlock extends Block
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context)
     {
-        return state.getValue(FACING).getAxis() == Direction.Axis.Z ? ALONG_X : ALONG_Z;
+        return SHAPES.get(state.getValue(FACING));
     }
 
     @Override

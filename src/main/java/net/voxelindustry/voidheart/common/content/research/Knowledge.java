@@ -67,6 +67,7 @@ public class Knowledge
     public static void register()
     {
         DynamicRegistries.registerSynced(REGISTRY, Research.CODEC);
+        ResearchAddition.register();
         Discoveries.register();
         UseBlockCallback.EVENT.register(KnowledgeRepositoryBlock::corruptLectern);
         UseBlockCallback.EVENT.register(KnowledgeRepositoryBlock::feedStack);
@@ -94,10 +95,12 @@ public class Knowledge
         return VoidHeartConfig.get().meatProxyMinutes * 60D;
     }
 
+    /** Every research by its id, with what addons add to it, see {@link ResearchAddition}. */
     public static Map<Identifier, Research> tree(RegistryAccess registries)
     {
         var tree = new HashMap<Identifier, Research>();
         registries.lookupOrThrow(REGISTRY).listElements().forEach(holder -> tree.put(holder.key().identifier(), holder.value()));
+        ResearchAddition.addTo(tree, ResearchAddition.all(registries).values());
         return tree;
     }
 

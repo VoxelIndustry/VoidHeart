@@ -36,7 +36,8 @@ import static java.util.Collections.singletonList;
 
 public class ExperienceSkullBlock extends Block implements EntityBlock
 {
-    private static final VoxelShape SHAPE = box(1, 1, 1, 15, 15, 15);
+    // The skull bobs up and down half a block
+    private static final VoxelShape SHAPE = box(4, 0, 4, 12, 16, 12);
 
     public ExperienceSkullBlock(Properties settings)
     {

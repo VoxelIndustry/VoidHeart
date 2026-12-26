@@ -345,6 +345,11 @@ public class OfficiantTile extends TileBase
         return Stations.forgeAbove(level, worldPosition);
     }
 
+    net.voxelindustry.voidheart.common.content.athanor.@Nullable AthanorTile athanor()
+    {
+        return Stations.athanorAbove(level, worldPosition);
+    }
+
     /**
      * @return what the forge this Officiant serves can run, nothing when it serves no forge
      */

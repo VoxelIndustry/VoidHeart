@@ -655,6 +655,53 @@ public class ReckoningClientTest implements FabricClientGameTest
         shot(context, "reckoning-forge-lacks-stillness");
         server.runOnServer(minecraft -> clearForge(minecraft, 2));
         waitOnScreen(context, 200, "Arrogant Iron is still offered with its forge gone", screen -> !screen.getMenu().getMakeable().contains(iron));
+        checkShortAthanor(context, server, oil[0]);
+    }
+
+    /**
+     * An athanor served with no crucible greys its oil out saying so, in the list, its plan and on an order for it; given its crucibles, it offers it.
+     */
+    private static void checkShortAthanor(ClientGameTestContext context, TestServerContext server, ItemVariant oil)
+    {
+        var spot = FORGE.offset(0, 0, 12);
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            level.setBlockAndUpdate(spot.above(), VoidHeartBlocks.ASPECT_INTAKE.defaultBlockState());
+            level.setBlockAndUpdate(spot.above(2), VoidHeartBlocks.ATHANOR.defaultBlockState());
+            level.setBlockAndUpdate(spot.above(3), VoidHeartBlocks.ALEMBIC.defaultBlockState());
+            officiant(level, spot, minecraft);
+        });
+        waitOnScreen(context, 260, "the oil never said its athanor lacks crucibles", screen -> screen.worksWhy(oil).size() == 1
+                && screen.worksWhy(oil).getFirst().startsWith("Athanor has 0 of"));
+        expect(onScreen(context, screen -> !screen.getMenu().getMakeable().contains(oil)), "the oil is offered by an athanor with no crucible");
+        hover(context, onScreen(context, screen -> screen.makeableCenter(oil)));
+        shot(context, "reckoning-athanor-short");
+        click(context, onScreen(context, screen -> screen.makeableCenter(oil)));
+        waitOnScreen(context, 60, "the plan never said the athanor lacks crucibles", screen -> screen.worksWhisper().startsWith("Athanor has 0 of"));
+        hover(context, onScreen(context, screen -> screen.nodeCenter(0)));
+        shot(context, "reckoning-athanor-short-plan");
+        clickControl(context, "begin");
+        waitOnScreen(context, 60, "the order for the oil never showed", screen -> screen.getMenu().getJobs().size() == 1);
+        hover(context, onScreen(context, screen -> screen.jobCenter(0)));
+        shot(context, "reckoning-athanor-short-order");
+        server.runOnServer(minecraft ->
+        {
+            var works = WorksState.get(minecraft).edit(player(minecraft).getUUID());
+            works.jobs().forEach(job -> works.cancel(job.id()));
+            var level = minecraft.overworld();
+            for (var side : Direction.Plane.HORIZONTAL)
+                level.setBlockAndUpdate(spot.above(2).relative(side), VoidHeartBlocks.CRUCIBLE.defaultBlockState());
+        });
+        waitOnScreen(context, 260, "the athanor with its crucibles never offered the oil", screen -> screen.getMenu().getMakeable().contains(oil));
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            for (var side : Direction.Plane.HORIZONTAL)
+                level.removeBlock(spot.above(2).relative(side), false);
+            for (int up = 3; up >= 0; up--)
+                level.removeBlock(spot.above(up), false);
+        });
     }
 
     /**

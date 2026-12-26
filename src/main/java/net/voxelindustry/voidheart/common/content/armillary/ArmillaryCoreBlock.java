@@ -24,6 +24,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.voxelindustry.voidheart.common.block.FittedShape;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTiles;
@@ -35,7 +36,7 @@ public class ArmillaryCoreBlock extends Block implements EntityBlock
 {
     public static final BooleanProperty FORMED = BooleanProperty.create("formed");
 
-    private static final VoxelShape FORMED_SHAPE = box(0, 0, 0, 16, 11, 16);
+    private static final VoxelShape FORMED_SHAPE = FittedShape.ofModel("armillary_core_formed");
 
     public ArmillaryCoreBlock(Properties properties)
     {

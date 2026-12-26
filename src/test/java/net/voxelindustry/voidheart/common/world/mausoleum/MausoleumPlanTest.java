@@ -50,6 +50,16 @@ class MausoleumPlanTest
     }
 
     @Test
+    void nothingPassesItsBounds()
+    {
+        var plan = MausoleumPlan.generate(SEED);
+        for (int y = 0; y < MausoleumPlan.HEIGHT; y++)
+            for (int z = 0; z < MausoleumPlan.LENGTH; z++)
+                for (int x = 0; x < MausoleumPlan.WIDTH; x++)
+                    assertEquals(MausoleumPlan.bounds(x, y, z), plan.material(x, y, z) == MausoleumMaterial.BOUND, "At " + x + ", " + y + ", " + z);
+    }
+
+    @Test
     void theWayFromTheGateReachesTheRiderAndTheDais()
     {
         var plan = MausoleumPlan.generate(SEED);

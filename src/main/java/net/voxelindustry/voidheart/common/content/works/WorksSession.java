@@ -4,6 +4,8 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.voxelindustry.voidheart.common.recipe.AthanorRecipe;
+import net.voxelindustry.voidheart.common.content.athanor.AthanorTile;
 import net.voxelindustry.voidheart.common.content.covenant.Covenants;
 import net.voxelindustry.voidheart.common.content.hoard.HoardKey;
 import net.voxelindustry.voidheart.common.content.hoard.PocketHoard;
@@ -11,6 +13,7 @@ import net.voxelindustry.voidheart.common.content.rune.mark.GravenMarks;
 import net.voxelindustry.voidheart.common.content.shatterforge.ForgeFaultText;
 import net.voxelindustry.voidheart.common.content.shatterforge.ForgeLack;
 import net.voxelindustry.voidheart.common.content.shatterforge.ShatterForgeTile;
+import net.voxelindustry.voidheart.common.setup.VoidHeartRecipes;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -169,6 +172,28 @@ public final class WorksSession
     }
 
     /**
+     * What keeps the athanors served from each brew none of them can run: no alembic, or fewer crucibles than it has reagents.
+     */
+    private static java.util.Map<String, List<Component>> athanorLacks(java.util.Collection<AthanorTile> athanors)
+    {
+        var told = new java.util.HashMap<String, List<Component>>();
+        if (athanors.isEmpty())
+            return told;
+        int crucibles = Stations.mostCrucibles(athanors);
+        var recipes = new ArrayList<AthanorRecipe>(VoidHeartRecipes.ATHANOR_CATEGORY.getVanillaRecipes());
+        recipes.addAll(VoidHeartRecipes.ATHANOR_CATEGORY.getRecipes());
+        for (var recipe : recipes)
+        {
+            int needed = recipe.getReagents().size();
+            if (crucibles >= needed)
+                continue;
+            told.put(recipe.getId().toString(), List.of(crucibles < 0 ? Component.translatable(MODID + ".works.athanor_no_alembic")
+                    : Component.translatable(MODID + ".works.athanor_crucibles", crucibles, needed)));
+        }
+        return told;
+    }
+
+    /**
      * Each loaded Officiant serving the works shown, nearest first: its station, what it is doing, and for a forge what that build makes.
      */
     private WorksPayloads.Roster roster()
@@ -181,12 +206,16 @@ public final class WorksSession
                 .thenComparingDouble(officiant -> officiant.getBlockPos().distSqr(player.blockPosition())));
         // Several Officiants may serve one forge, each under a source pillar of its own
         var forges = new java.util.LinkedHashSet<ShatterForgeTile>();
+        var athanors = new java.util.LinkedHashSet<AthanorTile>();
         for (var officiant : officiants)
         {
             var kind = officiant.stationKind();
             var forge = kind == StationKind.FORGE ? officiant.forge() : null;
             if (forge != null)
                 forges.add(forge);
+            var athanor = kind == StationKind.ATHANOR ? officiant.athanor() : null;
+            if (athanor != null)
+                athanors.add(athanor);
             var claim = officiant.getClaim();
             var making = "";
             if (claim != null)
@@ -206,7 +235,9 @@ public final class WorksSession
                     : List.<ItemVariant>of();
             stations.add(new WorksPayloads.Station(officiant.getBlockPos(), kind == null ? -1 : kind.ordinal(), status, making, makes));
         }
-        return new WorksPayloads.Roster(containerId, stations, forgeLacks(forges));
+        var lacks = forgeLacks(forges);
+        lacks.putAll(athanorLacks(athanors));
+        return new WorksPayloads.Roster(containerId, stations, lacks);
     }
 
     private WorksPayloads.Jobs jobs()

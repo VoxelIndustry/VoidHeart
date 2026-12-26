@@ -242,11 +242,11 @@ final class WorksView
     }
 
     /**
-     * @return whether some loaded Officiant serves a station that runs the recipe: for a forge's, whether a build served can
+     * @return whether some loaded Officiant serves a station that runs the recipe: for a forge's or an athanor's, whether one as built can
      */
     private boolean runs(int station, String recipe)
     {
-        return served(station) && !(station == StationKind.FORGE.ordinal() && menu.getForgeLacks().containsKey(recipe));
+        return served(station) && !(station >= 0 && menu.getStationLacks().containsKey(recipe));
     }
 
     /**
@@ -258,8 +258,8 @@ final class WorksView
     }
 
     /**
-     * @return whether a kind still waits on a station no Officiant serves, or a forge whose build can't run its recipe: in a plan, or with crafts left in
-     * an order
+     * @return whether a kind still waits on a station no Officiant serves, or a forge or athanor that can't run its recipe as built: in a plan, or with
+     * crafts left in an order
      */
     private boolean waitsOnStation(WorksGraph.Node node, @Nullable WorksPayloads.Job shown)
     {
@@ -267,13 +267,13 @@ final class WorksView
     }
 
     /**
-     * @return why no station runs the recipe now: no Officiant serves one, or each thing the nearest forge's build lacks for it
+     * @return why no station runs the recipe now: no Officiant serves one, or each thing the nearest forge's build or the athanors lack for it
      */
     private List<Component> why(int station, String recipe)
     {
         if (!served(station))
             return List.of(unservedLine(StationKind.values()[station]));
-        var lacks = menu.getForgeLacks().get(recipe);
+        var lacks = menu.getStationLacks().get(recipe);
         return lacks == null ? List.of(forgeLine()) : lacks.stream().<Component>map(ResearchScreen::warned).toList();
     }
 
@@ -914,13 +914,18 @@ final class WorksView
     }
 
     /**
-     * @return what an order is at: waiting on a station no Officiant serves or a forge that can't run its recipe, being made, waiting for ingredients, or waiting its turn
+     * @return what an order is at: waiting on a station no Officiant serves or a forge or athanor that can't run its recipe, being made, waiting for
+     * ingredients, or waiting its turn
      */
     private Component jobStatus(WorksPayloads.Job job, boolean working)
     {
         var stuck = stuck(job.graph(), job);
         if (!stuck.isEmpty())
-            return served(stuck.getFirst().station()) ? forgeLine() : unservedLine(StationKind.values()[stuck.getFirst().station()]);
+        {
+            var node = stuck.getFirst();
+            // An athanor's lack is short enough for the row, a forge's only shows under the cursor
+            return served(node.station()) && node.station() == StationKind.FORGE.ordinal() ? forgeLine() : why(node.station(), node.recipe()).getFirst();
+        }
         if (working)
             return Component.translatable(MODID + ".works.job.working").withColor(ACTIVE_COLOR);
         if (job.graph().nodes().stream().anyMatch(node -> node.lacking() > 0))

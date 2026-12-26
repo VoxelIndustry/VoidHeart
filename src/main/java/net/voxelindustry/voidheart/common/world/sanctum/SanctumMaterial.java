@@ -4,6 +4,8 @@ package net.voxelindustry.voidheart.common.world.sanctum;
 public enum SanctumMaterial
 {
     AIR,
+    /** The outermost layer, which nothing breaks or passes through. */
+    BOUND,
     FOUNDATION,
     WALL,
     WALL_CRACKED,

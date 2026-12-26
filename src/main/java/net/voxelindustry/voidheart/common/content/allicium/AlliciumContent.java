@@ -41,19 +41,19 @@ public final class AlliciumContent
     public static void register()
     {
         ALLICIUM_SHARD = VoidHeartItems.registerItem("allicium_shard", properties -> new LoreItem(properties, MODID + ".allicium_shard.lore"));
-        SMALL_ALLICIUM_BUNDLE = bundle(BundleSize.SMALL, SoundType.SMALL_AMETHYST_BUD, 6, 4);
-        MEDIUM_ALLICIUM_BUNDLE = bundle(BundleSize.MEDIUM, SoundType.MEDIUM_AMETHYST_BUD, 10, 2);
-        LARGE_ALLICIUM_BUNDLE = bundle(BundleSize.LARGE, SoundType.AMETHYST_CLUSTER, 15, 2);
+        SMALL_ALLICIUM_BUNDLE = bundle(BundleSize.SMALL, SoundType.SMALL_AMETHYST_BUD, 6, 8);
+        MEDIUM_ALLICIUM_BUNDLE = bundle(BundleSize.MEDIUM, SoundType.MEDIUM_AMETHYST_BUD, 10, 12);
+        LARGE_ALLICIUM_BUNDLE = bundle(BundleSize.LARGE, SoundType.AMETHYST_CLUSTER, 15, 12);
 
         VoidHeartTiles.registerTile(ALLICIUM_BUNDLE_TILE = FabricBlockEntityTypeBuilder.create(AlliciumBundleTile::new, SMALL_ALLICIUM_BUNDLE,
                 MEDIUM_ALLICIUM_BUNDLE, LARGE_ALLICIUM_BUNDLE).build(), "allicium_bundle");
     }
 
     /** Gives no light and needs no tool, as amethyst does, though a pickaxe takes it fastest. */
-    private static Block bundle(BundleSize size, SoundType sound, float height, float inset)
+    private static Block bundle(BundleSize size, SoundType sound, float height, float width)
     {
         return VoidHeartBlocks.registerBlock(size.name().toLowerCase(java.util.Locale.ROOT) + "_allicium_bundle",
-                properties -> new AlliciumBundleBlock(size, height, inset, properties), BlockBehaviour.Properties.of()
+                properties -> new AlliciumBundleBlock(size, height, width, properties), BlockBehaviour.Properties.of()
                         .mapColor(MapColor.COLOR_PURPLE)
                         .forceSolidOn()
                         .noOcclusion()

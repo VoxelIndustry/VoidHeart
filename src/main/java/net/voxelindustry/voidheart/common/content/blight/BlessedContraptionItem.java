@@ -24,6 +24,7 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Random;
 import java.util.function.Consumer;
 
@@ -63,10 +64,10 @@ public class BlessedContraptionItem extends Item
                 {
                     var research = Blueprints.researchOf(blueprint, tree).map(Map.Entry::getValue);
                     return new BlueprintPayloads.Design(blueprint, research.map(Research::icon).orElse(Identifier.withDefaultNamespace("paper")),
-                            research.map(Research::constellation).orElse(Constellation.ARTIFICES).nameKey());
+                            research.map(Research::constellation).orElse(Constellation.ARTIFICES));
                 })
                 .toList();
-        ServerPlayNetworking.send(serverPlayer, new BlueprintPayloads.Offer(hand, designs));
+        ServerPlayNetworking.send(serverPlayer, new BlueprintPayloads.Offer(hand, designs, Optional.ofNullable(stack.get(VoidHeartDataComponents.BLUEPRINT_FAVOUR))));
         world.playSound(null, serverPlayer.blockPosition(), SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 0.6F, 0.5F);
         return InteractionResult.SUCCESS_SERVER;
     }

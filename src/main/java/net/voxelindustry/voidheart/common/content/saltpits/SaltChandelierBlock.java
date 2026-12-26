@@ -10,6 +10,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
@@ -17,7 +18,11 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  */
 public class SaltChandelierBlock extends Block
 {
-    private static final VoxelShape SHAPE = Block.box(1, 3, 1, 15, 16, 15);
+    private static final VoxelShape SHAPE = Shapes.or(
+            Block.box(7, 4, 7, 9, 16, 9), Block.box(4, 7, 7, 12, 8, 9), Block.box(7, 7, 4, 9, 8, 12),
+            Block.box(2, 6, 2, 14, 7, 4), Block.box(2, 6, 12, 14, 7, 14), Block.box(2, 6, 4, 4, 7, 12), Block.box(12, 6, 4, 14, 7, 12),
+            Block.box(2, 3, 2, 4, 6, 4), Block.box(12, 3, 2, 14, 6, 4), Block.box(2, 3, 12, 4, 6, 14), Block.box(12, 3, 12, 14, 6, 14),
+            Block.box(7, 7, 2, 9, 10, 4), Block.box(7, 7, 12, 9, 10, 14), Block.box(2, 7, 7, 4, 10, 9), Block.box(12, 7, 7, 14, 10, 9));
 
     public SaltChandelierBlock(Properties properties)
     {

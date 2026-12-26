@@ -42,7 +42,7 @@
   "outputs": {
     "minecraft:itemstack": [
       {
-        "identifier": "steamlayer:itemstack_ingredient",
+        "identifier": "steamlayer:itemstack_transform_ingredient",
         "item": "voidheart:void_blight_rapier"
       }
     ]

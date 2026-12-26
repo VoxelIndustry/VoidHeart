@@ -3,16 +3,19 @@ package net.voxelindustry.voidheart.common.content.blight;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.ChargedProjectiles;
 import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
+import net.voxelindustry.voidheart.common.recipe.AltarRecipe;
 
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -37,6 +40,13 @@ public class BlightCrossbowItem extends CrossbowItem
                 .enchantable(10)
                 .rarity(Rarity.EPIC)
                 .fireResistant());
+    }
+
+    /** Its rite keeps what is set in the crossbow laid on the altar, so it refuses one loaded with a rocket, which this one would fire as a bolt. */
+    public static void register()
+    {
+        AltarRecipe.catalystRule(Identifier.fromNamespaceAndPath(MODID, "altar/void_blight_crossbow"),
+                stack -> !stack.getOrDefault(DataComponents.CHARGED_PROJECTILES, ChargedProjectiles.EMPTY).contains(Items.FIREWORK_ROCKET));
     }
 
     /** A crossbow's load time scaled to this one's, so quick charge still shortens it alike. */

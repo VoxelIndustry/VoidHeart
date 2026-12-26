@@ -4,6 +4,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.voxelindustry.voidheart.client.screen.ResearchScreen.Bounds;
@@ -19,8 +20,7 @@ public class WarpBlightScreen extends OfferScreen
 
     public WarpBlightScreen(int remnant, List<ItemStack> weapons)
     {
-        super(Component.translatable("voidheart.palatine_boss.screen.title"), Component.translatable("voidheart.palatine_boss.screen.whisper"),
-                Component.translatable("voidheart.palatine_boss.screen.take"), weapons.size());
+        super(Component.translatable("voidheart.palatine_boss.screen.title"), Component.translatable("voidheart.palatine_boss.screen.whisper"), weapons.size());
         this.remnant = remnant;
         this.weapons = List.copyOf(weapons);
     }
@@ -41,13 +41,36 @@ public class WarpBlightScreen extends OfferScreen
     {
         var weapon = weapons.get(index);
         int y = extractHead(graphics, plate, weapon, weapon.getHoverName(), chosen);
-        for (var line : font.split(Component.translatable("voidheart.palatine_boss.offer." + id(weapon)), plate.width() - PAD * 2))
-        {
-            if (y + font.lineHeight > plate.y() + plate.height() - 3)
-                break;
-            graphics.text(font, line, plate.x() + PAD, y, ResearchScreen.TEXT_COLOR);
-            y += font.lineHeight + 1;
-        }
+        extractText(graphics, told(index), plate.x() + PAD, y, plate.width() - PAD * 2, plate.y() + plate.height() - PAD / 2);
+    }
+
+    @Override
+    protected Component keepLabel(int index)
+    {
+        return Component.translatable("voidheart.palatine_boss.screen.take");
+    }
+
+    @Override
+    protected Component nameOf(int index)
+    {
+        return weapons.get(index).getHoverName();
+    }
+
+    @Override
+    protected Component toldOf(int index)
+    {
+        return CommonComponents.joinForNarration(told(index), hint(index));
+    }
+
+    private Component told(int index)
+    {
+        return Component.translatable("voidheart.palatine_boss.offer." + id(weapons.get(index)));
+    }
+
+    @Override
+    protected int needs(int index, int plateWidth)
+    {
+        return textNeeds(nameOf(index), told(index), plateWidth);
     }
 
     /** What its art does, too long for its plate. */
@@ -55,6 +78,12 @@ public class WarpBlightScreen extends OfferScreen
     protected Component hint(int index)
     {
         return Component.translatable("voidheart." + id(weapons.get(index)) + ".art");
+    }
+
+    @Override
+    protected List<Component> hints(Bounds plate, int index, int mouseX, int mouseY)
+    {
+        return textHints(plate, index, told(index));
     }
 
     private static String id(ItemStack weapon)

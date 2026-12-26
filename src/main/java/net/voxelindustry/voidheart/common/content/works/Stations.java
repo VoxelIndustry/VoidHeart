@@ -88,11 +88,31 @@ final class Stations
             return new Smithing(level, top);
         if (level.getBlockEntity(top) instanceof VoidFurnaceTile furnace && level instanceof ServerLevel serverLevel)
             return new Furnace(serverLevel, furnace);
-        if (level.getBlockState(top).is(VoidHeartBlocks.ASPECT_INTAKE) && level.getBlockEntity(top.above()) instanceof AthanorTile athanor)
+        var athanor = athanorAbove(level, officiant);
+        if (athanor != null)
             return new Athanor(athanor);
         if (level.getBlockState(top).is(GlebeContent.TRELLIS) && level instanceof ServerLevel serverLevel)
             return new Trellis(serverLevel, officiant, top);
         return null;
+    }
+
+    /**
+     * @return the athanor whose aspect intake stands on top of the Officiant, or null
+     */
+    static @Nullable AthanorTile athanorAbove(Level level, BlockPos officiant)
+    {
+        var top = officiant.above();
+        if (level.getBlockState(top).is(VoidHeartBlocks.ASPECT_INTAKE) && level.getBlockEntity(top.above()) instanceof AthanorTile athanor)
+            return athanor;
+        return null;
+    }
+
+    /**
+     * @return the most crucibles of any of the athanors able to brew at all, -1 when none has its alembic
+     */
+    static int mostCrucibles(java.util.Collection<AthanorTile> athanors)
+    {
+        return athanors.stream().filter(athanor -> athanor.getLayout().canBrew()).mapToInt(athanor -> athanor.crucibles().size()).max().orElse(-1);
     }
 
     /**

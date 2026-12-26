@@ -557,7 +557,7 @@ public class HighSeneschalClientTest implements FabricClientGameTest
         go(context, server, staff.add(2.2, 0, 0), staff.add(0, 1.6, 0));
         rightClick(context);
         context.waitFor(minecraft -> minecraft.gui.screen() instanceof WarpBlightScreen, 60);
-        context.waitTicks(3);
+        context.waitTicks(10);
         shoot(context, "offer");
         int offered = context.computeOnClient(minecraft -> ((WarpBlightScreen) minecraft.gui.screen()).weapons().size());
         expect(offered == 4, "It should hold out all four, held out " + offered);

@@ -37,7 +37,7 @@ public sealed interface ReadingDestination
      */
     static ReadingDestination of(Identifier item, Map<Identifier, Research> tree, Collection<RecipeSheet> sheets, Predicate<Identifier> hidden)
     {
-        var owner = owner(item, tree);
+        var owner = owner(item, tree, hidden);
         if (owner.isPresent())
             return hidden.test(owner.get()) ? NONE : new Page(item);
 
@@ -60,6 +60,19 @@ public sealed interface ReadingDestination
                 .map(Map.Entry::getKey)
                 .sorted()
                 .findFirst();
+    }
+
+    /** As above, but a research in the reader's sight comes before any hidden one, so that a page listed under several shows as soon as one of them does. */
+    static Optional<Identifier> owner(Identifier item, Map<Identifier, Research> tree, Predicate<Identifier> hidden)
+    {
+        return firstInSight(tree, research -> research.hasPageFor(item), hidden);
+    }
+
+    /** The first research, by id, of those that match and are in sight, or failing any the first hidden one. */
+    static Optional<Identifier> firstInSight(Map<Identifier, Research> tree, Predicate<Research> matching, Predicate<Identifier> hidden)
+    {
+        var matched = tree.entrySet().stream().filter(entry -> matching.test(entry.getValue())).map(Map.Entry::getKey).sorted().toList();
+        return matched.stream().filter(hidden.negate()).findFirst().or(() -> matched.stream().findFirst());
     }
 
     default boolean leadsAnywhere()

@@ -16,6 +16,7 @@
       "net.voxelindustry.voidheart.gametest.AddonCarrierClientTest",
       "net.voxelindustry.voidheart.gametest.AddonLitanyClientTest",
       "net.voxelindustry.voidheart.gametest.AddonPartClientTest",
+      "net.voxelindustry.voidheart.gametest.AddonResearchAdditionClientTest",
       "net.voxelindustry.voidheart.gametest.AddonFormClientTest",
       "net.voxelindustry.voidheart.gametest.AddonGeneClientTest",
       "net.voxelindustry.voidheart.gametest.OculusTableClientTest",
@@ -104,6 +105,8 @@
       "net.voxelindustry.voidheart.gametest.PocketHoldClientTest",
       "net.voxelindustry.voidheart.gametest.KleinStarClientTest",
       "net.voxelindustry.voidheart.gametest.VoidBlightClientTest",
+      "net.voxelindustry.voidheart.gametest.OfferScreenClientTest",
+      "net.voxelindustry.voidheart.gametest.BlessedRayClientTest",
       "net.voxelindustry.voidheart.gametest.WarpBlightClientTest",
       "net.voxelindustry.voidheart.gametest.WraithVeilClientTest",
       "net.voxelindustry.voidheart.gametest.WraithPallClientTest",
@@ -508,6 +511,8 @@
       "net.voxelindustry.voidheart.gametest.EnergyWave2ClientTest",
       "net.voxelindustry.voidheart.gametest.CollectorLavaClientTest",
       "net.voxelindustry.voidheart.gametest.WorldgenEntityIdClientTest",
+      "net.voxelindustry.voidheart.gametest.PotionImmunityClientTest",
+      "net.voxelindustry.voidheart.gametest.BlockOutlineClientTest",
       "net.voxelindustry.voidheart.gametest.ImprovedTransparencyClientTest"
     ]
   },

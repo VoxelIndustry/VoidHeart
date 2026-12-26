@@ -36,8 +36,10 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Function;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 import static net.voxelindustry.voidheart.common.content.secondheart.ventricle.VentricleBalance.*;
@@ -65,6 +67,7 @@ public class HeartCradleTile extends TileBase implements IEssenceReceiver
     private int               missing = VentricleLayout.BLOCKS;
     private boolean           running;
     private boolean           checkRequested = true;
+    private long              previewUntil;
     /** Offering drunk for an offering that was taken back or broken off, owed to the stores the cradle reaches until they have room for it. */
     private int               refund;
     /** Whose rite drank the refund, so it goes to their pocket reserve if the cradle is broken before the stores take it. */
@@ -106,6 +109,20 @@ public class HeartCradleTile extends TileBase implements IEssenceReceiver
     public boolean isRunning()
     {
         return running;
+    }
+
+    public boolean isPreviewing()
+    {
+        return level != null && level.getGameTime() < previewUntil;
+    }
+
+    /**
+     * @return the blocks the chamber lacks, in the orientation the built ones fit best
+     */
+    public List<VentricleLayout.Expected> missingBlocks()
+    {
+        Function<BlockPos, VentricleLayout.@Nullable Part> partAt = offset -> TwinVentricleContent.partAt(level, worldPosition.offset(offset));
+        return VentricleLayout.missing(VentricleLayout.bestFit(partAt), partAt);
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, HeartCradleTile tile)
@@ -151,6 +168,9 @@ public class HeartCradleTile extends TileBase implements IEssenceReceiver
         {
             complete = nowComplete;
             missing = nowMissing;
+            // Or breaking a block of the finished chamber would bring the ghost back without a use
+            if (complete)
+                previewUntil = 0;
             sync();
         }
     }
@@ -345,11 +365,17 @@ public class HeartCradleTile extends TileBase implements IEssenceReceiver
 
     void tellStatus(ServerPlayer player)
     {
-        Component message;
+        checkStructure(player.level());
         if (!complete)
-            message = Component.translatable("voidheart.heart_cradle.incomplete", missing);
-        else
-            message = switch (ceremony.phase())
+        {
+            previewUntil = level.getGameTime() + PREVIEW_TICKS;
+            setChanged();
+            sync();
+            // In chat, as the list is too long for one line over the hotbar
+            player.sendSystemMessage(Component.translatable("voidheart.heart_cradle.incomplete", lackingBlocks()));
+            return;
+        }
+        Component message = switch (ceremony.phase())
             {
                 case IDLE -> Component.translatable("voidheart.heart_cradle.idle");
                 case OFFERING -> ceremony.itemsComplete()
@@ -359,6 +385,22 @@ public class HeartCradleTile extends TileBase implements IEssenceReceiver
                 case BEATING -> Component.translatable(running ? "voidheart.heart_cradle.beating" : "voidheart.heart_cradle.waiting_celebrant");
             };
         player.sendOverlayMessage(message);
+    }
+
+    private Component lackingBlocks()
+    {
+        var counts = new EnumMap<VentricleLayout.Part, Integer>(VentricleLayout.Part.class);
+        for (var expected : missingBlocks())
+            counts.merge(expected.part(), 1, Integer::sum);
+
+        var text = Component.empty();
+        counts.forEach((part, count) ->
+        {
+            if (!text.getSiblings().isEmpty())
+                text.append(", ");
+            text.append(Component.translatable("voidheart.heart_cradle.lacking_block", count, TwinVentricleContent.blockOf(part).getName()));
+        });
+        return text;
     }
 
     private Component lacking()
@@ -495,6 +537,7 @@ public class HeartCradleTile extends TileBase implements IEssenceReceiver
         refundOwner = tag.read("refund_owner", UUIDUtil.CODEC).orElse(null);
         missing = tag.getIntOr("missing", VentricleLayout.BLOCKS);
         running = tag.getBooleanOr("running", false);
+        previewUntil = tag.getLongOr("preview_until", 0L);
         var axis = tag.getStringOr("axis", "x").equals("z") ? Direction.Axis.Z : Direction.Axis.X;
         orientation = new Orientation(axis, tag.getBooleanOr("rubrumPositive", true));
         clientTicks = 0;
@@ -517,6 +560,7 @@ public class HeartCradleTile extends TileBase implements IEssenceReceiver
             tag.store("refund_owner", UUIDUtil.CODEC, refundOwner);
         tag.putInt("missing", missing);
         tag.putBoolean("running", running);
+        tag.putLong("preview_until", previewUntil);
         tag.putString("axis", orientation.axis() == Direction.Axis.Z ? "z" : "x");
         tag.putBoolean("rubrumPositive", orientation.rubrumPositive());
     }

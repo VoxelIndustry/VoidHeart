@@ -30,6 +30,8 @@ import net.voxelindustry.voidheart.common.content.armor.ArmorModule;
 import net.voxelindustry.voidheart.common.content.armor.ArmorWear;
 import net.voxelindustry.voidheart.common.content.armor.ParkedArmor;
 import net.voxelindustry.voidheart.common.content.armor.VoidArmorContent;
+import net.voxelindustry.voidheart.common.content.blight.BlightBalance;
+import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.common.energy.storage.RubrumContent;
 import net.voxelindustry.voidheart.mixin.client.ContainerScreenHoveredSlotAccessor;
 
@@ -45,7 +47,7 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.waitFor;
 /**
  * The Void Armor's own hotbar. Stepping in sets its racks in the first four slots and puts the wearer's hotbar and off hand aside; the keys after the racks
  * switch its sights without moving the selection, and the scroll wheel turns through the racks only. Nothing drops, swaps, or comes in from pickups or menu
- * clicks. A bow shoots from its rack with arrows from the inventory, and a loyal trident comes back to its rack. Stepping out puts the racks back on the
+ * clicks. A bow shoots from its rack with arrows from the inventory, and a loyal trident and the spear blight come back to their racks. Stepping out puts the racks back on the
  * frame and the wearer's hotbar back in place, and on death the racks stay in the frame while the wearer's own things drop.
  */
 public class VoidArmorHotbarClientTest implements FabricClientGameTest
@@ -234,6 +236,22 @@ public class VoidArmorHotbarClientTest implements FabricClientGameTest
             return count;
         });
         expect(elsewhere == 0, "Expected the trident only in its rack, found " + elsewhere + " more");
+
+        // The spear blight flies home by itself, without being picked up
+        server.runOnServer(minecraft -> player(minecraft).getInventory().setItem(3, new ItemStack(VoidHeartItems.VOID_BLIGHT_SPEAR)));
+        context.getInput().pressKey(options -> options.keyHotbarSlots[3]);
+        context.waitTicks(5);
+        context.getInput().holdKey(options -> options.keyUse);
+        context.waitTicks(BlightBalance.SPEAR_CHARGE_TICKS + 5);
+        context.getInput().releaseKey(options -> options.keyUse);
+        waitFor(context, server, 20, "Expected the spear thrown from its rack", minecraft -> player(minecraft).getInventory().getItem(3).isEmpty());
+        waitFor(context, server, 300, "Expected the spear back in its rack", minecraft -> player(minecraft).getInventory().getItem(3).is(VoidHeartItems.VOID_BLIGHT_SPEAR));
+        server.runOnServer(minecraft ->
+        {
+            var inventory = player(minecraft).getInventory();
+            expect(inventory.countItem(VoidHeartItems.VOID_BLIGHT_SPEAR) == 1, "Expected the spear only in its rack, got " + hotbar(minecraft));
+            inventory.setItem(3, ItemStack.EMPTY);
+        });
         context.getInput().pressKey(options -> options.keyHotbarSlots[0]);
         server.runCommand("tp @a 0.5 " + FLAT_FEET + " 0.5 0 10");
         context.waitTicks(5);

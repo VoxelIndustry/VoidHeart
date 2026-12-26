@@ -235,7 +235,7 @@ public class PalatineOfferingsClientTest implements FabricClientGameTest
         aim(context, server, before, before.add(toPan.scale(2)));
         rightClick(context);
         context.waitFor(minecraft -> minecraft.gui.screen() instanceof BalanceScreen, 60);
-        context.waitTicks(3);
+        context.waitTicks(10);
         context.takeScreenshot("palatine-offerings-balance-masks");
         context.getInput().pressKey(InputConstants.KEY_1);
         context.getInput().pressKey(InputConstants.KEY_RETURN);
@@ -268,7 +268,7 @@ public class PalatineOfferingsClientTest implements FabricClientGameTest
         waitForLand(context, world, server);
         rightClick(context);
         context.waitFor(minecraft -> minecraft.gui.screen() instanceof BalanceScreen, 60);
-        context.waitTicks(3);
+        context.waitTicks(10);
         context.takeScreenshot("palatine-offerings-balance-bundles");
         var bundle = context.computeOnClient(minecraft -> ((BalanceScreen) minecraft.gui.screen()).offers().get(1).items().stream().map(ItemStack::copy).toList());
         context.getInput().pressKey(InputConstants.KEY_2);

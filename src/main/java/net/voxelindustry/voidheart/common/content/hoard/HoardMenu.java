@@ -102,9 +102,9 @@ public class HoardMenu extends AbstractContainerMenu
     private List<WorksPayloads.Kept> keeps = List.of();
     @Getter
     private List<WorksPayloads.Station> roster = List.of();
-    /** What the forge nearest to running a recipe lacks for it, by recipe id, for those no forge served can run. */
+    /** What a station served lacks to run a recipe, by recipe id: of the forge nearest to running it, or of the athanors. */
     @Getter
-    private java.util.Map<String, List<net.minecraft.network.chat.Component>> forgeLacks = java.util.Map.of();
+    private java.util.Map<String, List<net.minecraft.network.chat.Component>> stationLacks = java.util.Map.of();
     /** Whether the viewer may turn the works to their covenant's, being in one of two or more. */
     @Getter
     private boolean worksScopeAvailable;
@@ -372,7 +372,7 @@ public class HoardMenu extends AbstractContainerMenu
     public void receive(WorksPayloads.Roster roster)
     {
         this.roster = List.copyOf(roster.stations());
-        forgeLacks = java.util.Map.copyOf(roster.forgeLacks());
+        stationLacks = java.util.Map.copyOf(roster.stationLacks());
     }
 
     /**

@@ -78,6 +78,18 @@ public final class TwinVentricleContent
                 .build(ResourceKey.create(Registries.ENTITY_TYPE, tearId)));
     }
 
+    public static Block blockOf(Part part)
+    {
+        return switch (part)
+        {
+            case DAIS -> VoidHeartBlocks.VOIDSTONE_POLISHED;
+            case VALVE -> RAVENOUS_GOLD_VALVE;
+            case BASIN -> VENTRICLE_BASIN;
+            case RUBRUM_WALL -> RUBRUM_VEINED_VOIDSTONE;
+            case AZURIUM_WALL -> AZURIUM_VEINED_VOIDSTONE;
+        };
+    }
+
     public static @Nullable Part partAt(BlockGetter level, BlockPos pos)
     {
         var state = level.getBlockState(pos);

@@ -23,6 +23,7 @@ import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.recipe.AltarRecipe;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeGathering;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeSapItem;
+import net.voxelindustry.voidheart.common.content.athanor.AthanorLayout;
 import net.voxelindustry.voidheart.common.recipe.AthanorRecipe;
 import net.voxelindustry.voidheart.common.recipe.ShatterForgeRecipe;
 import net.voxelindustry.voidheart.common.setup.VoidHeartRecipes;
@@ -52,8 +53,8 @@ public final class WorksCatalogue
     private final Map<Item, List<WorksRecipe<ItemVariant>>> byOutput = new HashMap<>();
     private final Map<String, Object> sources = new HashMap<>();
     private Set<StationKind> served = Set.of();
-    /** Ids of the forge recipes no build served can run. */
-    private Set<String> idleForge = Set.of();
+    /** Ids of the forge recipes no build served can run, and of the brews no athanor served has the parts for. */
+    private final Set<String> idle = new java.util.HashSet<>();
     /** Ids of the recipes only packing or unpacking a kind, such as a metal's block into ingots, whose packed or loose form the hoard lacks. */
     private final Set<String> emptyRepacks = new java.util.HashSet<>();
     /** What the hoard held when the catalogue was built. */
@@ -86,7 +87,7 @@ public final class WorksCatalogue
     public static WorksCatalogue of(MinecraftServer server, UUID owner, Set<StationKind> stations, Set<ShatterForgeRecipe> forgeRecipes,
                                     Map<ItemVariant, Long> hoard)
     {
-        return of(server, owner, stations, forgeRecipes, List.of(), hoard, Set.of());
+        return of(server, owner, stations, forgeRecipes, List.of(), AthanorLayout.MAX_CRUCIBLES, hoard, Set.of());
     }
 
     /**
@@ -94,11 +95,13 @@ public final class WorksCatalogue
      * @param forgeRecipes what the forges they serve can run
      * @param idleForge    the other forge recipes the owner may use, which no forge they serve can run; only those making VoidHeart's own items are
      *                     known, so what goes into a plan from outside, such as iron or obsidian, is still asked of the hoard
+     * @param crucibles    the most crucibles of any athanor served able to brew, -1 when none can
      * @param hoard        what the owner's hoard holds, for the rites that change an item given
      * @param setAside     ids of the recipes the owner set aside
      */
     public static WorksCatalogue of(MinecraftServer server, UUID owner, Set<StationKind> stations, Set<ShatterForgeRecipe> forgeRecipes,
-                                    List<ShatterForgeRecipe> idleForge, Map<ItemVariant, Long> hoard, Set<String> setAside)
+                                    List<ShatterForgeRecipe> idleForge, int crucibles,
+                                    Map<ItemVariant, Long> hoard, Set<String> setAside)
     {
         var catalogue = new WorksCatalogue();
         catalogue.served = Set.copyOf(stations);
@@ -116,28 +119,31 @@ public final class WorksCatalogue
         catalogue.addAthanor(server, owner);
         catalogue.addGlebe(server, owner);
         catalogue.addIdleForge(idleForge, hoard);
+        if (stations.contains(StationKind.ATHANOR))
+            catalogue.idleBrews(crucibles);
         return catalogue;
     }
 
     /**
-     * @return whether a served station runs the recipe: for a forge's, whether a build served can
+     * @return whether a served station runs the recipe: for a forge's or an athanor's, whether one as built can
      */
     public boolean canRun(WorksRecipe<ItemVariant> recipe)
     {
-        return served.contains(recipe.station()) && !idleForge.contains(recipe.id());
+        return served.contains(recipe.station()) && !idle.contains(recipe.id());
     }
 
     /**
-     * @return the recipes making the kind that the owner has not set aside, those a served station runs first, and none a forge served can't run
+     * @return the recipes making the kind that the owner has not set aside, those a served station runs first, and none a forge or athanor served can't run
      */
     public List<WorksRecipe<ItemVariant>> recipesFor(ItemVariant item)
     {
-        return allRecipesFor(item).stream().filter(recipe -> !setAside.contains(recipe.id()) && !idleForge.contains(recipe.id())).toList();
+        return allRecipesFor(item).stream().filter(recipe -> !setAside.contains(recipe.id()) && !idle.contains(recipe.id())).toList();
     }
 
     /**
-     * @return {@link #recipesFor} for the kind a plan is for, with the forge recipes no build served can run where nothing served makes it, so its plan
-     * shows the forge it waits on. Unpacking a form the hoard lacks is left out then, which would only move the lack from the ingots to their block
+     * @return {@link #recipesFor} for the kind a plan is for, with the forge recipes and brews no station served can run as built where nothing served
+     * makes it, so its plan shows what it waits on. Unpacking a form the hoard lacks is left out then, which would only move the lack from the ingots to
+     * their block
      */
     private List<WorksRecipe<ItemVariant>> recipesForTarget(ItemVariant item)
     {
@@ -159,15 +165,15 @@ public final class WorksCatalogue
     }
 
     /**
-     * @return whether the recipe is one to offer its kind for: a served station runs it, and a plan for the kind would not wait on a forge instead, as it
-     * does when the recipe is set aside or merely unpacks a form the hoard lacks, and a forge's way is not set aside
+     * @return whether the recipe is one to offer its kind for: a served station runs it, and a plan for the kind would not wait on a forge or an athanor
+     * instead, as it does when the recipe is set aside or merely unpacks a form the hoard lacks, and such a station's way is not set aside
      */
     private boolean offers(WorksRecipe<ItemVariant> recipe)
     {
         if (!canRun(recipe))
             return false;
         return makes(recipe) && !setAside.contains(recipe.id()) || allRecipesFor(recipe.outputs().getFirst().item()).stream()
-                .noneMatch(way -> idleForge.contains(way.id()) && !setAside.contains(way.id()));
+                .noneMatch(way -> idle.contains(way.id()) && !setAside.contains(way.id()));
     }
 
     /**
@@ -323,8 +329,8 @@ public final class WorksCatalogue
     }
 
     /**
-     * @return the lookup for a plan or an order a player asks for, which may wait on a forge no build served can run for the kind itself, while the
-     * ingredients such a forge would make are still asked of the hoard
+     * @return the lookup for a plan or an order a player asks for, which may wait on a forge or an athanor that can't run it as built for the kind
+     * itself, while the ingredients such a station would make are still asked of the hoard
      */
     public Function<ItemVariant, List<WorksRecipe<ItemVariant>>> lookupFor(ItemVariant target)
     {
@@ -473,11 +479,20 @@ public final class WorksCatalogue
             addForge(recipe);
             ids.add(recipe.getId().toString());
         }
-        idleForge = ids;
+        idle.addAll(ids);
         for (var ways : byOutput.values())
             for (var way : ways)
                 if (WorksGraph.isRepack(way) && hoard.getOrDefault(way.inputs().getFirst().options().getFirst(), 0L) < way.inputs().getFirst().count())
                     emptyRepacks.add(way.id());
+    }
+
+    /** A brew takes its base, then a crucible for each reagent. */
+    private void idleBrews(int crucibles)
+    {
+        for (var ways : byOutput.values())
+            for (var way : ways)
+                if (way.station() == StationKind.ATHANOR && way.inputs().size() - 1 > crucibles)
+                    idle.add(way.id());
     }
 
     private void addTable(MinecraftServer server, UUID owner)

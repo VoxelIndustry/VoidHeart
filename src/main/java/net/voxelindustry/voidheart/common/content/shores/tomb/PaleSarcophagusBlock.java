@@ -22,11 +22,13 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.voxelindustry.voidheart.common.content.shores.ShoresContent;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * A sarcophagus of pale stone lying head first in a tomb's niche, two blocks long, an Unraised void-walker in it and their gear about them. The head keeps
@@ -54,7 +56,9 @@ public class PaleSarcophagusBlock extends BaseEntityBlock
     /** How tall its box stands with the lid on, in sixteenths. */
     public static final int HEIGHT = 12;
 
-    private static final VoxelShape SHAPE = Block.box(1, 0, 1, 15, HEIGHT, 15);
+    /** The two halves meet with no gap between them. */
+    private static final Map<Direction, VoxelShape> HEAD_SHAPES = Shapes.rotateHorizontal(Block.box(1, 0, 1, 15, HEIGHT, 16));
+    private static final Map<Direction, VoxelShape> FOOT_SHAPES = Shapes.rotateHorizontal(Block.box(1, 0, 0, 15, HEIGHT, 15));
 
     public PaleSarcophagusBlock(Properties properties)
     {
@@ -77,7 +81,7 @@ public class PaleSarcophagusBlock extends BaseEntityBlock
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context)
     {
-        return SHAPE;
+        return (state.getValue(PART) == Part.HEAD ? HEAD_SHAPES : FOOT_SHAPES).get(state.getValue(FACING));
     }
 
     /** Where the head of a sarcophagus lies, from either half. */

@@ -222,6 +222,7 @@ public class VoidHeart implements ModInitializer
         net.voxelindustry.voidheart.common.content.blight.FallThrough.register();
         net.voxelindustry.voidheart.common.content.blight.Cinch.register();
         BlightScytheItem.register();
+        net.voxelindustry.voidheart.common.content.blight.BlightCrossbowItem.register();
         EclipseLinks.register();
         LaidComplexes.register();
         net.voxelindustry.voidheart.common.world.overworld.ruin.RuneRuins.register();
@@ -430,6 +431,7 @@ public class VoidHeart implements ModInitializer
         AnchorPayloads.register();
         ServerPlayNetworking.registerGlobalReceiver(AnchorPayloads.TravelRequest.TYPE, AnchorTravel::handle);
         ServerPlayNetworking.registerGlobalReceiver(AnchorPayloads.RenameRequest.TYPE, AnchorTravel::handleRename);
+        net.voxelindustry.voidheart.common.world.dungeon.VaultBounds.register();
         ServerChunkEvents.CHUNK_LOAD.register((level, chunk, generated) -> OldAnchors.get(level).ifPresent(anchors -> anchors.onChunkLoad(chunk)));
         ServerChunkEvents.CHUNK_LOAD.register((level, chunk, generated) ->
         {

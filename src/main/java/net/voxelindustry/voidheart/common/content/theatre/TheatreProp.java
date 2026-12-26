@@ -104,20 +104,4 @@ public enum TheatreProp
     {
         return boxes;
     }
-
-    /** @return the box around the whole prop, as its lowest then highest corner in sixteenths of a block */
-    public int[] bounds()
-    {
-        int[] bounds = { 16, 16, 16, 0, 0, 0 };
-        for (var box : boxes)
-        {
-            bounds[0] = Math.min(bounds[0], box.x0());
-            bounds[1] = Math.min(bounds[1], box.y0());
-            bounds[2] = Math.min(bounds[2], box.z0());
-            bounds[3] = Math.max(bounds[3], box.x1());
-            bounds[4] = Math.max(bounds[4], box.y1());
-            bounds[5] = Math.max(bounds[5], box.z1());
-        }
-        return bounds;
-    }
 }

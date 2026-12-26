@@ -122,6 +122,12 @@ public final class SanctumPlan
         return x >= 0 && x < WIDTH && y >= 0 && y < HEIGHT && z >= 0 && z < LENGTH;
     }
 
+    /** @return whether a place is in the outermost layer, which nothing breaks or passes through to the void outside */
+    public static boolean bounds(int x, int y, int z)
+    {
+        return inside(x, y, z) && (x == 0 || x == WIDTH - 1 || y == 0 || y == HEIGHT - 1 || z == 0 || z == LENGTH - 1);
+    }
+
     /** @return whether a place of the gate, given across it from the west and down from its top */
     public static boolean inGate(int x, int y, int z)
     {
@@ -169,6 +175,16 @@ public final class SanctumPlan
         coils();
         tendrils();
         floorProps();
+        seal();
+    }
+
+    private void seal()
+    {
+        for (int y = 0; y < HEIGHT; y++)
+            for (int z = 0; z < LENGTH; z++)
+                for (int x = 0; x < WIDTH; x++)
+                    if (bounds(x, y, z))
+                        set(x, y, z, BOUND);
     }
 
     private void carve()

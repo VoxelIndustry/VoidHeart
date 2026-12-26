@@ -15,6 +15,7 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jspecify.annotations.Nullable;
 
@@ -30,7 +31,7 @@ public class ChandelierBlock extends Block implements EntityBlock
     private static final double CANDLE_RADIUS = 1.05;
     private static final double CANDLE_HEIGHT = -0.2;
     private static final int CANDLES = 8;
-    private static final VoxelShape SHAPE = Block.box(4, 0, 4, 12, 16, 12);
+    private static final VoxelShape SHAPE = Shapes.or(Block.box(5, 0, 5, 11, 6, 11), Block.box(7, 6, 7, 9, 16, 9));
 
     public ChandelierBlock(Properties properties)
     {
