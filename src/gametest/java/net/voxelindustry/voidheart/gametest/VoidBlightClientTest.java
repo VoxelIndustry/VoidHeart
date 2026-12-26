@@ -134,6 +134,7 @@ public class VoidBlightClientTest implements FabricClientGameTest
         context.waitFor(minecraft -> minecraft.gui.screen() instanceof BlueprintScreen, 40);
         int designs = context.computeOnClient(minecraft -> ((BlueprintScreen) minecraft.gui.screen()).designCount());
         expect(designs == Math.min(pool, Blueprints.OFFERED), "Expected the contraption to offer every unknown design up to three, got " + designs);
+        context.waitTicks(10);
         context.takeScreenshot("void-blight-contraption-offer");
 
         var plate = context.computeOnClient(minecraft -> ((BlueprintScreen) minecraft.gui.screen()).plateCenter(0));

@@ -11,6 +11,7 @@ import net.minecraft.nbt.StringTag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.Bootstrap;
+import net.voxelindustry.voidheart.common.content.blight.Blueprints;
 import net.voxelindustry.voidheart.common.content.research.PlayerKnowledge.Feed;
 import net.voxelindustry.voidheart.common.content.rune.Glyph;
 import org.junit.jupiter.api.BeforeAll;
@@ -181,6 +182,16 @@ class PlayerKnowledgeTest
 
         assertThat(loaded.getGlyphs()).containsExactlyInAnyOrder(Glyph.FIERY, Glyph.SEARING);
         assertThat(loaded.knowsLitany(Identifier.fromNamespaceAndPath("voidheart", "klein_star"))).isTrue();
+    }
+
+    @Test
+    void codec_readsTheWiderHoardsOldBlueprint()
+    {
+        data.learnBlueprint(Identifier.fromNamespaceAndPath("voidheart", "wide_coffers"));
+
+        var saved = PlayerKnowledge.CODEC.encodeStart(NbtOps.INSTANCE, data).getOrThrow();
+
+        assertThat(PlayerKnowledge.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow().getBlueprints()).containsExactly(Blueprints.WIDE_COFFERS);
     }
 
     @Test

@@ -49,7 +49,7 @@ final class ResearchVoid
     private static final int   MID_COLOR       = 0xFF170E28;
     static final int           LIT_RGB         = 0x3A2858;
     private static final int   STAR_COLOR      = 0xFFB8A8D8;
-    private static final float TEAR_DEPTH      = 11;
+    static final float         TEAR_DEPTH      = 11;
     static final float         INNER_SHADOW    = 14;
     private static final float STAR_CHANCE     = 0.0022F;
     private static final float SMOKE_SCALE     = 0.022F;

@@ -9,8 +9,10 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionHand;
+import net.voxelindustry.voidheart.common.content.research.Constellation;
 
 import java.util.List;
+import java.util.Optional;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
@@ -19,24 +21,25 @@ public final class BlueprintPayloads
     private static final StreamCodec<ByteBuf, InteractionHand> HAND = ByteBufCodecs.VAR_INT.map(
             ordinal -> InteractionHand.values()[Math.clamp(ordinal, 0, InteractionHand.values().length - 1)], InteractionHand::ordinal);
 
-    /** One design shown on a contraption, with the icon of the research it brings and the name key of the constellation that research is in. */
-    public record Design(Identifier blueprint, Identifier icon, String constellation)
+    /** One design shown on a contraption, with the icon of the research it brings and the constellation that research is in. */
+    public record Design(Identifier blueprint, Identifier icon, Constellation constellation)
     {
         public static final StreamCodec<RegistryFriendlyByteBuf, Design> STREAM_CODEC = StreamCodec.composite(
                 Identifier.STREAM_CODEC, Design::blueprint,
                 Identifier.STREAM_CODEC, Design::icon,
-                ByteBufCodecs.STRING_UTF8, Design::constellation,
+                Identifier.STREAM_CODEC.map(Constellation::of, Constellation::id), Design::constellation,
                 Design::new);
     }
 
-    /** The designs a contraption held in that hand shows, which opens the choice. */
-    public record Offer(InteractionHand hand, List<Design> designs) implements CustomPacketPayload
+    /** The designs a contraption held in that hand shows, which opens the choice, and the one it favours, if any. */
+    public record Offer(InteractionHand hand, List<Design> designs, Optional<Identifier> favoured) implements CustomPacketPayload
     {
         public static final Type<Offer> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "blueprint_offer"));
 
         public static final StreamCodec<RegistryFriendlyByteBuf, Offer> STREAM_CODEC = StreamCodec.composite(
                 HAND, Offer::hand,
                 Design.STREAM_CODEC.apply(ByteBufCodecs.list(Blueprints.OFFERED)), Offer::designs,
+                ByteBufCodecs.optional(Identifier.STREAM_CODEC), Offer::favoured,
                 Offer::new);
 
         @Override

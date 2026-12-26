@@ -185,7 +185,7 @@ public final class Reliquaries
         var blueprint = gift.blueprint().get();
         var research = Blueprints.researchOf(blueprint, Knowledge.tree(halls.registryAccess())).map(Map.Entry::getValue);
         var design = new BlueprintPayloads.Design(blueprint, research.map(Research::icon).orElse(Identifier.withDefaultNamespace("paper")),
-                research.map(Research::constellation).orElse(Constellation.ARTIFICES).nameKey());
+                research.map(Research::constellation).orElse(Constellation.ARTIFICES));
         return new ReliquaryPayloads.Shown(java.util.Optional.of(design), "", List.of());
     }
 

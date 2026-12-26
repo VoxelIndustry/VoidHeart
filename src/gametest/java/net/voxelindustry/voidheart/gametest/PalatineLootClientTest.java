@@ -195,7 +195,7 @@ public class PalatineLootClientTest implements FabricClientGameTest
         context.waitTicks(5);
         rightClick(context);
         context.waitFor(minecraft -> minecraft.gui.screen() instanceof ReliquaryScreen, 60);
-        context.waitTicks(3);
+        context.waitTicks(10);
         shootScreen(context, "reliquary-offer");
         int gifts = context.computeOnClient(minecraft -> ((ReliquaryScreen) minecraft.gui.screen()).gifts().size());
         long blueprints = context.computeOnClient(minecraft -> ((ReliquaryScreen) minecraft.gui.screen()).gifts().stream().filter(gift -> gift.design().isPresent()).count());

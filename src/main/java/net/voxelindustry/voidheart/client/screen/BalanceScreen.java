@@ -4,7 +4,9 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
 import net.voxelindustry.voidheart.client.screen.ResearchScreen.Bounds;
 import net.voxelindustry.voidheart.common.content.palatine.balance.BalancePayloads;
 import net.voxelindustry.voidheart.common.content.palatine.mask.KeeperMaskItem;
@@ -21,8 +23,7 @@ public class BalanceScreen extends OfferScreen
 
     public BalanceScreen(BlockPos socket, List<ReliquaryPayloads.Shown> offers)
     {
-        super(Component.translatable("voidheart.balance.screen.title"), Component.translatable("voidheart.balance.screen.whisper"),
-                Component.translatable("voidheart.balance.screen.take"), offers.size());
+        super(Component.translatable("voidheart.balance.screen.title"), Component.translatable("voidheart.balance.screen.whisper"), offers.size());
         this.socket = socket;
         this.offers = List.copyOf(offers);
     }
@@ -55,13 +56,39 @@ public class BalanceScreen extends OfferScreen
             return;
         }
         int y = extractHead(graphics, plate, offer.items().getFirst(), Component.translatable(offer.bundle()), chosen);
-        for (var line : font.split(Component.translatable("voidheart." + mask.mask().id() + ".lore"), plate.width() - PAD * 2))
-        {
-            if (y + font.lineHeight > plate.y() + plate.height() - 3)
-                break;
-            graphics.text(font, line, plate.x() + PAD, y, ResearchScreen.TEXT_COLOR);
-            y += font.lineHeight + 1;
-        }
+        extractText(graphics, lore(mask), plate.x() + PAD, y, plate.width() - PAD * 2, plate.y() + plate.height() - PAD / 2);
+    }
+
+    @Override
+    protected Component keepLabel(int index)
+    {
+        return Component.translatable("voidheart.balance.screen.take");
+    }
+
+    private static Component lore(KeeperMaskItem mask)
+    {
+        return Component.translatable("voidheart." + mask.mask().id() + ".lore");
+    }
+
+    @Override
+    protected Component nameOf(int index)
+    {
+        return Component.translatable(offers.get(index).bundle());
+    }
+
+    @Override
+    protected Component toldOf(int index)
+    {
+        var mask = mask(index);
+        return mask == null ? CommonComponents.joinForNarration(offers.get(index).items().stream().map(ItemStack::getHoverName).toArray(Component[]::new))
+                : CommonComponents.joinForNarration(lore(mask), hint(index));
+    }
+
+    @Override
+    protected int needs(int index, int plateWidth)
+    {
+        var mask = mask(index);
+        return mask == null ? bundleNeeds(nameOf(index), offers.get(index).items(), plateWidth) : textNeeds(nameOf(index), lore(mask), plateWidth);
     }
 
     /** What a mask does, too long for its plate. */
@@ -70,6 +97,13 @@ public class BalanceScreen extends OfferScreen
     {
         var mask = mask(index);
         return mask == null ? null : Component.translatable("voidheart." + mask.mask().id() + ".use");
+    }
+
+    @Override
+    protected List<Component> hints(Bounds plate, int index, int mouseX, int mouseY)
+    {
+        var mask = mask(index);
+        return mask == null ? bundleHints(plate, nameOf(index), offers.get(index).items()) : textHints(plate, index, lore(mask));
     }
 
     public List<ReliquaryPayloads.Shown> offers()
