@@ -4,6 +4,7 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
@@ -46,10 +47,11 @@ public final class DeepSiphonContent
 
         VoidHeartTiles.registerTile(DEEP_SIPHON_TILE = FabricBlockEntityTypeBuilder.create(DeepSiphonTile::new, DEEP_SIPHON).build(), "deep_siphon");
         DeepSiphonChunkHold.register();
+        ServerLivingEntityEvents.AFTER_DEATH.register(SiphonNotices::onDeath);
     }
 
     /**
-     * /voidheart energy siphon notice &lt;pos&gt; &lt;mobs&gt; sets how many mobs a siphon's notice will bring, for review without drawing for minutes.
+     * /voidheart energy siphon notice &lt;pos&gt; &lt;mobs&gt; sets how many mobs the notice of a siphon's bridge is worth, for review without drawing for minutes.
      */
     public static void registerCommands(LiteralArgumentBuilder<CommandSourceStack> energy)
     {
@@ -63,16 +65,16 @@ public final class DeepSiphonContent
     {
         var source = context.getSource();
         var pos = BlockPosArgument.getLoadedBlockPos(context, "pos");
-        if (!(source.getLevel().getBlockEntity(pos) instanceof DeepSiphonTile siphon))
+        if (!(source.getLevel().getBlockEntity(pos) instanceof DeepSiphonTile siphon) || siphon.notice() == null)
         {
-            source.sendFailure(Component.literal("No Deep Siphon at " + pos.toShortString()));
+            source.sendFailure(Component.literal("No Deep Siphon on a bridge at " + pos.toShortString()));
             return 0;
         }
 
         int mobs = IntegerArgumentType.getInteger(context, "mobs");
         siphon.notice().setBanked(mobs * DeepSiphonBalance.NOTICE_PER_MOB);
-        siphon.setChanged();
-        source.sendSuccess(() -> Component.literal("The siphon's notice will bring " + mobs + " mobs"), false);
+        SiphonNotices.get(source.getServer()).setDirty();
+        source.sendSuccess(() -> Component.literal("The bridge's notice is worth " + mobs + " mobs"), false);
         return mobs;
     }
 }

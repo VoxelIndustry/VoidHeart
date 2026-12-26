@@ -109,6 +109,14 @@ public final class SiphonBridge
         return spots;
     }
 
+    /**
+     * @return whether something at a height fell off the bridge, too far under its deck to be reached from it
+     */
+    public static boolean isFallen(DaedalusBridge bridge, double y)
+    {
+        return y < Math.min(bridge.deckY(0), bridge.deckY(DistrictPos.CHASM - 1)) - DeepSiphonBalance.STRAY_DROP;
+    }
+
     public static int low(DaedalusBridge bridge)
     {
         return LANE_CENTRE - (bridge.width() - 1) / 2;
