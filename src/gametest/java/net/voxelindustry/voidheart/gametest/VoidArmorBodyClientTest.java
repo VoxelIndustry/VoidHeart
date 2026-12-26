@@ -42,8 +42,8 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.waitFor;
 /**
  * Inside the Void Armor, with every module fitted. The frame spends its charge standing, faster with its sights on, by the block walked and by the powered
  * jump, and its wearer doesn't tire from moving. Sneak crouches the frame low enough for a two-high tunnel, but never holds the wearer at an edge,
- * and held still under the tunnel's roof never lets them out. The frame sinks in water and walks the bottom,
- * rides nothing, lies in no bed and won't glide, and its legs take a fall out of its battery. Run low, it cuts its spectral lens, night vision and
+ * and held still under the tunnel's roof never lets them out. The frame sinks in water and walks the bottom, its
+ * wearer losing breath there only once it is limp, rides nothing, lies in no bed and won't glide, and its legs take a fall out of its battery. Run low, it cuts its spectral lens, night vision and
  * exoskeleton power in turn, then goes limp: very slow, no jump, no sprint. Holding sneak standing still lets the wearer out.
  */
 public class VoidArmorBodyClientTest implements FabricClientGameTest
@@ -227,6 +227,25 @@ public class VoidArmorBodyClientTest implements FabricClientGameTest
         context.getInput().releaseKey(options -> options.keyUp);
         context.getInput().releaseKey(options -> options.keySprint);
         expect(!swimming && !clientSwimming, "Expected the wearer neither to swim nor sprint in water");
+
+        // Sealed while charged: not a breath lost at the bottom. Limp, it lets the water in
+        server.runCommand("tp @a 12.5 " + floor + " 0.5 -90 0");
+        server.runOnServer(minecraft -> player(minecraft).setAirSupply(player(minecraft).getMaxAirSupply()));
+        context.waitTicks(40);
+        int[] sealed = server.computeOnServer(minecraft -> new int[] { player(minecraft).getAirSupply(), player(minecraft).getMaxAirSupply(),
+                player(minecraft).isEyeInFluid(net.minecraft.tags.FluidTags.WATER) ? 1 : 0 });
+        expect(sealed[2] == 1 && sealed[0] == sealed[1], "Expected a charged frame to keep its wearer's breath under water, "
+                + sealed[0] + " left of " + sealed[1] + ", eyes under water " + sealed[2]);
+        long charge = server.computeOnServer(minecraft -> ArmorWear.charge(player(minecraft)));
+        server.runOnServer(minecraft -> ArmorWear.setCharge(player(minecraft), 0));
+        context.waitTicks(40);
+        int limpAir = server.computeOnServer(minecraft -> player(minecraft).getAirSupply());
+        expect(limpAir < sealed[1], "Expected a limp frame's wearer to lose breath under water");
+        server.runOnServer(minecraft ->
+        {
+            ArmorWear.setCharge(player(minecraft), charge);
+            player(minecraft).setAirSupply(player(minecraft).getMaxAirSupply());
+        });
         server.runCommand("fill 10 " + floor + " -3 14 " + (FLAT_FEET - 1) + " 3 air");
         server.runCommand("tp @a 0.5 " + FLAT_FEET + " 20.5 0 0");
         context.waitTicks(5);

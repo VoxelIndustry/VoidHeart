@@ -244,6 +244,15 @@ public final class ArmorWear
     }
 
     /**
+     * Whether the frame keeps water out, so its wearer loses no breath under it: fully closed, and with charge left.
+     */
+    public static boolean sealed(Player player)
+    {
+        var worn = worn(player);
+        return worn != null && worn.phase() == WornArmor.Phase.WORN && !limp(player);
+    }
+
+    /**
      * Takes up to the amount from the worn frame.
      *
      * @return what it had to give

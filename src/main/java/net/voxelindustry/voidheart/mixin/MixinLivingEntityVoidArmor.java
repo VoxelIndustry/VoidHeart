@@ -14,8 +14,9 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-// The Void Armor is too heavy to swim: it sinks and walks the bottom. Its legs take falls out of its battery, and it can't sprint while stepping, limp or wading
+// The Void Armor is too heavy to swim: it sinks and walks the bottom, sealed against the water while it has charge. Its legs take falls out of its battery, and it can't sprint while stepping, limp or wading
 @Mixin(LivingEntity.class)
 public abstract class MixinLivingEntityVoidArmor
 {
@@ -32,6 +33,13 @@ public abstract class MixinLivingEntityVoidArmor
         var self = (LivingEntity) (Object) this;
         if (self instanceof Player player && ArmorWear.wearing(player))
             self.setDeltaMovement(self.getDeltaMovement().add(0, -ArmorBalance.WATER_SINK, 0));
+    }
+
+    @Inject(method = "canBreatheUnderwater", at = @At("RETURN"), cancellable = true)
+    private void voidheart$sealed(CallbackInfoReturnable<Boolean> info)
+    {
+        if (!info.getReturnValueZ() && (Object) this instanceof Player player && ArmorWear.sealed(player))
+            info.setReturnValue(true);
     }
 
     @ModifyVariable(method = "setSprinting", at = @At("HEAD"), argsOnly = true)
