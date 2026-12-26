@@ -96,6 +96,8 @@ public class VoidHeartTags
     public static final TagKey<EntityType<?>> DEAF_TO_CHEWING = TagKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "deaf_to_chewing"));
     /** What has no blood to lose, so never bleeds: automatons, engines, statues, bones and spirits. */
     public static final TagKey<EntityType<?>> BLOODLESS = TagKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "bloodless"));
+    /** The mod's bosses, which Instant Health and Instant Damage neither mend nor hurt. */
+    public static final TagKey<EntityType<?>> IGNORES_HEALING_AND_HARM = TagKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "ignores_healing_and_harm"));
     public static final TagKey<EntityType<?>> TORMENTER_TAKES = TagKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "tormenter_takes"));
 
     /**

@@ -73,6 +73,7 @@
     "MixinEntityOarTide",
     "MixinLivingEntityOarStride",
     "MixinLivingEntityRimeGlaze",
+    "MixinHealOrHarmMobEffectBosses",
     "MixinLivingEntityBloodless",
     "MixinLivingEntityDrowsy",
     "MixinLivingEntitySnufferShade",
