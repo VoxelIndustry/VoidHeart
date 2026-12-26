@@ -61,4 +61,8 @@ public final class MausoleumBalance
     public static final double WISP_CHARGE_SPEED = 0.85;
     public static final int WISP_CHARGE_TICKS = 20;
     public static final double WISP_RANGE = 48;
+    /** How long a wisp may go without seeing its prey, past its range from its rider, or idle away from it, before it is drawn back to the crown. */
+    public static final int WISP_STRAY_TICKS = 200;
+    /** How near its rider a wisp with no prey may hang. */
+    public static final double WISP_HOME_RANGE = 8;
 }
