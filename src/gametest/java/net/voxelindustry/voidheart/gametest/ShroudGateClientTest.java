@@ -13,10 +13,12 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.shroud.InkTugClient;
 import net.voxelindustry.voidheart.common.content.shroud.ShroudAltarTile;
 import net.voxelindustry.voidheart.common.content.shroud.ShroudVeil;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
+import net.voxelindustry.voidheart.common.world.daedalus.DaedalusInkTrail;
 import net.voxelindustry.voidheart.common.world.daedalus.DistrictPlans;
 import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
 import net.voxelindustry.voidheart.common.world.daedalus.ShroudGate;
@@ -60,6 +62,7 @@ public class ShroudGateClientTest implements FabricClientGameTest
                 server.runCommand("gamemode creative @a");
                 gate = visit(context, world);
                 checkBuilt(server, gate);
+                followInk(context, world, gate);
                 offerAndWatch(context, server, gate);
             }
 
@@ -147,6 +150,44 @@ public class ShroudGateClientTest implements FabricClientGameTest
             expect(level.getBlockEntity(altarPos(gate)) instanceof ShroudAltarTile, "The altar has no block entity");
             expect(level.getBlockState(altarPos(gate)).getDestroySpeed(level, altarPos(gate)) < 0, "The altar can be broken");
         });
+    }
+
+    /** The stains written where the trails were planned, seen where they pool at the gate, where they thin, and far out along a trail. */
+    private static void followInk(ClientGameTestContext context, TestSingleplayerContext world, ShroudGate gate)
+    {
+        var server = world.getServer();
+        var trail = server.computeOnServer(minecraft -> DistrictPlans.get(VoidDaedalus.level(minecraft).getSeed(),
+                DistrictPos.at(gate.x(), gate.z())).inkTrail());
+        expect(!trail.isEmpty(), "No ink leads to the gate");
+
+        for (var size : DaedalusInkTrail.Size.values())
+        {
+            var floor = trail.stream().filter(stain -> stain.face() == 0 && stain.size() == size).toList();
+            expect(!floor.isEmpty(), "No floor stain of size " + size);
+            var stain = floor.get(floor.size() / 2);
+            var next = floor.get(Math.min(floor.size() - 1, floor.size() / 2 + 1));
+            server.runCommand("execute in voidheart:daedalus run tp @a " + aimedPose(stain.x() + 0.5, stain.y(), stain.z() + 0.5,
+                    next.x() + 0.5, next.y(), next.z() + 0.5));
+            context.waitTicks(10);
+            world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+            var block = size == DaedalusInkTrail.Size.FAINT ? VoidHeartBlocks.INK_STAIN_FAINT
+                    : size == DaedalusInkTrail.Size.SPILLED ? VoidHeartBlocks.INK_STAIN : VoidHeartBlocks.INK_STAIN_POOLED;
+            expect(server.computeOnServer(minecraft -> VoidDaedalus.level(minecraft).getBlockState(new BlockPos(stain.x(), stain.y(), stain.z())).is(block)),
+                    "No " + size + " stain at " + stain);
+            shot(context, "ink-" + size.name().toLowerCase(java.util.Locale.ROOT));
+        }
+
+        look(context, server, gate, 0, WIDE_DEPTH + 3, 2, 0);
+        context.waitTicks(10);
+        shot(context, "ink-gate-room");
+
+        // Held, the ink drifts to the altar; put away, it stops
+        server.runCommand("item replace entity @a weapon.mainhand with voidheart:wraith_ink");
+        context.waitFor(minecraft -> altarPos(gate).equals(InkTugClient.toward()), MOVE_TIMEOUT_TICKS);
+        context.waitTicks(30);
+        shot(context, "ink-tug");
+        server.runCommand("clear @a");
+        context.waitFor(minecraft -> InkTugClient.toward() == null, MOVE_TIMEOUT_TICKS);
     }
 
     private static void offerAndWatch(ClientGameTestContext context, TestServerContext server, ShroudGate gate)

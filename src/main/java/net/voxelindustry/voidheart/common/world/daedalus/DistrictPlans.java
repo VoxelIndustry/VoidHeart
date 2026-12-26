@@ -28,6 +28,12 @@ public final class DistrictPlans
         PLANS.invalidateAll();
     }
 
+    /** @return whether the district may hide a shroud gate, known without planning it */
+    public static boolean mayHaveShroud(long worldSeed, DistrictPos pos)
+    {
+        return DistrictPlanner.hasShroud(worldSeed, pos);
+    }
+
     public static DistrictPlan get(long worldSeed, DistrictPos pos)
     {
         try

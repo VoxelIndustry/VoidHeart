@@ -171,6 +171,7 @@ final class DaedalusChunkWriter
             setDrawers(chunk, plan);
             growAllicium(chunk, plan);
             growWeeds(chunk, plan);
+            spillInk(chunk, plan);
         }
     }
 
@@ -311,6 +312,26 @@ final class DaedalusChunkWriter
                     .setValue(net.minecraft.world.level.block.AmethystClusterBlock.FACING, net.minecraft.core.Direction.from3DDataValue(bundle.facing()));
             chunk.setBlockState(pos, state, 0);
             addBlockEntity(chunk, pos, state);
+        }
+    }
+
+    /** Spills the ink trails' stains lying in the chunk, where nothing set before them took the spot. */
+    private static void spillInk(ChunkAccess chunk, DistrictPlan plan)
+    {
+        var pos = new BlockPos.MutableBlockPos();
+        for (var stain : DaedalusInkTrail.inChunk(plan.inkTrail(), chunk.getPos().getMinBlockX(), chunk.getPos().getMinBlockZ()))
+        {
+            pos.set(stain.x(), stain.y(), stain.z());
+            if (!chunk.getBlockState(pos).isAir())
+                continue;
+            var block = switch (stain.size())
+            {
+                case FAINT -> VoidHeartBlocks.INK_STAIN_FAINT;
+                case SPILLED -> VoidHeartBlocks.INK_STAIN;
+                case POOLED -> VoidHeartBlocks.INK_STAIN_POOLED;
+            };
+            var face = net.minecraft.world.level.block.MultifaceBlock.getFaceProperty(net.minecraft.core.Direction.from3DDataValue(stain.face()));
+            chunk.setBlockState(pos, block.defaultBlockState().setValue(face, true), 0);
         }
     }
 
