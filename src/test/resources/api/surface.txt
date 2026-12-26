@@ -1,4 +1,4 @@
-version 1.1.0
+version 1.2.0
 ResearchAccess interface (non-extendable)
 ResearchAccess method abstract boolean exists(net.minecraft.server.MinecraftServer, net.minecraft.resources.Identifier)
 ResearchAccess method abstract boolean isComplete(net.minecraft.server.level.ServerPlayer, net.minecraft.resources.Identifier)

@@ -79,6 +79,17 @@ class ReadingDestinationTest
     }
 
     @Test
+    void anItemUnderSeveralResearchesOpensOnceOneIsInSight()
+    {
+        var tree = tree();
+        tree.put(FORGE, research(List.of(VOID_ALTAR), List.of()));
+
+        assertEquals(new ReadingDestination.Page(VOID_ALTAR), ReadingDestination.of(VOID_ALTAR, tree, List.of(), Set.of(ALTAR_RITE)::contains));
+        assertEquals(Optional.of(FORGE), ReadingDestination.owner(VOID_ALTAR, tree, Set.of(ALTAR_RITE)::contains));
+        assertEquals(ReadingDestination.NONE, ReadingDestination.of(VOID_ALTAR, tree, List.of(), Set.of(ALTAR_RITE, FORGE)::contains));
+    }
+
+    @Test
     void anItemOnlyAHiddenResearchMakesLeadsNowhere()
     {
         assertEquals(ReadingDestination.NONE, read(INGOT, Set.of(FORGE), makes(INGOT, FORGE)));

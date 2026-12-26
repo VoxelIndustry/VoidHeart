@@ -56,6 +56,8 @@ import java.util.List;
  * Its constellation and researches are data alone, under data/voidheart_testmod/voidheart. Its essence, Brine, is registered here: a collector attuned with
  * a prismarine shard eats wet sponges for it, both named by tags, since an addon's own blocks and items may not be registered yet when this runs.
  * <p>
+ * It has VoidHeart's own Azurium Lantern research give more, by data/voidheart_testmod/voidheart/research_addition: a recipe for sea lanterns, and Harpoon.
+ * <p>
  * Its glyphs, taught by Deep Husk: Brine, an element graved with Brine that soaks what it reaches, an effect of its own, and slows it; and Harpoon, a form
  * carried as a Bolt that reaches twice as far and drags what it strikes back toward its caster; and Sound, a trigger.
  * <p>

@@ -18,7 +18,8 @@ import org.jetbrains.annotations.ApiStatus;
  * What an addon registers its content through, handed to {@link VoidHeartAddon#register}. It is only good during that call.
  * <p>
  * Research, discoveries and litanies' arrangements need no registrar: they are read from an addon's data, under {@code data/<namespace>/voidheart/research},
- * {@code discovery} and {@code litany}, as VoidHeart's own are.
+ * {@code discovery} and {@code litany}, as VoidHeart's own are. A file under {@code data/<namespace>/voidheart/research_addition} has a research the addon
+ * doesn't own, VoidHeart's or another addon's, give more.
  */
 @ApiStatus.NonExtendable
 public interface VoidHeartRegistrar
