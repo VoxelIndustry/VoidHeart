@@ -437,6 +437,7 @@
       "net.voxelindustry.voidheart.gametest.AtelierPlaythroughClientTest",
       "net.voxelindustry.voidheart.gametest.ShroudGateClientTest",
       "net.voxelindustry.voidheart.gametest.MausoleumClientTest",
+      "net.voxelindustry.voidheart.gametest.MausoleumWispsClientTest",
       "net.voxelindustry.voidheart.gametest.DaedalusDecorClientTest",
       "net.voxelindustry.voidheart.gametest.DaedalusMobsClientTest",
       "net.voxelindustry.voidheart.gametest.StalkingWraithClientTest",

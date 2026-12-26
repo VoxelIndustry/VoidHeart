@@ -63,12 +63,14 @@ public class MaleficentWisp extends VoidMonster
     private static final double AIM_DROP = 0.6;
     private static final double HIT_SLACK = 0.25;
     private static final double AFTER_CHARGE_DRAG = 0.25;
+    private static final int STRAY_CHECK_TICKS = 10;
 
     private int stateTicks;
     private int orbitTicks = WISP_ORBIT_MIN;
     private double orbitAngle;
     private Vec3 chargeDirection = Vec3.ZERO;
     private boolean struck;
+    private int strayTicks;
     private @Nullable UUID owner;
 
     /** Client only: when it last changed state, by its own tick count. */
@@ -155,8 +157,10 @@ public class MaleficentWisp extends VoidMonster
         super.customServerAiStep(level);
         stateTicks++;
         var target = getTarget();
-        if (target == null || !target.isAlive() || !canAttack(target) || target instanceof Player player && (player.isCreative() || player.isSpectator()))
+        if (target == null || !mayHunt(target))
             setTarget(target = pickTarget(level));
+        if (tickCount % STRAY_CHECK_TICKS == 0)
+            checkStray(level, target);
 
         switch (state())
         {
@@ -167,10 +171,37 @@ public class MaleficentWisp extends VoidMonster
         }
     }
 
+    /** A player who left through the gate is still alive, but in another level, where chasing their place would only press it into a corner here. */
+    private boolean mayHunt(LivingEntity prey)
+    {
+        return prey.isAlive() && prey.level() == level() && canAttack(prey) && distanceToSqr(prey) <= WISP_RANGE * WISP_RANGE;
+    }
+
+    /** Nothing harms the rider while it burns, so one out of the fight's reach, shut in or left behind, goes back to the crown where it can be put out. */
+    private void checkStray(ServerLevel level, @Nullable LivingEntity target)
+    {
+        if (owner == null || !(level.getEntity(owner) instanceof Dullahan rider) || !rider.isAlive())
+            return;
+        double leash = target == null ? WISP_HOME_RANGE : WISP_RANGE;
+        if (distanceToSqr(rider) <= leash * leash && hasLineOfSight(target == null ? rider : target))
+        {
+            strayTicks = 0;
+            return;
+        }
+        strayTicks += STRAY_CHECK_TICKS;
+        if (strayTicks < WISP_STRAY_TICKS)
+            return;
+        strayTicks = 0;
+        rider.holdInCrown(this, random.nextDouble() * Mth.TWO_PI);
+        setDeltaMovement(Vec3.ZERO);
+        setState(State.BIRTH);
+        level.sendParticles(VoidHeart.FUNERARY_FLAME_PARTICLE, getX(), getY() + SIZE / 2, getZ(), 12, 0.2, 0.2, 0.2, 0.05);
+    }
+
     private @Nullable Player pickTarget(ServerLevel level)
     {
         return level.getEntitiesOfClass(Player.class, getBoundingBox().inflate(WISP_RANGE), EntitySelector.NO_CREATIVE_OR_SPECTATOR.and(Entity::isAlive)).stream()
-                .filter(this::canAttack)
+                .filter(this::mayHunt)
                 .min(Comparator.comparingDouble(this::distanceToSqr))
                 .orElse(null);
     }
