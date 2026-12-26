@@ -5,6 +5,7 @@ import net.voxelindustry.voidheart.common.content.crystal.CrystalBundleBlock;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.voxelindustry.voidheart.common.content.sanctum.BlessedCradleBlock;
+import net.voxelindustry.voidheart.common.content.shroud.InkStainBlock;
 import net.voxelindustry.voidheart.common.content.shroud.ShroudAltarBlock;
 import net.voxelindustry.voidheart.common.content.daedalus.BulkheadLintelBlock;
 import net.voxelindustry.voidheart.common.content.daedalus.BulkheadPlateBlock;
@@ -199,6 +200,9 @@ public class VoidHeartBlocks
     public static Block SHROUD_FRAME;
     public static Block SHROUD_SEAL;
     public static Block SHROUD_ALTAR;
+    public static Block INK_STAIN_FAINT;
+    public static Block INK_STAIN;
+    public static Block INK_STAIN_POOLED;
     public static Block DAEDALUS_STRONGBOX;
     public static Block BULKHEAD_LINTEL;
     public static Block BULKHEAD_PLATE;
@@ -573,6 +577,9 @@ public class VoidHeartBlocks
         SHROUD_FRAME = registerBlock("shroud_frame", RotatedPillarBlock::new, shroudStone(), true);
         SHROUD_SEAL = registerBlock("shroud_seal", Block::new, shroudStone(), true);
         SHROUD_ALTAR = registerBlock("shroud_altar", ShroudAltarBlock::new, shroudStone().noOcclusion(), true);
+        INK_STAIN_FAINT = registerInkStain("ink_stain_faint");
+        INK_STAIN = registerInkStain("ink_stain");
+        INK_STAIN_POOLED = registerInkStain("ink_stain_pooled");
         // A garrison's strongbox can't be broken while sealed; once open it breaks to nothing but what it still holds
         DAEDALUS_STRONGBOX = registerBlock("daedalus_strongbox", DaedalusStrongboxBlock::new, BlockBehaviour.Properties.of()
                 .mapColor(MapColor.COLOR_BLACK)
@@ -1226,6 +1233,22 @@ public class VoidHeartBlocks
                 properties.requiresCorrectToolForDrops();
             DAEDALUS_PROPS.put(prop, registerBlock(prop.id(), blockProperties -> new DaedalusPropBlock(blockProperties, prop, shape), properties, true));
         }
+    }
+
+    private static Block registerInkStain(String name)
+    {
+        var identifier = Identifier.fromNamespaceAndPath(MODID, name);
+        var properties = BlockBehaviour.Properties.of()
+                .mapColor(MapColor.COLOR_PURPLE)
+                .noCollision()
+                .noOcclusion()
+                .instabreak()
+                .replaceable()
+                .noLootTable()
+                .pushReaction(PushReaction.POPPED)
+                .sound(SoundType.SLIME_BLOCK)
+                .setId(ResourceKey.create(Registries.BLOCK, identifier));
+        return Registry.register(BuiltInRegistries.BLOCK, identifier, new InkStainBlock(properties));
     }
 
     private static BlockBehaviour.Properties shroudStone()

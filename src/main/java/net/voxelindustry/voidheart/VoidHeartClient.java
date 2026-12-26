@@ -448,6 +448,7 @@ public class VoidHeartClient implements ClientModInitializer
         net.voxelindustry.voidheart.client.underway.ConvoyClient.register();
         net.voxelindustry.voidheart.client.underway.UnderwaySignReading.register();
         net.voxelindustry.voidheart.client.underway.CoreTugClient.register();
+        net.voxelindustry.voidheart.client.shroud.InkTugClient.register();
         ClientTickEvents.END_CLIENT_TICK.register(net.voxelindustry.voidheart.client.MonasteryFog::tick);
         net.voxelindustry.voidheart.client.SingingSway.register();
         ClientTickEvents.END_CLIENT_TICK.register(net.voxelindustry.voidheart.client.SingingSway::tick);
