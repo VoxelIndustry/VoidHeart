@@ -302,6 +302,12 @@ public class ResearchClientTest implements FabricClientGameTest
         if (player.getMainHandItem().getCount() != 1)
             throw new AssertionError("Each use should feed a single item, " + player.getMainHandItem().getCount() + " left of 3");
 
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(VoidHeartItems.KERNACIAN_CORE));
+        useOn(player, REPOSITORY);
+        player.closeContainer();
+        if (player.getMainHandItem().getCount() != 1 || knowledge(minecraft).getKnowledge() != knowledge)
+            throw new AssertionError("The repository should never eat a Kernacian Core");
+
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
     }
 
