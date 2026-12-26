@@ -124,6 +124,7 @@ public final class SanctumPlacer
             return states;
         var built = new BlockState[SanctumMaterial.values().length];
         built[SanctumMaterial.AIR.ordinal()] = Blocks.AIR.defaultBlockState();
+        built[SanctumMaterial.BOUND.ordinal()] = VoidHeartBlocks.POCKET_WALL.defaultBlockState();
         built[SanctumMaterial.FOUNDATION.ordinal()] = VoidHeartBlocks.VOIDSTONE.defaultBlockState();
         built[SanctumMaterial.WALL.ordinal()] = VoidHeartBlocks.VOIDSTONE_BRICKS.defaultBlockState();
         built[SanctumMaterial.WALL_CRACKED.ordinal()] = VoidHeartBlocks.VOIDSTONE_BRICKS_CRACKED.defaultBlockState();

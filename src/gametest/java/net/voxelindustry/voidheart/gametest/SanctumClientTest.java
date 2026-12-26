@@ -176,6 +176,19 @@ public class SanctumClientTest implements FabricClientGameTest
         expect(server.computeOnServer(minecraft -> dungeons(minecraft).getBlockState(origin.offset(SanctumPlan.GATE_X0 - 1, SanctumPlan.FLOOR_Y, SanctumPlan.GATE_Z))
                 .is(VoidHeartBlocks.ELDRITCH_VOIDSTONE)), "The gate back has no frame");
 
+        server.runOnServer(minecraft ->
+        {
+            for (int y = 0; y < SanctumPlan.HEIGHT; y++)
+                for (int z = 0; z < SanctumPlan.LENGTH; z++)
+                    for (int x = 0; x < SanctumPlan.WIDTH; x++)
+                    {
+                        if (!SanctumPlan.bounds(x, y, z))
+                            continue;
+                        var state = dungeons(minecraft).getBlockState(origin.offset(x, y, z));
+                        expect(state.is(VoidHeartBlocks.POCKET_WALL), "The sanctum's bounds hold " + state + " at " + x + ", " + y + ", " + z);
+                    }
+        });
+
         // The scene, watched from where nothing notices
         server.runCommand("gamemode spectator @a");
         look(context, server, origin, SanctumPlan.AXIS + 0.5, SanctumPlan.FLOOR_Y + 1.2, 4, SanctumPlan.AXIS + 0.5, SanctumPlan.FLOOR_Y + 3, 40);

@@ -26,6 +26,7 @@ class SanctumPreview
     static
     {
         COLORS.put(SanctumMaterial.AIR, 0x0B0910);
+        COLORS.put(SanctumMaterial.BOUND, 0x15111A);
         COLORS.put(SanctumMaterial.FOUNDATION, 0x26202A);
         COLORS.put(SanctumMaterial.WALL, 0x3B353E);
         COLORS.put(SanctumMaterial.WALL_CRACKED, 0x332E36);
