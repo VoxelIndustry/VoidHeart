@@ -1,0 +1,33 @@
+{
+  "parent": "voidheart:altar",
+  "criteria": {
+    "distilling_pit": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:pit_head"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.distilling_pit.description"
+    },
+    "icon": {
+      "id": "voidheart:pit_head"
+    },
+    "title": {
+      "translate": "advancements.voidheart.distilling_pit.title"
+    }
+  },
+  "requirements": [
+    [
+      "distilling_pit"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

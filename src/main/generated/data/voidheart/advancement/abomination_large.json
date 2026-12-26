@@ -1,0 +1,29 @@
+{
+  "parent": "voidheart:abomination",
+  "criteria": {
+    "abomination_large": {
+      "conditions": {
+        "milestone": "creature_large"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.abomination_large.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "voidheart:large_flesh_frame"
+    },
+    "title": {
+      "translate": "advancements.voidheart.abomination_large.title"
+    }
+  },
+  "requirements": [
+    [
+      "abomination_large"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

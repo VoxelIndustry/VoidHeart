@@ -1,0 +1,29 @@
+{
+  "parent": "voidheart:glebe_graft",
+  "criteria": {
+    "glebe_sport": {
+      "conditions": {
+        "milestone": "shaped_sport"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.glebe_sport.description"
+    },
+    "icon": {
+      "id": "voidheart:rogation_ash"
+    },
+    "title": {
+      "translate": "advancements.voidheart.glebe_sport.title"
+    }
+  },
+  "requirements": [
+    [
+      "glebe_sport"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

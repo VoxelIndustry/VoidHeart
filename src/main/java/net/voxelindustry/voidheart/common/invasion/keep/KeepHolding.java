@@ -17,6 +17,8 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.advancement.Milestone;
 import net.voxelindustry.voidheart.common.invasion.Breaches;
 import net.voxelindustry.voidheart.common.invasion.InvasionContent;
 import net.voxelindustry.voidheart.common.invasion.keep.army.KeepGarrison;
@@ -74,6 +76,9 @@ public final class KeepHolding
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> LOADED.clear());
     }
 
+    /** How near its tear a keep's closing counts for a player: anywhere within its walls. */
+    private static final double CLOSED_REACH = 96;
+
     private static void tick(ServerLevel level)
     {
         if (!LOADED.isEmpty())
@@ -98,8 +103,13 @@ public final class KeepHolding
             if (!level.isPositionEntityTicking(tearPos))
                 continue;
             var hold = keep.hold();
-            if (now % LOOK_EVERY == 0 && !holders(level, keep).isEmpty())
-                hold.hold(now);
+            if (now % LOOK_EVERY == 0)
+            {
+                var holders = holders(level, keep);
+                if (!holders.isEmpty())
+                    hold.hold(now);
+                Milestone.KEEP_CHAMBER.reach(holders);
+            }
             var tear = now % LOOK_EVERY == 0 || hold.paid() > 0 || hold.isClosing() ? tear(level, keep, tearPos) : null;
             int paid = hold.paid();
             switch (hold.step(now))
@@ -108,6 +118,7 @@ public final class KeepHolding
                 case UNWOUND -> unwound(level, keep, tearPos);
                 case CLOSED ->
                 {
+                    Milestone.KEEP_CLOSED.reachNear(level, Vec3.atCenterOf(tearPos), CLOSED_REACH);
                     close(level, keep, tear);
                     continue;
                 }

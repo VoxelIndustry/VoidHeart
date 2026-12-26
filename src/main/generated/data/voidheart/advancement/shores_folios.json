@@ -1,0 +1,29 @@
+{
+  "parent": "voidheart:shores",
+  "criteria": {
+    "shores_folios": {
+      "conditions": {
+        "milestone": "shores_folios"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.shores_folios.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "id": "voidheart:folio"
+    },
+    "title": {
+      "translate": "advancements.voidheart.shores_folios.title"
+    }
+  },
+  "requirements": [
+    [
+      "shores_folios"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

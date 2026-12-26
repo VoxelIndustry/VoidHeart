@@ -1,0 +1,30 @@
+{
+  "parent": "voidheart:palatine",
+  "criteria": {
+    "palatine_forge": {
+      "conditions": {
+        "milestone": "palatine_forge"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.palatine_forge.description"
+    },
+    "frame": "challenge",
+    "hidden": true,
+    "icon": {
+      "id": "voidheart:forge_master_spawn_egg"
+    },
+    "title": {
+      "translate": "advancements.voidheart.palatine_forge.title"
+    }
+  },
+  "requirements": [
+    [
+      "palatine_forge"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

@@ -1,0 +1,29 @@
+{
+  "parent": "voidheart:glebe_graft",
+  "criteria": {
+    "glebe_harmony": {
+      "conditions": {
+        "milestone": "harmony"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.glebe_harmony.description"
+    },
+    "icon": {
+      "id": "voidheart:herbal"
+    },
+    "title": {
+      "translate": "advancements.voidheart.glebe_harmony.title"
+    }
+  },
+  "requirements": [
+    [
+      "glebe_harmony"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

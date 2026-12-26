@@ -1,0 +1,29 @@
+{
+  "parent": "voidheart:keep_chamber",
+  "criteria": {
+    "apostle": {
+      "conditions": {
+        "discovery": "voidheart:apostle"
+      },
+      "trigger": "voidheart:discovery"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.apostle.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "voidheart:apostle_spawn_egg"
+    },
+    "title": {
+      "translate": "advancements.voidheart.apostle.title"
+    }
+  },
+  "requirements": [
+    [
+      "apostle"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

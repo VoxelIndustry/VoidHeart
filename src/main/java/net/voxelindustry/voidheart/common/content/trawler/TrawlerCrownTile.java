@@ -26,7 +26,9 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.steamlayer.tile.TileBase;
+import net.voxelindustry.voidheart.common.advancement.Milestone;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryCoreBlock;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryTile;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalBundles;
@@ -354,7 +356,12 @@ public class TrawlerCrownTile extends TileBase implements WorldlyContainer, IEss
         if (complete == formed)
         {
             if (formed)
+            {
                 setParts(true);
+                // Those who come up to one raised before this was asked, or without them
+                if (level instanceof ServerLevel server)
+                    Milestone.TRAWLER_FORMED.reachNear(server, Vec3.atCenterOf(worldPosition), 16);
+            }
             return;
         }
         formed = complete;
@@ -364,6 +371,12 @@ public class TrawlerCrownTile extends TileBase implements WorldlyContainer, IEss
             level.setBlock(worldPosition, getBlockState().setValue(TrawlerCrownBlock.FORMED, formed), Block.UPDATE_CLIENTS);
         level.playSound(null, worldPosition, formed ? SoundEvents.RESPAWN_ANCHOR_SET_SPAWN : SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(), SoundSource.BLOCKS,
                 0.8F, formed ? 0.6F : 0.8F);
+        if (formed && level instanceof ServerLevel server)
+        {
+            var armillary = armillary();
+            Milestone.TRAWLER_FORMED.reach(server.getServer(), armillary == null ? null : armillary.getOwner());
+            Milestone.TRAWLER_FORMED.reachNear(server, Vec3.atCenterOf(worldPosition), 16);
+        }
         setChanged();
         sync();
     }

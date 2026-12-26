@@ -22,6 +22,7 @@ import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.advancement.Milestone;
 import net.voxelindustry.voidheart.common.content.secondheart.SecondHeart;
 import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
 import org.jspecify.annotations.Nullable;
@@ -233,6 +234,7 @@ public final class BackPortals
         level.sendParticles(ParticleTypes.REVERSE_PORTAL, spot.x, spot.y + 1, spot.z, 60, 0.3, 0.8, 0.3, 0.2);
         level.playSound(null, spot.x, spot.y, spot.z, SoundEvents.PLAYER_TELEPORT, SoundSource.PLAYERS, 1, 1.1F);
         steady(player, level, spot);
+        Milestone.BACK_PORTAL.reach(player);
     }
 
     /** A lesser totem's mending on arrival, so whatever killed them there doesn't at once again. Unlike a totem, it clears nothing. */

@@ -1,0 +1,29 @@
+{
+  "parent": "voidheart:abomination",
+  "criteria": {
+    "indwelling": {
+      "conditions": {
+        "milestone": "indwelling"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.indwelling.description"
+    },
+    "icon": {
+      "id": "voidheart:indwelling_ganglion"
+    },
+    "title": {
+      "translate": "advancements.voidheart.indwelling.title"
+    }
+  },
+  "requirements": [
+    [
+      "indwelling"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

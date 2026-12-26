@@ -4,11 +4,32 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
+import net.voxelindustry.voidheart.common.content.abomination.AbominationDesign;
+import net.voxelindustry.voidheart.common.content.abomination.AbominationRoster;
+import net.voxelindustry.voidheart.common.content.abomination.BloodTier;
+import net.voxelindustry.voidheart.common.content.abomination.FrameForm;
+import net.voxelindustry.voidheart.common.content.abomination.FrameSize;
+import net.voxelindustry.voidheart.common.content.carving.CarvingKind;
+import net.voxelindustry.voidheart.common.content.carving.CarvingReading;
+import net.voxelindustry.voidheart.common.content.covenant.Covenants;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalBundles;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalHabit;
+import net.voxelindustry.voidheart.common.content.glebe.GlebeContent;
+import net.voxelindustry.voidheart.common.content.glebe.herbal.Herbal;
+import net.voxelindustry.voidheart.common.content.glebe.herbal.Herbals;
+import net.voxelindustry.voidheart.common.content.glebe.herbal.Origin;
+import net.voxelindustry.voidheart.common.content.palatine.boss.PalatineBoss;
+import net.voxelindustry.voidheart.common.content.palatine.boss.PalatineBossState;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
+import net.voxelindustry.voidheart.common.content.rune.FoughtLitanies;
+import net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimHalls;
+import net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimRelics;
+import net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimState;
 import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
+import net.voxelindustry.voidheart.common.world.shores.ShoresFolio;
+import net.voxelindustry.voidheart.common.world.shores.ShoresPilgrim;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.Predicate;
 
@@ -16,7 +37,8 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
  * Grants the milestones whose moment may pass while the player is offline, once they are back: research settled for an absent owner, a weapon an
- * Officiant infused for the hoard, a cradle that finished growing with no one near. Each is read from what the player now has, and only until the
+ * Officiant infused for the hoard, a cradle that finished growing with no one near. Those that are a standing state rather than a moment, such as belonging
+ * to a covenant or having seen a boss fall, are reached here alone. Each is read from what the player now has, and only until the
  * advancement is earned.
  */
 public final class MilestoneCatchUp
@@ -39,7 +61,41 @@ public final class MilestoneCatchUp
                     {
                         var habit = CrystalBundles.habitOf(stack);
                         return habit != CrystalHabit.NONE && habit != CrystalHabit.PLAIN;
-                    })));
+                    })),
+            // A making may close with its maker away
+            new CatchUp(Milestone.CREATURE_MADE, id("abomination"),
+                    player -> !AbominationRoster.get(player.level().getServer()).placesOf(player.getUUID()).isEmpty()),
+            new CatchUp(Milestone.CREATURE_LARGE, id("abomination_large"), player -> keeps(player, design -> design.size() == FrameSize.LARGE)),
+            new CatchUp(Milestone.CREATURE_ICHOR, id("abomination_ichor"), player -> keeps(player, design -> design.blood() == BloodTier.ICHOR)),
+            new CatchUp(Milestone.CREATURE_FLESH, id("abomination_forms"), player -> keeps(player, design -> design.form() == FrameForm.FLESH)),
+            new CatchUp(Milestone.CREATURE_EARTH, id("abomination_forms"), player -> keeps(player, design -> design.form() == FrameForm.EARTH)),
+            new CatchUp(Milestone.CREATURE_METAL, id("abomination_forms"), player -> keeps(player, design -> design.form() == FrameForm.METAL)),
+            new CatchUp(Milestone.CREATURE_WRAITH, id("abomination_forms"), player -> keeps(player, design -> design.form() == FrameForm.WRAITH)),
+            // A glebe ripens whether its planter is there or not, and each gene it shows is saved as a discovery
+            new CatchUp(Milestone.STRAIN_RIPENED, id("glebe_ripe"),
+                    player -> Knowledge.of(player.level().getServer(), player.getUUID()).getDiscovered().stream()
+                            .anyMatch(discovery -> discovery.getPath().startsWith("gene/"))),
+            // Their Herbal keeps what was grafted, ripened and raised while they were away
+            new CatchUp(Milestone.STRAIN_GRAFTED, id("glebe_graft"),
+                    player -> herbal(player).grown().values().stream().anyMatch(origin -> origin.where() == Origin.Where.GRAFT)),
+            new CatchUp(Milestone.HARMONY, id("glebe_harmony"), player -> !herbal(player).found().isEmpty()
+                    && Knowledge.of(player.level().getServer(), player.getUUID()).getCompleted().contains(GlebeContent.HIDDEN_SEED)),
+            new CatchUp(Milestone.BOWER, id("glebe_bower"), player -> !herbal(player).bowers().isEmpty()),
+            // From here on nothing else reaches them: each is only a state the player is found in
+            new CatchUp(Milestone.COVENANT, id("covenant"),
+                    player -> !Covenants.matesOf(player.level().getServer(), player.getUUID()).isEmpty()),
+            new CatchUp(Milestone.FOUGHT_LITANIES, id("fought_litanies"),
+                    player -> FoughtLitanies.ALL.stream().allMatch(Knowledge.of(player.level().getServer(), player.getUUID())::knowsBlueprint)),
+            new CatchUp(Milestone.DAEDALUS_CARVING, id("daedalus_carving"), player -> CarvingReading.hasRead(player, CarvingKind.DAEDALUS)),
+            new CatchUp(Milestone.SHORES_MOSAIC, id("shores_mosaic"), player -> CarvingReading.hasRead(player, CarvingKind.SHORES)),
+            new CatchUp(Milestone.SHORES_FOLIOS, id("shores_folios"),
+                    player -> Arrays.stream(ShoresFolio.values()).allMatch(folio -> PilgrimState.get(player.level().getServer()).has(player.getUUID(), folio))),
+            new CatchUp(Milestone.PILGRIM_RELIC, id("pilgrim_relic"),
+                    player -> Arrays.stream(ShoresPilgrim.values()).map(PilgrimHalls::relic)
+                            .anyMatch(relic -> !relic.isEmpty() && PilgrimRelics.carries(player, relic.getItem()))),
+            new CatchUp(Milestone.PALATINE_SENESCHAL, id("palatine_seneschal"), player -> saw(player, PalatineBoss.SENESCHAL)),
+            new CatchUp(Milestone.PALATINE_FORGE, id("palatine_forge"), player -> saw(player, PalatineBoss.FORGE_MASTER)),
+            new CatchUp(Milestone.PALATINE_QUICKENING, id("palatine_quickening"), player -> saw(player, PalatineBoss.QUICKENING)));
 
     private MilestoneCatchUp()
     {
@@ -60,6 +116,24 @@ public final class MilestoneCatchUp
                     catchUp.milestone().reach(player);
             }
         }
+    }
+
+    /** Whether a creature the player keeps, as it was last seen, was made so. */
+    private static boolean keeps(ServerPlayer player, Predicate<AbominationDesign> made)
+    {
+        var roster = AbominationRoster.get(player.level().getServer());
+        return roster.placesOf(player.getUUID()).values().stream()
+                .anyMatch(body -> roster.lastSeen(body).filter(seen -> made.test(seen.design())).isPresent());
+    }
+
+    private static Herbal herbal(ServerPlayer player)
+    {
+        return Herbals.get(player.level().getServer()).of(player.getUUID());
+    }
+
+    private static boolean saw(ServerPlayer player, PalatineBoss boss)
+    {
+        return PalatineBossState.get(player.level().getServer()).saw(player.getUUID(), boss);
     }
 
     private static boolean holds(ServerPlayer player, Predicate<ItemStack> wanted)

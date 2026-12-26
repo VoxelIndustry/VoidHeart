@@ -3,15 +3,9 @@
   "criteria": {
     "treant": {
       "conditions": {
-        "entity": {
-          "type": "minecraft:entity_properties",
-          "entity": "this",
-          "predicate": {
-            "minecraft:entity_type": "voidheart:treant"
-          }
-        }
+        "discovery": "voidheart:treant"
       },
-      "trigger": "minecraft:player_killed_entity"
+      "trigger": "voidheart:discovery"
     }
   },
   "display": {

@@ -1,0 +1,29 @@
+{
+  "parent": "voidheart:breach_closed",
+  "criteria": {
+    "sky_tear_closed": {
+      "conditions": {
+        "discovery": "voidheart:closed_sky_tear"
+      },
+      "trigger": "voidheart:discovery"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.sky_tear_closed.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "id": "voidheart:contravoid_cannon"
+    },
+    "title": {
+      "translate": "advancements.voidheart.sky_tear_closed.title"
+    }
+  },
+  "requirements": [
+    [
+      "sky_tear_closed"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

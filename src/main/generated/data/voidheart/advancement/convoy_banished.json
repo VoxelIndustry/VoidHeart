@@ -1,0 +1,29 @@
+{
+  "parent": "voidheart:underway",
+  "criteria": {
+    "convoy_banished": {
+      "conditions": {
+        "milestone": "convoy_banished"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.convoy_banished.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "voidheart:contravoid_pylon"
+    },
+    "title": {
+      "translate": "advancements.voidheart.convoy_banished.title"
+    }
+  },
+  "requirements": [
+    [
+      "convoy_banished"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

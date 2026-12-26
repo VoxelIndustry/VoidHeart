@@ -1,0 +1,29 @@
+{
+  "parent": "voidheart:pilgrim",
+  "criteria": {
+    "precentor": {
+      "conditions": {
+        "discovery": "voidheart:precentor"
+      },
+      "trigger": "voidheart:discovery"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.precentor.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "id": "voidheart:precentors_baton"
+    },
+    "title": {
+      "translate": "advancements.voidheart.precentor.title"
+    }
+  },
+  "requirements": [
+    [
+      "precentor"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

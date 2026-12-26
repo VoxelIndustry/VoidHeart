@@ -1,0 +1,29 @@
+{
+  "parent": "voidheart:face_rune",
+  "criteria": {
+    "rune_rubbing": {
+      "conditions": {
+        "milestone": "ruin_rubbing"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.rune_rubbing.description"
+    },
+    "icon": {
+      "id": "voidheart:graving_ink"
+    },
+    "title": {
+      "translate": "advancements.voidheart.rune_rubbing.title"
+    }
+  },
+  "requirements": [
+    [
+      "rune_rubbing"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

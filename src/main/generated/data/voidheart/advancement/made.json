@@ -1,0 +1,35 @@
+{
+  "criteria": {
+    "creature": {
+      "conditions": {
+        "milestone": "creature_made"
+      },
+      "trigger": "voidheart:milestone"
+    },
+    "strain": {
+      "conditions": {
+        "milestone": "strain_ripened"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "background": "voidheart:block/voidstone_polished",
+    "description": {
+      "translate": "advancements.voidheart.made.description"
+    },
+    "icon": {
+      "id": "voidheart:glass_jar"
+    },
+    "title": {
+      "translate": "advancements.voidheart.made.title"
+    }
+  },
+  "requirements": [
+    [
+      "creature",
+      "strain"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

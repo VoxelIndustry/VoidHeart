@@ -1,0 +1,30 @@
+{
+  "parent": "voidheart:abyss_well",
+  "criteria": {
+    "palatine": {
+      "conditions": {
+        "to": "voidheart:palatine"
+      },
+      "trigger": "minecraft:changed_dimension"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.palatine.description"
+    },
+    "frame": "goal",
+    "hidden": true,
+    "icon": {
+      "id": "voidheart:palatine_light"
+    },
+    "title": {
+      "translate": "advancements.voidheart.palatine.title"
+    }
+  },
+  "requirements": [
+    [
+      "palatine"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

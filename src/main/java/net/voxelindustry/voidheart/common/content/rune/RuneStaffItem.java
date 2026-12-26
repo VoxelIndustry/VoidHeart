@@ -4,6 +4,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.HumanoidArm;
@@ -16,6 +17,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.advancement.Milestone;
 import net.voxelindustry.voidheart.common.content.rune.mark.GravenMarks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
 import org.jspecify.annotations.Nullable;
@@ -233,6 +235,8 @@ public class RuneStaffItem extends Item
                 return stack;
             rest(stack, level, litany.cast().cooldown());
             litany.cast().cast(serverLevel, player, player.getUsedItemHand());
+            if (player instanceof ServerPlayer caster)
+                Milestone.LITANY_CAST.reach(caster);
             return stack;
         }
         var cast = RuneEffects.resolve(rune, RuneCarrier.STAFF);

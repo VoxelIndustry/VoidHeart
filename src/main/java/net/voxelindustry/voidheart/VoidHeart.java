@@ -1,6 +1,7 @@
 package net.voxelindustry.voidheart;
 
 import net.voxelindustry.voidheart.common.advancement.BiomeVisitTrigger;
+import net.voxelindustry.voidheart.common.advancement.DiscoveryTrigger;
 import net.voxelindustry.voidheart.common.advancement.MilestoneCatchUp;
 import net.voxelindustry.voidheart.common.advancement.MilestoneTrigger;
 import net.fabricmc.api.ModInitializer;
@@ -180,6 +181,7 @@ public class VoidHeart implements ModInitializer
     public static PortalLinkCriterion PORTAL_LINK_CRITERION;
     public static MilestoneTrigger MILESTONE_TRIGGER;
     public static BiomeVisitTrigger BIOME_VISIT_TRIGGER;
+    public static DiscoveryTrigger DISCOVERY_TRIGGER;
 
     @Override
     public void onInitialize()
@@ -290,6 +292,8 @@ public class VoidHeart implements ModInitializer
         PORTAL_LINK_CRITERION = Registry.register(BuiltInRegistries.TRIGGER_TYPES, PortalLinkCriterion.ID, new PortalLinkCriterion());
         MILESTONE_TRIGGER = Registry.register(BuiltInRegistries.TRIGGER_TYPES, MilestoneTrigger.ID, new MilestoneTrigger());
         BIOME_VISIT_TRIGGER = Registry.register(BuiltInRegistries.TRIGGER_TYPES, BiomeVisitTrigger.ID, new BiomeVisitTrigger());
+        DISCOVERY_TRIGGER = Registry.register(BuiltInRegistries.TRIGGER_TYPES, DiscoveryTrigger.ID, new DiscoveryTrigger());
+        DiscoveryTrigger.register();
         ServerTickEvents.END_SERVER_TICK.register(BiomeVisitTrigger::tick);
         ServerTickEvents.END_SERVER_TICK.register(MilestoneCatchUp::tick);
 

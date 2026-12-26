@@ -1,0 +1,29 @@
+{
+  "parent": "voidheart:infestation_cleared",
+  "criteria": {
+    "keep_chamber": {
+      "conditions": {
+        "milestone": "keep_chamber"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.keep_chamber.description"
+    },
+    "icon": {
+      "id": "voidheart:keep_masonry"
+    },
+    "title": {
+      "translate": "advancements.voidheart.keep_chamber.title"
+    }
+  },
+  "requirements": [
+    [
+      "keep_chamber"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

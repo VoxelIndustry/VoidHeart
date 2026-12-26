@@ -1,0 +1,30 @@
+{
+  "parent": "voidheart:precentor",
+  "criteria": {
+    "abyss_well": {
+      "conditions": {
+        "milestone": "abyss_well"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.abyss_well.description"
+    },
+    "frame": "goal",
+    "hidden": true,
+    "icon": {
+      "id": "voidheart:well_heart"
+    },
+    "title": {
+      "translate": "advancements.voidheart.abyss_well.title"
+    }
+  },
+  "requirements": [
+    [
+      "abyss_well"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

@@ -97,7 +97,10 @@ public class BreachCoreTile extends TileBase implements IEssenceReceiver
         if (siege.isClosing())
         {
             if (level.getGameTime() - siege.closingSince() >= InvasionBalance.SUTURE_CLOSE_TICKS)
+            {
+                BreachRewards.closed(level, breach);
                 Breaches.close(level, node);
+            }
             return;
         }
 

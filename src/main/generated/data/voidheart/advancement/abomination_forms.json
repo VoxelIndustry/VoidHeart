@@ -1,0 +1,56 @@
+{
+  "parent": "voidheart:abomination",
+  "criteria": {
+    "earth": {
+      "conditions": {
+        "milestone": "creature_earth"
+      },
+      "trigger": "voidheart:milestone"
+    },
+    "flesh": {
+      "conditions": {
+        "milestone": "creature_flesh"
+      },
+      "trigger": "voidheart:milestone"
+    },
+    "metal": {
+      "conditions": {
+        "milestone": "creature_metal"
+      },
+      "trigger": "voidheart:milestone"
+    },
+    "wraith": {
+      "conditions": {
+        "milestone": "creature_wraith"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.abomination_forms.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "id": "voidheart:organ_pipe"
+    },
+    "title": {
+      "translate": "advancements.voidheart.abomination_forms.title"
+    }
+  },
+  "requirements": [
+    [
+      "flesh"
+    ],
+    [
+      "earth"
+    ],
+    [
+      "metal"
+    ],
+    [
+      "wraith"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

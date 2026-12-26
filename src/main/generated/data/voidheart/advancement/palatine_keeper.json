@@ -1,0 +1,58 @@
+{
+  "parent": "voidheart:palatine",
+  "criteria": {
+    "gisant": {
+      "conditions": {
+        "discovery": "voidheart:gisant"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "handmaiden": {
+      "conditions": {
+        "discovery": "voidheart:handmaiden"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "nightjar": {
+      "conditions": {
+        "discovery": "voidheart:nightjar"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "pallbearer": {
+      "conditions": {
+        "discovery": "voidheart:pallbearer"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "verger": {
+      "conditions": {
+        "discovery": "voidheart:verger"
+      },
+      "trigger": "voidheart:discovery"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.palatine_keeper.description"
+    },
+    "frame": "goal",
+    "hidden": true,
+    "icon": {
+      "id": "voidheart:pallbearer_spawn_egg"
+    },
+    "title": {
+      "translate": "advancements.voidheart.palatine_keeper.title"
+    }
+  },
+  "requirements": [
+    [
+      "gisant",
+      "handmaiden",
+      "nightjar",
+      "pallbearer",
+      "verger"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

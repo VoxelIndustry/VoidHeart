@@ -3,6 +3,7 @@ package net.voxelindustry.voidheart.common.invasion;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.voxelindustry.voidheart.common.advancement.Milestone;
 import net.voxelindustry.voidheart.common.content.abomination.BloodClots;
 import net.voxelindustry.voidheart.common.content.research.Discoveries;
 
@@ -37,6 +38,12 @@ public final class BreachRewards
             Discoveries.visit(player, CLOSED_SKY_TEAR);
             BloodClots.gild(player);
         }
+    }
+
+    /** Its suture has drawn shut. */
+    static void closed(ServerLevel level, Breach breach)
+    {
+        Milestone.BREACH_CLOSED.reach(fighters(level, breach));
     }
 
     /** The players about the breach, as far out as its opening is heard. */

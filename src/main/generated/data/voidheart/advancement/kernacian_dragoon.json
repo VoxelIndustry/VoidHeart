@@ -3,15 +3,9 @@
   "criteria": {
     "kernacian_dragoon": {
       "conditions": {
-        "entity": {
-          "type": "minecraft:entity_properties",
-          "entity": "this",
-          "predicate": {
-            "minecraft:entity_type": "voidheart:kernacian_dragoon"
-          }
-        }
+        "discovery": "voidheart:kernacian_dragoon"
       },
-      "trigger": "minecraft:player_killed_entity"
+      "trigger": "voidheart:discovery"
     }
   },
   "display": {

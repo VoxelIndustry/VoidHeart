@@ -1,0 +1,128 @@
+{
+  "parent": "voidheart:dungeon_head",
+  "criteria": {
+    "aurochs": {
+      "conditions": {
+        "discovery": "voidheart:aurochs"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "cantor": {
+      "conditions": {
+        "discovery": "voidheart:cantor"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "cap_mother": {
+      "conditions": {
+        "discovery": "voidheart:cap_mother"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "colony_bell": {
+      "conditions": {
+        "discovery": "voidheart:colony_bell"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "foreman": {
+      "conditions": {
+        "discovery": "voidheart:foreman"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "lammergeier": {
+      "conditions": {
+        "discovery": "voidheart:lammergeier"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "peacock": {
+      "conditions": {
+        "discovery": "voidheart:peacock"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "penitent": {
+      "conditions": {
+        "discovery": "voidheart:penitent"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "sandclad": {
+      "conditions": {
+        "discovery": "voidheart:sandclad"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "seneschal": {
+      "conditions": {
+        "discovery": "voidheart:seneschal"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "understudy": {
+      "conditions": {
+        "discovery": "voidheart:understudy"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "undertow": {
+      "conditions": {
+        "discovery": "voidheart:undertow"
+      },
+      "trigger": "voidheart:discovery"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.dungeon_heads.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "id": "voidheart:covetous_copper_ingot"
+    },
+    "title": {
+      "translate": "advancements.voidheart.dungeon_heads.title"
+    }
+  },
+  "requirements": [
+    [
+      "aurochs"
+    ],
+    [
+      "cantor"
+    ],
+    [
+      "cap_mother"
+    ],
+    [
+      "colony_bell"
+    ],
+    [
+      "foreman"
+    ],
+    [
+      "lammergeier"
+    ],
+    [
+      "peacock"
+    ],
+    [
+      "penitent"
+    ],
+    [
+      "sandclad"
+    ],
+    [
+      "seneschal"
+    ],
+    [
+      "understudy"
+    ],
+    [
+      "undertow"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

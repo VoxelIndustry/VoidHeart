@@ -7,6 +7,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
+import net.voxelindustry.voidheart.common.advancement.Milestone;
 import net.voxelindustry.voidheart.common.content.covenant.Covenants;
 import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
 import org.jspecify.annotations.Nullable;
@@ -39,6 +40,8 @@ public final class RuneRubbings
         }
         var design = design(graved.complex());
         tablet.set(VoidHeartDataComponents.RUNE_RUBBING, design);
+        if (power != null && power.ruined())
+            Milestone.RUIN_RUBBING.reach(player);
         LaidComplexes.fire(level, graved.complex(), graved.node());
         level.playSound(null, face.block(), SoundEvents.UI_CARTOGRAPHY_TABLE_TAKE_RESULT, SoundSource.PLAYERS, 0.9F, 0.8F);
         player.sendOverlayMessage(Component.translatable(MODID + ".rubbing.taken", describe(design)));

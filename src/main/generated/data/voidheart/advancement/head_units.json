@@ -1,0 +1,47 @@
+{
+  "parent": "voidheart:section_secured",
+  "criteria": {
+    "gunlayer": {
+      "conditions": {
+        "discovery": "voidheart:gunlayer"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "marshal": {
+      "conditions": {
+        "discovery": "voidheart:marshal"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "stoker": {
+      "conditions": {
+        "discovery": "voidheart:stoker"
+      },
+      "trigger": "voidheart:discovery"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.head_units.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "id": "voidheart:stoker_whistle"
+    },
+    "title": {
+      "translate": "advancements.voidheart.head_units.title"
+    }
+  },
+  "requirements": [
+    [
+      "gunlayer"
+    ],
+    [
+      "marshal"
+    ],
+    [
+      "stoker"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

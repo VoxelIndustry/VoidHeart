@@ -1,0 +1,30 @@
+{
+  "parent": "voidheart:palatine",
+  "criteria": {
+    "palatine_quickening": {
+      "conditions": {
+        "milestone": "palatine_quickening"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.palatine_quickening.description"
+    },
+    "frame": "challenge",
+    "hidden": true,
+    "icon": {
+      "id": "voidheart:warp_shard"
+    },
+    "title": {
+      "translate": "advancements.voidheart.palatine_quickening.title"
+    }
+  },
+  "requirements": [
+    [
+      "palatine_quickening"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

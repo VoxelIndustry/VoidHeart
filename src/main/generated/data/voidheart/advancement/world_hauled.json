@@ -1,0 +1,29 @@
+{
+  "parent": "voidheart:trawler",
+  "criteria": {
+    "world_hauled": {
+      "conditions": {
+        "milestone": "world_hauled"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.world_hauled.description"
+    },
+    "icon": {
+      "id": "voidheart:trawl_anchor"
+    },
+    "title": {
+      "translate": "advancements.voidheart.world_hauled.title"
+    }
+  },
+  "requirements": [
+    [
+      "world_hauled"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

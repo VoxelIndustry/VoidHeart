@@ -1,0 +1,33 @@
+{
+  "parent": "voidheart:artifices",
+  "criteria": {
+    "travel_anchor": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:travel_anchor"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.travel_anchor.description"
+    },
+    "icon": {
+      "id": "voidheart:travel_anchor"
+    },
+    "title": {
+      "translate": "advancements.voidheart.travel_anchor.title"
+    }
+  },
+  "requirements": [
+    [
+      "travel_anchor"
+    ]
+  ],
+  "sends_telemetry_event": true
+}
