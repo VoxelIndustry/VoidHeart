@@ -12,7 +12,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
@@ -55,7 +54,10 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
  *     <li>With the armillary's well taken away, the siphon alone pays the hold and powers a machine beside the armillary through a pylon, while the player is
  *     back in the overworld, and arcs run from the rings to the pylon.</li>
  *     <li>What it draws adds to its notice. Banked notice brings nothing while the bridge is empty, then comes as waves of four, twenty seconds apart, once a
- *     player arrives: district mobs climbing out onto the bridge, never the Dragoon.</li>
+ *     player arrives: district mobs climbing out onto the bridge, never the Dragoon. The notice stays until they are slain, and taking the siphon down clears
+ *     nothing.</li>
+ *     <li>A second siphon on the bridge draws in full while nothing is noticed, and nothing once the notice is at its cap, where the first still draws in
+ *     full.</li>
  *     <li>Severing the way stops it at once: nothing more reaches the machine, the arcs fade and its chunk is let go.</li>
  * </ul>
  * The machine is a stand-in drawing from a server tick hook, as in VoidGridClientTest, since nothing beside an armillary draws steadily on its own.
@@ -110,6 +112,7 @@ public class DeepSiphonClientTest implements FabricClientGameTest
             var siphon = placeOnTheBridge(context, server, id);
             checkPowersTheBase(context, server, siphon);
             checkWaves(context, server, id, siphon);
+            checkChoke(context, server, id, siphon);
             checkSevering(context, server, siphon);
 
             machineOn = false;
@@ -331,11 +334,81 @@ public class DeepSiphonClientTest implements FabricClientGameTest
         int total = onServer(server, minecraft -> waveMobs(minecraft, siphon).size());
         expect(total == 6, "The second wave should bring the last 2 noticed, there are " + total);
         checkOnTheBridge(server, siphon);
-        expect(onServer(server, minecraft -> siphon(minecraft, siphon).notice().mobs()) == 0, "The notice should be spent");
-        server.runOnServer(minecraft -> waveMobs(minecraft, siphon).forEach(Entity::discard));
+        expect(onServer(server, minecraft -> siphon(minecraft, siphon).notice().waiting()) == 0, "Nothing more should wait to climb out");
+        expect(onServer(server, minecraft -> siphon(minecraft, siphon).notice().mobs()) == 6, "The notice should stay while what climbed out stands");
+        showHud(context);
+        lookAt(context, server, siphon, 1.8, 0, 1.2, 0.8);
+        context.waitTicks(30);
+        context.takeScreenshot("siphon-jade-standing");
+
+        server.runOnServer(minecraft -> waveMobs(minecraft, siphon).stream().limit(4).forEach(mob -> mob.kill(daedalus(minecraft))));
+        context.waitTicks(2);
+        expect(onServer(server, minecraft -> siphon(minecraft, siphon).notice().mobs()) == 2, "Each mob slain should lower the notice by one");
+        server.runOnServer(minecraft -> waveMobs(minecraft, siphon).forEach(mob -> mob.kill(daedalus(minecraft))));
+        context.waitTicks(2);
+        expect(onServer(server, minecraft -> siphon(minecraft, siphon).notice().mobs()) == 0, "Slaying them all should clear the notice");
 
         server.runOnServer(minecraft -> DaedalusConnections.leave(player(minecraft), id));
         context.waitTicks(40);
+    }
+
+    /**
+     * With the well back under the armillary, everything offered is taken, so only the bridge's notice limits two siphons on it.
+     */
+    private static void checkChoke(ClientGameTestContext context, TestServerContext server, int id, BlockPos siphon)
+    {
+        var inDaedalus = "execute in " + VoidDaedalus.WORLD_KEY.identifier() + " run ";
+        server.runCommand("setblock " + at(WELL) + " voidheart:creative_void_well");
+        var bridge = onServer(server, minecraft -> bridge(minecraft, id));
+        var second = new BlockPos(bridge.worldX(SIPHON_SPAN + 1, SiphonBridge.LANE_CENTRE), bridge.walkY(SIPHON_SPAN + 1), bridge.worldZ(SIPHON_SPAN + 1, SiphonBridge.LANE_CENTRE));
+        server.runCommand(inDaedalus + "setblock " + at(second) + " voidheart:deep_siphon");
+        server.runCommand(inDaedalus + "voidheart energy siphon notice " + at(siphon) + " 0");
+        waitFor(context, server, 60, "Two siphons on a bridge nothing was noticed on should draw nearly twice as much",
+                minecraft -> bothDrawn(minecraft, siphon, second) >= DeepSiphonBalance.OUTPUT * 2 - 8);
+
+        server.runCommand(inDaedalus + "voidheart energy siphon notice " + at(siphon) + " " + DeepSiphonBalance.NOTICE_CAP);
+        waitFor(context, server, 20, "Two siphons on a fully noticed bridge should draw what one does",
+                minecraft -> bothDrawn(minecraft, siphon, second) == DeepSiphonBalance.OUTPUT);
+        waitFor(context, server, 20, "The siphon left with nothing should say it is choked",
+                minecraft -> siphon(minecraft, siphon).status() == SiphonStatus.CHOKED || siphon(minecraft, second).status() == SiphonStatus.CHOKED);
+        var choked = onServer(server, minecraft -> siphon(minecraft, second).status() == SiphonStatus.CHOKED ? second : siphon);
+        server.runOnServer(minecraft -> DaedalusConnections.enter(player(minecraft), id));
+        context.waitTicks(40);
+        showHud(context);
+        // From the choked one's own side, so the other doesn't stand in the way
+        var away = choked.subtract(choked.equals(second) ? siphon : second);
+        lookAt(context, server, choked, away.getX() * 1.8 + away.getZ() * 0.6, 0, away.getZ() * 1.8 + away.getX() * 0.6, 0.8);
+        context.waitTicks(30);
+        context.takeScreenshot("siphon-jade-choked");
+        server.runOnServer(minecraft -> waveMobs(minecraft, siphon).forEach(mob -> mob.kill(daedalus(minecraft))));
+        server.runOnServer(minecraft -> DaedalusConnections.leave(player(minecraft), id));
+        context.waitTicks(40);
+        server.runCommand(inDaedalus + "voidheart energy siphon notice " + at(siphon) + " " + DeepSiphonBalance.NOTICE_CAP);
+
+        server.runCommand(inDaedalus + "setblock " + at(second) + " air");
+        context.waitTicks(2);
+        server.runCommand(inDaedalus + "setblock " + at(second) + " voidheart:deep_siphon");
+        context.waitTicks(3);
+        expect(onServer(server, minecraft -> siphon(minecraft, second).notice().mobs()) == DeepSiphonBalance.NOTICE_CAP, "Setting a siphon down anew should not clear its bridge's notice");
+
+        server.runCommand(inDaedalus + "setblock " + at(second) + " air");
+        server.runCommand(inDaedalus + "voidheart energy siphon notice " + at(siphon) + " 0");
+        server.runCommand("setblock " + at(WELL) + " dirt");
+        context.waitTicks(SETTLE);
+    }
+
+    private static void showHud(ClientGameTestContext context)
+    {
+        context.runOnClient(minecraft ->
+        {
+            if (minecraft.gui.hud.isHidden())
+                minecraft.gui.hud.toggle();
+        });
+    }
+
+    private static long bothDrawn(MinecraftServer minecraft, BlockPos first, BlockPos second)
+    {
+        return siphon(minecraft, first).lastDrawn() + siphon(minecraft, second).lastDrawn();
     }
 
     private static void checkOnTheBridge(TestServerContext server, BlockPos siphon)

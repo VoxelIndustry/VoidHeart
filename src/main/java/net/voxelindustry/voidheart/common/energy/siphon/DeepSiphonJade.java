@@ -14,8 +14,8 @@ import snownee.jade.api.config.IPluginConfig;
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * Jade hand-off for W11 Deep siphon, called through EnergyJade. The line says what it draws, or why it draws nothing, then how many mobs its notice
- * would bring.
+ * Jade hand-off for W11 Deep siphon, called through EnergyJade. The line says what it draws, or why it draws nothing, then how many mobs its
+ * bridge's notice would bring and how many it brought still stand.
  */
 public final class DeepSiphonJade
 {
@@ -45,7 +45,12 @@ public final class DeepSiphonJade
 
             tag.putInt("status", siphon.status().ordinal());
             tag.putLong("output", Math.round(siphon.averageOutput()));
-            tag.putInt("notice", siphon.notice().mobs());
+            var notice = siphon.notice();
+            if (notice != null)
+            {
+                tag.putInt("notice", notice.waiting());
+                tag.putInt("standing", notice.standing().size());
+            }
         }
 
         @Override
@@ -73,6 +78,9 @@ public final class DeepSiphonJade
             int notice = data.getIntOr("notice", 0);
             if (notice > 0)
                 tooltip.add(Component.translatable(MODID + ".jade.siphon.notice", notice));
+            int standing = data.getIntOr("standing", 0);
+            if (standing > 0)
+                tooltip.add(Component.translatable(MODID + ".jade.siphon.standing", standing));
         }
 
         @Override
