@@ -1,6 +1,7 @@
 package net.voxelindustry.voidheart.common.content.works;
 
 import net.minecraft.server.MinecraftServer;
+import net.voxelindustry.voidheart.common.content.athanor.AthanorTile;
 import net.voxelindustry.voidheart.common.content.hoard.HoardKey;
 import net.voxelindustry.voidheart.common.content.hoard.PocketHoard;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
@@ -61,16 +62,21 @@ public final class WorksCatalogues
         var officiants = scope.isCovenant() ? OfficiantTile.loadedFor(scope.id()) : OfficiantTile.loadedOf(scope.id());
         var kinds = EnumSet.noneOf(StationKind.class);
         var forgeRecipes = new HashSet<ShatterForgeRecipe>();
+        var athanors = new HashSet<AthanorTile>();
         for (var officiant : officiants)
         {
             var kind = officiant.stationKind();
             if (kind != null)
                 kinds.add(kind);
+            var athanor = kind == StationKind.ATHANOR ? officiant.athanor() : null;
+            if (athanor != null)
+                athanors.add(athanor);
             if (kind == StationKind.FORGE)
                 officiant.forgeRecipes().stream().filter(recipe -> Knowledge.canUse(server, researcher, recipe.getId())).forEach(forgeRecipes::add);
         }
+        var crucibles = Stations.mostCrucibles(athanors);
         // The recipes themselves, not how many: a forge rebuilt may run as many others
-        var stations = kinds.hashCode() * 31 + forgeRecipes.stream().map(ShatterForgeRecipe::getId).collect(java.util.stream.Collectors.toSet()).hashCode();
+        var stations = kinds.hashCode() * 31 + forgeRecipes.stream().map(ShatterForgeRecipe::getId).collect(java.util.stream.Collectors.toSet()).hashCode() + crucibles * 961;
         var now = server.overworld().getGameTime();
         var setAside = java.util.List.copyOf(WorksState.get(server).owner(researcher).setAside());
 
@@ -89,7 +95,8 @@ public final class WorksCatalogues
         var view = stock == null ? hoard.view() : stock.view();
         var idleForge = ShatterForgeTile.everyRecipe().stream()
                 .filter(recipe -> !forgeRecipes.contains(recipe) && Knowledge.canUse(server, researcher, recipe.getId())).toList();
-        var catalogue = WorksCatalogue.of(server, researcher, kinds, forgeRecipes, idleForge, view, new java.util.LinkedHashSet<>(setAside));
+        var catalogue = WorksCatalogue.of(server, researcher, kinds, forgeRecipes, idleForge, crucibles, view,
+                new java.util.LinkedHashSet<>(setAside));
         CACHE.put(key, new Cached(catalogue, version, stations, setAside, now));
         return catalogue;
     }
