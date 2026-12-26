@@ -146,6 +146,7 @@ public final class MausoleumPlacer
             return states;
         var built = new BlockState[MausoleumMaterial.values().length];
         built[MausoleumMaterial.AIR.ordinal()] = Blocks.AIR.defaultBlockState();
+        built[MausoleumMaterial.BOUND.ordinal()] = VoidHeartBlocks.POCKET_WALL.defaultBlockState();
         built[MausoleumMaterial.FOUNDATION.ordinal()] = VoidHeartBlocks.VOIDSTONE.defaultBlockState();
         built[MausoleumMaterial.WALL.ordinal()] = VoidHeartBlocks.VOIDSTONE_BRICKS.defaultBlockState();
         built[MausoleumMaterial.WALL_CRACKED.ordinal()] = VoidHeartBlocks.VOIDSTONE_BRICKS_CRACKED.defaultBlockState();

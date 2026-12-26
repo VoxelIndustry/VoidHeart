@@ -9,8 +9,10 @@ import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptio
 import net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave;
 import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.mausoleum.Dullahan;
@@ -23,6 +25,8 @@ import net.voxelindustry.voidheart.common.content.mausoleum.SarcophagusTile;
 import net.voxelindustry.voidheart.common.content.mob.Wraith;
 import net.voxelindustry.voidheart.common.content.shroud.ShroudAltarBlock;
 import net.voxelindustry.voidheart.common.content.shroud.ShroudAltarTile;
+import net.voxelindustry.voidheart.common.content.wraithveil.WallPassagePlan;
+import net.voxelindustry.voidheart.common.content.wraithveil.WallPassages;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.common.world.daedalus.DistrictPlans;
@@ -75,9 +79,11 @@ public class MausoleumClientTest implements FabricClientGameTest
                 gate = visitGate(context, world);
                 index = walkIn(context, world, gate);
                 checkBuilt(context, server, index);
+                checkSealed(server, index);
                 tour(context, server, index);
                 fightFirstFlame(context, server, index);
                 secondFlame(context, server, index);
+                unseal(server, index);
             }
 
             // Saved with a wisp burning, the rider comes back with its crown as it was and still out of reach
@@ -88,6 +94,7 @@ public class MausoleumClientTest implements FabricClientGameTest
                 {
                     world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
                     checkAfterReload(context, server, index);
+                    checkSealed(server, index);
                     lastFlames(context, server, index);
                     slay(context, server, index);
                     leave(context, world, gate, index);
@@ -188,6 +195,54 @@ public class MausoleumClientTest implements FabricClientGameTest
             var plan = MausoleumPlacer.plan(level.getSeed(), index);
             long orbs = plan.orbs().stream().filter(orb -> level.getBlockState(Mausoleums.local(index, orb.x(), orb.y(), orb.z())).is(VoidHeartBlocks.FUNERARY_ORB)).count();
             expect(orbs == plan.orbs().size(), "Only " + orbs + " of " + plan.orbs().size() + " orbs hang in place");
+        });
+    }
+
+    /** Its outermost layer is all pocket wall, and a Wraith Veil crosses into a burial chamber but never out of one or down through the floor. */
+    private static void checkSealed(TestServerContext server, int index)
+    {
+        server.runOnServer(minecraft ->
+        {
+            var level = VoidDungeons.level(minecraft);
+            for (int y = 0; y < MausoleumPlan.HEIGHT; y++)
+                for (int z = 0; z < MausoleumPlan.LENGTH; z++)
+                    for (int x = 0; x < MausoleumPlan.WIDTH; x++)
+                    {
+                        if (!MausoleumPlan.bounds(x, y, z))
+                            continue;
+                        var state = level.getBlockState(Mausoleums.local(index, x, y, z));
+                        expect(state.is(VoidHeartBlocks.POCKET_WALL), "The bounds hold " + state + " at " + x + ", " + y + ", " + z);
+                    }
+
+            var cells = WallPassages.cells(level, player(minecraft));
+            int floor = MausoleumPlan.FLOOR_Y;
+            for (var chamber : MausoleumPlacer.plan(level.getSeed(), index).chambers())
+            {
+                boolean west = chamber.x() < MausoleumPlan.AXIS;
+                var out = west ? Direction.WEST : Direction.EAST;
+                var wall = Mausoleums.local(index, west ? MausoleumPlan.HALL_X0 - 1 : MausoleumPlan.HALL_X1 + 1, floor + 1, chamber.z());
+                var hall = Vec3.atBottomCenterOf(wall.below().relative(out.getOpposite()));
+                expect(WallPassagePlan.plan(cells, wall, out.getOpposite(), hall) != null, "A veil no longer crosses into the chamber at " + chamber);
+                var bound = Mausoleums.local(index, west ? 0 : MausoleumPlan.WIDTH - 1, floor + 1, chamber.z());
+                var inside = Vec3.atBottomCenterOf(bound.below().relative(out.getOpposite()));
+                expect(WallPassagePlan.plan(cells, bound, out.getOpposite(), inside) == null, "A veil leads out into the void from the chamber at " + chamber);
+            }
+            var under = Mausoleums.local(index, MausoleumPlan.AXIS, floor - 1, MausoleumPlan.HALL_Z0 + 2);
+            expect(WallPassagePlan.plan(cells, under, Direction.UP, Vec3.atBottomCenterOf(under.above())) == null, "A veil leads down into the void");
+        });
+    }
+
+    /** Opens the bounds as those generated before them were, for the reload to close again. */
+    private static void unseal(TestServerContext server, int index)
+    {
+        server.runOnServer(minecraft ->
+        {
+            var level = VoidDungeons.level(minecraft);
+            for (int z = 0; z < MausoleumPlan.LENGTH; z++)
+            {
+                level.setBlockAndUpdate(Mausoleums.local(index, 0, MausoleumPlan.FLOOR_Y, z), VoidHeartBlocks.VOIDSTONE_BRICKS.defaultBlockState());
+                level.setBlockAndUpdate(Mausoleums.local(index, MausoleumPlan.AXIS, 0, z), Blocks.AIR.defaultBlockState());
+            }
         });
     }
 

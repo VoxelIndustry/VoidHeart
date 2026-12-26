@@ -48,7 +48,7 @@ class SanctumPlanTest
                 {
                     boolean edge = x == 0 || z == 0 || y == 0 || x == WIDTH - 1 || z == LENGTH - 1 || y == HEIGHT - 1;
                     if (edge)
-                        assertThat(plan.material(x, y, z).solid()).as("shell at %d %d %d", x, y, z).isTrue();
+                        assertThat(plan.material(x, y, z)).as("shell at %d %d %d", x, y, z).isEqualTo(SanctumMaterial.BOUND);
                 }
             }
         }
