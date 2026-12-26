@@ -22,6 +22,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.steamlayer.tile.TileBase;
 import net.voxelindustry.voidheart.VoidHeart;
+import net.voxelindustry.voidheart.common.advancement.Milestone;
 import net.voxelindustry.voidheart.common.energy.VoidEnergy;
 import net.voxelindustry.voidheart.common.energy.VoidWounds;
 import net.voxelindustry.voidheart.common.energy.fissure.VoidFissureBalance;
@@ -168,6 +169,11 @@ public class ContravoidReactorTile extends TileBase
         // A fusion burns its kindling as it lights, the only Contravoid it takes
         if (event == Event.LIT && situation.fusion() && fuel.contravoid() != null)
             fuel.contravoid().burnContravoid(ReactorBalance.FUSION_KINDLING);
+        if (event == Event.LIT && situation.fusion())
+        {
+            Milestone.ALLICIUM_FUSION.reach(level.getServer(), owner);
+            Milestone.ALLICIUM_FUSION.reachNear(level, Vec3.atCenterOf(worldPosition), 16);
+        }
         onEvent(level, event);
 
         if (cycle.burns())

@@ -1,0 +1,29 @@
+{
+  "parent": "voidheart:dungeons",
+  "criteria": {
+    "daedalus_carving": {
+      "conditions": {
+        "milestone": "daedalus_carving"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.daedalus_carving.description"
+    },
+    "icon": {
+      "id": "voidheart:daedalus_carving_fragment"
+    },
+    "title": {
+      "translate": "advancements.voidheart.daedalus_carving.title"
+    }
+  },
+  "requirements": [
+    [
+      "daedalus_carving"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

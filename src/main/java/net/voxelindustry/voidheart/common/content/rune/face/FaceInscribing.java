@@ -12,6 +12,7 @@ import net.minecraft.util.Prediction;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.voxelindustry.voidheart.common.advancement.Milestone;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalHabit;
 import net.voxelindustry.voidheart.common.content.essence.EssenceType;
 import net.voxelindustry.voidheart.common.content.rune.RuneGates;
@@ -147,6 +148,7 @@ public final class FaceInscribing
         var element = rune.single(GlyphRole.ELEMENT).orElseThrow();
         laid.lay(level, id -> LaidComplex.of(id, List.of(rune), graph, layout),
                 new FacePower(-1, graver.getUUID(), Map.of(element, RuneBalance.FACE_START_CHARGE)));
+        Milestone.FACE_RUNE.reach(graver);
         level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 0.9F, 1.1F);
         level.playSound(null, pos, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 0.6F, 1.4F);
         return InteractionResult.SUCCESS;

@@ -13,6 +13,7 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.voxelindustry.voidheart.common.advancement.Milestone;
 import net.voxelindustry.voidheart.common.content.blight.BlessedContraptionItem;
 import net.voxelindustry.voidheart.common.content.blight.Blueprints;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
@@ -328,7 +329,10 @@ public final class ConvoyHauntings
         var haunt = convoy.haunt();
         var haunting = haunt == null ? null : hauntings(level).get(haunt.id());
         if (haunting != null && haunting.convoy == convoy && haunting.clock.banish() == Event.COME_APART)
+        {
             convoy.comeApart();
+            Milestone.CONVOY_BANISHED.reach(haunting.inside);
+        }
     }
 
     /** @return the haunting of every haunt in a level that is running, for review */

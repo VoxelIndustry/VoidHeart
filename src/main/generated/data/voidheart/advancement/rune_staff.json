@@ -1,0 +1,33 @@
+{
+  "parent": "voidheart:research",
+  "criteria": {
+    "rune_staff": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:rune_staff"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.rune_staff.description"
+    },
+    "icon": {
+      "id": "voidheart:rune_staff"
+    },
+    "title": {
+      "translate": "advancements.voidheart.rune_staff.title"
+    }
+  },
+  "requirements": [
+    [
+      "rune_staff"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

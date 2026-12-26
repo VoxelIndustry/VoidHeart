@@ -1,0 +1,29 @@
+{
+  "parent": "voidheart:pilgrim",
+  "criteria": {
+    "pilgrim_relic": {
+      "conditions": {
+        "milestone": "pilgrim_relic"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.pilgrim_relic.description"
+    },
+    "icon": {
+      "id": "voidheart:lamplighters_snuffer"
+    },
+    "title": {
+      "translate": "advancements.voidheart.pilgrim_relic.title"
+    }
+  },
+  "requirements": [
+    [
+      "pilgrim_relic"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

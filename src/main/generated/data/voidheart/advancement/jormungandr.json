@@ -1,0 +1,29 @@
+{
+  "parent": "voidheart:breach_closed",
+  "criteria": {
+    "jormungandr": {
+      "conditions": {
+        "discovery": "voidheart:slain_jormungandr"
+      },
+      "trigger": "voidheart:discovery"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.jormungandr.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "id": "voidheart:tentacle_tissue"
+    },
+    "title": {
+      "translate": "advancements.voidheart.jormungandr.title"
+    }
+  },
+  "requirements": [
+    [
+      "jormungandr"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

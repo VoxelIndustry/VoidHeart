@@ -13,6 +13,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.voxelindustry.voidheart.common.advancement.Milestone;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.content.rune.RuneGates;
 import net.voxelindustry.voidheart.common.content.rune.mark.GravenMarks;
@@ -160,6 +161,9 @@ public final class ComplexInscribing
         }
 
         LaidComplexes.get(level).lay(level, id -> LaidComplex.of(id, design.nodes(), graph, layout), new FacePower(-1, uuid, startCharge(design)));
+        Milestone.FACE_RUNE.reach(graver);
+        if (design.size() > 1)
+            Milestone.RUNE_COMPLEX.reach(graver);
         level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 0.9F, 1.1F);
         level.playSound(null, pos, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 0.6F, 1.2F);
         return InteractionResult.SUCCESS;

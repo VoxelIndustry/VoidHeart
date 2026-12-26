@@ -1,0 +1,56 @@
+{
+  "parent": "voidheart:visitation",
+  "criteria": {
+    "glutton": {
+      "conditions": {
+        "discovery": "voidheart:glutton"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "gyre": {
+      "conditions": {
+        "discovery": "voidheart:gyre"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "usher": {
+      "conditions": {
+        "discovery": "voidheart:usher"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "votary": {
+      "conditions": {
+        "discovery": "voidheart:votary"
+      },
+      "trigger": "voidheart:discovery"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.visitations.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "id": "voidheart:votary_spawn_egg"
+    },
+    "title": {
+      "translate": "advancements.voidheart.visitations.title"
+    }
+  },
+  "requirements": [
+    [
+      "glutton"
+    ],
+    [
+      "gyre"
+    ],
+    [
+      "usher"
+    ],
+    [
+      "votary"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

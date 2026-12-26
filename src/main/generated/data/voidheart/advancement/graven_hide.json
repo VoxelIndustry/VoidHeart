@@ -1,0 +1,29 @@
+{
+  "parent": "voidheart:abomination",
+  "criteria": {
+    "graven_hide": {
+      "conditions": {
+        "milestone": "graven_hide"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.graven_hide.description"
+    },
+    "icon": {
+      "id": "voidheart:graven_mark"
+    },
+    "title": {
+      "translate": "advancements.voidheart.graven_hide.title"
+    }
+  },
+  "requirements": [
+    [
+      "graven_hide"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

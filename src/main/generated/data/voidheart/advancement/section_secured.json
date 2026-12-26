@@ -1,0 +1,29 @@
+{
+  "parent": "voidheart:underway",
+  "criteria": {
+    "section_secured": {
+      "conditions": {
+        "discovery": "voidheart:underway_section"
+      },
+      "trigger": "voidheart:discovery"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.section_secured.description"
+    },
+    "icon": {
+      "id": "voidheart:salvaged_plating"
+    },
+    "title": {
+      "translate": "advancements.voidheart.section_secured.title"
+    }
+  },
+  "requirements": [
+    [
+      "section_secured"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

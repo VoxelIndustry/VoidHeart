@@ -1,0 +1,29 @@
+{
+  "parent": "voidheart:contravoid_reactor",
+  "criteria": {
+    "allicium_fusion": {
+      "conditions": {
+        "milestone": "allicium_fusion"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.allicium_fusion.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "voidheart:allicium_shard"
+    },
+    "title": {
+      "translate": "advancements.voidheart.allicium_fusion.title"
+    }
+  },
+  "requirements": [
+    [
+      "allicium_fusion"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

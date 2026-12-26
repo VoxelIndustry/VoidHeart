@@ -1,0 +1,71 @@
+{
+  "parent": "voidheart:shores",
+  "criteria": {
+    "almoner": {
+      "conditions": {
+        "discovery": "voidheart:almoner"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "ferryman": {
+      "conditions": {
+        "discovery": "voidheart:ferryman"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "lamplighter": {
+      "conditions": {
+        "discovery": "voidheart:lamplighter"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "precentor": {
+      "conditions": {
+        "discovery": "voidheart:precentor"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "tallyman": {
+      "conditions": {
+        "discovery": "voidheart:tallyman"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "thurifer": {
+      "conditions": {
+        "discovery": "voidheart:thurifer"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "weeper": {
+      "conditions": {
+        "discovery": "voidheart:weeper"
+      },
+      "trigger": "voidheart:discovery"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.pilgrim.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "voidheart:weepers_veil"
+    },
+    "title": {
+      "translate": "advancements.voidheart.pilgrim.title"
+    }
+  },
+  "requirements": [
+    [
+      "almoner",
+      "ferryman",
+      "lamplighter",
+      "precentor",
+      "tallyman",
+      "thurifer",
+      "weeper"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

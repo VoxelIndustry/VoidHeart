@@ -1,0 +1,29 @@
+{
+  "parent": "voidheart:shores_mosaic",
+  "criteria": {
+    "shores": {
+      "conditions": {
+        "discovery": "voidheart:shores"
+      },
+      "trigger": "voidheart:discovery"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.shores.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "voidheart:trodden_ash"
+    },
+    "title": {
+      "translate": "advancements.voidheart.shores.title"
+    }
+  },
+  "requirements": [
+    [
+      "shores"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

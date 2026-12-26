@@ -1,0 +1,29 @@
+{
+  "parent": "voidheart:abomination",
+  "criteria": {
+    "abomination_ichor": {
+      "conditions": {
+        "milestone": "creature_ichor"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.abomination_ichor.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "voidheart:ichor"
+    },
+    "title": {
+      "translate": "advancements.voidheart.abomination_ichor.title"
+    }
+  },
+  "requirements": [
+    [
+      "abomination_ichor"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

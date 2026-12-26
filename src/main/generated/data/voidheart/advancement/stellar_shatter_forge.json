@@ -1,0 +1,33 @@
+{
+  "parent": "voidheart:shatter_forge",
+  "criteria": {
+    "stellar_shatter_forge": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:stellar_shatter_forge"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.stellar_shatter_forge.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "voidheart:stellar_shatter_forge"
+    },
+    "title": {
+      "translate": "advancements.voidheart.stellar_shatter_forge.title"
+    }
+  },
+  "requirements": [
+    [
+      "stellar_shatter_forge"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

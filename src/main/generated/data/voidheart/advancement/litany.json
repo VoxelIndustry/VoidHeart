@@ -1,0 +1,29 @@
+{
+  "parent": "voidheart:rune_staff",
+  "criteria": {
+    "litany": {
+      "conditions": {
+        "milestone": "litany_cast"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.litany.description"
+    },
+    "icon": {
+      "id": "voidheart:greater_slate"
+    },
+    "title": {
+      "translate": "advancements.voidheart.litany.title"
+    }
+  },
+  "requirements": [
+    [
+      "litany"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

@@ -3,15 +3,9 @@
   "criteria": {
     "kernacian_mess": {
       "conditions": {
-        "entity": {
-          "type": "minecraft:entity_properties",
-          "entity": "this",
-          "predicate": {
-            "minecraft:entity_type": "voidheart:kernacian_mess"
-          }
-        }
+        "discovery": "voidheart:kernacian_mess"
       },
-      "trigger": "minecraft:player_killed_entity"
+      "trigger": "voidheart:discovery"
     }
   },
   "display": {

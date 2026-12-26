@@ -11,6 +11,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
+import net.voxelindustry.voidheart.common.advancement.Milestone;
 import net.voxelindustry.voidheart.common.content.covenant.CovenantBook;
 import net.voxelindustry.voidheart.common.content.covenant.CovenantPayloads;
 import net.voxelindustry.voidheart.common.content.covenant.Covenants;
@@ -196,12 +197,17 @@ public final class Herbals extends SavedData
             else
                 herbal.cut(strain, origin, seesHidden);
         });
+        if (origin.where() == Origin.Where.HEDGE)
+            Milestone.HEDGE_CROSS.reach(player);
+        if (origin.where() == Origin.Where.SPORT && origin.shaped() != null)
+            Milestone.SHAPED_SPORT.reach(player);
     }
 
     /** Writes a graft of whoever set the bench to grafting, there or not. */
     public static void grafted(MinecraftServer server, UUID gardener, Genome mother, Genome father, Genome child, @Nullable Allele forced)
     {
         write(server, gardener, (herbal, seesHidden) -> herbal.graft(mother, father, child, forced, seesHidden));
+        Milestone.STRAIN_GRAFTED.reach(server, gardener);
     }
 
     /**
@@ -229,6 +235,10 @@ public final class Herbals extends SavedData
             if (seesHidden)
                 fresh.addAll(found);
         });
+        Milestone.STRAIN_RIPENED.reach(server, gardener);
+        // Asked of the strain rather than of what is new, so one found before this was asked counts as it ripens again
+        if (!Harmony.of(strain).isEmpty() && seesHidden(server, gardener))
+            Milestone.HARMONY.reach(server, gardener);
         var genes = Discoveries.ripened(server, gardener, Arrays.stream(Locus.values()).map(strain::expressed).toList());
         var lines = new ArrayList<Component>();
         if (!genes.isEmpty())
@@ -246,6 +256,8 @@ public final class Herbals extends SavedData
     {
         var fresh = new ArrayList<Bower>();
         write(server, gardener, (herbal, seesHidden) -> fresh.addAll(herbal.raise(bowers)));
+        if (!bowers.isEmpty())
+            Milestone.BOWER.reach(server, gardener);
         var online = server.getPlayerList().getPlayer(gardener);
         if (online != null && !fresh.isEmpty())
             online.sendOverlayMessage(Component.translatable(MODID + ".herbal.harmony.found", ComponentUtils.formatList(

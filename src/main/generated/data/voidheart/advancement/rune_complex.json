@@ -1,0 +1,29 @@
+{
+  "parent": "voidheart:face_rune",
+  "criteria": {
+    "rune_complex": {
+      "conditions": {
+        "milestone": "rune_complex"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.rune_complex.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "voidheart:graven_tablet"
+    },
+    "title": {
+      "translate": "advancements.voidheart.rune_complex.title"
+    }
+  },
+  "requirements": [
+    [
+      "rune_complex"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

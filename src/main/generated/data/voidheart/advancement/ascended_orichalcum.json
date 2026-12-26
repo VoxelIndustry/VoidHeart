@@ -1,0 +1,33 @@
+{
+  "parent": "voidheart:coalescence",
+  "criteria": {
+    "ascended_orichalcum": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:ascended_orichalcum_ingot"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.ascended_orichalcum.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "id": "voidheart:ascended_orichalcum_ingot"
+    },
+    "title": {
+      "translate": "advancements.voidheart.ascended_orichalcum.title"
+    }
+  },
+  "requirements": [
+    [
+      "ascended_orichalcum"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

@@ -16,6 +16,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
+import net.voxelindustry.voidheart.common.advancement.Milestone;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import net.voxelindustry.voidheart.common.world.daedalus.VoidDaedalus;
@@ -233,6 +234,7 @@ public class UnderwayGateOpening extends SavedData
         level.playSound(null, lever, VoidHeartSounds.UNDERWAY_LEVER_FRAME_THROW, SoundSource.BLOCKS, 1.0F, 1.0F);
         if (raised.isEmpty())
             return Component.translatable("voidheart.underway.levers.open");
+        Milestone.BLAST_GATE.reach(player);
         // The gates are far off: their grind reaches the cabin only as a far boom
         level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.25F, 0.4F);
         return Component.translatable(raised.size() == 1 ? "voidheart.underway.levers.thrown_one" : "voidheart.underway.levers.thrown");

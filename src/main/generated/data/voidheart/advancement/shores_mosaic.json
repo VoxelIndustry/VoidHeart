@@ -1,0 +1,29 @@
+{
+  "parent": "voidheart:world_hauled",
+  "criteria": {
+    "shores_mosaic": {
+      "conditions": {
+        "milestone": "shores_mosaic"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.shores_mosaic.description"
+    },
+    "icon": {
+      "id": "voidheart:shores_mosaic_fragment"
+    },
+    "title": {
+      "translate": "advancements.voidheart.shores_mosaic.title"
+    }
+  },
+  "requirements": [
+    [
+      "shores_mosaic"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

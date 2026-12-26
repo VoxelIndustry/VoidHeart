@@ -1,0 +1,29 @@
+{
+  "parent": "voidheart:artifices",
+  "criteria": {
+    "back_portal": {
+      "conditions": {
+        "milestone": "back_portal"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.back_portal.description"
+    },
+    "icon": {
+      "id": "voidheart:emergency_back_portal"
+    },
+    "title": {
+      "translate": "advancements.voidheart.back_portal.title"
+    }
+  },
+  "requirements": [
+    [
+      "back_portal"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

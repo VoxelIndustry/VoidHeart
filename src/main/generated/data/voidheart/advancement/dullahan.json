@@ -3,15 +3,9 @@
   "criteria": {
     "dullahan": {
       "conditions": {
-        "entity": {
-          "type": "minecraft:entity_properties",
-          "entity": "this",
-          "predicate": {
-            "minecraft:entity_type": "voidheart:dullahan"
-          }
-        }
+        "discovery": "voidheart:dullahan"
       },
-      "trigger": "minecraft:player_killed_entity"
+      "trigger": "voidheart:discovery"
     }
   },
   "display": {

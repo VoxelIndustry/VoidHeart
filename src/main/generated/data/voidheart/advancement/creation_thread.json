@@ -1,0 +1,33 @@
+{
+  "parent": "voidheart:strand_of_creation",
+  "criteria": {
+    "creation_thread": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:creation_thread"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.creation_thread.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "id": "voidheart:creation_thread"
+    },
+    "title": {
+      "translate": "advancements.voidheart.creation_thread.title"
+    }
+  },
+  "requirements": [
+    [
+      "creation_thread"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

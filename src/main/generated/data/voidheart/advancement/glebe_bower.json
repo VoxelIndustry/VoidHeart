@@ -1,0 +1,29 @@
+{
+  "parent": "voidheart:glebe_graft",
+  "criteria": {
+    "glebe_bower": {
+      "conditions": {
+        "milestone": "bower"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.glebe_bower.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "voidheart:trellis"
+    },
+    "title": {
+      "translate": "advancements.voidheart.glebe_bower.title"
+    }
+  },
+  "requirements": [
+    [
+      "glebe_bower"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

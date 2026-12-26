@@ -14,6 +14,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
+import net.voxelindustry.voidheart.VoidHeart;
 import net.voxelindustry.voidheart.common.config.VoidHeartConfig;
 import net.voxelindustry.voidheart.common.content.glebe.Allele;
 
@@ -149,6 +150,9 @@ public final class Discoveries
         data.addInsights(discovery.worth());
         data.addKnowledge(discovery.knowledge(VoidHeartConfig.get().discoveryKnowledgePerWorth));
         KnowledgeState.get(server).setDirty();
+        var online = server.getPlayerList().getPlayer(player);
+        if (online != null)
+            VoidHeart.DISCOVERY_TRIGGER.trigger(online, id);
         return true;
     }
 

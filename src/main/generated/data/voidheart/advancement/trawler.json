@@ -1,0 +1,28 @@
+{
+  "criteria": {
+    "formed": {
+      "conditions": {
+        "milestone": "trawler_formed"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "background": "voidheart:block/shores/pale_ashlar_c0_0",
+    "description": {
+      "translate": "advancements.voidheart.trawler.description"
+    },
+    "icon": {
+      "id": "voidheart:trawler_crown"
+    },
+    "title": {
+      "translate": "advancements.voidheart.trawler.title"
+    }
+  },
+  "requirements": [
+    [
+      "formed"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

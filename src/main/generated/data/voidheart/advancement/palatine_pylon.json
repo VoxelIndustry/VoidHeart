@@ -1,0 +1,30 @@
+{
+  "parent": "voidheart:palatine",
+  "criteria": {
+    "palatine_pylon": {
+      "conditions": {
+        "milestone": "palatine_pylon"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.palatine_pylon.description"
+    },
+    "hidden": true,
+    "icon": {
+      "id": "voidheart:disruption_core"
+    },
+    "title": {
+      "translate": "advancements.voidheart.palatine_pylon.title"
+    }
+  },
+  "requirements": [
+    [
+      "palatine_pylon"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

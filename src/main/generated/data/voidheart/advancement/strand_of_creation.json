@@ -1,0 +1,33 @@
+{
+  "parent": "voidheart:world_hauled",
+  "criteria": {
+    "strand_of_creation": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:strand_of_creation"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.strand_of_creation.description"
+    },
+    "icon": {
+      "id": "voidheart:strand_of_creation"
+    },
+    "title": {
+      "translate": "advancements.voidheart.strand_of_creation.title"
+    }
+  },
+  "requirements": [
+    [
+      "strand_of_creation"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

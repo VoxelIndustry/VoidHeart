@@ -1,0 +1,29 @@
+{
+  "parent": "voidheart:infestation_cleared",
+  "criteria": {
+    "breach_closed": {
+      "conditions": {
+        "milestone": "breach_closed"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.breach_closed.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "voidheart:breach_flesh"
+    },
+    "title": {
+      "translate": "advancements.voidheart.breach_closed.title"
+    }
+  },
+  "requirements": [
+    [
+      "breach_closed"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

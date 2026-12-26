@@ -23,6 +23,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.steamlayer.tile.TileBase;
 import net.voxelindustry.voidheart.VoidHeart;
+import net.voxelindustry.voidheart.common.advancement.Milestone;
 import net.voxelindustry.voidheart.common.content.abysswell.WellSearch.Phase;
 import net.voxelindustry.voidheart.common.content.covenant.Covenants;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
@@ -362,7 +363,15 @@ public class WellHeartTile extends TileBase
         {
             case FOUND -> play(VoidHeartSounds.ABYSS_WELL_FOUND, 1);
             case COLLAPSING -> play(VoidHeartSounds.ABYSS_WELL_CRACK, 1);
-            case OPEN -> play(VoidHeartSounds.ABYSS_WELL_OPEN, 1);
+            case OPEN ->
+            {
+                play(VoidHeartSounds.ABYSS_WELL_OPEN, 1);
+                if (level instanceof ServerLevel server)
+                {
+                    Milestone.ABYSS_WELL.reach(server.getServer(), owner);
+                    Milestone.ABYSS_WELL.reachNear(server, Vec3.atCenterOf(worldPosition), 16);
+                }
+            }
             case CLOSING -> play(VoidHeartSounds.ABYSS_WELL_SHUT, 1);
             case STILL ->
             {
@@ -435,7 +444,11 @@ public class WellHeartTile extends TileBase
         {
             player.stopRiding();
             if (WellWays.enter(player, this))
+            {
                 play(VoidHeartSounds.ABYSS_WELL_PASS, 1);
+                // Its owner may have been away as it opened
+                Milestone.ABYSS_WELL.reach(player);
+            }
         }
     }
 

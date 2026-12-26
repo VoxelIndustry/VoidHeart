@@ -17,6 +17,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.steamlayer.tile.TileBase;
+import net.voxelindustry.voidheart.common.advancement.Milestone;
 import net.voxelindustry.voidheart.common.content.blight.BlessedContraptionItem;
 import net.voxelindustry.voidheart.common.content.blight.Blueprints;
 import net.voxelindustry.voidheart.common.content.palatine.footman.Footman;
@@ -128,9 +129,11 @@ public class DisruptionPylonTile extends TileBase implements Sinks
         Block.popResource(level, pos.above(2).relative(net.minecraft.core.Direction.EAST), new ItemStack(WreckContent.DISRUPTION_CORE));
         WreckMending.shut(level, pos);
         var player = by == null ? null : level.getPlayerByUUID(by);
+        Milestone.PALATINE_PYLON.reach(level.getServer(), by);
         // Whoever stood in its field as it went out sees what held it up
         for (var near : level.getPlayers(near -> !near.isSpectator() && near.position().closerThan(core, WreckSite.Pylon.REACH)))
         {
+            Milestone.PALATINE_PYLON.reach(near);
             if (BlessedContraptionItem.learn(near, Blueprints.DISRUPTION_SPIKE))
                 near.sendSystemMessage(Component.translatable(MODID + ".disruption_core.understood"));
         }

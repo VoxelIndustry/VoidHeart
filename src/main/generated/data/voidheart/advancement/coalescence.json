@@ -1,0 +1,88 @@
+{
+  "parent": "voidheart:superfluid",
+  "criteria": {
+    "coalesced_contravoid": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:coalesced_contravoid"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "coalesced_fiery": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:coalesced_fiery"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "coalesced_offering": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:coalesced_offering"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "coalesced_stillness": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:coalesced_stillness"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "coalesced_suffering": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:coalesced_suffering"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "coalesced_void": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:coalesced_void"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.coalescence.description"
+    },
+    "icon": {
+      "id": "voidheart:boundless_vessel"
+    },
+    "title": {
+      "translate": "advancements.voidheart.coalescence.title"
+    }
+  },
+  "requirements": [
+    [
+      "coalesced_stillness",
+      "coalesced_fiery",
+      "coalesced_suffering",
+      "coalesced_contravoid",
+      "coalesced_void",
+      "coalesced_offering"
+    ]
+  ],
+  "sends_telemetry_event": true
+}
