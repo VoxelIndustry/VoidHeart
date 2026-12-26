@@ -28,13 +28,17 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 
 /**
  * The Daedalus's stone answering whoever tunnels through it. A wall a survival player breaks is filed to knit, and knits back as the plan has it,
- * while a block the player set and broke again is not. A wall a zombie stands in waits, squeezing it, and knits once it is gone. A short tunnel's
- * worth of digging rouses the nearest garrison, and a roused ghoul sealed away from its digger parts the stone between to reach them.
+ * while a block the player set and broke again is not. A crater of many walls at once knits back whole. A wall a zombie stands in waits, squeezing
+ * it, and knits once it is gone. A short tunnel's worth of digging rouses the nearest garrison, and a roused ghoul sealed away from its digger
+ * parts the stone between to reach them.
  */
 public class DaedalusKnittingWallsClientTest implements FabricClientGameTest
 {
     private static final int CHUNK_TIMEOUT_TICKS = 1200;
     private static final int ARRIVAL_TICKS = 40;
+    /** Enough walls that the ledger's table grows for them and shrinks again as they knit. */
+    private static final int CRATER = 200;
+    private static final int PUT_BACK = 60;
     private static final String WITNESS = "knitting_witness";
 
     @Override
@@ -56,6 +60,7 @@ public class DaedalusKnittingWallsClientTest implements FabricClientGameTest
                 hideGui(context, true);
                 enter(context, world, server);
                 checkKnitting(context, server);
+                checkCrater(context, server);
                 checkSqueeze(context, server);
                 checkRousing(context, server);
                 checkBurrowing(context, world, server);
@@ -196,6 +201,40 @@ public class DaedalusKnittingWallsClientTest implements FabricClientGameTest
         });
         server.runCommand("execute as @a run voidheart daedalus hazard knit now");
         waitFor(context, server, 40, "The unplugged hole should knit as the plan has it", minecraft -> VoidDaedalus.level(minecraft).getBlockState(hole) == holePlanned);
+    }
+
+    /**
+     * A crater of walls knits back whole. Its holes hold light, which a wall is laid over as a change of the level's own, so each one laid is told to
+     * the ledger while it is being gone through, and there are enough of them that the ledger shrinks on the way.
+     */
+    private static void checkCrater(ClientGameTestContext context, TestServerContext server)
+    {
+        var crater = server.computeOnServer(minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            var player = player(minecraft);
+            var walls = new ArrayList<BlockPos>();
+            for (var pos : BlockPos.betweenClosed(player.blockPosition().offset(-10, -4, -10), player.blockPosition().offset(10, 6, 10)))
+            {
+                boolean under = Math.abs(pos.getX() - player.getBlockX()) <= 1 && Math.abs(pos.getZ() - player.getBlockZ()) <= 1;
+                if (!under && walls.size() < CRATER && !level.getBlockState(pos).isAir() && level.getBlockState(pos) == KnittingWalls.planned(level, pos))
+                    walls.add(pos.immutable());
+            }
+            expect(walls.size() == CRATER, "There should be " + CRATER + " walls of the plan round the player, found " + walls.size());
+            KnittingWalls.unheard(() -> walls.forEach(pos -> level.setBlockAndUpdate(pos, Blocks.LIGHT.defaultBlockState())));
+            expect(walls.stream().allMatch(pos -> KnittingWalls.ledger(level).dueAt(pos) >= 0), "Every wall of the crater should wait to knit");
+            // Some put back by hand leave the table wide and near shrinking, which it then does early on the way through it
+            for (var pos : walls.subList(0, PUT_BACK))
+                level.setBlockAndUpdate(pos, KnittingWalls.planned(level, pos));
+            KnittingWalls.knitNear(level, player.blockPosition(), 20);
+            return walls;
+        });
+        waitFor(context, server, 400, "The whole crater should knit back and leave the ledger", minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            return crater.stream().allMatch(pos -> KnittingWalls.ledger(level).dueAt(pos) < 0
+                                                   && KnittingWalls.asPlanned(level.getBlockState(pos), KnittingWalls.planned(level, pos)));
+        });
     }
 
     private static int dropsAt(ServerLevel level, BlockPos pos)
