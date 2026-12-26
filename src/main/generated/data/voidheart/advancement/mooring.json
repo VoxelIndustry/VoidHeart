@@ -1,0 +1,29 @@
+{
+  "parent": "voidheart:shores",
+  "criteria": {
+    "mooring": {
+      "conditions": {
+        "loot_tables": "voidheart:chests/shores_moored"
+      },
+      "trigger": "minecraft:player_generates_container_loot"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.mooring.description"
+    },
+    "icon": {
+      "id": "voidheart:mooring_chain"
+    },
+    "title": {
+      "translate": "advancements.voidheart.mooring.title"
+    }
+  },
+  "requirements": [
+    [
+      "mooring"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

@@ -18,6 +18,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.advancement.Milestone;
 import net.voxelindustry.voidheart.common.content.abomination.Abomination;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationRoster;
 import net.voxelindustry.voidheart.common.content.covenant.Covenants;
@@ -161,6 +162,7 @@ public final class GravenHide
             return InteractionResult.FAIL;
         }
         stack.consume(1, player);
+        Milestone.GRAVEN_HIDE.reach(player);
         show(level, body);
         level.playSound(null, body.blockPosition(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.NEUTRAL, 1, 0.6F);
         level.playSound(null, body.blockPosition(), SoundEvents.GENERIC_EAT.value(), SoundSource.NEUTRAL, 1, 0.7F);

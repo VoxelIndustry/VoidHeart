@@ -1,0 +1,29 @@
+{
+  "parent": "voidheart:glebe_graft",
+  "criteria": {
+    "glebe_hedge": {
+      "conditions": {
+        "milestone": "hedge_cross"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.glebe_hedge.description"
+    },
+    "icon": {
+      "id": "voidheart:scion"
+    },
+    "title": {
+      "translate": "advancements.voidheart.glebe_hedge.title"
+    }
+  },
+  "requirements": [
+    [
+      "glebe_hedge"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

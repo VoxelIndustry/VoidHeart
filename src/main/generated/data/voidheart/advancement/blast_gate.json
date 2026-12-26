@@ -1,0 +1,29 @@
+{
+  "parent": "voidheart:section_secured",
+  "criteria": {
+    "blast_gate": {
+      "conditions": {
+        "milestone": "blast_gate"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.blast_gate.description"
+    },
+    "icon": {
+      "id": "voidheart:underway_lever_frame"
+    },
+    "title": {
+      "translate": "advancements.voidheart.blast_gate.title"
+    }
+  },
+  "requirements": [
+    [
+      "blast_gate"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

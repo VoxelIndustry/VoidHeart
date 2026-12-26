@@ -1,0 +1,29 @@
+{
+  "parent": "voidheart:glebe_ripe",
+  "criteria": {
+    "glebe_graft": {
+      "conditions": {
+        "milestone": "strain_grafted"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.glebe_graft.description"
+    },
+    "icon": {
+      "id": "voidheart:grafting_bench"
+    },
+    "title": {
+      "translate": "advancements.voidheart.glebe_graft.title"
+    }
+  },
+  "requirements": [
+    [
+      "glebe_graft"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

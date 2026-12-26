@@ -3,15 +3,9 @@
   "criteria": {
     "wraith_beast": {
       "conditions": {
-        "entity": {
-          "type": "minecraft:entity_properties",
-          "entity": "this",
-          "predicate": {
-            "minecraft:entity_type": "voidheart:wraith_beast"
-          }
-        }
+        "discovery": "voidheart:wraith_beast"
       },
-      "trigger": "minecraft:player_killed_entity"
+      "trigger": "voidheart:discovery"
     }
   },
   "display": {

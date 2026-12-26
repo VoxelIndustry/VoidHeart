@@ -1,0 +1,29 @@
+{
+  "parent": "voidheart:litany",
+  "criteria": {
+    "fought_litanies": {
+      "conditions": {
+        "milestone": "fought_litanies"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.fought_litanies.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "id": "voidheart:supreme_slate"
+    },
+    "title": {
+      "translate": "advancements.voidheart.fought_litanies.title"
+    }
+  },
+  "requirements": [
+    [
+      "fought_litanies"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

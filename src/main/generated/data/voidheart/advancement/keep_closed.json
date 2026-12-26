@@ -1,0 +1,29 @@
+{
+  "parent": "voidheart:keep_chamber",
+  "criteria": {
+    "keep_closed": {
+      "conditions": {
+        "milestone": "keep_closed"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.keep_closed.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "id": "voidheart:keep_paving"
+    },
+    "title": {
+      "translate": "advancements.voidheart.keep_closed.title"
+    }
+  },
+  "requirements": [
+    [
+      "keep_closed"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

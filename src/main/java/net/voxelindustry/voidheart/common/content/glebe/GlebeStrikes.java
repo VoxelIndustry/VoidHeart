@@ -32,6 +32,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.voxelindustry.voidheart.api.glebe.TemperContact;
+import net.voxelindustry.voidheart.common.advancement.Milestone;
 import net.voxelindustry.voidheart.common.content.fight.TerrainFire;
 import net.voxelindustry.voidheart.common.content.oil.OilCoating;
 import net.voxelindustry.voidheart.common.content.rune.RuneAllies;
@@ -193,6 +194,9 @@ public final class GlebeStrikes
             else
                 loose(level, owner, strike, pos, null, planting.genome().expressed(Locus.FEED), from, targets, now);
             state.strike(level, pos);
+            // One that mends strikes its planter's own side
+            if (strike.great() && !mends)
+                Milestone.GREAT_HEAD.reach(level.getServer(), owner);
             struck++;
         }
         return struck;

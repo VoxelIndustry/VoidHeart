@@ -1,0 +1,30 @@
+{
+  "parent": "voidheart:palatine",
+  "criteria": {
+    "palatine_reliquary": {
+      "conditions": {
+        "milestone": "palatine_reliquary"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.palatine_reliquary.description"
+    },
+    "hidden": true,
+    "icon": {
+      "id": "voidheart:palatine_socket"
+    },
+    "title": {
+      "translate": "advancements.voidheart.palatine_reliquary.title"
+    }
+  },
+  "requirements": [
+    [
+      "palatine_reliquary"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

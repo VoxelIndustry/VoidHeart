@@ -1,0 +1,33 @@
+{
+  "parent": "voidheart:strand_of_creation",
+  "criteria": {
+    "stasis_field": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:stasis_field"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.stasis_field.description"
+    },
+    "icon": {
+      "id": "voidheart:stasis_field"
+    },
+    "title": {
+      "translate": "advancements.voidheart.stasis_field.title"
+    }
+  },
+  "requirements": [
+    [
+      "stasis_field"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

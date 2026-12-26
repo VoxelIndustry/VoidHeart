@@ -1,0 +1,29 @@
+{
+  "parent": "voidheart:keep_chamber",
+  "criteria": {
+    "wyvern": {
+      "conditions": {
+        "discovery": "voidheart:wyvern"
+      },
+      "trigger": "voidheart:discovery"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.wyvern.description"
+    },
+    "icon": {
+      "id": "voidheart:wyvern_spawn_egg"
+    },
+    "title": {
+      "translate": "advancements.voidheart.wyvern.title"
+    }
+  },
+  "requirements": [
+    [
+      "wyvern"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

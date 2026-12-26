@@ -12,6 +12,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.voxelindustry.voidheart.common.advancement.Milestone;
 import net.voxelindustry.voidheart.common.content.abomination.Abomination;
 import org.jspecify.annotations.Nullable;
 
@@ -62,6 +63,7 @@ public final class Indwelling
             release(player, null);
         HELD.put(player.getUUID(), body.getUUID());
         body.indwell(player);
+        Milestone.INDWELLING.reach(player);
         ServerPlayNetworking.send(player, new IndwellingPayloads.Hold(body.getId()));
         player.sendOverlayMessage(Component.translatable("voidheart.indwelling.enter"));
         player.level().playSound(null, body.getX(), body.getY(), body.getZ(), SoundEvents.SCULK_CLICKING, SoundSource.PLAYERS, 1, 0.6F);

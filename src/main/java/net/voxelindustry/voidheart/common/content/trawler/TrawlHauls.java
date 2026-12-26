@@ -30,6 +30,7 @@ import net.minecraft.world.level.block.LevelEvent;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 import net.minecraft.world.phys.AABB;
+import net.voxelindustry.voidheart.common.advancement.Milestone;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryConnections;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryPayloads;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryRiftBlock;
@@ -322,6 +323,8 @@ public final class TrawlHauls extends SavedData
         level.playSound(null, haul.anchor(), SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(), SoundSource.BLOCKS, 3F, 0.4F);
         for (var player : inside)
         {
+            if (!player.isSpectator())
+                Milestone.WORLD_HAULED.reach(player);
             VoidVoice.sendUrgent(player, Component.translatable("voidheart.haul.hooked"));
             player.level().playSound(null, player.getX(), player.getY(), player.getZ(), VoidHeartSounds.CONNECTION_RUMBLE_NEAR, SoundSource.AMBIENT, RUMBLE_VOLUME, 0.8F);
             ServerPlayNetworking.send(player, new ArmillaryPayloads.Tremor(0.6F));

@@ -1,0 +1,29 @@
+{
+  "parent": "voidheart:made",
+  "criteria": {
+    "abomination": {
+      "conditions": {
+        "milestone": "creature_made"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.abomination.description"
+    },
+    "icon": {
+      "id": "voidheart:amalgamation_organ"
+    },
+    "title": {
+      "translate": "advancements.voidheart.abomination.title"
+    }
+  },
+  "requirements": [
+    [
+      "abomination"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

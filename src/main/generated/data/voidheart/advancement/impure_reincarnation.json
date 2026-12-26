@@ -1,0 +1,30 @@
+{
+  "parent": "voidheart:abomination",
+  "criteria": {
+    "impure_reincarnation": {
+      "conditions": {
+        "milestone": "impure_reincarnation"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.impure_reincarnation.description"
+    },
+    "frame": "goal",
+    "hidden": true,
+    "icon": {
+      "id": "voidheart:knitted_flesh"
+    },
+    "title": {
+      "translate": "advancements.voidheart.impure_reincarnation.title"
+    }
+  },
+  "requirements": [
+    [
+      "impure_reincarnation"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

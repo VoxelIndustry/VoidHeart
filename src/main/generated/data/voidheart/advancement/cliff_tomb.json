@@ -1,0 +1,29 @@
+{
+  "parent": "voidheart:shores",
+  "criteria": {
+    "cliff_tomb": {
+      "conditions": {
+        "loot_tables": "voidheart:chests/shores_tomb"
+      },
+      "trigger": "minecraft:player_generates_container_loot"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.cliff_tomb.description"
+    },
+    "icon": {
+      "id": "voidheart:pale_sarcophagus"
+    },
+    "title": {
+      "translate": "advancements.voidheart.cliff_tomb.title"
+    }
+  },
+  "requirements": [
+    [
+      "cliff_tomb"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

@@ -7,6 +7,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.voxelindustry.voidheart.common.advancement.Milestone;
 import net.voxelindustry.voidheart.common.energy.fissure.VoidFissureBalance;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEffects;
 import net.voxelindustry.voidheart.common.world.shores.ShoresLanding;
@@ -72,7 +73,10 @@ public final class VaultDread
                 continue;
             // In the chat, which wraps it: over the hotbar it runs off both sides of a small window
             if (TOLD.add(player.getUUID()))
+            {
                 player.sendSystemMessage(Component.translatable("voidheart.shores.transport.vault").withStyle(ChatFormatting.ITALIC));
+                Milestone.SHORES_VAULT.reach(player);
+            }
             if (player.isCreative())
                 continue;
             var sickness = player.getEffect(VoidHeartEffects.VOID_SICKNESS);

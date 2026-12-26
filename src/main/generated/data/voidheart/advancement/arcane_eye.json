@@ -3,15 +3,9 @@
   "criteria": {
     "arcane_eye": {
       "conditions": {
-        "entity": {
-          "type": "minecraft:entity_properties",
-          "entity": "this",
-          "predicate": {
-            "minecraft:entity_type": "voidheart:arcane_eye"
-          }
-        }
+        "discovery": "voidheart:arcane_eye"
       },
-      "trigger": "minecraft:player_killed_entity"
+      "trigger": "voidheart:discovery"
     }
   },
   "display": {

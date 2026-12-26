@@ -1,0 +1,29 @@
+{
+  "parent": "voidheart:glebe_graft",
+  "criteria": {
+    "glebe_great_head": {
+      "conditions": {
+        "milestone": "great_head"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.glebe_great_head.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "voidheart:glebe_pot"
+    },
+    "title": {
+      "translate": "advancements.voidheart.glebe_great_head.title"
+    }
+  },
+  "requirements": [
+    [
+      "glebe_great_head"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

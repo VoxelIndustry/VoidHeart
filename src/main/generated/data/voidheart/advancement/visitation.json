@@ -1,0 +1,50 @@
+{
+  "parent": "voidheart:world_hauled",
+  "criteria": {
+    "glutton": {
+      "conditions": {
+        "discovery": "voidheart:glutton"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "gyre": {
+      "conditions": {
+        "discovery": "voidheart:gyre"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "usher": {
+      "conditions": {
+        "discovery": "voidheart:usher"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "votary": {
+      "conditions": {
+        "discovery": "voidheart:votary"
+      },
+      "trigger": "voidheart:discovery"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.visitation.description"
+    },
+    "icon": {
+      "id": "voidheart:glutton_spawn_egg"
+    },
+    "title": {
+      "translate": "advancements.voidheart.visitation.title"
+    }
+  },
+  "requirements": [
+    [
+      "glutton",
+      "gyre",
+      "usher",
+      "votary"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

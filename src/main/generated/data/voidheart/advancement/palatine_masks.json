@@ -1,0 +1,86 @@
+{
+  "parent": "voidheart:palatine_keeper",
+  "criteria": {
+    "gisant": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:gisants_mask"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "handmaiden": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:handmaidens_mask"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "nightjar": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:nightjars_mask"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "pallbearer": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:pallbearers_mask"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "verger": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:vergers_mask"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.palatine_masks.description"
+    },
+    "frame": "challenge",
+    "hidden": true,
+    "icon": {
+      "id": "voidheart:vergers_mask"
+    },
+    "title": {
+      "translate": "advancements.voidheart.palatine_masks.title"
+    }
+  },
+  "requirements": [
+    [
+      "pallbearer"
+    ],
+    [
+      "verger"
+    ],
+    [
+      "nightjar"
+    ],
+    [
+      "gisant"
+    ],
+    [
+      "handmaiden"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

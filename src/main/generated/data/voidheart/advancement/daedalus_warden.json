@@ -1,0 +1,64 @@
+{
+  "parent": "voidheart:daedalus",
+  "criteria": {
+    "conductor": {
+      "conditions": {
+        "discovery": "voidheart:conductor"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "crier": {
+      "conditions": {
+        "discovery": "voidheart:crier"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "diver": {
+      "conditions": {
+        "discovery": "voidheart:diver"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "ingrown": {
+      "conditions": {
+        "discovery": "voidheart:ingrown"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "pendulum": {
+      "conditions": {
+        "discovery": "voidheart:pendulum"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "registrar": {
+      "conditions": {
+        "discovery": "voidheart:registrar"
+      },
+      "trigger": "voidheart:discovery"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.daedalus_warden.description"
+    },
+    "icon": {
+      "id": "voidheart:ingrown_spawn_egg"
+    },
+    "title": {
+      "translate": "advancements.voidheart.daedalus_warden.title"
+    }
+  },
+  "requirements": [
+    [
+      "conductor",
+      "crier",
+      "diver",
+      "ingrown",
+      "pendulum",
+      "registrar"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

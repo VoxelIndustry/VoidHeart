@@ -17,7 +17,9 @@ public enum SiphonStatus
     UNANSWERED,
     /** The hold is paid ahead and nothing around the armillary takes more. */
     FULL,
-    DRAWING;
+    DRAWING,
+    /** The bridge gives no more than its floor for all that was noticed, and other siphons on it draw that already. */
+    CHOKED;
 
     public String key()
     {

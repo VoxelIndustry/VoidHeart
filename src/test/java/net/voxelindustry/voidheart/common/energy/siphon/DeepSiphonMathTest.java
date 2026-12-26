@@ -1,8 +1,10 @@
 package net.voxelindustry.voidheart.common.energy.siphon;
 
+import com.mojang.serialization.JsonOps;
 import net.voxelindustry.voidheart.common.energy.machine.MachineEnergyBalance;
 import net.voxelindustry.voidheart.common.world.daedalus.Compass;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusBridges;
+import net.voxelindustry.voidheart.common.world.daedalus.DaedalusFence;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusMob;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusRoster;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusTheme;
@@ -10,7 +12,9 @@ import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.SplittableRandom;
+import java.util.UUID;
 
 import static net.voxelindustry.voidheart.common.energy.siphon.DeepSiphonBalance.*;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -92,7 +96,7 @@ class DeepSiphonMathTest
             if (count > 0)
             {
                 waves.add(new long[] { now, count });
-                notice.spend(count);
+                climb(notice, count);
             }
         }
 
@@ -101,7 +105,8 @@ class DeepSiphonMathTest
         assertThat(waves.get(1)).containsExactly(arrival + WAVE_INTERVAL, WAVE_SIZE);
         assertThat(waves.get(2)).containsExactly(arrival + WAVE_INTERVAL * 2L, WAVE_SIZE);
         assertThat(WAVE_INTERVAL).isEqualTo(20 * 20);
-        assertThat(notice.mobs()).isZero();
+        assertThat(notice.waiting()).isZero();
+        assertThat(notice.mobs()).as("nothing was slain yet").isEqualTo(12);
     }
 
     @Test
@@ -111,8 +116,8 @@ class DeepSiphonMathTest
         notice.setBanked(NOTICE_PER_MOB * 3 + NOTICE_PER_MOB / 2);
         assertThat(notice.wave(0, true)).isEqualTo(3);
         // Only two found room on the deck
-        notice.spend(2);
-        assertThat(notice.mobs()).isEqualTo(1);
+        climb(notice, 2);
+        assertThat(notice.waiting()).isEqualTo(1);
         assertThat(notice.towardNext()).isEqualTo(0.5F);
         assertThat(notice.wave(1, true)).as("the next wave waits its interval").isZero();
         assertThat(notice.wave(WAVE_INTERVAL, true)).isEqualTo(1);
@@ -123,9 +128,178 @@ class DeepSiphonMathTest
     {
         var notice = new SiphonNotice();
         notice.setBanked(NOTICE_PER_MOB * 8);
-        notice.spend(notice.wave(0, true));
+        climb(notice, notice.wave(0, true));
         assertThat(notice.wave(100, false)).isZero();
         assertThat(notice.wave(WAVE_INTERVAL + 2_000, true)).isEqualTo(4);
+    }
+
+    @Test
+    void onlySlayingWhatClimbedOutLowersTheNotice()
+    {
+        var notice = new SiphonNotice();
+        notice.setBanked(NOTICE_PER_MOB * 5);
+        var mobs = climb(notice, notice.wave(0, true));
+        assertThat(notice.mobs()).isEqualTo(5);
+
+        assertThat(notice.slain(UUID.randomUUID())).as("a mob of no wave").isFalse();
+        assertThat(notice.mobs()).isEqualTo(5);
+        assertThat(notice.slain(mobs.getFirst())).isTrue();
+        assertThat(notice.slain(mobs.getFirst())).as("slain once only").isFalse();
+        assertThat(notice.mobs()).isEqualTo(4);
+        assertThat(notice.waiting()).isEqualTo(1);
+        assertThat(notice.standing()).hasSize(3);
+    }
+
+    @Test
+    void aMobLostForThirtySecondsWithAPlayerNearClimbsOutAgain()
+    {
+        var notice = new SiphonNotice();
+        notice.setBanked(NOTICE_PER_MOB * 2);
+        var mobs = climb(notice, notice.wave(0, true));
+        var lost = mobs.getFirst();
+
+        for (long now = 0; now < STRAY_TICKS * 3L; now++)
+            assertThat(notice.forgetStrays(now, false, _ -> false)).as("nobody near to look").isFalse();
+        long arrival = STRAY_TICKS * 3L;
+        for (long now = arrival; now < arrival + STRAY_TICKS; now++)
+            assertThat(notice.forgetStrays(now, true, mob -> !mob.equals(lost))).isFalse();
+        assertThat(notice.waiting()).isZero();
+        assertThat(notice.forgetStrays(arrival + STRAY_TICKS, true, mob -> !mob.equals(lost))).isTrue();
+
+        assertThat(notice.mobs()).as("losing one is not slaying it").isEqualTo(2);
+        assertThat(notice.waiting()).isEqualTo(1);
+        assertThat(notice.slain(lost)).isFalse();
+    }
+
+    @Test
+    void aSiphonWithNobodyNearDoesNotKeepAnotherFromForgettingStrays()
+    {
+        var notice = new SiphonNotice();
+        notice.setBanked(NOTICE_PER_MOB);
+        climb(notice, notice.wave(0, true));
+        for (long now = 0; now < STRAY_TICKS; now++)
+        {
+            assertThat(notice.forgetStrays(now, false, _ -> false)).isFalse();
+            assertThat(notice.forgetStrays(now, true, _ -> false)).isFalse();
+        }
+        assertThat(notice.forgetStrays(STRAY_TICKS, false, _ -> false)).isFalse();
+        assertThat(notice.forgetStrays(STRAY_TICKS, true, _ -> false)).isTrue();
+        assertThat(notice.waiting()).isEqualTo(1);
+    }
+
+    @Test
+    void timeNoSiphonWatchedDoesNotCountTowardForgettingAStray()
+    {
+        var notice = new SiphonNotice();
+        notice.setBanked(NOTICE_PER_MOB);
+        climb(notice, notice.wave(0, true));
+        assertThat(notice.forgetStrays(100, true, _ -> false)).isFalse();
+
+        // The last siphon was taken down and set back once the player returned
+        long back = 100 + STRAY_TICKS * 2L;
+        for (long now = back; now < back + STRAY_TICKS; now++)
+            assertThat(notice.forgetStrays(now, true, _ -> false)).isFalse();
+        assertThat(notice.forgetStrays(back + STRAY_TICKS, true, _ -> false)).isTrue();
+    }
+
+    @Test
+    void whatLiesOnTheChasmsFloorHasFallenOffAnyBridgeOverIt()
+    {
+        for (int x = 0; x < 40; x++)
+        {
+            for (var bridge : DaedalusBridges.between(SEED, new DistrictPos(x, 3), Compass.EAST))
+            {
+                assertThat(SiphonBridge.waveSpots(bridge)).allMatch(spot -> !SiphonBridge.isFallen(bridge, spot.y()));
+                if (Math.min(bridge.fromTier(), bridge.toTier()) > 0)
+                    assertThat(SiphonBridge.isFallen(bridge, DaedalusFence.FLOOR)).as(bridge.toString()).isTrue();
+            }
+        }
+    }
+
+    // Choke
+
+    @Test
+    void siphonsOnAFreshBridgeEachDrawInFull()
+    {
+        assertThat(drawTick(new SiphonNotice(), 0, 5)).isBetween(OUTPUT * 5 - 4, OUTPUT * 5);
+    }
+
+    @Test
+    void aFullyNoticedBridgeGivesWhatOneSiphonDrawsHoweverManyStandOnIt()
+    {
+        var notice = new SiphonNotice();
+        notice.setBanked(NOTICE_PER_MOB * NOTICE_CAP);
+        for (int siphons = 1; siphons <= 20; siphons++)
+            assertThat(drawTick(notice, siphons, siphons)).isEqualTo(OUTPUT);
+    }
+
+    @Test
+    void oneSiphonAloneIsNeverChoked()
+    {
+        var notice = new SiphonNotice();
+        for (long now = 0; now < 20 * 60 * 60; now++)
+            assertThat(drawTick(notice, now, 1)).isEqualTo(OUTPUT);
+    }
+
+    @Test
+    void whatOneSiphonLeavesOfTheFloorGoesToTheNext()
+    {
+        var notice = new SiphonNotice();
+        notice.setBanked(NOTICE_PER_MOB * NOTICE_CAP);
+        notice.drew(7, OUTPUT - 16);
+        assertThat(notice.allowance(7)).isEqualTo(16);
+        assertThat(notice.allowance(8)).isEqualTo(OUTPUT);
+    }
+
+    @Test
+    void fiveSiphonsSettleAtTheFloorInAboutTwentyMinutesAndSlayingGivesTheDrawBack()
+    {
+        var notice = new SiphonNotice();
+        long now = 0;
+        while (drawTick(notice, now, 5) > OUTPUT + 4)
+            now++;
+        assertThat(now / (20.0 * 60)).isBetween(17.0, 21.0);
+
+        for (int wave = 0; wave < 3; wave++)
+            climb(notice, WAVE_SIZE).forEach(notice::slain);
+        assertThat(drawTick(notice, now + 1, 5)).isGreaterThan(OUTPUT * 4);
+    }
+
+    @Test
+    void theNoticeOfABridgeIsSavedWithWhatStillStands()
+    {
+        var bridge = DaedalusBridges.between(SEED, new DistrictPos(2, 5), Compass.EAST).getFirst();
+        var other = DaedalusBridges.between(SEED, new DistrictPos(2, 5), Compass.SOUTH).getFirst();
+        var notices = new SiphonNotices();
+        notices.of(bridge).setBanked(NOTICE_PER_MOB * 3 + 5);
+        var mobs = climb(notices.of(bridge), 2);
+
+        var saved = SiphonNotices.CODEC.encodeStart(JsonOps.INSTANCE, notices).getOrThrow();
+        var restored = SiphonNotices.CODEC.parse(JsonOps.INSTANCE, saved).getOrThrow();
+        assertThat(restored.of(bridge).banked()).isEqualTo(NOTICE_PER_MOB * 3 + 5);
+        assertThat(restored.of(bridge).standing()).containsExactlyElementsOf(mobs);
+        assertThat(restored.of(other).banked()).as("another bridge keeps its own").isZero();
+    }
+
+    private static List<UUID> climb(SiphonNotice notice, int count)
+    {
+        var mobs = new ArrayList<UUID>();
+        for (int i = 0; i < count; i++)
+            mobs.add(UUID.randomUUID());
+        mobs.forEach(notice::climbed);
+        return mobs;
+    }
+
+    private static long drawTick(SiphonNotice notice, long now, int siphons)
+    {
+        long total = 0;
+        for (int siphon = 0; siphon < siphons; siphon++)
+        {
+            long drawn = notice.allowance(now);
+            notice.drew(now, drawn);
+            total += drawn;
+        }
+        return total;
     }
 
     // Waves

@@ -1,0 +1,33 @@
+{
+  "parent": "voidheart:hoard_coffer",
+  "criteria": {
+    "hoard_bag": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:hoard_bag"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.hoard_bag.description"
+    },
+    "icon": {
+      "id": "voidheart:hoard_bag"
+    },
+    "title": {
+      "translate": "advancements.voidheart.hoard_bag.title"
+    }
+  },
+  "requirements": [
+    [
+      "hoard_bag"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

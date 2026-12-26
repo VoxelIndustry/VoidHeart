@@ -1,0 +1,29 @@
+{
+  "parent": "voidheart:research",
+  "criteria": {
+    "face_rune": {
+      "conditions": {
+        "milestone": "face_rune"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.face_rune.description"
+    },
+    "icon": {
+      "id": "voidheart:lesser_slate"
+    },
+    "title": {
+      "translate": "advancements.voidheart.face_rune.title"
+    }
+  },
+  "requirements": [
+    [
+      "face_rune"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

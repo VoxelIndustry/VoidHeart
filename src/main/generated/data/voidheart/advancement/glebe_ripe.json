@@ -1,0 +1,29 @@
+{
+  "parent": "voidheart:made",
+  "criteria": {
+    "glebe_ripe": {
+      "conditions": {
+        "milestone": "strain_ripened"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.glebe_ripe.description"
+    },
+    "icon": {
+      "id": "voidheart:sickle"
+    },
+    "title": {
+      "translate": "advancements.voidheart.glebe_ripe.title"
+    }
+  },
+  "requirements": [
+    [
+      "glebe_ripe"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

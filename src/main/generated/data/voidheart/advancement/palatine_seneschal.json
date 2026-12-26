@@ -1,0 +1,30 @@
+{
+  "parent": "voidheart:palatine",
+  "criteria": {
+    "palatine_seneschal": {
+      "conditions": {
+        "milestone": "palatine_seneschal"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.palatine_seneschal.description"
+    },
+    "frame": "challenge",
+    "hidden": true,
+    "icon": {
+      "id": "voidheart:high_seneschal_spawn_egg"
+    },
+    "title": {
+      "translate": "advancements.voidheart.palatine_seneschal.title"
+    }
+  },
+  "requirements": [
+    [
+      "palatine_seneschal"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

@@ -17,6 +17,7 @@ import net.minecraft.world.entity.Relative;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.advancement.Milestone;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.content.secondheart.HeartRules;
 import net.voxelindustry.voidheart.common.content.secondheart.SecondHeart;
@@ -90,6 +91,7 @@ public final class ImpureReincarnation
         player.clearFire();
         player.setAirSupply(player.getMaxAirSupply());
         player.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, ReincarnationRules.GRACE_TICKS, 4));
+        Milestone.IMPURE_REINCARNATION.reach(player);
     }
 
     /** The body coming apart round the player: its flesh and what it was built of, thrown out from its middle. */

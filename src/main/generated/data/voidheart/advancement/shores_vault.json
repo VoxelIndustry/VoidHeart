@@ -1,0 +1,30 @@
+{
+  "parent": "voidheart:shores",
+  "criteria": {
+    "shores_vault": {
+      "conditions": {
+        "milestone": "shores_vault"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.shores_vault.description"
+    },
+    "hidden": true,
+    "icon": {
+      "id": "voidheart:transport_hull"
+    },
+    "title": {
+      "translate": "advancements.voidheart.shores_vault.title"
+    }
+  },
+  "requirements": [
+    [
+      "shores_vault"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

@@ -1,0 +1,33 @@
+{
+  "parent": "voidheart:ravenous_relay",
+  "criteria": {
+    "reverse_field_fold": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:reverse_field_fold"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.reverse_field_fold.description"
+    },
+    "icon": {
+      "id": "voidheart:reverse_field_fold"
+    },
+    "title": {
+      "translate": "advancements.voidheart.reverse_field_fold.title"
+    }
+  },
+  "requirements": [
+    [
+      "reverse_field_fold"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

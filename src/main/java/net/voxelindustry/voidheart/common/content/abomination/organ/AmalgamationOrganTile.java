@@ -28,6 +28,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.steamlayer.tile.TileBase;
+import net.voxelindustry.voidheart.common.advancement.Milestone;
 import net.voxelindustry.voidheart.common.content.abomination.Abomination;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationBalance;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationContent;
@@ -39,6 +40,7 @@ import net.voxelindustry.voidheart.common.content.abomination.BodyShape;
 import net.voxelindustry.voidheart.common.content.abomination.Calling;
 import net.voxelindustry.voidheart.common.content.abomination.FrameForm;
 import net.voxelindustry.voidheart.common.content.abomination.FrameItem;
+import net.voxelindustry.voidheart.common.content.abomination.FrameSize;
 import net.voxelindustry.voidheart.common.content.abomination.MakingRules;
 import net.voxelindustry.voidheart.common.content.abomination.OrganStop;
 import net.voxelindustry.voidheart.common.content.abomination.ReagentItem;
@@ -528,6 +530,7 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
                     roster.keep(maker, making.size(), body.getUUID());
                 if (jarred)
                     body.sight(true);
+                made(level, making, maker);
             }
             items.get(FRAME).shrink(1);
             for (int slot = REAGENT; slot < JAR; slot++)
@@ -544,6 +547,28 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
         level.playSound(null, fontPos(), SoundEvents.SCULK_SHRIEKER_SHRIEK, SoundSource.BLOCKS, 0.7F, 0.6F);
         seed = newSeed(level);
         reset();
+    }
+
+    /** What a making closed was, for its maker's advancements. */
+    private static void made(ServerLevel level, AbominationDesign making, UUID maker)
+    {
+        var server = level.getServer();
+        Milestone.CREATURE_MADE.reach(server, maker);
+        if (making.size() == FrameSize.LARGE)
+            Milestone.CREATURE_LARGE.reach(server, maker);
+        if (making.blood() == BloodTier.ICHOR)
+            Milestone.CREATURE_ICHOR.reach(server, maker);
+        switch (making.form().kind())
+        {
+            // An addon's form is none of the mod's own
+            case null ->
+            {
+            }
+            case FLESH -> Milestone.CREATURE_FLESH.reach(server, maker);
+            case EARTH -> Milestone.CREATURE_EARTH.reach(server, maker);
+            case METAL -> Milestone.CREATURE_METAL.reach(server, maker);
+            case WRAITH -> Milestone.CREATURE_WRAITH.reach(server, maker);
+        }
     }
 
     private void spoil(ServerLevel level, @Nullable ServerPlayer player)

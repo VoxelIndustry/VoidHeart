@@ -1,0 +1,380 @@
+{
+  "parent": "voidheart:glebe_graft",
+  "criteria": {
+    "armed": {
+      "conditions": {
+        "discovery": "voidheart:gene/armed"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "blood": {
+      "conditions": {
+        "discovery": "voidheart:gene/blood"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "bud": {
+      "conditions": {
+        "discovery": "voidheart:gene/bud"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "canopy": {
+      "conditions": {
+        "discovery": "voidheart:gene/canopy"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "carpet": {
+      "conditions": {
+        "discovery": "voidheart:gene/carpet"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "carrion": {
+      "conditions": {
+        "discovery": "voidheart:gene/carrion"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "creeper": {
+      "conditions": {
+        "discovery": "voidheart:gene/creeper"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "dark": {
+      "conditions": {
+        "discovery": "voidheart:gene/dark"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "drifting": {
+      "conditions": {
+        "discovery": "voidheart:gene/drifting"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "essence": {
+      "conditions": {
+        "discovery": "voidheart:gene/essence"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "fixed": {
+      "conditions": {
+        "discovery": "voidheart:gene/fixed"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "fruit": {
+      "conditions": {
+        "discovery": "voidheart:gene/fruit"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "glow": {
+      "conditions": {
+        "discovery": "voidheart:gene/glow"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "holds": {
+      "conditions": {
+        "discovery": "voidheart:gene/holds"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "hungry": {
+      "conditions": {
+        "discovery": "voidheart:gene/hungry"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "inert": {
+      "conditions": {
+        "discovery": "voidheart:gene/inert"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "ley": {
+      "conditions": {
+        "discovery": "voidheart:gene/ley"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "light": {
+      "conditions": {
+        "discovery": "voidheart:gene/light"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "nothing": {
+      "conditions": {
+        "discovery": "voidheart:gene/nothing"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "nourishing": {
+      "conditions": {
+        "discovery": "voidheart:gene/nourishing"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "overgrows": {
+      "conditions": {
+        "discovery": "voidheart:gene/overgrows"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "parasitic": {
+      "conditions": {
+        "discovery": "voidheart:gene/parasitic"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "rhizome": {
+      "conditions": {
+        "discovery": "voidheart:gene/rhizome"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "root": {
+      "conditions": {
+        "discovery": "voidheart:gene/root"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "runner": {
+      "conditions": {
+        "discovery": "voidheart:gene/runner"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "sap": {
+      "conditions": {
+        "discovery": "voidheart:gene/sap"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "seep": {
+      "conditions": {
+        "discovery": "voidheart:gene/seep"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "sessile": {
+      "conditions": {
+        "discovery": "voidheart:gene/sessile"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "shade": {
+      "conditions": {
+        "discovery": "voidheart:gene/shade"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "snaring": {
+      "conditions": {
+        "discovery": "voidheart:gene/snaring"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "soporific": {
+      "conditions": {
+        "discovery": "voidheart:gene/soporific"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "spore": {
+      "conditions": {
+        "discovery": "voidheart:gene/spore"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "spores": {
+      "conditions": {
+        "discovery": "voidheart:gene/spores"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "stalk": {
+      "conditions": {
+        "discovery": "voidheart:gene/stalk"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "symbiont": {
+      "conditions": {
+        "discovery": "voidheart:gene/symbiont"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "thorned": {
+      "conditions": {
+        "discovery": "voidheart:gene/thorned"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "void": {
+      "conditions": {
+        "discovery": "voidheart:gene/void"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "water": {
+      "conditions": {
+        "discovery": "voidheart:gene/water"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "wild": {
+      "conditions": {
+        "discovery": "voidheart:gene/wild"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "yields": {
+      "conditions": {
+        "discovery": "voidheart:gene/yields"
+      },
+      "trigger": "voidheart:discovery"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.glebe_genes.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "id": "voidheart:glebe_fruit"
+    },
+    "title": {
+      "translate": "advancements.voidheart.glebe_genes.title"
+    }
+  },
+  "requirements": [
+    [
+      "carpet"
+    ],
+    [
+      "creeper"
+    ],
+    [
+      "stalk"
+    ],
+    [
+      "root"
+    ],
+    [
+      "canopy"
+    ],
+    [
+      "runner"
+    ],
+    [
+      "sessile"
+    ],
+    [
+      "bud"
+    ],
+    [
+      "rhizome"
+    ],
+    [
+      "spore"
+    ],
+    [
+      "light"
+    ],
+    [
+      "water"
+    ],
+    [
+      "dark"
+    ],
+    [
+      "ley"
+    ],
+    [
+      "void"
+    ],
+    [
+      "seep"
+    ],
+    [
+      "carrion"
+    ],
+    [
+      "blood"
+    ],
+    [
+      "nothing"
+    ],
+    [
+      "glow"
+    ],
+    [
+      "fruit"
+    ],
+    [
+      "sap"
+    ],
+    [
+      "essence"
+    ],
+    [
+      "shade"
+    ],
+    [
+      "spores"
+    ],
+    [
+      "armed"
+    ],
+    [
+      "inert"
+    ],
+    [
+      "snaring"
+    ],
+    [
+      "soporific"
+    ],
+    [
+      "thorned"
+    ],
+    [
+      "nourishing"
+    ],
+    [
+      "hungry"
+    ],
+    [
+      "yields"
+    ],
+    [
+      "holds"
+    ],
+    [
+      "symbiont"
+    ],
+    [
+      "overgrows"
+    ],
+    [
+      "parasitic"
+    ],
+    [
+      "drifting"
+    ],
+    [
+      "wild"
+    ],
+    [
+      "fixed"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

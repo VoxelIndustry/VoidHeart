@@ -28,6 +28,7 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.advancement.Milestone;
 import net.voxelindustry.voidheart.common.content.blight.BlessedContraptionItem;
 import net.voxelindustry.voidheart.common.content.blight.BlueprintPayloads;
 import net.voxelindustry.voidheart.common.content.blight.Blueprints;
@@ -227,6 +228,7 @@ public final class Reliquaries
             said = Component.translatable(MODID + ".reliquary.taken");
         }
         state.put(player.getUUID(), new Opened(opened.at(), opened.socket(), List.of(), true));
+        Milestone.PALATINE_RELIQUARY.reach(player);
         player.sendOverlayMessage(said);
         halls.playSound(null, at, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1.5F, 0.5F);
         halls.playSound(null, at, SoundEvents.VAULT_CLOSE_SHUTTER, SoundSource.BLOCKS, 1, 0.6F);

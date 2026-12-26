@@ -1,0 +1,33 @@
+{
+  "parent": "voidheart:daedalus",
+  "criteria": {
+    "deep_siphon": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:deep_siphon"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.deep_siphon.description"
+    },
+    "icon": {
+      "id": "voidheart:deep_siphon"
+    },
+    "title": {
+      "translate": "advancements.voidheart.deep_siphon.title"
+    }
+  },
+  "requirements": [
+    [
+      "deep_siphon"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

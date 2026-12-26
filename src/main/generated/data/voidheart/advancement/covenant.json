@@ -1,0 +1,29 @@
+{
+  "parent": "voidheart:research",
+  "criteria": {
+    "covenant": {
+      "conditions": {
+        "milestone": "covenant"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.covenant.description"
+    },
+    "icon": {
+      "id": "voidheart:portolan"
+    },
+    "title": {
+      "translate": "advancements.voidheart.covenant.title"
+    }
+  },
+  "requirements": [
+    [
+      "covenant"
+    ]
+  ],
+  "sends_telemetry_event": true
+}
