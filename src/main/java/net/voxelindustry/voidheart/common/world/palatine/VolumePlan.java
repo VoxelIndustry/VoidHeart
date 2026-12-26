@@ -66,6 +66,7 @@ final class VolumePlan
     private static final long PAIR_SALT = 0x70616972566F6CL;
     private static final long LOGGIA_SALT = 0x6C6F67676961566FL;
     private static final int CUT_CELL = 64;
+    private static final int INTERIOR_CELL = 64;
 
     /** Air cut down through the decks from bottom to top over a rect, by a lightwell or a rift. */
     record Cut(Rect rect, int bottom, int top, boolean rift)
@@ -193,6 +194,8 @@ final class VolumePlan
     final List<SealedDoor> doors = new ArrayList<>();
     /** What fills each hall an interior fills, by the hall. */
     private final IdentityHashMap<Volume, HallInterior> interiors = new IdentityHashMap<>();
+    /** The same, filed by the squares their halls' shells reach, past which none takes room. */
+    private final Long2ObjectOpenHashMap<List<HallInterior>> interiorGrid = new Long2ObjectOpenHashMap<>();
 
     /** The lattice and the rings round loggias, which every shell and space is written over. */
     private final List<PlanBox> frame = new ArrayList<>();
@@ -426,8 +429,20 @@ final class VolumePlan
         {
             interior = HallInterior.of(seed, v, whole);
             interiors.put(v, interior);
+            if (interior != null)
+                file(interior);
         }
         return interior;
+    }
+
+    private void file(HallInterior interior)
+    {
+        var hall = interior.hall;
+        for (int cz = Math.floorDiv(hall.z0() - WALL, INTERIOR_CELL); cz <= Math.floorDiv(hall.z1() + WALL, INTERIOR_CELL); cz++)
+        {
+            for (int cx = Math.floorDiv(hall.x0() - WALL, INTERIOR_CELL); cx <= Math.floorDiv(hall.x1() + WALL, INTERIOR_CELL); cx++)
+                interiorGrid.computeIfAbsent(cellKey(cx, cz), key -> new ArrayList<>()).add(interior);
+        }
     }
 
     /** The interior filling a hall of this plan, worked out now if it wasn't yet, or null if it holds none. */
@@ -487,10 +502,19 @@ final class VolumePlan
     /** Whether any interior near a box takes room in it. */
     private boolean inInterior(int x0, int y0, int z0, int x1, int y1, int z1)
     {
-        for (var interior : interiors.values())
+        for (int cz = Math.floorDiv(z0, INTERIOR_CELL); cz <= Math.floorDiv(z1, INTERIOR_CELL); cz++)
         {
-            if (interior != null && interior.takes(x0, y0, z0, x1, y1, z1))
-                return true;
+            for (int cx = Math.floorDiv(x0, INTERIOR_CELL); cx <= Math.floorDiv(x1, INTERIOR_CELL); cx++)
+            {
+                var near = interiorGrid.get(cellKey(cx, cz));
+                if (near == null)
+                    continue;
+                for (var interior : near)
+                {
+                    if (interior.takes(x0, y0, z0, x1, y1, z1))
+                        return true;
+                }
+            }
         }
         return false;
     }
@@ -666,6 +690,18 @@ final class VolumePlan
         }
         if (!headOn && !floorAt(stair.high(), stair.landX(), stair.landZ()))
             return false;
+        // Most flights come near no interior, so the box round all of one is asked about before its steps
+        int[] all = { Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE };
+        for (int t = -1; t <= stair.past(); t++)
+        {
+            for (int side = 0; side < 3; side++)
+            {
+                all[side] = Math.min(all[side], step(stair, t, side));
+                all[side + 3] = Math.max(all[side + 3], step(stair, t, side + 3));
+            }
+        }
+        if (!inInterior(all[0], all[1], all[2], all[3], all[4], all[5]))
+            return true;
         for (int t = -1; t <= stair.past(); t++)
         {
             if (inInterior(step(stair, t, 0), step(stair, t, 1), step(stair, t, 2), step(stair, t, 3), step(stair, t, 4), step(stair, t, 5)))
