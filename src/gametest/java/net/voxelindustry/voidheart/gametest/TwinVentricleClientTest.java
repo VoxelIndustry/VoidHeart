@@ -253,6 +253,27 @@ public class TwinVentricleClientTest implements FabricClientGameTest
     {
         context.waitTicks(25);
         expect(!server.computeOnServer(minecraft -> cradle(minecraft).isComplete()), "Expected a chamber missing a wall to be incomplete");
+
+        // A dais block gone, a wrong block in the wall's place and a chest, which has no quads, so every kind of ghost shows
+        var wrong = CRADLE.offset(ORIENTATION.along(-4, 1));
+        var gone = CRADLE.offset(ORIENTATION.along(1, 1));
+        var chest = CRADLE.offset(ORIENTATION.along(-1, 1));
+        server.runOnServer(minecraft ->
+        {
+            minecraft.overworld().setBlockAndUpdate(wrong, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+            minecraft.overworld().setBlockAndUpdate(gone, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+            minecraft.overworld().setBlockAndUpdate(chest, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState());
+        });
+        aimCamera(server, CRADLE.getX() + 0.5, CRADLE.getY() + 1, CRADLE.getZ() - 0.6, CRADLE.getX() + 0.5, CRADLE.getY() + 0.2, CRADLE.getZ() + 0.5);
+        context.waitTicks(5);
+        rightClick(context);
+        context.waitFor(minecraft -> minecraft.level.getBlockEntity(CRADLE) instanceof HeartCradleTile tile && tile.isPreviewing());
+        server.runCommand("gamemode spectator @a");
+        aimFrom(context, server, CRADLE.getX() + 0.5, CRADLE.getY() + 5, CRADLE.getZ() - 4.5, CRADLE.getX() + 0.5, CRADLE.getY(), CRADLE.getZ() + 0.5);
+        context.takeScreenshot("twin-ventricle-ghost");
+        server.runCommand("gamemode survival @a");
+        server.runOnServer(minecraft -> minecraft.overworld().setBlockAndUpdate(gone, VoidHeartBlocks.VOIDSTONE_POLISHED.defaultBlockState()));
+        server.runOnServer(minecraft -> minecraft.overworld().setBlockAndUpdate(chest, VoidHeartBlocks.VOIDSTONE_POLISHED.defaultBlockState()));
         server.runOnServer(minecraft -> minecraft.overworld().setBlockAndUpdate(CRADLE.offset(ORIENTATION.along(-4, 1)),
                 TwinVentricleContent.AZURIUM_VEINED_VOIDSTONE.defaultBlockState()));
         waitFor(context, server, 40, "Expected the whole chamber to be complete", minecraft -> cradle(minecraft).isComplete());
