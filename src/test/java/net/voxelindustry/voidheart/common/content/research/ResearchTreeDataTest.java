@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 import net.minecraft.resources.Identifier;
+import net.voxelindustry.voidheart.common.content.blight.Blueprints;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -163,12 +164,27 @@ class ResearchTreeDataTest
         var threshold = thresholds.get(id("rubicon"));
         assertThat(threshold.constellation()).isEqualTo(Constellation.NONE);
         assertThat(threshold.requires()).as("nothing on the map leads to it").isEmpty();
-        assertThat(threshold.blueprint()).contains(net.voxelindustry.voidheart.common.content.blight.Blueprints.RUBICON);
-        assertThat(net.voxelindustry.voidheart.common.content.blight.Blueprints.STUDIED).contains(threshold.blueprint().orElseThrow());
+        assertThat(threshold.blueprint()).contains(Blueprints.RUBICON);
+        assertThat(Blueprints.STUDIED).contains(threshold.blueprint().orElseThrow());
         assertThat(threshold.hiddenUntil()).containsExactly(id("the_shores"));
         // Only what stands over the eye is in no constellation
         TREE.forEach((id, research) -> assertThat(research.constellation() == Constellation.NONE).as("constellation of %s", id)
                 .isEqualTo(research.page() == ResearchPage.THRESHOLD));
+    }
+
+    /** A design taught in play under another id than its research asks for never reveals it, and contraptions offer it instead. */
+    @Test
+    void blueprints_taughtInPlayAreEachAskedForByAResearch()
+    {
+        assertThat(Blueprints.all(TREE)).containsAll(Blueprints.STUDIED);
+    }
+
+    @Test
+    void blueprints_areAllNamedAndDescribed() throws IOException
+    {
+        var lang = JsonParser.parseString(Files.readString(Path.of("src/main/resources/assets/voidheart/lang/en_us.json"))).getAsJsonObject();
+        assertThat(Blueprints.all(TREE)).allSatisfy(blueprint ->
+                assertThat(lang.keySet()).contains(Blueprints.nameKey(blueprint), Blueprints.loreKey(blueprint)));
     }
 
     @Test
@@ -370,10 +386,10 @@ class ResearchTreeDataTest
     {
         var key = TREE.get(Identifier.fromNamespaceAndPath("voidheart", "underway_key"));
         assertThat(key.constellation()).isEqualTo(Constellation.ARTIFICES);
-        assertThat(key.blueprint()).contains(net.voxelindustry.voidheart.common.content.blight.Blueprints.UNDERWAY_KEY);
+        assertThat(key.blueprint()).contains(Blueprints.UNDERWAY_KEY);
         assertThat(key.unlocks()).contains(Identifier.fromNamespaceAndPath("voidheart", "underway_key"));
-        assertThat(net.voxelindustry.voidheart.common.content.blight.Blueprints.pool(TREE))
-                .doesNotContain(net.voxelindustry.voidheart.common.content.blight.Blueprints.UNDERWAY_KEY);
+        assertThat(Blueprints.pool(TREE))
+                .doesNotContain(Blueprints.UNDERWAY_KEY);
     }
 
     /**
