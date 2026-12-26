@@ -213,6 +213,7 @@ public class VoidHeart implements ModInitializer
         net.voxelindustry.voidheart.common.content.atelier.AtelierPayloads.register();
         net.voxelindustry.voidheart.common.content.underway.LineMapPayloads.register();
         net.voxelindustry.voidheart.common.content.atelier.CoreTug.register();
+        net.voxelindustry.voidheart.common.content.shroud.InkTug.register();
         RapierStrikes.register();
         net.voxelindustry.voidheart.common.content.blight.Seamstep.register();
         net.voxelindustry.voidheart.common.content.blight.BlightParticles.register();

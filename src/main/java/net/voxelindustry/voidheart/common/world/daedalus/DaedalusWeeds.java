@@ -138,7 +138,7 @@ public final class DaedalusWeeds
     }
 
     /** Every box growth keeps out of, as {minX, minY, minZ, maxX, maxY, maxZ}: the stacks' bays, the flights' wells, and the mouth of each horn. */
-    private static List<int[]> kept(DistrictPlan plan)
+    static List<int[]> kept(DistrictPlan plan)
     {
         var out = new ArrayList<int[]>();
         for (var bay : plan.stacks())
@@ -159,7 +159,7 @@ public final class DaedalusWeeds
         return out;
     }
 
-    private static boolean inside(List<int[]> boxes, int x, int y, int z)
+    static boolean inside(List<int[]> boxes, int x, int y, int z)
     {
         for (var box : boxes)
         {

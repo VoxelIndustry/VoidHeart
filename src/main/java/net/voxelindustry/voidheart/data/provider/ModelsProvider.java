@@ -116,6 +116,15 @@ public class ModelsProvider extends FabricModelProvider
     private static final ModelTemplate PLACE_GROWTH_TEMPLATE = new ModelTemplate(
             Optional.of(Identifier.fromNamespaceAndPath(MODID, "block/template_place_growth")), Optional.empty(), GROWTH_PATCH, GROWTH_FRINGE);
 
+    /** A stain lying flat against the face it was spilled on. */
+    private static final ModelTemplate INK_STAIN_TEMPLATE = new ModelTemplate(
+            Optional.of(Identifier.fromNamespaceAndPath(MODID, "block/template_ink_stain")), Optional.empty(), GROWTH_PATCH);
+
+    /** The faint stains, far out along a trail, give off a little light of their own so the trail's start is not lost in the dark. */
+    private static final ModelTemplate GLOWING_INK_STAIN_TEMPLATE = new ModelTemplate(
+            Optional.of(Identifier.fromNamespaceAndPath(MODID, "block/template_ink_stain_glowing")), Optional.empty(), GROWTH_PATCH);
+    private static final int INK_STAIN_SHAPES = 4;
+
     private static final ModelTemplate SURFACE_GROWTH_TEMPLATE = new ModelTemplate(
             Optional.of(Identifier.fromNamespaceAndPath(MODID, "block/template_surface_growth")), Optional.empty(), TextureSlot.CROSS);
 
@@ -638,6 +647,8 @@ public class ModelsProvider extends FabricModelProvider
                     .put(GROWTH_FRINGE, TextureMapping.getBlockTexture(growth, "_fringe")), generator.modelOutput);
             generator.createMultifaceBlockStates(growth);
         }
+        for (var stain : List.of(VoidHeartBlocks.INK_STAIN_FAINT, VoidHeartBlocks.INK_STAIN, VoidHeartBlocks.INK_STAIN_POOLED))
+            registerInkStain(generator, stain, stain == VoidHeartBlocks.INK_STAIN_FAINT ? GLOWING_INK_STAIN_TEMPLATE : INK_STAIN_TEMPLATE);
         var trellis = net.voxelindustry.voidheart.common.content.glebe.GlebeContent.TRELLIS;
         var bloom = net.voxelindustry.voidheart.common.content.glebe.TrellisBlock.BLOOM;
         var dew = net.voxelindustry.voidheart.common.content.glebe.TrellisBlock.DEW;
@@ -671,6 +682,42 @@ public class ModelsProvider extends FabricModelProvider
                 .put(TextureSlot.BOTTOM, TextureMapping.getBlockTexture(VoidHeartBlocks.VOIDSTONE_POLISHED));
         generator.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(bench,
                 plainVariant(ModelTemplates.CUBE_BOTTOM_TOP.create(bench, benchTextures, generator.modelOutput))));
+    }
+
+    /**
+     * A stain takes one of its splat shapes on each face it clings to. On a floor or ceiling it is turned any of four ways too, its texture turning
+     * with it.
+     */
+    private static void registerInkStain(BlockModelGenerators generator, Block stain, ModelTemplate template)
+    {
+        var shapes = new ArrayList<Identifier>();
+        for (int shape = 0; shape < INK_STAIN_SHAPES; shape++)
+            shapes.add(template.createWithSuffix(stain, "_" + shape,
+                    new TextureMapping().put(GROWTH_PATCH, TextureMapping.getBlockTexture(stain, "_" + shape)), generator.modelOutput));
+
+        var parts = MultiPartGenerator.multiPart(stain);
+        for (var direction : net.minecraft.core.Direction.values())
+        {
+            var toFace = switch (direction)
+            {
+                case NORTH -> BlockModelGenerators.NOP;
+                case EAST -> BlockModelGenerators.Y_ROT_90;
+                case SOUTH -> BlockModelGenerators.Y_ROT_180;
+                case WEST -> BlockModelGenerators.Y_ROT_270;
+                case UP -> BlockModelGenerators.X_ROT_270;
+                case DOWN -> BlockModelGenerators.X_ROT_90;
+            };
+            var turns = direction.getAxis().isVertical() ? GLEBE_TURNS : List.of(BlockModelGenerators.NOP);
+            var variants = new ArrayList<Variant>();
+            for (var shape : shapes)
+            {
+                for (var turn : turns)
+                    variants.add(plainModel(shape).with(toFace).with(turn));
+            }
+            parts.with(BlockModelGenerators.condition().term(net.minecraft.world.level.block.MultifaceBlock.getFaceProperty(direction), true),
+                    BlockModelGenerators.variants(variants.toArray(Variant[]::new)));
+        }
+        generator.blockStateOutput.accept(parts);
     }
 
     private static final List<VariantMutator> GLEBE_TURNS = List.of(BlockModelGenerators.NOP, BlockModelGenerators.Y_ROT_90,

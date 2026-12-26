@@ -45,6 +45,7 @@ public final class DistrictPlan
     private volatile List<DaedalusAllicium.Bundle> allicium;
     private volatile List<DaedalusWeeds.Patch> weeds;
     private volatile Optional<Room> pendulumAtrium;
+    private volatile List<DaedalusInkTrail.Stain> inkTrail;
     private final ShroudGate shroudGate;
 
     DistrictPlan(long worldSeed, DistrictPos pos, DaedalusTheme theme, byte[] kinds, byte[] faces, byte[] windows, short[] rooms, Room[] roomList, Room[] voids, List<Landing> landings)
@@ -341,6 +342,22 @@ public final class DistrictPlan
             if (horns == null)
                 horns = DaedalusHorns.of(this);
             return horns;
+        }
+    }
+
+    /**
+     * The ink trails leading to its shroud gate, walked out on first use.
+     */
+    public List<DaedalusInkTrail.Stain> inkTrail()
+    {
+        var picked = inkTrail;
+        if (picked != null)
+            return picked;
+        synchronized (this)
+        {
+            if (inkTrail == null)
+                inkTrail = DaedalusInkTrail.of(this);
+            return inkTrail;
         }
     }
 

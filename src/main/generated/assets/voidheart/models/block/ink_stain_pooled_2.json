@@ -1,0 +1,6 @@
+{
+  "parent": "voidheart:block/template_ink_stain",
+  "textures": {
+    "patch": "voidheart:block/ink_stain_pooled_2"
+  }
+}
