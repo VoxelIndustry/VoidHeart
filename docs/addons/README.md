@@ -4,6 +4,7 @@ VoidHeart has an API for other Fabric mods that add to it. With it an addon can 
 
 - essences;
 - constellations and research;
+- more for an existing research to give;
 - rune glyphs and rune effects;
 - new kinds of rune carrier;
 - litanies;
@@ -50,7 +51,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly "net.voxelindustry:voidheart-api:1.1.0"
+    compileOnly "net.voxelindustry:voidheart-api:1.2.0"
 }
 ```
 
@@ -133,6 +134,36 @@ A research item is a file at `data/<modid>/voidheart/research/<path>.json`, in t
 - **Its place:** the research map places every research from the tree alone, so a research has no position. A research may require any other, VoidHeart's included.
 - **Its names:** it is named by `research.<modid>.<path>`, with its description in `research.<modid>.<path>.desc`. A constellation is named by `<modid>.research.constellation.<path>`.
 - **Checking it from code:** `VoidHeartApi.research().isComplete(player, id)` tells whether a player has finished one.
+
+### Adding to an existing research (since 1.2.0)
+
+An addon can have a research it doesn't own give more, VoidHeart's or another addon's. That is a file at `data/<modid>/voidheart/research_addition/<path>.json`, naming the research and what finishing it gives as well:
+
+```json
+{
+  "research": "voidheart:azurium_lantern",
+  "unlocks": ["minecraft:sea_lantern"],
+  "recipes": ["voidheart_testmod:sea_lantern"],
+  "glyphs": ["voidheart_testmod:harpoon"]
+}
+```
+
+Every field but `research` is optional, but the file must give something:
+
+- **`unlocks`:** items shown among what the research unlocks, each with a page.
+- **`recipes`:** recipes locked until the research is done. List what they make in `unlocks`, as clients are never told the recipes. A recipe another research already names stays with that one, and of two additions naming one, the first by id keeps it. Both log a warning.
+- **`grants`:** items shown there that no recipe makes, each with a page.
+- **`pages`:** items it describes without unlocking them.
+- **`glyphs`** and **`litanies`:** what it teaches.
+- **`passive_bonus`**, **`column_capacity`** and **`cogitant_rate`:** added to the research's own, never below 0.
+
+How it behaves:
+
+- **It only adds.** The research's costs, requirements, place and existing rewards stay as they are.
+- **Several may add to one research**, from one addon or many. Something listed twice shows once.
+- **It counts for players who already finished the research.** They have the additions as soon as the addon is installed, and lose them if it is taken out.
+- **A page's text** is `voidheart.page.<item path>`, without the item's namespace. Ship it for each item listed that VoidHeart has no page for.
+- **A research that isn't there** is skipped, with a warning in the log when the server starts. This lets an addon add to another addon's research without requiring it. A glyph that isn't there is an error instead, and the world won't load, so list only your own or VoidHeart's.
 
 ## Essences
 

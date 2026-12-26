@@ -547,7 +547,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         if (openingLitany != null)
         {
             var litany = openingLitany;
-            var owner = tree.entrySet().stream().filter(entry -> entry.getValue().litanies().contains(litany)).map(Map.Entry::getKey).sorted().findFirst();
+            var owner = teacherOf(litany);
             if (owner.isPresent() && stateOf(owner.get(), tree.get(owner.get())) != NodeState.HIDDEN)
             {
                 openLitanyPage(litany);
@@ -1448,7 +1448,18 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
 
     private Optional<Identifier> ownerOf(Identifier item)
     {
-        return ReadingDestination.owner(item, tree);
+        return ReadingDestination.owner(item, tree, this::isHidden);
+    }
+
+    /** The research a litany's page belongs to. */
+    private Optional<Identifier> teacherOf(Identifier litany)
+    {
+        return ReadingDestination.firstInSight(tree, research -> research.litanies().contains(litany), this::isHidden);
+    }
+
+    private boolean isHidden(Identifier research)
+    {
+        return stateOf(research, tree.get(research)) == NodeState.HIDDEN;
     }
 
     /**
@@ -1637,10 +1648,11 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         if (minecraft.level == null || !(destinationOf(item) instanceof ReadingDestination.Page))
             return null;
         var tree = Knowledge.tree(minecraft.level.registryAccess());
-        var owner = ReadingDestination.owner(item, tree);
+        java.util.function.Predicate<Identifier> hidden = id -> ownState(id, tree.get(id)) == NodeState.HIDDEN;
+        var owner = ReadingDestination.owner(item, tree, hidden);
         if (owner.isEmpty())
             return null;
-        java.util.function.Function<Identifier, Optional<Identifier>> ownerOf = id -> foundInWorld(id) ? Optional.empty() : ReadingDestination.owner(id, tree);
+        java.util.function.Function<Identifier, Optional<Identifier>> ownerOf = id -> foundInWorld(id) ? Optional.empty() : ReadingDestination.owner(id, tree, hidden);
         var knowing = new ResearchText.Knowing(tree, id -> ownState(id, tree.get(id)), ownerOf, ResearchScreen::textValue);
         return new ResearchItemPage(minecraft.font, item, owner.get(), tree.get(owner.get()).constellation(), recipeSheets, snapshot.completed(), id -> false,
                 () -> ResearchText.of(ResearchItemPage.pageKey(item), knowing),
@@ -1668,7 +1680,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         if (minecraft.level == null || !guideInSight(ResearchGuides.CRYSTAL_HABITS))
             return null;
         var tree = Knowledge.tree(minecraft.level.registryAccess());
-        java.util.function.Function<Identifier, Optional<Identifier>> ownerOf = id -> foundInWorld(id) ? Optional.empty() : ReadingDestination.owner(id, tree);
+        java.util.function.Function<Identifier, Optional<Identifier>> ownerOf = id -> foundInWorld(id) ? Optional.empty()
+                : ReadingDestination.owner(id, tree, found -> ownState(found, tree.get(found)) == NodeState.HIDDEN);
         var knowing = new ResearchText.Knowing(tree, id -> ownState(id, tree.get(id)), ownerOf, ResearchScreen::textValue);
         java.util.function.Function<net.voxelindustry.voidheart.common.content.crystal.CrystalHabit, @org.jspecify.annotations.Nullable Identifier> research = habit ->
         {
@@ -1791,7 +1804,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
      */
     private void openLitanyPage(Identifier litany)
     {
-        var owner = tree.entrySet().stream().filter(entry -> entry.getValue().litanies().contains(litany)).map(Map.Entry::getKey).sorted().findFirst();
+        var owner = teacherOf(litany);
         var shape = minecraft.level.registryAccess().lookup(Litanies.REGISTRY).flatMap(lookup -> lookup.get(ResourceKey.create(Litanies.REGISTRY, litany)));
         if (owner.isEmpty() || shape.isEmpty())
             return;

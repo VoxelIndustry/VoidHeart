@@ -1,0 +1,12 @@
+{
+  "research": "voidheart:azurium_lantern",
+  "unlocks": [
+    "minecraft:sea_lantern"
+  ],
+  "recipes": [
+    "voidheart_testmod:sea_lantern"
+  ],
+  "glyphs": [
+    "voidheart_testmod:harpoon"
+  ]
+}
