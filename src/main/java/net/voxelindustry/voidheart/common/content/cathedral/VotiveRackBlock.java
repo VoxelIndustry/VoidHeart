@@ -16,6 +16,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
@@ -27,7 +28,9 @@ public class VotiveRackBlock extends Block
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
     /** The block event that flares the rack toward an Elder; its parameter is the way to the Elder, in 256ths of a turn. */
     public static final int FLARE = 1;
-    private static final VoxelShape SHAPE = Block.box(2, 0, 4, 14, 9, 12);
+    private static final VoxelShape SHAPE = Shapes.or(
+            Block.box(2, 0, 4, 3, 4, 5), Block.box(13, 0, 4, 14, 4, 5), Block.box(2, 0, 11, 3, 4, 12), Block.box(13, 0, 11, 14, 4, 12),
+            Block.box(2, 4, 4, 14, 5, 12), Block.box(2, 5, 4, 14, 6, 5), Block.box(3, 5, 5, 12.5, 8, 10.5));
     /** Where the candle tips stand on the rack, in sixteenths: x, y, z. */
     private static final double[][] WICKS = { { 4, 8, 6 }, { 7, 9, 6 }, { 10, 8, 6 }, { 5.5, 7, 9.5 }, { 8.5, 8, 9.5 }, { 11.5, 7, 9.5 } };
 

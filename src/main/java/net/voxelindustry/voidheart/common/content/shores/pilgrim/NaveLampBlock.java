@@ -10,6 +10,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
@@ -21,7 +22,8 @@ public class NaveLampBlock extends Block
 {
     public static final IntegerProperty FLAME = IntegerProperty.create("flame", LamplighterPattern.OUT, LamplighterPattern.FULL);
 
-    private static final VoxelShape SHAPE = Block.box(3, 0, 3, 13, 15, 13);
+    private static final VoxelShape SHAPE = Shapes.or(
+            Block.box(3, 0, 3, 13, 10, 13), Block.box(2.5, 10, 2.5, 13.5, 11.5, 13.5), Block.box(4.5, 11.5, 4.5, 11.5, 13, 11.5), Block.box(7, 13, 7, 9, 15, 9));
     /** Where its wick stands in the block, for smoke and sparks. */
     public static final double      WICK  = 3 / 16.0;
 

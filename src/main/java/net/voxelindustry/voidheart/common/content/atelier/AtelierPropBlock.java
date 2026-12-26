@@ -14,6 +14,7 @@ import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.voxelindustry.voidheart.common.block.FittedShape;
 import net.voxelindustry.voidheart.common.world.atelier.AtelierProp;
 
 import java.util.HashMap;
@@ -42,10 +43,7 @@ public class AtelierPropBlock extends Block
         this.prop = prop;
         piece = prop.isSingle() ? null : (IntegerProperty) getStateDefinition().getProperty(PIECE);
         for (var part : prop.pieces())
-        {
-            int[] bounds = part.bounds();
-            shapes.put(part.index(), Shapes.rotateHorizontal(Block.box(bounds[0], bounds[1], bounds[2], bounds[3], bounds[4], bounds[5])));
-        }
+            shapes.put(part.index(), Shapes.rotateHorizontal(FittedShape.of(part.boxes())));
         var initial = getStateDefinition().any().setValue(FACING, Direction.NORTH);
         registerDefaultState(prop.isLamp() ? initial.setValue(LIT, true) : initial);
     }
@@ -90,6 +88,14 @@ public class AtelierPropBlock extends Block
     {
         var turned = shapes.get(piece(state));
         return turned == null ? Shapes.empty() : turned.get(state.getValue(FACING));
+    }
+
+    /** Whatever stands on a prop or leans on it finds its whole extent, gaps between its parts included. */
+    @Override
+    protected VoxelShape getBlockSupportShape(BlockState state, BlockGetter level, BlockPos pos)
+    {
+        var shape = getShape(state, level, pos, CollisionContext.empty());
+        return shape.isEmpty() ? shape : Shapes.create(shape.bounds());
     }
 
     @Override

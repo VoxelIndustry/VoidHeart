@@ -26,11 +26,11 @@ public class ResonantCrystalBlock extends AmethystClusterBlock
     public static final EnumProperty<GeodeCrystal> CRYSTAL = GeodeClusterBlock.CRYSTAL;
 
     private static final int HEIGHT = 14;
-    private static final int WIDTH_OFFSET = 5;
+    private static final int WIDTH = 6;
 
     public ResonantCrystalBlock(Properties properties)
     {
-        super(HEIGHT, WIDTH_OFFSET, properties);
+        super(HEIGHT, WIDTH, properties);
         registerDefaultState(defaultBlockState().setValue(CRYSTAL, GeodeCrystal.AZURIUM));
     }
 

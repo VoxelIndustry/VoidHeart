@@ -14,6 +14,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import net.voxelindustry.voidheart.common.world.shores.AvenueLight;
@@ -27,7 +28,8 @@ public class AvenueLampBlock extends Block
 {
     public static final IntegerProperty FLAME = IntegerProperty.create("flame", AvenueLight.OUT, AvenueLight.LIT);
 
-    private static final VoxelShape SHAPE = Block.box(2.5, 0, 2.5, 13.5, 16, 13.5);
+    private static final VoxelShape SHAPE = Shapes.or(
+            Block.box(3, 0, 3, 13, 10, 13), Block.box(2.5, 10, 2.5, 13.5, 12, 13.5), Block.box(5, 12, 5, 11, 14, 11), Block.box(7, 14, 7, 9, 16, 9));
     /** Where its wick stands in the block, for embers and smoke. */
     public static final double      WICK  = 3 / 16.0;
     /** The embers kindling it, the hall's lamps' colour. */

@@ -21,11 +21,11 @@ public class GeodeClusterBlock extends AmethystClusterBlock
     public static final EnumProperty<CrystalHabit> HABIT = CrystalBundleBlock.HABIT;
 
     private static final int HEIGHT = 7;
-    private static final int WIDTH_OFFSET = 3;
+    private static final int WIDTH = 10;
 
     public GeodeClusterBlock(Properties properties)
     {
-        super(HEIGHT, WIDTH_OFFSET, properties);
+        super(HEIGHT, WIDTH, properties);
         registerDefaultState(defaultBlockState().setValue(CRYSTAL, GeodeCrystal.AZURIUM).setValue(HABIT, CrystalHabit.NONE));
     }
 

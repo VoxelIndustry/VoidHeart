@@ -1,6 +1,7 @@
 package net.voxelindustry.voidheart.common.setup;
 
 import net.fabricmc.fabric.api.registry.LandPathTypeRegistry;
+import net.voxelindustry.voidheart.common.block.FittedShape;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalBundleBlock;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.level.pathfinder.PathType;
@@ -464,7 +465,8 @@ public class VoidHeartBlocks
         VOID_PILLAR = registerBlock("void_pillar", VoidPillarBlock::new, BlockBehaviour.Properties.of(), true);
         KNOWLEDGE_REPOSITORY = registerBlock("knowledge_repository", KnowledgeRepositoryBlock::new, BlockBehaviour.Properties.of(), false);
         KNOWLEDGE_COLUMN = registerBlock("knowledge_column", KnowledgeColumnBlock::new, BlockBehaviour.Properties.of(), true);
-        COGITANT = registerBlock("cogitant", properties -> new RepositoryUpgradeBlock<>(properties, Block.box(2, 0, 2, 14, 13, 14),
+        COGITANT = registerBlock("cogitant", properties -> new RepositoryUpgradeBlock<>(properties,
+                Shapes.or(FittedShape.ofModel("cogitant"), Block.box(4.5, 2.5, 4, 11.5, 9.5, 12)),
                 () -> VoidHeartTiles.COGITANT, CogitantTile::new, CogitantTile::clientTick), BlockBehaviour.Properties.of()
                 .mapColor(MapColor.COLOR_BLACK)
                 .instrument(NoteBlockInstrument.BASEDRUM)
@@ -479,7 +481,9 @@ public class VoidHeartBlocks
                 .strength(1.5F, 6.0F)
                 .noOcclusion()
                 .sound(SoundType.STONE), true);
-        MEAT_PROXY = registerBlock("meat_proxy", properties -> new MeatProxyBlock(properties, Block.box(1, 0, 1, 15, 15, 15)), BlockBehaviour.Properties.of()
+        MEAT_PROXY = registerBlock("meat_proxy", properties -> new MeatProxyBlock(properties,
+                Shapes.or(FittedShape.ofModel("meat_proxy"), Block.box(3, 2.5, 3, 13, 11.5, 13), Block.box(5, 11.5, 4.5, 11, 14.5, 11),
+                        Block.box(1.5, 4, 5, 3, 9, 10), Block.box(13, 5, 6, 14.5, 10, 11), Block.box(6, 3.5, 13, 11, 8, 14.5))), BlockBehaviour.Properties.of()
                 .mapColor(MapColor.COLOR_RED)
                 .strength(1F)
                 .noOcclusion()
@@ -1143,60 +1147,6 @@ public class VoidHeartBlocks
     {
         for (var prop : DaedalusProp.values())
         {
-            var shape = switch (prop)
-            {
-                case BENCH -> Block.box(0, 0, 4, 16, 8, 12);
-                case PLINTH -> Block.box(2, 0, 2, 14, 16, 14);
-                case BUST -> Block.box(3, 0, 4, 13, 15, 12);
-                case URN -> Block.box(3, 0, 3, 13, 15, 13);
-                case CANDELABRUM -> Block.box(3, 0, 6, 13, 15, 10);
-                case CHANDELIER -> Block.box(2, 3, 2, 14, 16, 14);
-                case FRAME -> Block.box(1, 2, 15, 15, 15, 16);
-                case DESK -> Block.box(0, 0, 2, 16, 15, 14);
-                case LEDGERS -> Block.box(2, 0, 2, 13, 8, 12);
-                case GRATE -> Block.box(0, 0, 0, 16, 16, 16);
-                case VALVE -> Block.box(3, 3, 10, 13, 13, 16);
-                case GROWTH -> Block.box(3, 0, 4, 13, 8, 13);
-                case COT -> Block.box(0, 0, 1, 16, 5, 15);
-                case ORRERY -> Block.box(2, 0, 2, 14, 15, 14);
-                case LECTERN -> Block.box(2, 0, 2, 14, 15, 14);
-                case CHAIR -> Block.box(2, 0, 2, 14, 16, 14);
-                case HOURGLASS -> Block.box(4, 0, 4, 12, 14, 12);
-                case CLOCK -> Block.box(2, 2, 13, 14, 14, 16);
-                case MIRROR -> Block.box(2, 0, 14, 14, 16, 16);
-                case PIPES -> Block.box(2, 0, 11, 12, 16, 16);
-                case BASIN -> Block.box(2, 0, 2, 14, 9, 14);
-                case CRATES -> Block.box(0, 0, 1, 16, 14, 13);
-                case BRAZIER -> Block.box(2, 0, 2, 14, 10, 14);
-                case CAGE -> Block.box(3, 1, 3, 13, 16, 13);
-                case CANDLES -> Block.box(3, 0, 3, 13, 8, 12);
-                case REMAINS -> Block.box(2, 0, 2, 14, 5, 14);
-                case TABLE -> Block.box(0, 0, 1, 16, 16, 15);
-                case BOOKS -> Block.box(2, 0, 2, 15, 5, 14);
-                case SCONCE -> Block.box(5, 4, 9, 11, 14, 16);
-                case TAPESTRY -> Block.box(1, 0, 14, 15, 15, 16);
-                case CABINET -> Block.box(2, 0, 2, 14, 16, 14);
-                case BARREL -> Block.box(3, 0, 3, 13, 14, 13);
-                case TRUNK -> Block.box(1, 0, 2, 15, 11, 14);
-                case PLANTER -> Block.box(3.5, 0, 3.5, 12.5, 15, 12.5);
-                case CENSER -> Block.box(5, 3, 5, 11, 16, 11);
-                case STATUE -> Block.box(3, 0, 3, 13, 16, 13);
-                case SCROLLS -> Block.box(1, 4, 11, 15, 16, 16);
-                case GEARS -> Block.box(2, 2, 13, 15, 15, 16);
-                case GAUGE -> Block.box(3.5, 0, 12, 12.5, 13, 16);
-                case CONSOLE -> Block.box(1, 0, 4, 15, 14, 15);
-                case COIL -> Block.box(4, 0, 4, 12, 16, 12);
-                case CONDENSER -> Block.box(2, 0, 2, 14, 16, 14);
-                case FLYWHEEL -> Block.box(0.5, 0, 2, 15.5, 15, 14);
-                case PISTON -> Block.box(3, 0, 3, 13, 16, 13);
-                case AUTOMATON -> Block.box(2.5, 0, 1, 13.5, 12, 12);
-                case LANTERN -> Block.box(4.5, 0, 4.5, 11.5, 16, 11.5);
-                case WINCH -> Block.box(2, 0, 9, 16, 13, 16);
-                case CELLS -> Block.box(3, 0, 3, 13, 11, 13);
-                case SARCOPHAGUS -> Block.box(1, 0, 0, 15, 11, 16);
-                case SARCOPHAGUS_FOOT -> Block.box(1, 0, 0.5, 15, 9, 16);
-                case SARCOPHAGUS_OPEN -> Block.box(1, 0, 0, 15, 11, 16);
-            };
             var sound = switch (prop)
             {
                 case CANDELABRUM, CHANDELIER, GRATE, VALVE, ORRERY, CLOCK, BRAZIER, CAGE, SCONCE, CENSER -> SoundType.CHAIN;
@@ -1231,7 +1181,7 @@ public class VoidHeartBlocks
                     .pushReaction(PushReaction.POPPED);
             if (!handHarvested(sound))
                 properties.requiresCorrectToolForDrops();
-            DAEDALUS_PROPS.put(prop, registerBlock(prop.id(), blockProperties -> new DaedalusPropBlock(blockProperties, prop, shape), properties, true));
+            DAEDALUS_PROPS.put(prop, registerBlock(prop.id(), blockProperties -> new DaedalusPropBlock(blockProperties, prop), properties, true));
         }
     }
 
@@ -1573,11 +1523,11 @@ public class VoidHeartBlocks
         PALLID_CORAL_BLOCK = registerCoralBlock("pallid_coral_block", MapColor.QUARTZ, 0);
         VIOLET_CORAL_BLOCK = registerCoralBlock("violet_coral_block", MapColor.COLOR_PURPLE, 0);
         LUMEN_CORAL_BLOCK = registerCoralBlock("lumen_coral_block", MapColor.DIAMOND, 7);
-        PALLID_CORAL = registerGrowth("pallid_coral", MapColor.QUARTZ, 0, 14, 14);
+        PALLID_CORAL = registerGrowth("pallid_coral", MapColor.QUARTZ, 0, 12, 14);
         VIOLET_CORAL = registerGrowth("violet_coral", MapColor.COLOR_PURPLE, 0, 14, 14);
-        LUMEN_CORAL = registerGrowth("lumen_coral", MapColor.DIAMOND, 8, 14, 14);
-        GLOW_ALGAE = registerGrowth("glow_algae", MapColor.COLOR_CYAN, 6, 2, 16);
-        BARNACLE_CRUST = registerGrowth("barnacle_crust", MapColor.TERRACOTTA_WHITE, 0, 2, 16);
+        LUMEN_CORAL = registerGrowth("lumen_coral", MapColor.DIAMOND, 8, 12, 14);
+        GLOW_ALGAE = registerGrowth("glow_algae", MapColor.COLOR_CYAN, 6, 1, 16);
+        BARNACLE_CRUST = registerGrowth("barnacle_crust", MapColor.TERRACOTTA_WHITE, 0, 1, 16);
         STILL_ANEMONE = registerGrowth("still_anemone", MapColor.COLOR_PINK, 5, 10, 12);
 
         STILL_KELP = registerBlock("still_kelp", properties -> new StrandPlantBlock(Direction.UP, properties), plantProperties(MapColor.COLOR_GREEN, 0), true);
@@ -1765,22 +1715,22 @@ public class VoidHeartBlocks
 
     private static Block registerSmallBundle(String crystal, MapColor color, int light, float height)
     {
-        return registerBundle("small_" + crystal + "_bundle", color, SoundType.SMALL_AMETHYST_BUD, light, height, 4);
+        return registerBundle("small_" + crystal + "_bundle", color, SoundType.SMALL_AMETHYST_BUD, light, height, 8);
     }
 
     private static Block registerMediumBundle(String crystal, MapColor color, int light, float height)
     {
-        return registerBundle("medium_" + crystal + "_bundle", color, SoundType.MEDIUM_AMETHYST_BUD, light, height, 2);
+        return registerBundle("medium_" + crystal + "_bundle", color, SoundType.MEDIUM_AMETHYST_BUD, light, height, 12);
     }
 
     private static Block registerLargeBundle(String crystal, MapColor color, int light, float height)
     {
-        return registerBundle("large_" + crystal + "_bundle", color, SoundType.AMETHYST_CLUSTER, light, height, 2);
+        return registerBundle("large_" + crystal + "_bundle", color, SoundType.AMETHYST_CLUSTER, light, height, 12);
     }
 
-    private static Block registerBundle(String name, MapColor color, SoundType sound, int light, float height, float inset)
+    private static Block registerBundle(String name, MapColor color, SoundType sound, int light, float height, float width)
     {
-        return registerBlock(name, properties -> new CrystalBundleBlock(height, inset, properties), BlockBehaviour.Properties.of()
+        return registerBlock(name, properties -> new CrystalBundleBlock(height, width, properties), BlockBehaviour.Properties.of()
                 .mapColor(color)
                 .forceSolidOn()
                 .noOcclusion()
