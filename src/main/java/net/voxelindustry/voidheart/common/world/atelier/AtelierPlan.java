@@ -1,5 +1,7 @@
 package net.voxelindustry.voidheart.common.world.atelier;
 
+import net.voxelindustry.voidheart.common.content.stainedglass.HungGlass;
+import net.voxelindustry.voidheart.common.content.stainedglass.StainedGlass;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import net.voxelindustry.voidheart.common.world.daedalus.Compass;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayLevels;
@@ -53,6 +55,8 @@ public final class AtelierPlan
     public static final int MOUTH_X0 = 53, MOUTH_X1 = 59, MOUTH_HEIGHT = 7;
 
     public static final int REWARD_X = CENTRE_X, REWARD_Y = FOUNDRY_FLOOR + 1, REWARD_Z = 12;
+    /** The window in the vault's back wall, over what it was built to keep. */
+    public static final HungGlass WINDOW_GLASS = new HungGlass(StainedGlass.WORLD_TREE, CENTRE_X - 2, FOUNDRY_FLOOR + 3, 3, Compass.SOUTH);
     public static final int DIARY_X  = 52, DIARY_Y = OBSERVATORY_FLOOR + 1, DIARY_Z = 12;
 
     static final int TUBE_GATE_WIDTH  = 3;
@@ -167,6 +171,8 @@ public final class AtelierPlan
     private final byte[] cells = new byte[WIDTH * LENGTH * HEIGHT];
     /** The props standing in the air of the plan, by place: which prop, which of its pieces, and the way it faces. */
     private final Int2IntOpenHashMap props = new Int2IntOpenHashMap();
+    /** Where a lamp hung before the window took its place, as it still does in ateliers written before the window. */
+    private final List<int[]> takenLamps = new ArrayList<>();
     private final List<AtelierRoom> rooms = new ArrayList<>();
     private final List<Gate> gates = new ArrayList<>();
     private final List<Way> ways = new ArrayList<>();
@@ -207,6 +213,12 @@ public final class AtelierPlan
         if (!inside(x, y, z))
             return NO_PROP;
         return props.get(index(x, y, z));
+    }
+
+    /** @return where only an atelier written before the vault's window has a lamp, each as x, y and z */
+    List<int[]> takenLamps()
+    {
+        return takenLamps;
     }
 
     public static boolean isUnderwayProp(int placed)
@@ -451,6 +463,24 @@ public final class AtelierPlan
         opticsGrindery();
         shell();
         AtelierFurnisher.furnish(this);
+        glaze();
+    }
+
+    /**
+     * Sets the window into the vault's back wall, lit from a hollow behind it, once everything is furnished, taking down the lamp that hung there, so that every other lamp stays where
+     * ateliers written before the window have theirs.
+     */
+    private void glaze()
+    {
+        WINDOW_GLASS.forEach((x, y, z, tile) ->
+        {
+            set(x, y, z, WINDOW);
+            set(x - Compass.dx(WINDOW_GLASS.facing()), y, z - Compass.dz(WINDOW_GLASS.facing()), WINDOW_HOLLOW);
+            int beforeX = x + Compass.dx(WINDOW_GLASS.facing()), beforeZ = z + Compass.dz(WINDOW_GLASS.facing());
+            int taken = props.remove(index(beforeX, y, beforeZ));
+            if (taken != NO_PROP && !isUnderwayProp(taken) && AtelierProp.of(propOrdinal(taken)).isLamp())
+                takenLamps.add(new int[] { beforeX, y, beforeZ });
+        });
     }
 
     /** The Orrery Hall: the star chart over its steam line, the drum round it, the balcony, the piers and the plinths that give cover. */

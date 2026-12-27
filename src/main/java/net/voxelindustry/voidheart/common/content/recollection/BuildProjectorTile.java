@@ -131,6 +131,9 @@ public class BuildProjectorTile extends TileBase
             return 0;
         if (state.hasProperty(BlockStateProperties.BED_PART) && state.getValue(BlockStateProperties.BED_PART) == BedPart.FOOT)
             return 0;
+        // A window is one item however many blocks it fills
+        if (state.getBlock() instanceof net.voxelindustry.voidheart.common.content.stainedglass.StainedGlassBlock window)
+            return window.tileOf(state) == 0 ? 1 : 0;
         if (state.hasProperty(BlockStateProperties.SLAB_TYPE) && state.getValue(BlockStateProperties.SLAB_TYPE) == SlabType.DOUBLE)
             return 2;
         for (var count : COUNTS)

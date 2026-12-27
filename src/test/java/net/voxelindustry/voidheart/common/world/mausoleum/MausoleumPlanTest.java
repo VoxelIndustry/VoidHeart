@@ -170,4 +170,24 @@ class MausoleumPlanTest
     {
         return ((long) x << 40) | ((long) y << 20) | z;
     }
+
+    /** Each window takes the place of plain wall alone, with open hall before it and stone behind it. */
+    @Test
+    void itsWindowsAreSetIntoWholeWall()
+    {
+        var plan = MausoleumPlan.generate(SEED);
+        for (var window : MausoleumPlan.WINDOWS)
+        {
+            int dx = Compass.dx(window.facing()), dz = Compass.dz(window.facing());
+            window.forEach((x, y, z, tile) ->
+            {
+                var material = plan.material(x, y, z);
+                assertTrue(material == MausoleumMaterial.WALL || material == MausoleumMaterial.WALL_CRACKED, material + " at " + x + ", " + y + ", " + z);
+                assertEquals(AIR, plan.material(x + dx, y, z + dz), "Something stands before a window");
+                // The placer hollows out the block behind, so what lies round and behind that must be stone
+                for (int[] step : new int[][] { { -dx, 0, -dz }, { -2 * dx, 0, -2 * dz }, { -dx - dz, 0, -dz - dx }, { -dx + dz, 0, -dz + dx }, { -dx, 1, -dz }, { -dx, -1, -dz } })
+                    assertNotEquals(AIR, plan.material(x + step[0], y + step[1], z + step[2]), "A window opens a wall");
+            });
+        }
+    }
 }

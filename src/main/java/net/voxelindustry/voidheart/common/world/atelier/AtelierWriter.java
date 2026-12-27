@@ -14,6 +14,7 @@ import net.voxelindustry.voidheart.common.content.atelier.AtelierLockBlock;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierPropBlock;
 import net.voxelindustry.voidheart.common.content.atelier.TubeLatticeBlock;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayPropBlock;
+import net.voxelindustry.voidheart.common.content.stainedglass.StainedGlassContent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.world.daedalus.Compass;
 import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
@@ -31,6 +32,7 @@ import static net.voxelindustry.voidheart.common.world.atelier.AtelierMaterial.*
 public final class AtelierWriter
 {
     private static final int SECTION = 16;
+    private static final int WINDOW_LIGHT = 13;
     private static final int SECTIONS = UnderwayLevels.HEIGHT / SECTION;
     private static final Direction[] FACING = { Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST };
 
@@ -158,6 +160,7 @@ public final class AtelierWriter
                 }
                 yield Blocks.AIR.defaultBlockState();
             }
+            case WINDOW -> StainedGlassContent.state(AtelierPlan.WINDOW_GLASS, site.toWorld(AtelierPlan.WINDOW_GLASS.facing()), AtelierPlan.WINDOW_GLASS.tileAt(x, y, z));
             default -> states[material.ordinal()];
         };
     }
@@ -210,6 +213,7 @@ public final class AtelierWriter
         built[CORNICE.ordinal()] = VoidHeartBlocks.ATELIER_CORNICE.defaultBlockState();
         built[RAILING.ordinal()] = VoidHeartBlocks.ATELIER_RAILING.defaultBlockState();
         built[PLINTH.ordinal()] = VoidHeartBlocks.ATELIER_PLINTH.defaultBlockState();
+        built[WINDOW_HOLLOW.ordinal()] = StainedGlassContent.glow(WINDOW_LIGHT);
         built[SOIL.ordinal()] = Blocks.GRASS_BLOCK.defaultBlockState();
         var stairs = VoidHeartBlocks.ATELIER_STAIRS.defaultBlockState();
         for (int direction = 0; direction < Compass.COUNT; direction++)

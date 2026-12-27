@@ -318,4 +318,19 @@ class AtelierPlanTest
                 }
         assertThat(plinths).isEqualTo(4 * 9);
     }
+
+    /** The window over the vault's reward opens nothing: stone behind it, the vault before it and no prop on it or in front of it. */
+    @Test
+    void theVaultsWindowIsSetIntoItsBackWall()
+    {
+        var window = AtelierPlan.WINDOW_GLASS;
+        window.forEach((x, y, z, tile) ->
+        {
+            assertThat(plan.material(x, y, z)).as("%d %d %d", x, y, z).isEqualTo(AtelierMaterial.WINDOW);
+            assertThat(plan.material(x, y, z - 1)).as("behind %d %d %d", x, y, z).isEqualTo(AtelierMaterial.WINDOW_HOLLOW);
+            assertThat(plan.material(x, y, z - 2)).as("behind the hollow at %d %d %d", x, y, z).isEqualTo(AtelierMaterial.ASHLAR);
+            assertThat(plan.material(x, y, z + 1)).as("before %d %d %d", x, y, z).isEqualTo(AtelierMaterial.AIR);
+            assertThat(plan.prop(x, y, z + 1)).as("prop before %d %d %d", x, y, z).isEqualTo(AtelierPlan.NO_PROP);
+        });
+    }
 }

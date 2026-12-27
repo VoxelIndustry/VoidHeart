@@ -1,0 +1,529 @@
+{
+  "variants": {
+    "facing=east,tile=0": {
+      "model": "voidheart:block/world_tree_window_0",
+      "y": 270
+    },
+    "facing=east,tile=1": {
+      "model": "voidheart:block/world_tree_window_1",
+      "y": 270
+    },
+    "facing=east,tile=10": {
+      "model": "voidheart:block/world_tree_window_10",
+      "y": 270
+    },
+    "facing=east,tile=11": {
+      "model": "voidheart:block/world_tree_window_11",
+      "y": 270
+    },
+    "facing=east,tile=12": {
+      "model": "voidheart:block/world_tree_window_12",
+      "y": 270
+    },
+    "facing=east,tile=13": {
+      "model": "voidheart:block/world_tree_window_13",
+      "y": 270
+    },
+    "facing=east,tile=14": {
+      "model": "voidheart:block/world_tree_window_14",
+      "y": 270
+    },
+    "facing=east,tile=15": {
+      "model": "voidheart:block/world_tree_window_15",
+      "y": 270
+    },
+    "facing=east,tile=16": {
+      "model": "voidheart:block/world_tree_window_16",
+      "y": 270
+    },
+    "facing=east,tile=17": {
+      "model": "voidheart:block/world_tree_window_17",
+      "y": 270
+    },
+    "facing=east,tile=18": {
+      "model": "voidheart:block/world_tree_window_18",
+      "y": 270
+    },
+    "facing=east,tile=19": {
+      "model": "voidheart:block/world_tree_window_19",
+      "y": 270
+    },
+    "facing=east,tile=2": {
+      "model": "voidheart:block/world_tree_window_2",
+      "y": 270
+    },
+    "facing=east,tile=20": {
+      "model": "voidheart:block/world_tree_window_20",
+      "y": 270
+    },
+    "facing=east,tile=21": {
+      "model": "voidheart:block/world_tree_window_21",
+      "y": 270
+    },
+    "facing=east,tile=22": {
+      "model": "voidheart:block/world_tree_window_22",
+      "y": 270
+    },
+    "facing=east,tile=23": {
+      "model": "voidheart:block/world_tree_window_23",
+      "y": 270
+    },
+    "facing=east,tile=24": {
+      "model": "voidheart:block/world_tree_window_24",
+      "y": 270
+    },
+    "facing=east,tile=25": {
+      "model": "voidheart:block/world_tree_window_25",
+      "y": 270
+    },
+    "facing=east,tile=26": {
+      "model": "voidheart:block/world_tree_window_26",
+      "y": 270
+    },
+    "facing=east,tile=27": {
+      "model": "voidheart:block/world_tree_window_27",
+      "y": 270
+    },
+    "facing=east,tile=28": {
+      "model": "voidheart:block/world_tree_window_28",
+      "y": 270
+    },
+    "facing=east,tile=29": {
+      "model": "voidheart:block/world_tree_window_29",
+      "y": 270
+    },
+    "facing=east,tile=3": {
+      "model": "voidheart:block/world_tree_window_3",
+      "y": 270
+    },
+    "facing=east,tile=30": {
+      "model": "voidheart:block/world_tree_window_30",
+      "y": 270
+    },
+    "facing=east,tile=31": {
+      "model": "voidheart:block/world_tree_window_31",
+      "y": 270
+    },
+    "facing=east,tile=32": {
+      "model": "voidheart:block/world_tree_window_32",
+      "y": 270
+    },
+    "facing=east,tile=33": {
+      "model": "voidheart:block/world_tree_window_33",
+      "y": 270
+    },
+    "facing=east,tile=34": {
+      "model": "voidheart:block/world_tree_window_34",
+      "y": 270
+    },
+    "facing=east,tile=4": {
+      "model": "voidheart:block/world_tree_window_4",
+      "y": 270
+    },
+    "facing=east,tile=5": {
+      "model": "voidheart:block/world_tree_window_5",
+      "y": 270
+    },
+    "facing=east,tile=6": {
+      "model": "voidheart:block/world_tree_window_6",
+      "y": 270
+    },
+    "facing=east,tile=7": {
+      "model": "voidheart:block/world_tree_window_7",
+      "y": 270
+    },
+    "facing=east,tile=8": {
+      "model": "voidheart:block/world_tree_window_8",
+      "y": 270
+    },
+    "facing=east,tile=9": {
+      "model": "voidheart:block/world_tree_window_9",
+      "y": 270
+    },
+    "facing=north,tile=0": {
+      "model": "voidheart:block/world_tree_window_0",
+      "y": 180
+    },
+    "facing=north,tile=1": {
+      "model": "voidheart:block/world_tree_window_1",
+      "y": 180
+    },
+    "facing=north,tile=10": {
+      "model": "voidheart:block/world_tree_window_10",
+      "y": 180
+    },
+    "facing=north,tile=11": {
+      "model": "voidheart:block/world_tree_window_11",
+      "y": 180
+    },
+    "facing=north,tile=12": {
+      "model": "voidheart:block/world_tree_window_12",
+      "y": 180
+    },
+    "facing=north,tile=13": {
+      "model": "voidheart:block/world_tree_window_13",
+      "y": 180
+    },
+    "facing=north,tile=14": {
+      "model": "voidheart:block/world_tree_window_14",
+      "y": 180
+    },
+    "facing=north,tile=15": {
+      "model": "voidheart:block/world_tree_window_15",
+      "y": 180
+    },
+    "facing=north,tile=16": {
+      "model": "voidheart:block/world_tree_window_16",
+      "y": 180
+    },
+    "facing=north,tile=17": {
+      "model": "voidheart:block/world_tree_window_17",
+      "y": 180
+    },
+    "facing=north,tile=18": {
+      "model": "voidheart:block/world_tree_window_18",
+      "y": 180
+    },
+    "facing=north,tile=19": {
+      "model": "voidheart:block/world_tree_window_19",
+      "y": 180
+    },
+    "facing=north,tile=2": {
+      "model": "voidheart:block/world_tree_window_2",
+      "y": 180
+    },
+    "facing=north,tile=20": {
+      "model": "voidheart:block/world_tree_window_20",
+      "y": 180
+    },
+    "facing=north,tile=21": {
+      "model": "voidheart:block/world_tree_window_21",
+      "y": 180
+    },
+    "facing=north,tile=22": {
+      "model": "voidheart:block/world_tree_window_22",
+      "y": 180
+    },
+    "facing=north,tile=23": {
+      "model": "voidheart:block/world_tree_window_23",
+      "y": 180
+    },
+    "facing=north,tile=24": {
+      "model": "voidheart:block/world_tree_window_24",
+      "y": 180
+    },
+    "facing=north,tile=25": {
+      "model": "voidheart:block/world_tree_window_25",
+      "y": 180
+    },
+    "facing=north,tile=26": {
+      "model": "voidheart:block/world_tree_window_26",
+      "y": 180
+    },
+    "facing=north,tile=27": {
+      "model": "voidheart:block/world_tree_window_27",
+      "y": 180
+    },
+    "facing=north,tile=28": {
+      "model": "voidheart:block/world_tree_window_28",
+      "y": 180
+    },
+    "facing=north,tile=29": {
+      "model": "voidheart:block/world_tree_window_29",
+      "y": 180
+    },
+    "facing=north,tile=3": {
+      "model": "voidheart:block/world_tree_window_3",
+      "y": 180
+    },
+    "facing=north,tile=30": {
+      "model": "voidheart:block/world_tree_window_30",
+      "y": 180
+    },
+    "facing=north,tile=31": {
+      "model": "voidheart:block/world_tree_window_31",
+      "y": 180
+    },
+    "facing=north,tile=32": {
+      "model": "voidheart:block/world_tree_window_32",
+      "y": 180
+    },
+    "facing=north,tile=33": {
+      "model": "voidheart:block/world_tree_window_33",
+      "y": 180
+    },
+    "facing=north,tile=34": {
+      "model": "voidheart:block/world_tree_window_34",
+      "y": 180
+    },
+    "facing=north,tile=4": {
+      "model": "voidheart:block/world_tree_window_4",
+      "y": 180
+    },
+    "facing=north,tile=5": {
+      "model": "voidheart:block/world_tree_window_5",
+      "y": 180
+    },
+    "facing=north,tile=6": {
+      "model": "voidheart:block/world_tree_window_6",
+      "y": 180
+    },
+    "facing=north,tile=7": {
+      "model": "voidheart:block/world_tree_window_7",
+      "y": 180
+    },
+    "facing=north,tile=8": {
+      "model": "voidheart:block/world_tree_window_8",
+      "y": 180
+    },
+    "facing=north,tile=9": {
+      "model": "voidheart:block/world_tree_window_9",
+      "y": 180
+    },
+    "facing=south,tile=0": {
+      "model": "voidheart:block/world_tree_window_0"
+    },
+    "facing=south,tile=1": {
+      "model": "voidheart:block/world_tree_window_1"
+    },
+    "facing=south,tile=10": {
+      "model": "voidheart:block/world_tree_window_10"
+    },
+    "facing=south,tile=11": {
+      "model": "voidheart:block/world_tree_window_11"
+    },
+    "facing=south,tile=12": {
+      "model": "voidheart:block/world_tree_window_12"
+    },
+    "facing=south,tile=13": {
+      "model": "voidheart:block/world_tree_window_13"
+    },
+    "facing=south,tile=14": {
+      "model": "voidheart:block/world_tree_window_14"
+    },
+    "facing=south,tile=15": {
+      "model": "voidheart:block/world_tree_window_15"
+    },
+    "facing=south,tile=16": {
+      "model": "voidheart:block/world_tree_window_16"
+    },
+    "facing=south,tile=17": {
+      "model": "voidheart:block/world_tree_window_17"
+    },
+    "facing=south,tile=18": {
+      "model": "voidheart:block/world_tree_window_18"
+    },
+    "facing=south,tile=19": {
+      "model": "voidheart:block/world_tree_window_19"
+    },
+    "facing=south,tile=2": {
+      "model": "voidheart:block/world_tree_window_2"
+    },
+    "facing=south,tile=20": {
+      "model": "voidheart:block/world_tree_window_20"
+    },
+    "facing=south,tile=21": {
+      "model": "voidheart:block/world_tree_window_21"
+    },
+    "facing=south,tile=22": {
+      "model": "voidheart:block/world_tree_window_22"
+    },
+    "facing=south,tile=23": {
+      "model": "voidheart:block/world_tree_window_23"
+    },
+    "facing=south,tile=24": {
+      "model": "voidheart:block/world_tree_window_24"
+    },
+    "facing=south,tile=25": {
+      "model": "voidheart:block/world_tree_window_25"
+    },
+    "facing=south,tile=26": {
+      "model": "voidheart:block/world_tree_window_26"
+    },
+    "facing=south,tile=27": {
+      "model": "voidheart:block/world_tree_window_27"
+    },
+    "facing=south,tile=28": {
+      "model": "voidheart:block/world_tree_window_28"
+    },
+    "facing=south,tile=29": {
+      "model": "voidheart:block/world_tree_window_29"
+    },
+    "facing=south,tile=3": {
+      "model": "voidheart:block/world_tree_window_3"
+    },
+    "facing=south,tile=30": {
+      "model": "voidheart:block/world_tree_window_30"
+    },
+    "facing=south,tile=31": {
+      "model": "voidheart:block/world_tree_window_31"
+    },
+    "facing=south,tile=32": {
+      "model": "voidheart:block/world_tree_window_32"
+    },
+    "facing=south,tile=33": {
+      "model": "voidheart:block/world_tree_window_33"
+    },
+    "facing=south,tile=34": {
+      "model": "voidheart:block/world_tree_window_34"
+    },
+    "facing=south,tile=4": {
+      "model": "voidheart:block/world_tree_window_4"
+    },
+    "facing=south,tile=5": {
+      "model": "voidheart:block/world_tree_window_5"
+    },
+    "facing=south,tile=6": {
+      "model": "voidheart:block/world_tree_window_6"
+    },
+    "facing=south,tile=7": {
+      "model": "voidheart:block/world_tree_window_7"
+    },
+    "facing=south,tile=8": {
+      "model": "voidheart:block/world_tree_window_8"
+    },
+    "facing=south,tile=9": {
+      "model": "voidheart:block/world_tree_window_9"
+    },
+    "facing=west,tile=0": {
+      "model": "voidheart:block/world_tree_window_0",
+      "y": 90
+    },
+    "facing=west,tile=1": {
+      "model": "voidheart:block/world_tree_window_1",
+      "y": 90
+    },
+    "facing=west,tile=10": {
+      "model": "voidheart:block/world_tree_window_10",
+      "y": 90
+    },
+    "facing=west,tile=11": {
+      "model": "voidheart:block/world_tree_window_11",
+      "y": 90
+    },
+    "facing=west,tile=12": {
+      "model": "voidheart:block/world_tree_window_12",
+      "y": 90
+    },
+    "facing=west,tile=13": {
+      "model": "voidheart:block/world_tree_window_13",
+      "y": 90
+    },
+    "facing=west,tile=14": {
+      "model": "voidheart:block/world_tree_window_14",
+      "y": 90
+    },
+    "facing=west,tile=15": {
+      "model": "voidheart:block/world_tree_window_15",
+      "y": 90
+    },
+    "facing=west,tile=16": {
+      "model": "voidheart:block/world_tree_window_16",
+      "y": 90
+    },
+    "facing=west,tile=17": {
+      "model": "voidheart:block/world_tree_window_17",
+      "y": 90
+    },
+    "facing=west,tile=18": {
+      "model": "voidheart:block/world_tree_window_18",
+      "y": 90
+    },
+    "facing=west,tile=19": {
+      "model": "voidheart:block/world_tree_window_19",
+      "y": 90
+    },
+    "facing=west,tile=2": {
+      "model": "voidheart:block/world_tree_window_2",
+      "y": 90
+    },
+    "facing=west,tile=20": {
+      "model": "voidheart:block/world_tree_window_20",
+      "y": 90
+    },
+    "facing=west,tile=21": {
+      "model": "voidheart:block/world_tree_window_21",
+      "y": 90
+    },
+    "facing=west,tile=22": {
+      "model": "voidheart:block/world_tree_window_22",
+      "y": 90
+    },
+    "facing=west,tile=23": {
+      "model": "voidheart:block/world_tree_window_23",
+      "y": 90
+    },
+    "facing=west,tile=24": {
+      "model": "voidheart:block/world_tree_window_24",
+      "y": 90
+    },
+    "facing=west,tile=25": {
+      "model": "voidheart:block/world_tree_window_25",
+      "y": 90
+    },
+    "facing=west,tile=26": {
+      "model": "voidheart:block/world_tree_window_26",
+      "y": 90
+    },
+    "facing=west,tile=27": {
+      "model": "voidheart:block/world_tree_window_27",
+      "y": 90
+    },
+    "facing=west,tile=28": {
+      "model": "voidheart:block/world_tree_window_28",
+      "y": 90
+    },
+    "facing=west,tile=29": {
+      "model": "voidheart:block/world_tree_window_29",
+      "y": 90
+    },
+    "facing=west,tile=3": {
+      "model": "voidheart:block/world_tree_window_3",
+      "y": 90
+    },
+    "facing=west,tile=30": {
+      "model": "voidheart:block/world_tree_window_30",
+      "y": 90
+    },
+    "facing=west,tile=31": {
+      "model": "voidheart:block/world_tree_window_31",
+      "y": 90
+    },
+    "facing=west,tile=32": {
+      "model": "voidheart:block/world_tree_window_32",
+      "y": 90
+    },
+    "facing=west,tile=33": {
+      "model": "voidheart:block/world_tree_window_33",
+      "y": 90
+    },
+    "facing=west,tile=34": {
+      "model": "voidheart:block/world_tree_window_34",
+      "y": 90
+    },
+    "facing=west,tile=4": {
+      "model": "voidheart:block/world_tree_window_4",
+      "y": 90
+    },
+    "facing=west,tile=5": {
+      "model": "voidheart:block/world_tree_window_5",
+      "y": 90
+    },
+    "facing=west,tile=6": {
+      "model": "voidheart:block/world_tree_window_6",
+      "y": 90
+    },
+    "facing=west,tile=7": {
+      "model": "voidheart:block/world_tree_window_7",
+      "y": 90
+    },
+    "facing=west,tile=8": {
+      "model": "voidheart:block/world_tree_window_8",
+      "y": 90
+    },
+    "facing=west,tile=9": {
+      "model": "voidheart:block/world_tree_window_9",
+      "y": 90
+    }
+  }
+}

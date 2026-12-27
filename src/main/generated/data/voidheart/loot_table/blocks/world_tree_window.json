@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "condition": {
+            "type": "minecraft:match_block",
+            "blocks": "voidheart:world_tree_window",
+            "state": {
+              "tile": "0"
+            }
+          },
+          "name": "voidheart:world_tree_window"
+        }
+      ],
+      "rolls": 1
+    }
+  ]
+}

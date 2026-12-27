@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.world.shores;
 
+import net.voxelindustry.voidheart.common.content.stainedglass.StainedGlass;
 import net.voxelindustry.voidheart.common.world.daedalus.Compass;
 import org.junit.jupiter.api.Test;
 
@@ -637,6 +638,31 @@ class ShoresCitadelTest
                 for (int z = eye[2] + 1; z <= -citadel.forecourt(); z++)
                     assertThat(citadel.at(eye[0], eye[1], z, 0)).as("seed %d dominion %d clear at %d", seed, dominion, z)
                             .isIn(ShoresBuild.AIR, ShoresBuild.EMPTY);
+            }
+        }
+    }
+
+    /** By every throne but the sealed one its pilgrim's window stands on either side, the hall before it and the wall's outer stone behind it. */
+    @Test
+    void thronesHaveTheirPilgrimsWindows()
+    {
+        for (long seed : SEEDS)
+        {
+            var plan = ShoresPlan.of(seed);
+            for (int dominion = 0; dominion < ShoresPlan.DOMINIONS; dominion++)
+            {
+                var citadel = plan.citadel(dominion);
+                assertThat(citadel.windows()).as("seed %d dominion %d", seed, dominion).hasSize(citadel.bound() ? 0 : 2);
+                for (var window : citadel.windows())
+                {
+                    assertThat(window.glass()).isEqualTo(StainedGlass.of(plan.pilgrim(dominion)));
+                    window.forEach((x, y, z, tile) ->
+                    {
+                        assertThat(citadel.at(x, y, z, 0)).isEqualTo(ShoresBuild.WINDOW);
+                        assertThat(citadel.at(x, y, z - 1, 0)).isEqualTo(ShoresBuild.ASHLAR);
+                        assertThat(citadel.at(x, y, z + 1, 0)).isEqualTo(ShoresBuild.AIR);
+                    });
+                }
             }
         }
     }

@@ -1,5 +1,7 @@
 package net.voxelindustry.voidheart.common.world.mausoleum;
 
+import net.voxelindustry.voidheart.common.content.stainedglass.HungGlass;
+import net.voxelindustry.voidheart.common.content.stainedglass.StainedGlass;
 import net.voxelindustry.voidheart.common.world.daedalus.Compass;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusHash;
 import net.voxelindustry.voidheart.common.world.daedalus.ShroudGate;
@@ -66,6 +68,11 @@ public final class MausoleumPlan
     /** Where one comes in, between the gate and its altar, facing in. */
     public static final int ARRIVAL_X = AXIS, ARRIVAL_Z = GATE_Z + 2;
     public static final float ARRIVAL_YAW = 0;
+
+    /** The Pale Rider's windows, set into the hall's side walls over the false doors nearest the dais, each lit from a hollow a block deep behind it. */
+    public static final List<HungGlass> WINDOWS = List.of(
+            new HungGlass(StainedGlass.PALE_RIDER, HALL_X0 - 1, FLOOR_Y + 9, CHAMBER_ZS[3] + CHAMBER_LENGTH - 1, Compass.EAST),
+            new HungGlass(StainedGlass.PALE_RIDER, HALL_X1 + 1, FLOOR_Y + 9, CHAMBER_ZS[3], Compass.WEST));
 
     private static final long CRACK_SALT = 0x435241434BL;
     private static final int  CRACK_PERCENT = 7;

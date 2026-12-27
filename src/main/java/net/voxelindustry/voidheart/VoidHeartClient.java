@@ -634,6 +634,7 @@ public class VoidHeartClient implements ClientModInitializer
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.coalescence.CoalescenceContent.COALESCING_PLINTH_TILE, net.voxelindustry.voidheart.client.render.coalescence.CoalescingPlinthRender::new);
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.cathedral.CathedralContent.CENSER_TILE, net.voxelindustry.voidheart.client.render.cathedral.CenserRender::new);
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.cathedral.CathedralContent.LIGHT_SHAFT_TILE, net.voxelindustry.voidheart.client.render.cathedral.LightShaftRender::new);
+        BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.stainedglass.StainedGlassContent.TILE, net.voxelindustry.voidheart.client.render.stainedglass.StainedGlassLightRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.ARC_COLLAR, net.voxelindustry.voidheart.client.render.daedalus.ArcCollarRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.SWINGING_FLIGHT, net.voxelindustry.voidheart.client.render.daedalus.SwingingFlightRender::new);
         net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.render.GunlayerRangefinderRender.LAYER,
