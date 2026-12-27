@@ -1,0 +1,43 @@
+{
+  "ambientocclusion": false,
+  "elements": [
+    {
+      "faces": {
+        "north": {
+          "texture": "#window",
+          "uv": [
+            12.8,
+            6.4,
+            9.6,
+            9.6
+          ]
+        },
+        "south": {
+          "texture": "#window",
+          "uv": [
+            9.6,
+            6.4,
+            12.8,
+            9.6
+          ]
+        }
+      },
+      "from": [
+        0.0,
+        0.0,
+        8.0
+      ],
+      "shade": false,
+      "to": [
+        16.0,
+        16.0,
+        8.0
+      ]
+    }
+  ],
+  "textures": {
+    "came": "voidheart:block/stained_glass/came",
+    "particle": "voidheart:block/stained_glass/heart",
+    "window": "voidheart:block/stained_glass/heart"
+  }
+}

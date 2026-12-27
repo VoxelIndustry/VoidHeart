@@ -1,5 +1,7 @@
 package net.voxelindustry.voidheart.common.world.shores;
 
+import net.voxelindustry.voidheart.common.content.stainedglass.HungGlass;
+import net.voxelindustry.voidheart.common.content.stainedglass.StainedGlassContent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EntityBlock;
@@ -230,6 +232,7 @@ final class ShoresChunkWriter
                         }
                         var state = build == ShoresBuild.FELLED ? FelledMessBlock.of(((ShoresCitadel) structure).felledAt(x, y, z))
                                     : build == ShoresBuild.CRACKED ? ImpactAshlarBlock.of(((ShoresCitadel) structure).crackAt(x, y, z))
+                                    : build == ShoresBuild.WINDOW ? window((ShoresCitadel) structure, x, y, z)
                                     : state(build, y, sealed);
                         sections[chunk.getSectionIndex(y)].setBlockState(dx, y & (SECTION - 1), dz, state, false);
                         if (state.getBlock() instanceof EntityBlock block)
@@ -245,6 +248,17 @@ final class ShoresChunkWriter
         }
     }
 
+    private static BlockState window(ShoresCitadel citadel, int x, int y, int z)
+    {
+        for (var window : citadel.windows())
+        {
+            int tile = window.tileAt(x, y, z);
+            if (tile != HungGlass.NONE)
+                return StainedGlassContent.state(window, window.facing(), tile);
+        }
+        throw new IllegalStateException("No window of the citadel stands at " + x + ", " + y + ", " + z);
+    }
+
     /**
      * @param sealed whether it is part of a citadel, built of the stone nothing breaks, rather than of the way, which can be quarried
      */
@@ -256,6 +270,7 @@ final class ShoresChunkWriter
         return switch (build)
         {
             case EMPTY, AIR, WRECK, CAMP, TRANSPORT, RELIEF, CHAIN, MOORED, SARCOPHAGUS, MENHIR, URN, BARQUE, AVENUE, STELA, ALMS, CENSER, BELL, HOLD, SURVEY, FELLED, CRACKED,
+                    WINDOW,
                     ALLICIUM
                     -> Blocks.AIR.defaultBlockState();
             case CRUST -> ShoresContent.TARN_CRUST.defaultBlockState();

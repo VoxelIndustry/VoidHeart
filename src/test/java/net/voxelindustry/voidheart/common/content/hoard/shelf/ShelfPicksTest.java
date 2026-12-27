@@ -62,4 +62,29 @@ class ShelfPicksTest
     {
         assertThat(ShelfPicks.pick(NONE, places("oil", null, null, null), List.of("oil", "elixir"), List.of("elixir"))).containsExactly("elixir", null, null, null);
     }
+
+    @Test
+    void kindsOfAShelfNearby_areLeftToIt()
+    {
+        var near = new ShelfPicks.Near<>(places("kept", null, null, null), places(null, "a", null, null), false);
+
+        assertThat(ShelfPicks.elsewhere(NONE, List.of(near))).containsExactlyInAnyOrder("kept", "a");
+    }
+
+    @Test
+    void kindBothShow_staysOnTheLeadingShelfAlone()
+    {
+        var both = places("a", null, null, null);
+
+        assertThat(ShelfPicks.elsewhere(both, List.of(new ShelfPicks.Near<>(NONE, both, true)))).containsExactly("a");
+        assertThat(ShelfPicks.elsewhere(both, List.of(new ShelfPicks.Near<>(NONE, both, false)))).isEmpty();
+    }
+
+    @Test
+    void kindKeptNearby_isGivenUpToItWhicheverLeads()
+    {
+        var kept = places("a", null, null, null);
+
+        assertThat(ShelfPicks.elsewhere(kept, List.of(new ShelfPicks.Near<>(kept, kept, false)))).containsExactly("a");
+    }
 }

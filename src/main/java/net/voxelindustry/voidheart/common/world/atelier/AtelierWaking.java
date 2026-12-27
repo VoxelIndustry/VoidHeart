@@ -72,6 +72,9 @@ public final class AtelierWaking
                 }
             }
         }
+        // Lit wherever one still hangs: an event finding no lamp at its place does nothing
+        for (int[] lamp : plan.takenLamps())
+            afterTheFight.add(new Event(Kind.LAMP, lamp[0], lamp[1], lamp[2], true));
         at(tick(distance[index(CENTRE_X, CROWN_Y, CENTRE_Z)], farthest), new Event(Kind.ORRERY, CENTRE_X, ORRERY_Y, CENTRE_Z, true));
         while (!byTick.isEmpty() && byTick.getLast().isEmpty())
             byTick.removeLast();

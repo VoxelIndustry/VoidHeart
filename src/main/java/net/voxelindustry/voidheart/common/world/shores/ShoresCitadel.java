@@ -1,5 +1,7 @@
 package net.voxelindustry.voidheart.common.world.shores;
 
+import net.voxelindustry.voidheart.common.content.stainedglass.HungGlass;
+import net.voxelindustry.voidheart.common.content.stainedglass.StainedGlass;
 import net.voxelindustry.voidheart.common.world.daedalus.Compass;
 
 import java.util.ArrayList;
@@ -71,6 +73,8 @@ public final class ShoresCitadel implements ShoresStructure
     static final int FIRST_BAY     = 26, BAY = 8, LAST_BAY = 82;
     static final int LANCET_LOW    = 10, LANCET_HIGH = 21;
     static final int TURRET_TOP    = 44;
+    /** Where the windows by the throne begin, out from the axis and over the hall's floor. */
+    static final int WINDOW_U      = 6, WINDOW_LOW = 9;
     static final int DAIS_V0       = 73, DAIS_V1 = 82, DAIS_HALF = 8, DAIS_STAIR_HALF = 6;
     /** How high the dais stands over the hall's floor. */
     public static final int DAIS_RISE = 3;
@@ -157,6 +161,7 @@ public final class ShoresCitadel implements ShoresStructure
     private final List<ShoresRelief> friezes = new ArrayList<>();
     private final boolean[]  steleAt;
     private final byte[]     grid;
+    private final List<HungGlass> windows = new ArrayList<>();
     private final List<FelledMess>            felled      = new ArrayList<>();
     private final Map<Spot, FelledMess.Cell>  felledCells = new HashMap<>();
     private final Map<Spot, MessImpact.Crack> cracks      = new HashMap<>();
@@ -242,6 +247,12 @@ public final class ShoresCitadel implements ShoresStructure
     public List<FelledMess> felled()
     {
         return Collections.unmodifiableList(felled);
+    }
+
+    /** The windows either side of its throne that show its pilgrim, none by the sealed one, in world coordinates. */
+    public List<HungGlass> windows()
+    {
+        return Collections.unmodifiableList(windows);
     }
 
     /** The part of a felled automaton at a block {@link #at} calls {@link ShoresBuild#FELLED}. */
@@ -879,6 +890,8 @@ public final class ShoresCitadel implements ShoresStructure
             set(LECTERN_U, LECTERN_V, DAIS_RISE, LECTERN);
         }
 
+        glaze();
+
         int spireTop = SPIRE_TOP + 2 * lift;
         box(-SPIRE_HALF, SPIRE_HALF, SPIRE_V0, SPIRE_V1, 0, spireTop, ASHLAR);
         cap(-SPIRE_HALF, SPIRE_HALF, SPIRE_V0, SPIRE_V1, spireTop + 1);
@@ -889,6 +902,19 @@ public final class ShoresCitadel implements ShoresStructure
             niche(-SPIRE_HALF, SPIRE_V0 + 3, h);
             niche(-SPIRE_HALF, SPIRE_V1 - 3, h);
             niche(0, SPIRE_V1, h);
+        }
+    }
+
+    /** Sets a window of the throne's pilgrim into the hall's far wall on either side of it, the wall's outer stone left whole behind. */
+    private void glaze()
+    {
+        var glass = StainedGlass.of(plan.pilgrim(dominion));
+        if (glass == null)
+            return;
+        for (int u : new int[] { -WINDOW_U - glass.width() + 1, WINDOW_U })
+        {
+            box(u, u + glass.width() - 1, HALL_V1 - 1, HALL_V1 - 1, WINDOW_LOW, WINDOW_LOW + glass.height() - 1, WINDOW);
+            windows.add(new HungGlass(glass, axis + u, level + WINDOW_LOW, -(forecourt + HALL_V1 - 1), Compass.SOUTH));
         }
     }
 

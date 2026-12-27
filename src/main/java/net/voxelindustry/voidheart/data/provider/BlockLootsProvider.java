@@ -24,6 +24,8 @@ import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.predicates.MatchBlock;
 import net.voxelindustry.voidheart.common.content.geode.GeodeClusterBlock;
 import net.voxelindustry.voidheart.common.content.geode.GeodeContent;
+import net.voxelindustry.voidheart.common.content.stainedglass.StainedGlass;
+import net.voxelindustry.voidheart.common.content.stainedglass.StainedGlassContent;
 import net.voxelindustry.voidheart.common.content.geode.GeodeCrystal;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricBlockLootSubProvider;
@@ -179,6 +181,7 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
                         .apply(SetItemCountFunction.setCount(ContextIntProviders.between(1, 2))))))
                 .withPool(applyExplosionCondition(block, LootPool.lootPool().add(LootItem.lootTableItem(ShoresContent.TIDE_GLASS)))));
         dropGeode();
+        dropStainedGlass();
         dropTheatre();
         dropFoundry();
         dropCathedral();
@@ -276,6 +279,19 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
     {
         return createSingleItemTable(SaltPitsContent.COVETOUS_COPPER_NUGGET, ContextIntProviders.between(1, 3))
                 .apply(ApplyBonusCount.addOreBonusCount(enchantments.getOrThrow(Enchantments.FORTUNE)));
+    }
+
+    /** A window comes out whole, whichever of its blocks is broken, so only its first drops it. */
+    private void dropStainedGlass()
+    {
+        dropSelf(StainedGlassContent.LEADED_GLASS);
+        dropSelf(StainedGlassContent.LEADED_GLASS_PANE);
+        for (var glass : StainedGlass.ALL)
+        {
+            var window = StainedGlassContent.window(glass);
+            add(window, block -> LootTable.lootTable().withPool(applyExplosionCondition(block, LootPool.lootPool().add(LootItem.lootTableItem(block)
+                    .when(MatchBlock.blockMatches(this.blocks, block, StatePropertiesPredicate.Builder.properties().hasProperty(window.tileProperty(), 0)))))));
+        }
     }
 
     /**

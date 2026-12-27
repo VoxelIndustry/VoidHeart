@@ -176,6 +176,25 @@ public class RecipesProvider extends FabricRecipeProvider
                     .save(output);
         }
 
+        /** Glass leaded with sloth's lead, which a stonecutter cuts into any of the windows. */
+        private void buildStainedGlass()
+        {
+            var leaded = net.voxelindustry.voidheart.common.content.stainedglass.StainedGlassContent.LEADED_GLASS;
+            shaped(RecipeCategory.BUILDING_BLOCKS, leaded, 8)
+                    .pattern("GGG").pattern("GLG").pattern("GGG")
+                    .define('G', Items.GLASS)
+                    .define('L', VoidHeartItems.LISTLESS_LEAD_INGOT)
+                    .unlockedBy(getHasName(VoidHeartItems.LISTLESS_LEAD_INGOT), has(VoidHeartItems.LISTLESS_LEAD_INGOT))
+                    .save(output);
+            shaped(RecipeCategory.DECORATIONS, net.voxelindustry.voidheart.common.content.stainedglass.StainedGlassContent.LEADED_GLASS_PANE, 16)
+                    .pattern("GGG").pattern("GGG")
+                    .define('G', leaded)
+                    .unlockedBy(getHasName(leaded), has(leaded))
+                    .save(output);
+            for (var glass : net.voxelindustry.voidheart.common.content.stainedglass.StainedGlass.ALL)
+                stonecutterResultFromBase(RecipeCategory.DECORATIONS, net.voxelindustry.voidheart.common.content.stainedglass.StainedGlassContent.window(glass), leaded);
+        }
+
         private void inlaid(Block inlaid, Item metal)
         {
             shaped(RecipeCategory.BUILDING_BLOCKS, inlaid, 8)
@@ -309,6 +328,7 @@ public class RecipesProvider extends FabricRecipeProvider
             smeltingResultFromBase(VoidHeartBlocks.VOIDSTONE_WEATHERED_PILLAR, VoidHeartBlocks.VOIDSTONE_PILLAR);
 
             buildDaedalusDecor();
+            buildStainedGlass();
 
             offerShatterForgeRecipe(Items.GOLD_INGOT, VoidHeartItems.RAVENOUS_GOLD_INGOT);
             offerShatterForgeRecipe(Items.IRON_INGOT, VoidHeartItems.ARROGANT_IRON_INGOT);

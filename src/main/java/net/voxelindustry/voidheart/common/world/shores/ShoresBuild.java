@@ -79,7 +79,9 @@ public enum ShoresBuild
     /** A bundle of allicium hung in a tomb's chamber, which the tomb itself says the size of. */
     ALLICIUM,
     /** The dark glass closing a throne hall's lancets. */
-    GLASS;
+    GLASS,
+    /** A block of one of the windows by a throne showing its pilgrim, which the citadel itself says the window of. */
+    WINDOW;
 
     private static final ShoresBuild[] VALUES = values();
 

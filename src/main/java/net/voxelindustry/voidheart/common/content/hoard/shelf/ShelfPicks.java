@@ -7,16 +7,46 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * What a Hoard Shelf shows of its hoard: each place kept for a kind shows that kind alone, while any is held, and the others are filled from the kinds
- * its category follows. A kind shown stays where it stands until it runs out, however the counts move, and none is shown twice. Pure, so it is unit
- * tested.
+ * its category follows. A kind shown stays where it stands until it runs out, however the counts move. None is shown twice on it, nor filled in while a
+ * shelf of the same hoard near it has it, though two shelves may each keep a place for one kind. Pure, so it is unit tested.
  */
 public final class ShelfPicks
 {
     private ShelfPicks()
     {
+    }
+
+    /**
+     * Another shelf of the same hoard nearby.
+     *
+     * @param kept  the kinds it has places kept for and can show
+     * @param shown what each of its places shows
+     * @param leads whether it keeps a kind the category filled both with, as those set up apart may be
+     */
+    public record Near<T>(List<@Nullable T> kept, List<@Nullable T> shown, boolean leads)
+    {
+    }
+
+    /**
+     * @param shown what the shelf shows until now
+     * @return the kinds the shelves near it have, which its category leaves to them
+     */
+    public static <T> Set<T> elsewhere(List<@Nullable T> shown, Collection<Near<T>> near)
+    {
+        var elsewhere = new HashSet<T>();
+        for (var shelf : near)
+        {
+            elsewhere.addAll(shelf.kept());
+            for (var kind : shelf.shown())
+                if (shelf.leads() || !shown.contains(kind))
+                    elsewhere.add(kind);
+        }
+        elsewhere.remove(null);
+        return elsewhere;
     }
 
     /**
