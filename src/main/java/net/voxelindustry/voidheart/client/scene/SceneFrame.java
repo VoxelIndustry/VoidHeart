@@ -12,8 +12,11 @@ import net.voxelindustry.voidheart.common.content.abomination.AbominationDesign;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryMotion;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalCradleTile;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalKind;
+import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
+import net.voxelindustry.voidheart.common.content.essence.EssenceType;
 import net.voxelindustry.voidheart.common.content.rune.complex.GravingSpread;
 import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplex;
+import net.voxelindustry.voidheart.common.content.star.StarLook;
 import net.voxelindustry.voidheart.common.content.underway.KeyDefence;
 import net.voxelindustry.voidheart.common.content.underway.KeyMotion;
 import net.voxelindustry.voidheart.common.energy.pearl.HangingPearlTile;
@@ -47,6 +50,7 @@ import java.util.Map;
  * @param strikes  heads of an Armed glebe striking
  * @param thickets briars a root head threw up
  * @param pots     potted cuttings
+ * @param nurseries nurseries with what hangs in their mouths
  * @param beam     how formed the beam is, 0 when there is none to draw
  * @param forming  whether the beam is coming or going, which it draws differently
  * @param warm     ticks since the altar's void began warming, 0 when it does not show
@@ -57,7 +61,7 @@ public record SceneFrame(List<ShownBlock> blocks, List<ShownBlock> ghosts, List<
                          List<ShownReach> reaches, List<ShownLink> links, List<ShownOutline> outlines, List<ShownLabel> labels, List<ShownClick> clicks, List<ShownActor> actors,
                          List<ShownKey> keys, List<ShownCreature> creatures, List<ShownSpell> spells, List<ShownParticle> particles,
                          List<ShownComplex> complexes, List<ShownSeeThrough> seeThroughs, List<ShownPearl> pearls, List<ShownCradle> cradles, List<Scene.Lens> lenses,
-                         List<ShownStrike> strikes, List<ShownThicket> thickets, List<Scene.Pot> pots, float beam, boolean forming, int warm, int cool, @Nullable ShownRings rings)
+                         List<ShownStrike> strikes, List<ShownThicket> thickets, List<Scene.Pot> pots, List<ShownNursery> nurseries, float beam, boolean forming, int warm, int cool, @Nullable ShownRings rings)
 {
     private static final float APPEAR_TICKS    = 10;
     private static final float GHOST_FADE      = 12;
@@ -93,6 +97,80 @@ public record SceneFrame(List<ShownBlock> blocks, List<ShownBlock> ghosts, List<
     private static final float STRIKE_SHOWN_TICKS  = 40;
     // As a cradle's pool eases toward its supply
     private static final float POOL_TICKS          = 20;
+
+    /** A nursery at this tick, which tells what it was at any tick before too, since what a mouth shows follows on from what it showed. */
+    public record ShownNursery(Scene.Nursery nursery, SceneTimeline timeline, float ticks)
+    {
+        public int from()
+        {
+            return nursery.from().resolve(timeline);
+        }
+
+        /** What hangs in its mouth, or null for nothing. */
+        public @Nullable StarLook look(float at)
+        {
+            if (at < nursery.seeded().resolve(timeline))
+                return null;
+            boolean lit = at >= nursery.lights().resolve(timeline);
+            List<StarLook.Stain> stains = List.of();
+            for (var stained : nursery.stains())
+            {
+                if (at >= stained.at().resolve(timeline))
+                    stains = stained.stains();
+            }
+            return new StarLook(lit, lit ? 1 : level(nursery.kindled(), at), level(nursery.heat(), at), level(nursery.weight(), at), level(nursery.voice(), at), 0,
+                    1, level(nursery.trembles(), at), stains);
+        }
+
+        private float level(List<Scene.Change> changes, float at)
+        {
+            return SceneFrame.level(changes, timeline, at);
+        }
+
+        public boolean beams(float at)
+        {
+            return nursery.beams().stream().anyMatch(beam -> lasts(beam.from(), beam.to(), at));
+        }
+
+        public EssenceType pouring(int corner, float at)
+        {
+            var feed = feed(corner, at);
+            return feed == null ? EssenceRegistry.EMPTY : feed.essence();
+        }
+
+        public int width(int corner, float at)
+        {
+            var feed = feed(corner, at);
+            return feed == null ? 0 : feed.width();
+        }
+
+        /** Ticks since it last flared, negative for never. */
+        public float sinceFlare()
+        {
+            float since = -1;
+            for (var flare : nursery.flares())
+            {
+                if (ticks >= flare.resolve(timeline))
+                    since = ticks - flare.resolve(timeline);
+            }
+            return since;
+        }
+
+        private Scene.@Nullable Feed feed(int corner, float at)
+        {
+            for (var feed : nursery.feeds())
+            {
+                if (feed.corner() == corner && lasts(feed.from(), feed.to(), at))
+                    return feed;
+            }
+            return null;
+        }
+
+        private boolean lasts(Scene.Moment from, Scene.Moment to, float at)
+        {
+            return at >= from.resolve(timeline) && at < to.resolve(timeline);
+        }
+    }
 
     /** @param age ticks since its head let go */
     public record ShownStrike(Scene.Strike strike, float age)
@@ -319,6 +397,7 @@ public record SceneFrame(List<ShownBlock> blocks, List<ShownBlock> ghosts, List<
         var strikes = new ArrayList<ShownStrike>();
         var thickets = new ArrayList<ShownThicket>();
         var pots = new ArrayList<Scene.Pot>();
+        var nurseries = new ArrayList<ShownNursery>();
 
         for (int index = 0; index < scene.cues().size(); index++)
         {
@@ -453,6 +532,11 @@ public record SceneFrame(List<ShownBlock> blocks, List<ShownBlock> ghosts, List<
                     if (ticks >= lens.from().resolve(timeline) && ticks < lens.to().resolve(timeline))
                         lenses.add(lens);
                 }
+                case Scene.Nursery nursery ->
+                {
+                    if (ticks >= nursery.from().resolve(timeline) && ticks < nursery.to().resolve(timeline))
+                        nurseries.add(new ShownNursery(nursery, timeline, ticks));
+                }
                 case Scene.Strike strike ->
                 {
                     float age = ticks - strike.at().resolve(timeline);
@@ -505,7 +589,7 @@ public record SceneFrame(List<ShownBlock> blocks, List<ShownBlock> ghosts, List<
         }
 
         var rings = scene.rings() == null ? null : rings(scene.rings(), timeline, ticks);
-        return new SceneFrame(List.copyOf(blocks.values()), ghosts, highlights, items, reaches, links, outlines, labels, clicks, actors, keys, creatures, spells, particles, complexes, seeThroughs, pearls, cradles, lenses, strikes, thickets, pots, beam, forming, warm, cool,
+        return new SceneFrame(List.copyOf(blocks.values()), ghosts, highlights, items, reaches, links, outlines, labels, clicks, actors, keys, creatures, spells, particles, complexes, seeThroughs, pearls, cradles, lenses, strikes, thickets, pots, nurseries, beam, forming, warm, cool,
                 rings);
     }
 

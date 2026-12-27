@@ -11,8 +11,10 @@ import net.minecraft.util.RandomSource;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * Listens to what the client plays during a test, to check a machine is heard at each moment of its work. Close it in a finally block, since the
@@ -24,7 +26,12 @@ final class HeardSounds implements AutoCloseable
 
     private final ClientGameTestContext context;
     private final Set<Identifier>       heard    = ConcurrentHashMap.newKeySet();
-    private final SoundEventListener    listener = (SoundInstance sound, WeighedSoundEvents events, float range) -> heard.add(sound.getIdentifier());
+    private final Map<Identifier, List<Float>> pitches = new ConcurrentHashMap<>();
+    private final SoundEventListener    listener = (SoundInstance sound, WeighedSoundEvents events, float range) ->
+    {
+        heard.add(sound.getIdentifier());
+        pitches.computeIfAbsent(sound.getIdentifier(), first -> new CopyOnWriteArrayList<>()).add(sound.getPitch());
+    };
 
     private HeardSounds(ClientGameTestContext context)
     {
@@ -47,6 +54,18 @@ final class HeardSounds implements AutoCloseable
         var missing = sounds.stream().map(SoundEvent::location).filter(location -> !heard.contains(location)).toList();
         if (!missing.isEmpty())
             throw new AssertionError("Never heard " + missing + " during " + where);
+    }
+
+    /** Every time a sound was heard since listening began or it was last forgotten, by its pitch. */
+    List<Float> pitches(SoundEvent sound)
+    {
+        return List.copyOf(pitches.getOrDefault(sound.location(), List.of()));
+    }
+
+    void forget()
+    {
+        heard.clear();
+        pitches.clear();
     }
 
     void waitFor(SoundEvent sound, int ticks, String message)

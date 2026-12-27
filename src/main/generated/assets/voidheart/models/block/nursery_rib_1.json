@@ -1,0 +1,71 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "east": {
+          "texture": "#casing"
+        },
+        "north": {
+          "texture": "#casing"
+        },
+        "south": {
+          "texture": "#casing"
+        },
+        "up": {
+          "texture": "#casing"
+        },
+        "west": {
+          "texture": "#casing"
+        }
+      },
+      "from": [
+        0,
+        0,
+        1
+      ],
+      "to": [
+        16,
+        6,
+        15
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#stay"
+        },
+        "east": {
+          "texture": "#stay"
+        },
+        "north": {
+          "texture": "#stay"
+        },
+        "south": {
+          "texture": "#stay"
+        },
+        "west": {
+          "texture": "#stay"
+        }
+      },
+      "from": [
+        3,
+        6,
+        2
+      ],
+      "to": [
+        13,
+        16,
+        12
+      ]
+    }
+  ],
+  "textures": {
+    "casing": "voidheart:block/well_shell",
+    "glass": "voidheart:block/well_dark",
+    "glint": "voidheart:block/well_glint",
+    "metal": "voidheart:block/well_inlay",
+    "particle": "voidheart:block/well_casing",
+    "stay": "voidheart:block/well_brace"
+  }
+}

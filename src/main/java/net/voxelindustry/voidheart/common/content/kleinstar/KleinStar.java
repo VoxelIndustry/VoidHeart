@@ -397,7 +397,7 @@ public class KleinStar extends Entity
 
         RadiantCover.add(level, center, radius);
 
-        var payload = new KleinStarBurstPayload(center, (float) radius, KleinStarBalance.COVER_TICKS);
+        var payload = new KleinStarBurstPayload(center, (float) radius, KleinStarBalance.COVER_TICKS, true);
         PlayerLookup.around(level, center, KleinStarBalance.SEEN_RANGE).forEach(viewer -> ServerPlayNetworking.send(viewer, payload));
         level.playSound(null, center.x, center.y, center.z, SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.PLAYERS, 3, 0.6F);
         level.playSound(null, center.x, center.y, center.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 4, 1.4F);

@@ -1,0 +1,229 @@
+{
+  "variants": {
+    "glow=0,spot=1": {
+      "model": "voidheart:block/nursery_mouth_0_1"
+    },
+    "glow=0,spot=10": {
+      "model": "voidheart:block/nursery_mouth_0_10"
+    },
+    "glow=0,spot=11": {
+      "model": "voidheart:block/nursery_mouth_0_3"
+    },
+    "glow=0,spot=12": {
+      "model": "voidheart:block/nursery_mouth_0_3"
+    },
+    "glow=0,spot=13": {
+      "model": "voidheart:block/nursery_mouth_0_3"
+    },
+    "glow=0,spot=14": {
+      "model": "voidheart:block/nursery_mouth_0_3"
+    },
+    "glow=0,spot=15": {
+      "model": "voidheart:block/nursery_mouth_0_3"
+    },
+    "glow=0,spot=16": {
+      "model": "voidheart:block/nursery_mouth_0_16"
+    },
+    "glow=0,spot=17": {
+      "model": "voidheart:block/nursery_mouth_0_3"
+    },
+    "glow=0,spot=18": {
+      "model": "voidheart:block/nursery_mouth_0_3"
+    },
+    "glow=0,spot=19": {
+      "model": "voidheart:block/nursery_mouth_0_3"
+    },
+    "glow=0,spot=2": {
+      "model": "voidheart:block/nursery_mouth_0_2"
+    },
+    "glow=0,spot=20": {
+      "model": "voidheart:block/nursery_mouth_0_20"
+    },
+    "glow=0,spot=21": {
+      "model": "voidheart:block/nursery_mouth_0_21"
+    },
+    "glow=0,spot=22": {
+      "model": "voidheart:block/nursery_mouth_0_22"
+    },
+    "glow=0,spot=23": {
+      "model": "voidheart:block/nursery_mouth_0_3"
+    },
+    "glow=0,spot=24": {
+      "model": "voidheart:block/nursery_mouth_0_24"
+    },
+    "glow=0,spot=25": {
+      "model": "voidheart:block/nursery_mouth_0_25"
+    },
+    "glow=0,spot=3": {
+      "model": "voidheart:block/nursery_mouth_0_3"
+    },
+    "glow=0,spot=4": {
+      "model": "voidheart:block/nursery_mouth_0_4"
+    },
+    "glow=0,spot=5": {
+      "model": "voidheart:block/nursery_mouth_0_5"
+    },
+    "glow=0,spot=6": {
+      "model": "voidheart:block/nursery_mouth_0_6"
+    },
+    "glow=0,spot=7": {
+      "model": "voidheart:block/nursery_mouth_0_3"
+    },
+    "glow=0,spot=8": {
+      "model": "voidheart:block/nursery_mouth_0_3"
+    },
+    "glow=0,spot=9": {
+      "model": "voidheart:block/nursery_mouth_0_3"
+    },
+    "glow=1,spot=1": {
+      "model": "voidheart:block/nursery_mouth_1_1"
+    },
+    "glow=1,spot=10": {
+      "model": "voidheart:block/nursery_mouth_1_10"
+    },
+    "glow=1,spot=11": {
+      "model": "voidheart:block/nursery_mouth_1_3"
+    },
+    "glow=1,spot=12": {
+      "model": "voidheart:block/nursery_mouth_1_3"
+    },
+    "glow=1,spot=13": {
+      "model": "voidheart:block/nursery_mouth_1_3"
+    },
+    "glow=1,spot=14": {
+      "model": "voidheart:block/nursery_mouth_1_3"
+    },
+    "glow=1,spot=15": {
+      "model": "voidheart:block/nursery_mouth_1_3"
+    },
+    "glow=1,spot=16": {
+      "model": "voidheart:block/nursery_mouth_1_16"
+    },
+    "glow=1,spot=17": {
+      "model": "voidheart:block/nursery_mouth_1_3"
+    },
+    "glow=1,spot=18": {
+      "model": "voidheart:block/nursery_mouth_1_3"
+    },
+    "glow=1,spot=19": {
+      "model": "voidheart:block/nursery_mouth_1_3"
+    },
+    "glow=1,spot=2": {
+      "model": "voidheart:block/nursery_mouth_1_2"
+    },
+    "glow=1,spot=20": {
+      "model": "voidheart:block/nursery_mouth_1_20"
+    },
+    "glow=1,spot=21": {
+      "model": "voidheart:block/nursery_mouth_1_21"
+    },
+    "glow=1,spot=22": {
+      "model": "voidheart:block/nursery_mouth_1_22"
+    },
+    "glow=1,spot=23": {
+      "model": "voidheart:block/nursery_mouth_1_3"
+    },
+    "glow=1,spot=24": {
+      "model": "voidheart:block/nursery_mouth_1_24"
+    },
+    "glow=1,spot=25": {
+      "model": "voidheart:block/nursery_mouth_1_25"
+    },
+    "glow=1,spot=3": {
+      "model": "voidheart:block/nursery_mouth_1_3"
+    },
+    "glow=1,spot=4": {
+      "model": "voidheart:block/nursery_mouth_1_4"
+    },
+    "glow=1,spot=5": {
+      "model": "voidheart:block/nursery_mouth_1_5"
+    },
+    "glow=1,spot=6": {
+      "model": "voidheart:block/nursery_mouth_1_6"
+    },
+    "glow=1,spot=7": {
+      "model": "voidheart:block/nursery_mouth_1_3"
+    },
+    "glow=1,spot=8": {
+      "model": "voidheart:block/nursery_mouth_1_3"
+    },
+    "glow=1,spot=9": {
+      "model": "voidheart:block/nursery_mouth_1_3"
+    },
+    "glow=2,spot=1": {
+      "model": "voidheart:block/nursery_mouth_2_1"
+    },
+    "glow=2,spot=10": {
+      "model": "voidheart:block/nursery_mouth_2_10"
+    },
+    "glow=2,spot=11": {
+      "model": "voidheart:block/nursery_mouth_2_3"
+    },
+    "glow=2,spot=12": {
+      "model": "voidheart:block/nursery_mouth_2_3"
+    },
+    "glow=2,spot=13": {
+      "model": "voidheart:block/nursery_mouth_2_3"
+    },
+    "glow=2,spot=14": {
+      "model": "voidheart:block/nursery_mouth_2_3"
+    },
+    "glow=2,spot=15": {
+      "model": "voidheart:block/nursery_mouth_2_3"
+    },
+    "glow=2,spot=16": {
+      "model": "voidheart:block/nursery_mouth_2_16"
+    },
+    "glow=2,spot=17": {
+      "model": "voidheart:block/nursery_mouth_2_3"
+    },
+    "glow=2,spot=18": {
+      "model": "voidheart:block/nursery_mouth_2_3"
+    },
+    "glow=2,spot=19": {
+      "model": "voidheart:block/nursery_mouth_2_3"
+    },
+    "glow=2,spot=2": {
+      "model": "voidheart:block/nursery_mouth_2_2"
+    },
+    "glow=2,spot=20": {
+      "model": "voidheart:block/nursery_mouth_2_20"
+    },
+    "glow=2,spot=21": {
+      "model": "voidheart:block/nursery_mouth_2_21"
+    },
+    "glow=2,spot=22": {
+      "model": "voidheart:block/nursery_mouth_2_22"
+    },
+    "glow=2,spot=23": {
+      "model": "voidheart:block/nursery_mouth_2_3"
+    },
+    "glow=2,spot=24": {
+      "model": "voidheart:block/nursery_mouth_2_24"
+    },
+    "glow=2,spot=25": {
+      "model": "voidheart:block/nursery_mouth_2_25"
+    },
+    "glow=2,spot=3": {
+      "model": "voidheart:block/nursery_mouth_2_3"
+    },
+    "glow=2,spot=4": {
+      "model": "voidheart:block/nursery_mouth_2_4"
+    },
+    "glow=2,spot=5": {
+      "model": "voidheart:block/nursery_mouth_2_5"
+    },
+    "glow=2,spot=6": {
+      "model": "voidheart:block/nursery_mouth_2_6"
+    },
+    "glow=2,spot=7": {
+      "model": "voidheart:block/nursery_mouth_2_3"
+    },
+    "glow=2,spot=8": {
+      "model": "voidheart:block/nursery_mouth_2_3"
+    },
+    "glow=2,spot=9": {
+      "model": "voidheart:block/nursery_mouth_2_3"
+    }
+  }
+}

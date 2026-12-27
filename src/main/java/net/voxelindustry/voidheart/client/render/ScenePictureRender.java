@@ -28,6 +28,7 @@ import net.voxelindustry.voidheart.client.render.altar.AltarRiftRender;
 import net.voxelindustry.voidheart.client.render.altar.RiftTimeline;
 import net.voxelindustry.voidheart.client.render.state.VoidAltarRenderState;
 import net.voxelindustry.voidheart.client.render.rune.ComplexRender;
+import net.voxelindustry.voidheart.client.render.star.StarStageRender;
 import net.voxelindustry.voidheart.client.scene.Scene;
 import net.voxelindustry.voidheart.client.scene.SceneFrame;
 import net.voxelindustry.voidheart.client.scene.SceneView;
@@ -166,6 +167,8 @@ public class ScenePictureRender extends PictureInPictureRenderer<ScenePictureRen
         submitItems(poseStack, collector, state);
         actors.submit(poseStack, collector, state.frame().actors(), toViewer(state.view()), state.worldTime());
         crystals.submit(poseStack, collector, state.frame(), toViewer(state.view()), state.worldTime());
+        for (var nursery : state.frame().nurseries())
+            StarStageRender.submit(poseStack, collector, nursery, toViewer(state.view()));
         GlebeStageRender.submit(poseStack, collector, state.frame(), List.of(floor, state.frame().blocks()), toViewer(state.view()), FULL_BRIGHT);
         creatures.submit(poseStack, collector, state.frame().creatures(), state.frame().keys(), toViewer(state.view()));
         ComplexRender.submitStaged(poseStack, collector, state.frame().complexes(), state.worldTime());

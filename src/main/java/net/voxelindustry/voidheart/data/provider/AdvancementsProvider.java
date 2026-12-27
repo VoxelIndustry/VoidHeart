@@ -54,6 +54,7 @@ import net.voxelindustry.voidheart.common.content.shores.ShoresContent;
 import net.voxelindustry.voidheart.common.content.shores.tomb.PaleSarcophagusTile;
 import net.voxelindustry.voidheart.common.content.travelanchor.TravelAnchorContent;
 import net.voxelindustry.voidheart.common.content.trawler.TrawlerContent;
+import net.voxelindustry.voidheart.common.content.star.nursery.NurseryContent;
 import net.voxelindustry.voidheart.common.content.underway.convoy.pylon.PylonContent;
 import net.voxelindustry.voidheart.common.content.works.WorksContent;
 import net.voxelindustry.voidheart.common.energy.distil.DistilContent;
@@ -300,6 +301,10 @@ public class AdvancementsProvider extends FabricAdvancementProvider
         var pilgrim = anyDiscovery(shores, "pilgrim", VoidHeartItems.WEEPERS_VEIL, GOAL, PILGRIMS);
         task(pilgrim, "pilgrim_relic", VoidHeartItems.LAMPLIGHTERS_SNUFFER, TASK, reached(Milestone.PILGRIM_RELIC));
         allDiscoveries(pilgrim, "pilgrims", VoidHeartItems.THURIFERS_CENSER, PILGRIMS);
+        var kindled = hidden(pilgrim, "star_kindled", NurseryContent.STAR_SEED, GOAL, reached(Milestone.STAR_KINDLED));
+        hidden(kindled, "star_far", NurseryContent.NURSERY_SLUICE, CHALLENGE, reached(Milestone.STAR_FAR));
+        hidden(kindled, "stellar_fangs", RuneContent.RUNE_STAFF, GOAL, reached(Milestone.STELLAR_FANGS));
+        hidden(kindled, "furious_sun_mouth", RuneContent.RUNE_STAFF, CHALLENGE, reached(Milestone.FURIOUS_SUN_MOUTH));
         var precentor = task(pilgrim, "precentor", VoidHeartItems.PRECENTORS_BATON, CHALLENGE, discovered("precentor"));
 
         var well = hidden(precentor, "abyss_well", WellContent.WELL_HEART, GOAL, reached(Milestone.ABYSS_WELL));

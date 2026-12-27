@@ -46,21 +46,24 @@ public class ArmorModuleItem extends Item
     }
 
     /**
-     * The piece a module is set as, keeping a mount's rune on the frame.
+     * The piece a module is set as, keeping a mount's rune and an Assault Staff's star on the frame.
      */
     public static Placement placement(ItemStack stack, ArmorModule module, int x, int y, int rotation)
     {
-        return new Placement(module, x, y, rotation, module.holdsSlate() ? runeOf(stack) : null);
+        return new Placement(module, x, y, rotation, module.holdsSlate() ? runeOf(stack) : null,
+                module == ArmorModule.ASSAULT_STAFF ? stack.get(VoidHeartDataComponents.STAR_LINK) : null);
     }
 
     /**
-     * The module a piece in a grid comes back out as, a mount with its rune.
+     * The module a piece in a grid comes back out as, a mount with its rune and an Assault Staff with its star.
      */
     public static ItemStack stackOf(Placement placement)
     {
         var stack = new ItemStack(VoidArmorContent.MODULES.get(placement.module()));
         if (placement.module().holdsSlate() && placement.rune() != null)
             stack.set(VoidHeartDataComponents.RUNE, placement.rune());
+        if (placement.star() != null)
+            stack.set(VoidHeartDataComponents.STAR_LINK, placement.star());
         return stack;
     }
 
@@ -81,6 +84,7 @@ public class ArmorModuleItem extends Item
                     tooltip.accept(Component.translatable(MODID + ".rune.litany", litany).withStyle(ChatFormatting.GOLD));
                 RuneText.tooltip(rune, module == ArmorModule.ASSAULT_STAFF ? RuneCarrier.ASSAULT_STAFF : RuneCarrier.VOID_ARMOR, tooltip);
             }
+            RuneText.starLine(stack, tooltip);
         }
         var support = module.restsOn();
         if (support != null)

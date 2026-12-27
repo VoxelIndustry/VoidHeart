@@ -38,7 +38,7 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 public class AdvancementsClientTest implements FabricClientGameTest
 {
     private static final List<String> TABS     = List.of("root", "beyond", "artifices", "trawler", "made");
-    private static final int          EXPECTED = 142;
+    private static final int          EXPECTED = 146;
 
     @Override
     public void runTest(ClientGameTestContext context)

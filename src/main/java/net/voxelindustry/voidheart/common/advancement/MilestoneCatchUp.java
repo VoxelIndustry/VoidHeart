@@ -25,6 +25,8 @@ import net.voxelindustry.voidheart.common.content.rune.FoughtLitanies;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimHalls;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimRelics;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimState;
+import net.voxelindustry.voidheart.common.content.star.StarTrait;
+import net.voxelindustry.voidheart.common.content.star.Stars;
 import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
 import net.voxelindustry.voidheart.common.world.shores.ShoresFolio;
 import net.voxelindustry.voidheart.common.world.shores.ShoresPilgrim;
@@ -93,6 +95,12 @@ public final class MilestoneCatchUp
             new CatchUp(Milestone.PILGRIM_RELIC, id("pilgrim_relic"),
                     player -> Arrays.stream(ShoresPilgrim.values()).map(PilgrimHalls::relic)
                             .anyMatch(relic -> !relic.isEmpty() && PilgrimRelics.carries(player, relic.getItem()))),
+            // A star is fed whether its owner is there or not
+            new CatchUp(Milestone.STAR_FAR, id("star_far"), player ->
+            {
+                var star = Stars.get(player.level().getServer()).of(player.getUUID());
+                return star != null && star.words().size() == StarTrait.values().length;
+            }),
             new CatchUp(Milestone.PALATINE_SENESCHAL, id("palatine_seneschal"), player -> saw(player, PalatineBoss.SENESCHAL)),
             new CatchUp(Milestone.PALATINE_FORGE, id("palatine_forge"), player -> saw(player, PalatineBoss.FORGE_MASTER)),
             new CatchUp(Milestone.PALATINE_QUICKENING, id("palatine_quickening"), player -> saw(player, PalatineBoss.QUICKENING)));

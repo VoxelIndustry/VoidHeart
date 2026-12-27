@@ -216,6 +216,11 @@ public class Knowledge
                 && net.voxelindustry.voidheart.common.content.scorpion.Scorpions.knowsTheHalls(player)
                 && BlessedContraptionItem.learn(player, Blueprints.KERNACIAN_SCORPION))
                 player.sendSystemMessage(Component.translatable(MODID + ".kernacian_scorpion.found"));
+            // Whoever saw any of the pilgrims fall, as above
+            if (!data.knowsBlueprint(Blueprints.AD_ASTRA)
+                && net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimState.get(server).seenMask(player.getUUID()) != 0
+                && BlessedContraptionItem.learn(player, Blueprints.AD_ASTRA))
+                player.sendSystemMessage(Component.translatable(MODID + ".ad_astra.heard"));
             DiscoveryPlaces.at(player).forEach(place ->
             {
                 if (place.equals(DiscoveryPlaces.DAEDALUS) && BlessedContraptionItem.learn(player, Blueprints.HUNGER_BENEATH))
