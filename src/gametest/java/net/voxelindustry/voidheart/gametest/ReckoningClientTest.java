@@ -97,6 +97,7 @@ public class ReckoningClientTest implements FabricClientGameTest
             checkPlan(context, server);
             checkOrder(context, server);
             checkKeep(context, server);
+            checkKeptOrderCancelled(context, server);
             checkCovenantWorks(context, server);
             checkEssencePlan(context, server);
             checkAwaitedRite(context, server);
@@ -434,6 +435,34 @@ public class ReckoningClientTest implements FabricClientGameTest
         waitOnScreen(context, 40, "the keep was not lifted", screen -> screen.getMenu().getKeeps().isEmpty());
         server.runOnServer(minecraft -> expect(WorksState.get(minecraft).owner(player(minecraft).getUUID()).keeps().isEmpty(), "the server still keeps a level"));
         clickControl(context, "back");
+    }
+
+    /**
+     * An order placed to keep an item, waiting for ingredients: cancelled, it takes the level with it and never comes back.
+     */
+    private static void checkKeptOrderCancelled(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runOnServer(minecraft ->
+        {
+            expect(held(minecraft, Items.ENDER_PEARL) == 0, "an ender pearl is left, so the kept order would not wait");
+            var state = WorksState.get(minecraft);
+            state.owner(player(minecraft).getUUID()).keeps().put(SHARD, held(minecraft, VoidHeartItems.ENDER_SHARD) + 4);
+            state.setDirty();
+        });
+        waitOnScreen(context, 160, "the kept level was never ordered", screen -> screen.getMenu().getJobs().size() == 1);
+        click(context, onScreen(context, screen -> screen.jobCenter(0)));
+        context.waitTicks(3);
+        clickControl(context, "cancel");
+        waitOnScreen(context, 40, "the kept order was not cancelled", screen -> screen.getMenu().getJobs().isEmpty());
+        // Levels are looked at every hundred ticks
+        context.waitTicks(220);
+        server.runOnServer(minecraft ->
+        {
+            var works = WorksState.get(minecraft).owner(player(minecraft).getUUID());
+            expect(works.queue().jobs().isEmpty(), "the cancelled order came back: " + works.queue().jobs());
+            expect(works.keeps().isEmpty(), "the cancelled order's level is still kept: " + works.keeps());
+        });
+        expect(onScreen(context, screen -> screen.getMenu().getJobs().isEmpty() && screen.getMenu().getKeeps().isEmpty()), "the screen still shows the cancelled level");
     }
 
     /**
