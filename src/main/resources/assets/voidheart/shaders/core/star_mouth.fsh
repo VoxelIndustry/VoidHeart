@@ -234,7 +234,7 @@ vec3 seedSurface(vec3 cell, vec3 rd, float ticks) {
     float torn = abs(noise(at * 2.7) - 0.5);
     float wide = mix(0.035, 0.11, kindled);
     if (from < reach && torn < wide) {
-        float hot = 0.35 + 0.45 * kindled + 0.25 * step(torn, wide * 0.45) + 0.2 * smoothstep(0.25, 0.0, reach - from);
+        float hot = 0.35 + 0.45 * kindled + 0.25 * step(torn, wide * 0.45) + 0.2 * (1.0 - smoothstep(0.0, 0.25, reach - from));
         color = shade((floor(clamp(hot, 0.0, 0.999) * SHADES) + 0.5) / SHADES, 0.0);
     }
     return color;
@@ -246,6 +246,9 @@ bool beamAt(vec3 ro, vec3 rd, float ticks, float before, out vec3 color) {
         return false;
     vec2 heights = -beam.yx * BEAM_UNDER;
     float slide = ticks * BEAM_PACE;
+    // The nearest of both, as a far strand of the violet lies behind the core
+    float nearest = before;
+    bool met = false;
     for (int layer = 0; layer < 2; layer++) {
         float wide = (beam.z + (layer == 0 ? 4.0 : 0.0));
         float reach = wide / 2.0 / PIXELS;
@@ -257,7 +260,7 @@ bool beamAt(vec3 ro, vec3 rd, float ticks, float before, out vec3 color) {
         for (int side = 0; side < 2; side++) {
             float t = side == 0 ? near : far;
             vec3 at = ro + rd * t;
-            if (t < 0.0 || t > before || at.y < heights.x || at.y > heights.y)
+            if (t < 0.0 || t > nearest || at.y < heights.x || at.y > heights.y)
                 continue;
             vec2 px = at.xz * PIXELS;
             float row = floor(mod(-at.y * PIXELS + 9.0 - slide, 16.0));
@@ -266,18 +269,19 @@ bool beamAt(vec3 ro, vec3 rd, float ticks, float before, out vec3 color) {
             round = floor(clamp(round, 0.0, wide * 4.0 - 0.01));
             if (layer == 0) {
                 float strand = mod(row + floor(round * 4.0 / wide), 8.0);
-                if (strand < 2.0) {
-                    color = VIOLET[strand < 1.0 ? 1 : 0];
-                    return true;
-                }
+                if (strand >= 2.0)
+                    continue;
+                color = VIOLET[strand < 1.0 ? 1 : 0];
             } else {
                 float n = hash(vec3(round, floor(row / 4.0), 7.0)) * 0.6 + hash(vec3(round, row, 8.0)) * 0.4;
                 color = AMBER[n < 0.18 ? 0 : n < 0.45 ? 1 : n < 0.75 ? 2 : 3];
-                return true;
             }
+            nearest = t;
+            met = true;
+            break;
         }
     }
-    return false;
+    return met;
 }
 
 vec3 deep(vec3 ro, vec3 rd, float ticks) {

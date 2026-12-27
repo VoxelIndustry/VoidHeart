@@ -96,7 +96,7 @@ public final class StellarFangsLitany implements LitanyCast
         if (star == null)
             return;
         boolean right = (hand == InteractionHand.MAIN_HAND) == (caster.getMainArm() == HumanoidArm.RIGHT);
-        var volley = new StellarFang.Volley(act, caster, link.owner(), FangMaking.of(star), level.getGameTime());
+        var volley = new StellarFang.Volley(act, caster, link.owner(), FangMaking.of(star));
         for (int slot = 0; slot < volley.making().fangs(); slot++)
             level.addFreshEntity(new StellarFang(level, volley, slot, right, AssaultStaff.firing(caster) != null, (float) star.trait(StarTrait.HEAT)));
         if (caster instanceof ServerPlayer player)

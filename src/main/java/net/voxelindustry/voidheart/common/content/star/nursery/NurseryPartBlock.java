@@ -3,6 +3,7 @@ package net.voxelindustry.voidheart.common.content.star.nursery;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -71,6 +72,21 @@ public abstract class NurseryPartBlock extends Block
     {
         int spot = state.getValue(spot());
         return spot == 0 ? Shapes.block() : NurseryGeometry.shape(kind(), spot, state.getValue(FACING));
+    }
+
+    @Override
+    protected boolean isRandomlyTicking(BlockState state)
+    {
+        return state.getValue(spot()) != 0;
+    }
+
+    /** One left as a piece by a lance that went while this was not loaded is loose again. */
+    @Override
+    protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random)
+    {
+        int spot = state.getValue(spot());
+        if (spot != 0 && level.isLoaded(pos.subtract(NurseryLayout.part(kind(), spot).offset(state.getValue(FACING)))) && lanceOf(level, pos, state) == null)
+            level.setBlockAndUpdate(pos, defaultBlockState());
     }
 
     @Override

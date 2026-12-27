@@ -142,7 +142,7 @@ final class StarMouthRender
             lit = look != null && look.lit();
             if (beam != beaming)
             {
-                beamReached = beam().to();
+                beamReached = beam(followed ? time : at).to();
                 beaming = beam;
                 starved = !lit;
                 beamSince = followed ? time : LONG_AGO;
@@ -189,7 +189,12 @@ final class StarMouthRender
 
         KindlingBeam beam()
         {
-            double age = at - beamSince;
+            return beam(at);
+        }
+
+        private KindlingBeam beam(double time)
+        {
+            double age = time - beamSince;
             if (Double.isNaN(age))
                 return KindlingBeam.NONE;
             return beaming ? KindlingBeam.up(age) : KindlingBeam.cut(age, beamReached, starved);

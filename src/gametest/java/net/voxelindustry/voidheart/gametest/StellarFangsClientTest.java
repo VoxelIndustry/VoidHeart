@@ -7,6 +7,7 @@ import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
@@ -438,6 +439,37 @@ public class StellarFangsClientTest implements FabricClientGameTest
         int left = server.computeOnServer(StellarFangsClientTest::fangs);
         expect(left >= 2 && left <= 3, "Expected a blow to break those still hanging, " + left + " left");
         waitGone(context, server);
+
+        // A blow in the very tick of the cast
+        reset(context, server);
+        server.runOnServer(minecraft ->
+        {
+            star(minecraft).feedSin(Sin.PRIDE, 8);
+            StellarFangsLitany.INSTANCE.cast(minecraft.overworld(), player(minecraft), InteractionHand.MAIN_HAND);
+            expect(fangs(minecraft) == FangMaking.FANGS, "Expected fangs, not " + fangs(minecraft));
+            player(minecraft).hurtServer(minecraft.overworld(), minecraft.overworld().damageSources().generic(), 1);
+        });
+        context.waitTicks(3);
+        expect(server.computeOnServer(StellarFangsClientTest::fangs) == 0, "Expected a blow right after the cast to break them all");
+
+        // And one just before the first would leave
+        reset(context, server);
+        context.waitTicks(20);
+        server.runOnServer(minecraft ->
+        {
+            star(minecraft).feedSin(Sin.PRIDE, 8);
+            StellarFangsLitany.INSTANCE.cast(minecraft.overworld(), player(minecraft), InteractionHand.MAIN_HAND);
+        });
+        waitFor(context, server, 40, "Expected the first about to leave", minecraft ->
+        {
+            var hanging = minecraft.overworld().getEntities(VoidHeartEntities.STELLAR_FANG, fang -> true);
+            if (hanging.stream().noneMatch(fang -> fang.tickCount == FangFlight.HANGS))
+                return false;
+            player(minecraft).hurtServer(minecraft.overworld(), minecraft.overworld().damageSources().generic(), 1);
+            return true;
+        });
+        context.waitTicks(3);
+        expect(server.computeOnServer(StellarFangsClientTest::fangs) == 0, "Expected a blow to break the first as it was about to leave");
 
         // An even star's take a blow
         reset(context, server);

@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Whoever holds a Furious Sun Mouth open can only creep, on foot, afloat or in flight, and neither jumps nor sprints. Their keys are damped rather than their speed, which would
- * narrow their view with it.
+ * narrow their view with it, and {@link MixinLocalPlayerSunMouth} damps their sinking in flight, which no key measures.
  */
 @Mixin(KeyboardInput.class)
 public abstract class MixinKeyboardInputSunMouth extends ClientInput

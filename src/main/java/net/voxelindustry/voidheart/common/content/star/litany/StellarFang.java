@@ -55,16 +55,16 @@ public class StellarFang extends Entity
         private final Player            caster;
         private final FangMaking        making;
         private final KillTab           kills;
-        private final long              castAt;
+        private final int               blows;
         private final List<StellarFang> fangs = new ArrayList<>();
 
-        Volley(RuneAct act, Player caster, UUID star, FangMaking making, long castAt)
+        Volley(RuneAct act, Player caster, UUID star, FangMaking making)
         {
             this.act = act;
             this.caster = caster;
             this.making = making;
             this.kills = new KillTab(caster, star, making.mends(), making.givesBack(), making.draws());
-            this.castAt = castAt;
+            this.blows = StarDraw.blows(caster);
         }
 
         FangMaking making()
@@ -73,9 +73,9 @@ public class StellarFang extends Entity
         }
 
         /** Whether a blow since the cast broke it, as a star that bears Pride suffers none. */
-        private boolean broken(ServerLevel level)
+        private boolean broken()
         {
-            return making.pride() > 0 && StarDraw.unhurt(caster) < level.getGameTime() - castAt;
+            return making.pride() > 0 && StarDraw.blows(caster) != blows;
         }
 
         private int after(LivingEntity prey, StellarFang but)
@@ -282,10 +282,17 @@ public class StellarFang extends Entity
             discard();
             return;
         }
+        if (!left() && (!volley.caster.isAlive() || volley.broken()))
+        {
+            if (risen())
+                play(VoidHeartSounds.STELLAR_FANG_GUTTERS);
+            discard();
+            return;
+        }
         int rises = entityData.get(DATA_SLOT) * volley.making.riseEvery() + 1;
         if (tickCount < rises + FangFlight.HANGS)
         {
-            hang(level, tickCount >= rises);
+            hang(tickCount >= rises);
             return;
         }
         if (!left())
@@ -299,15 +306,8 @@ public class StellarFang extends Entity
         fly(level);
     }
 
-    private void hang(ServerLevel level, boolean risen)
+    private void hang(boolean risen)
     {
-        if (!volley.caster.isAlive() || volley.broken(level))
-        {
-            if (risen())
-                play(VoidHeartSounds.STELLAR_FANG_GUTTERS);
-            discard();
-            return;
-        }
         moveCenterTo(hangs(volley.caster, 1));
         if (!risen || risen())
             return;

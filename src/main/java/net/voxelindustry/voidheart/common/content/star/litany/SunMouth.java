@@ -126,7 +126,7 @@ public class SunMouth extends Entity
     private @Nullable UUID        star;
     private @Nullable MouthMaking making;
     private @Nullable KillTab     kills;
-    private long                  castAt;
+    private int                   blows;
     private int                   ticks;
     private Vec3                  lastLit = Vec3.ZERO;
     private int                   litAt   = -LIGHTS_AGAIN;
@@ -153,7 +153,7 @@ public class SunMouth extends Entity
         this.star = star;
         this.making = making;
         kills = new KillTab(caster, star, making.mends(), making.givesBack(), making.draws());
-        castAt = level.getGameTime();
+        blows = StarDraw.blows(caster);
         entityData.set(DATA_CASTER, caster.getId());
         entityData.set(DATA_RIGHT, (hand == InteractionHand.MAIN_HAND) == (caster.getMainArm() == HumanoidArm.RIGHT));
         entityData.set(DATA_CANNON, cannon);
@@ -295,6 +295,12 @@ public class SunMouth extends Entity
             return getPosition(partialTicks).add(0, getBbHeight() / 2, 0);
         var heading = heading(partialTicks);
         var wanted = onCannon() ? AssaultStaff.muzzle(bearer, heading, AssaultStaff.REACH + MUZZLE_AHEAD, partialTicks) : held(bearer, heading, partialTicks);
+        return inSight(bearer, wanted, partialTicks);
+    }
+
+    /** That place, or just short of whatever stands between it and the eyes of whoever holds this. */
+    public Vec3 inSight(Entity bearer, Vec3 wanted, float partialTicks)
+    {
         var eyes = bearer.getEyePosition(partialTicks);
         var hit = level().clip(new ClipContext(eyes, wanted, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, bearer));
         return hit.getType() == HitResult.Type.MISS ? wanted : hit.getLocation().add(eyes.subtract(wanted).normalize().scale(BACK_OFF));
@@ -370,7 +376,7 @@ public class SunMouth extends Entity
                 discard();
             return;
         }
-        if (!caster.isAlive() || !holds() || broken(level))
+        if (!caster.isAlive() || !holds() || broken())
         {
             shut(VoidHeartSounds.SUN_MOUTH_BREAKS);
             return;
@@ -419,9 +425,9 @@ public class SunMouth extends Entity
     }
 
     /** Whether a blow since the cast broke it, as a star that bears Pride suffers none. */
-    private boolean broken(ServerLevel level)
+    private boolean broken()
     {
-        return making.pride() > 0 && StarDraw.unhurt(caster) < level.getGameTime() - castAt;
+        return making.pride() > 0 && StarDraw.blows(caster) != blows;
     }
 
     private void shut(SoundEvent sound)

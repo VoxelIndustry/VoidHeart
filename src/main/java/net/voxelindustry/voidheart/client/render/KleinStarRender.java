@@ -666,7 +666,9 @@ public final class KleinStarRender
         PENDING.keySet().removeIf(id -> level.getEntity(id) == null);
         idleAim = idleAim(level);
 
-        SWEPT.entrySet().removeIf(swept -> now - swept.getValue().last > KleinStarBalance.COVER_TICKS || !level.getBlockState(swept.getKey().pos()).isSolidRender());
+        // Put out for good by whatever covers it, as on the server
+        SWEPT.entrySet().removeIf(swept -> now - swept.getValue().last > KleinStarBalance.COVER_TICKS || !level.getBlockState(swept.getKey().pos()).isSolidRender()
+                || level.getBlockState(swept.getKey().pos().relative(swept.getKey().direction())).isSolidRender());
         if (!SWEPT.isEmpty())
         {
             var lit = SWEPT.values().iterator();

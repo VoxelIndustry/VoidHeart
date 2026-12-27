@@ -53,6 +53,8 @@ public class SunMouthRender extends EntityRenderer<SunMouth, SunMouthRender.Stat
     private static final double VIEW_ASIDE = 0.55;
     private static final double VIEW_DOWN  = 0.62;
     private static final float  VIEW_SCALE = 0.62F;
+    /** How far toward where the beam lands it hangs at most. */
+    private static final double VIEW_SHORT = 0.5;
     // On an Assault Staff, past its barrels as the hand layer draws them
     private static final double CANNON_AHEAD = 2.6;
     private static final double CANNON_ASIDE = 1.05;
@@ -111,9 +113,20 @@ public class SunMouthRender extends EntityRenderer<SunMouth, SunMouthRender.Stat
         float fire = state.shut > 0 ? 0 : MouthTear.fire(state.held, state.opens, state.poured);
         state.star = StarMouthRender.Drawn.torn(look, mouth.starSeed(), state.hole, open, fire, MouthTear.white(state.held, state.opens, state.poured));
 
-        var center = inView ? before(mouth, partialTicks) : mouth.center(partialTicks);
-        var drawn = mouth.getPosition(partialTicks);
+        var center = mouth.center(partialTicks);
+        // From where the beam truly leaves, so that it is seen to land where it does
         var landing = mouth.lands(center, partialTicks);
+        if (inView)
+        {
+            var viewer = Minecraft.getInstance().getCameraEntity();
+            var eyes = viewer.getEyePosition(partialTicks);
+            var wanted = before(mouth, partialTicks);
+            // Well before a wall too near for it, or its beam would run aside to where it lands, yet no larger to the eye
+            double nearer = Math.min(1, VIEW_SHORT * landing.at().distanceTo(eyes) / wanted.distanceTo(eyes));
+            center = mouth.inSight(viewer, eyes.lerp(wanted, nearer), partialTicks);
+            state.scale *= (float) (center.distanceTo(eyes) / wanted.distanceTo(eyes));
+        }
+        var drawn = mouth.getPosition(partialTicks);
         var beam = landing.at().subtract(center);
         double length = beam.length();
         state.at = center.subtract(drawn);

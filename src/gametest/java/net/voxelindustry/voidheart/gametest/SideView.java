@@ -31,12 +31,18 @@ public final class SideView
             eye = new Eye(minecraft.player.position().add(from), (float) Math.toDegrees(Math.atan2(-look.x, look.z)), (float) -Math.toDegrees(Math.asin(look.y)));
             minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK);
         });
-        context.waitTicks(1);
-        context.takeScreenshot(TestScreenshotOptions.of(name).withSize(1280, 720));
-        context.runOnClient(minecraft ->
+        try
         {
-            eye = null;
-            minecraft.options.setCameraType(CameraType.FIRST_PERSON);
-        });
+            context.waitTicks(1);
+            context.takeScreenshot(TestScreenshotOptions.of(name).withSize(1280, 720));
+        }
+        finally
+        {
+            context.runOnClient(minecraft ->
+            {
+                eye = null;
+                minecraft.options.setCameraType(CameraType.FIRST_PERSON);
+            });
+        }
     }
 }

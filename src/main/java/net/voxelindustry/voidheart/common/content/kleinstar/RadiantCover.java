@@ -25,7 +25,6 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.function.BiConsumer;
 
 /**
@@ -103,6 +102,16 @@ public final class RadiantCover
             return;
         long now = server.getTickCount();
         COVERS.removeIf(cover -> cover.until() <= now);
+        // Each tick, as every client does, so what burns is what is drawn
+        for (var dimension : List.copyOf(SWEPT.keySet()))
+        {
+            var level = server.getLevel(dimension);
+            var swept = SWEPT.get(dimension);
+            if (level != null)
+                swept.entrySet().removeIf(block -> !stillLit(level, block.getKey(), block.getValue(), now));
+            if (level == null || swept.isEmpty())
+                SWEPT.remove(dimension);
+        }
         if (now % KleinStarBalance.COVER_INTERVAL != 0)
             return;
 
@@ -118,37 +127,50 @@ public final class RadiantCover
                     living.addEffect(new MobEffectInstance(VoidHeartEffects.RADIANT, KleinStarBalance.RADIANT_TICKS));
             }
         }
-        for (var dimension : List.copyOf(SWEPT.keySet()))
-        {
-            var level = server.getLevel(dimension);
-            var swept = SWEPT.get(dimension);
-            if (level != null)
-                swept.entrySet().removeIf(block -> !stillLit(level, block.getKey(), block.getValue(), now));
-            if (level == null || swept.isEmpty())
-                SWEPT.remove(dimension);
-            else
-                burnBeside(level, swept.keySet());
-        }
+        SWEPT.forEach((dimension, swept) -> burnBeside(server.getLevel(dimension), swept));
     }
 
+    /** Puts out each of a block's faces whose time is up or that something now covers, for good. @return whether any is left */
     private static boolean stillLit(ServerLevel level, BlockPos pos, long[] untils, long now)
     {
         if (!level.isLoaded(pos) || !level.getBlockState(pos).isSolidRender())
             return false;
         boolean any = false;
         for (var face : Direction.values())
+        {
+            if (untils[face.ordinal()] == 0)
+                continue;
             // Never loading what lies beside it, over the edge of a chunk
-            any |= untils[face.ordinal()] > now && level.isLoaded(pos.relative(face)) && !level.getBlockState(pos.relative(face)).isSolidRender();
+            if (untils[face.ordinal()] > now && level.isLoaded(pos.relative(face)) && !level.getBlockState(pos.relative(face)).isSolidRender())
+                any = true;
+            else
+                untils[face.ordinal()] = 0;
+        }
         return any;
     }
 
-    private static void burnBeside(ServerLevel level, Set<BlockPos> lit)
+    private static void burnBeside(ServerLevel level, Map<BlockPos, long[]> lit)
     {
         var burnt = new HashSet<LivingEntity>();
-        for (var pos : lit)
-            burnt.addAll(level.getEntitiesOfClass(LivingEntity.class, new AABB(pos).inflate(KleinStarBalance.COVER_REACH), living -> living.isAlive() && !living.isSpectator()));
+        lit.forEach((pos, untils) -> burnt.addAll(level.getEntitiesOfClass(LivingEntity.class, new AABB(pos).inflate(KleinStarBalance.COVER_REACH),
+                living -> living.isAlive() && !living.isSpectator() && beside(living.getBoundingBox(), pos, untils))));
         for (var living : burnt)
             living.addEffect(new MobEffectInstance(VoidHeartEffects.RADIANT, KleinStarBalance.RADIANT_TICKS));
+    }
+
+    /** Whether a body is within reach of any of a block's faces still lit. */
+    static boolean beside(AABB body, BlockPos pos, long[] untils)
+    {
+        for (var face : Direction.values())
+        {
+            // The block, flattened onto that face
+            var way = face.getUnitVec3i();
+            var flat = new AABB(pos.getX() + Math.max(way.getX(), 0), pos.getY() + Math.max(way.getY(), 0), pos.getZ() + Math.max(way.getZ(), 0),
+                    pos.getX() + 1 + Math.min(way.getX(), 0), pos.getY() + 1 + Math.min(way.getY(), 0), pos.getZ() + 1 + Math.min(way.getZ(), 0));
+            if (untils[face.ordinal()] != 0 && flat.inflate(KleinStarBalance.COVER_REACH).intersects(body))
+                return true;
+        }
+        return false;
     }
 
     /**

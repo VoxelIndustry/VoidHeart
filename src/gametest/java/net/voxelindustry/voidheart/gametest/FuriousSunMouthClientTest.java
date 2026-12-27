@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.minecraft.client.CameraType;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
@@ -78,7 +79,9 @@ public class FuriousSunMouthClientTest implements FabricClientGameTest
                 checkSpent(context, server);
                 checkPour(context, server);
                 checkItsLightBurnsItsCaster(context, server);
+                checkCoveredLight(context, server);
                 checkTurnAndCreep(context, server);
+                checkSinking(context, server);
                 checkStops(context, server);
                 checkMakings(context, server);
                 checkCannon(context, server);
@@ -257,6 +260,62 @@ public class FuriousSunMouthClientTest implements FabricClientGameTest
         pouring(context, server);
         waitFor(context, server, 40, "Expected the light at its caster's feet to burn them too", minecraft -> player(minecraft).hasEffect(VoidHeartEffects.RADIANT));
         expect(!server.computeOnServer(FuriousSunMouthClientTest::shut), "Expected its caster burning not to stop it");
+    }
+
+    /** Poured into a wall nearer than the mouth hangs in its caster's own view, then its light covered and bared again, which puts it out for good. */
+    private static void checkCoveredLight(ClientGameTestContext context, TestServerContext server)
+    {
+        reset(context, server);
+        // What an earlier check lit is forgotten on the server alone
+        context.runOnClient(minecraft -> KleinStarRender.clear());
+        wall(server, 2);
+        cast(context, server, 0.5, Y + 1.6, 2);
+        pouring(context, server);
+        context.waitTicks(15);
+        context.takeScreenshot("sun-mouth-near-wall");
+        server.runOnServer(minecraft -> mouth(minecraft).discard());
+        context.waitTicks(3);
+        int lit = server.computeOnServer(minecraft -> RadiantCover.swept(minecraft.overworld()));
+        wall(server, 1);
+        context.waitTicks(3);
+        server.runCommand("fill -4 " + Y + " 1 4 " + (Y + 6) + " 1 air");
+        context.waitTicks(3);
+        int left = server.computeOnServer(minecraft -> RadiantCover.swept(minecraft.overworld()));
+        int shown = context.computeOnClient(minecraft -> KleinStarRender.sweptFaces());
+        expect(lit > 4 && left < lit && left == shown, "Expected what was covered put out and drawn so, of " + lit + " faces " + left + " lit, " + shown + " drawn");
+    }
+
+    private static void checkSinking(ClientGameTestContext context, TestServerContext server)
+    {
+        double pace = sunk(context, server, false), creep = sunk(context, server, true);
+        server.runCommand("gamemode survival @a");
+        System.out.println("SUN MOUTH sank " + creep + " of " + pace);
+        expect(creep > 0.05 && creep < pace * 0.4, "Expected its caster to sink slowly in flight, going " + creep + " where they sink " + pace);
+    }
+
+    private static double sunk(ClientGameTestContext context, TestServerContext server, boolean holding)
+    {
+        reset(context, server);
+        server.runCommand("gamemode creative @a");
+        server.runOnServer(minecraft ->
+        {
+            player(minecraft).getAbilities().flying = true;
+            player(minecraft).onUpdateAbilities();
+        });
+        tp(server, 0.5, Y + 12, 0.5);
+        context.waitTicks(5);
+        if (holding)
+        {
+            server.runOnServer(minecraft -> FuriousSunMouthLitany.INSTANCE.cast(minecraft.overworld(), player(minecraft), InteractionHand.MAIN_HAND));
+            opens(context, server);
+            context.waitTicks(3);
+        }
+        double from = server.computeOnServer(minecraft -> player(minecraft).getY());
+        context.getInput().holdKey(options -> options.keyShift);
+        context.waitTicks(20);
+        context.getInput().releaseKey(options -> options.keyShift);
+        context.waitTicks(3);
+        return from - server.computeOnServer(minecraft -> player(minecraft).getY());
     }
 
     private static void checkTurnAndCreep(ClientGameTestContext context, TestServerContext server)

@@ -56,6 +56,8 @@ final class NurseryFxRender
     private static final int   MOTES      = 11;
     /** Whole in a day, so that they don't jump as it turns over. */
     private static final float MOTE_LIFE  = 120;
+    /** Lives before a mote goes through the same ones again, as the time it is drawn by starts over each day. */
+    private static final int   MOTE_LIVES = 200;
     private static final float MOTE_RISE  = 3.2F;
     private static final float MOTE_REACH = 2;
     private static final int   MOTE_ALPHA = 200;
@@ -209,6 +211,7 @@ final class NurseryFxRender
                 double lives = time / MOTE_LIFE + mote / (double) MOTES;
                 long life = (long) lives;
                 float age = (float) (lives - life);
+                life %= MOTE_LIVES;
                 float angle = chance(mote, life, 1) * Mth.TWO_PI;
                 float out = Mth.sqrt(chance(mote, life, 2)) * MOTE_REACH;
                 float sway = Mth.sin(age * 9 + mote) * 0.08F;

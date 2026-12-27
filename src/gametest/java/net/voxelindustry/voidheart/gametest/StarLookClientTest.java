@@ -55,12 +55,7 @@ public class StarLookClientTest implements FabricClientGameTest
                 over(context, server, "even-over");
                 aimFrom(context, server, 6.5, FLAT_FEET, 8.5, 0.5, FLAT_FEET - 1, 0.5, 5);
                 context.takeScreenshot("star-even-away");
-                // Stepped round it, for what shifts and what flickers
-                for (int step = 0; step < 4; step++)
-                {
-                    aimFrom(context, server, 2.9 - step * 0.25, FLAT_FEET + 0.6, 3.6, 0.5, FLAT_FEET - 2, 0.5, 2);
-                    context.takeScreenshot("star-even-sweep-" + step);
-                }
+                sweep(context, server, "star-even-sweep-");
                 freezeTime(server, "midnight");
                 rim(context, server, "even-night");
                 freezeTime(server, "noon");
@@ -147,6 +142,24 @@ public class StarLookClientTest implements FabricClientGameTest
         server.runOnServer(minecraft -> lance(minecraft).setFree(false));
     }
 
+    /** Stepped round it with everything held still, for what shifts and what flickers. */
+    private static void sweep(ClientGameTestContext context, TestServerContext server, String name)
+    {
+        server.runCommand("tick freeze");
+        try
+        {
+            for (int step = 0; step < 4; step++)
+            {
+                aimFrom(context, server, 2.9 - step * 0.25, FLAT_FEET + 0.6, 3.6, 0.5, FLAT_FEET - 2, 0.5, 2);
+                context.takeScreenshot(name + step);
+            }
+        }
+        finally
+        {
+            server.runCommand("tick unfreeze");
+        }
+    }
+
     /** Four sluices pouring at once, slowly enough that it doesn't tremble, then none. */
     private static void feeding(ClientGameTestContext context, TestServerContext server)
     {
@@ -162,12 +175,7 @@ public class StarLookClientTest implements FabricClientGameTest
                 context.takeScreenshot("star-feeds-" + (tick < 10 ? "0" : "") + tick);
         }
         expect(poured(context) == all.length, "The client should be told of all four sluices, not " + poured(context));
-        for (int step = 0; step < 4; step++)
-        {
-            aimFrom(context, server, 2.9 - step * 0.25, FLAT_FEET + 0.6, 3.6, 0.5, FLAT_FEET - 2, 0.5, 2);
-            pour(context, server, all);
-            context.takeScreenshot("star-feeds-sweep-" + step);
-        }
+        sweep(context, server, "star-feeds-sweep-");
         aimFrom(context, server, 0.6, FLAT_FEET + 1.2, 1.5, 0.5, FLAT_FEET - 2, 0.5, 4);
         for (int tick = 0; tick < 5; tick++)
             pour(context, server, all);

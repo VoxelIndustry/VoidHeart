@@ -5,6 +5,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.locale.Language;
 import net.minecraft.world.InteractionHand;
@@ -44,6 +45,7 @@ public class StarScenesClientTest implements FabricClientGameTest
                 world.getConnection().waitForChunksRender();
                 freezeTime(server, "noon");
                 server.runCommand("gamemode creative @a");
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
                 standsAsShown(context, server);
                 lectern(context, server);
                 scene(context, server, "ad_astra", new int[][] { { 0, 30 }, { 1, 24 }, { 2, 30 }, { 2, 60 }, { 3, 22 }, { 3, 60 }, { 4, 40 }, { 4, 100 }, { 4, 186 }, { 5, 14 }, { 5, 60 },

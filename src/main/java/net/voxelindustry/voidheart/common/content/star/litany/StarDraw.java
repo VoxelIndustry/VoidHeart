@@ -24,8 +24,12 @@ import java.util.function.ToDoubleFunction;
 /** How a litany draws on the star its staff answers to, and what its caster's own state is to a star that bears Pride. */
 public final class StarDraw
 {
-    /** When each player was last hurt. Not saved: one who just joined has gone unhurt since then. */
-    private static final Map<UUID, Long> HURT = new HashMap<>();
+    private record Hurt(long at, int blows)
+    {
+    }
+
+    /** When each player was last hurt, and how often since they joined. Not saved: one who just joined has gone unhurt since then. */
+    private static final Map<UUID, Hurt> HURT = new HashMap<>();
 
     private StarDraw()
     {
@@ -36,7 +40,7 @@ public final class StarDraw
         ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, base, taken, blocked) ->
         {
             if (taken > 0 && entity instanceof ServerPlayer player)
-                HURT.put(player.getUUID(), player.level().getGameTime());
+                HURT.put(player.getUUID(), new Hurt(player.level().getGameTime(), blows(player) + 1));
         });
     }
 
@@ -119,6 +123,13 @@ public final class StarDraw
     public static long unhurt(Player player)
     {
         var hurt = HURT.get(player.getUUID());
-        return hurt == null ? player.tickCount : Math.min(player.tickCount, player.level().getGameTime() - hurt);
+        return hurt == null ? player.tickCount : Math.min(player.tickCount, player.level().getGameTime() - hurt.at());
+    }
+
+    /** How many blows a player has taken since they joined. More than there were tells of one since, even within the same tick. */
+    public static int blows(Player player)
+    {
+        var hurt = HURT.get(player.getUUID());
+        return hurt == null ? 0 : hurt.blows();
     }
 }

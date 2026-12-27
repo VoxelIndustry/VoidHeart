@@ -184,6 +184,7 @@
     "client.MixinItemInHandLayerLevelStaff",
     "client.MixinFirstPersonHandsLevelStaff",
     "client.MixinKeyboardInputSunMouth",
+    "client.MixinLocalPlayerSunMouth",
     "client.MixinKeyboardInputSecondHeart",
     "client.MixinLocalPlayerJumpIntent",
     "client.MixinLivingEntityRendererElite",

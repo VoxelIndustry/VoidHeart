@@ -57,6 +57,7 @@ public class StellarFangsLookClientTest implements FabricClientGameTest
                 for (var time : List.of("noon", "midnight"))
                 {
                     freezeTime(server, time);
+                    hideGui(context, false);
                     glint(context, server, time);
                     hideGui(context, true);
                     fangs(context, server, time, "even", 0, 0);

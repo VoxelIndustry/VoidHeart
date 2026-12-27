@@ -215,6 +215,8 @@ public class NurseryClientTest implements FabricClientGameTest
                 var state = minecraft.overworld().getBlockState(LANCE.offset(placed.offset()));
                 expect(state.getBlock() instanceof NurseryPartBlock block && state.getValue(block.spot()) == placed.part().spot() && state.getValue(NurseryPartBlock.FACING) == placed.side(),
                         placed + " should show its piece, not " + state);
+                state.randomTick(minecraft.overworld(), LANCE.offset(placed.offset()), minecraft.overworld().getRandom());
+                expect(minecraft.overworld().getBlockState(LANCE.offset(placed.offset())) == state, placed + " should stay a piece while its lance stands");
             }
             for (int spot = 1; spot <= NurseryLayout.MOUTHS; spot++)
             {
@@ -227,6 +229,22 @@ public class NurseryClientTest implements FabricClientGameTest
         view(context, server, -4, 1, 5, "nursery-formed-sluice");
         aimFrom(context, server, 2.5, FLAT_FEET, 2.5, 0.5, LANCE.getY() + 0.5, 0.5, 8);
         context.takeScreenshot("nursery-formed-lance");
+
+        // As a lance leaves those it couldn't reach when it went
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            var at = LANCE.offset(0, 6, 0);
+            for (var part : new NurseryPartBlock[] { (NurseryPartBlock) NurseryContent.NURSERY_KERB, (NurseryPartBlock) NurseryContent.NURSERY_RIB, (NurseryPartBlock) NurseryContent.NURSERY_SLUICE })
+            {
+                var left = part.defaultBlockState().setValue(part.spot(), 1);
+                level.setBlockAndUpdate(at, left);
+                expect(left.isRandomlyTicking() && !part.defaultBlockState().isRandomlyTicking(), "Only a piece should look for its lance");
+                left.randomTick(level, at, level.getRandom());
+                expect(level.getBlockState(at) == part.defaultBlockState(), "One with no lance should be loose again, not " + level.getBlockState(at));
+            }
+            level.removeBlock(at, false);
+        });
 
         var rib = LANCE.offset(NurseryLayout.part(NurseryLayout.Kind.RIB, 6).offset(Direction.EAST));
         server.runOnServer(minecraft -> minecraft.overworld().destroyBlock(rib, false));
