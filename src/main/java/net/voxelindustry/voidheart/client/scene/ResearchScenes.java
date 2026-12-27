@@ -16,6 +16,9 @@ import net.voxelindustry.voidheart.client.render.ArmillaryPortalRender;
 import net.voxelindustry.voidheart.client.render.ForgePreviewRender;
 import net.voxelindustry.voidheart.client.render.VoidBeamRender;
 import net.voxelindustry.voidheart.common.content.altar.VoidAltarTile;
+import net.voxelindustry.voidheart.common.content.altar.ring.AccretionRingBlock;
+import net.voxelindustry.voidheart.common.content.altar.ring.RingContent;
+import net.voxelindustry.voidheart.common.content.altar.ring.RingLayout;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryCoreBlock;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryLayout;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryMotion;
@@ -59,6 +62,9 @@ public final class ResearchScenes
 
     public static final int FORGE_TRACK_PAIRS = 2;
 
+    /** How high the ring scene hangs its ring over the altar. */
+    private static final int RING_HEIGHT = 4;
+
     /** Every scene raises a forge on conduit columns. */
     public static final ForgeFrame FRAME = ForgeFrame.GRAVEN;
 
@@ -75,6 +81,7 @@ public final class ResearchScenes
     static
     {
         script("altar_rite", ResearchScenes::altar, "void_altar");
+        script("accretion_ring", ResearchScenes::ring, "accretion_ring");
         // The forge's parts are shown in the forge's scene, whichever research teaches them
         scripts("shatter_forge", List.of(ResearchScenes::forge, ResearchScenes::focus), "graven_shatter_forge", "shatter_forge", "void_monolith", "void_conduit",
                 "beam_focus");
@@ -265,6 +272,51 @@ public final class ResearchScenes
         // Let go as the void finishes shrinking, when the game throws it
         scene.puff(VoidAltarTile.COOLING_TIME - 1, SceneFx.voidBurst(ALTAR_VOID));
         scene.flight(30, 25, Scene.Moment.NEVER, new ItemStack(VoidHeartBlocks.SHATTER_FORGE), new Vec3(0.5, 3, 0.5), ALTAR_TOP);
+
+        return scene.build();
+    }
+
+    /**
+     * An Accretion Ring built over an altar, and the altar at work under it.
+     */
+    private static Scene ring()
+    {
+        var altar = BlockPos.ZERO;
+        var altarState = VoidHeartBlocks.VOID_ALTAR.defaultBlockState();
+        var pillarState = VoidHeartBlocks.VOID_PILLAR.defaultBlockState();
+        var ring = RingContent.ACCRETION_RING.defaultBlockState();
+        var middle = altar.above(RING_HEIGHT);
+        var pylon = new BlockPos(-4, 0, -4);
+
+        var ground = new SceneView(35, 32, 11, 0.5F, 0.6F, 0.5F);
+        var whole = new SceneView(35, 24, 14, 0.5F, 2.4F, 0.5F);
+        var under = new SceneView(62, 14, 13, 0.5F, 2.4F, 0.5F);
+
+        var scene = Scene.builder(id("accretion_ring"))
+                .floor(-5, -5, 4, 4, -1, FLOOR.defaultBlockState());
+
+        scene.step("altar", 70, ground, above(altar, 1));
+        scene.place(0, altar, altarState);
+        ALTAR_PILLARS.forEach(pillar -> scene.place(0, pillar, pillarState));
+        scene.place(20, pylon, VoidGridContent.AZURIUM_PYLON.defaultBlockState());
+        scene.place(30, pylon.above(), VoidHeartBlocks.SMALL_AZURIUM_BUNDLE.defaultBlockState().setValue(BlockStateProperties.FACING, Direction.UP));
+        scene.highlight(30, scene.next(), pylon.above());
+
+        scene.step("ring", 110, whole, above(middle, 0.5F));
+        for (int piece = 1; piece <= RingLayout.PIECES; piece++)
+            scene.place(8 + piece * 5, middle.offset(RingLayout.offset(piece)), ring);
+
+        scene.step("whole", 80, whole, above(middle, 0.5F));
+        for (int piece = 1; piece <= RingLayout.PIECES; piece++)
+            scene.place(10, middle.offset(RingLayout.offset(piece)), ring.setValue(AccretionRingBlock.PIECE, piece));
+
+        scene.step("rite", 150, under, new Vec3(0.5, 3, 0.5));
+        scene.place(0, altar, lit(altarState));
+        ALTAR_PILLARS.forEach(pillar -> scene.place(0, pillar, lit(pillarState)));
+        for (int piece = 1; piece <= RingLayout.PIECES; piece++)
+            scene.place(0, middle.offset(RingLayout.offset(piece)), lit(ring.setValue(AccretionRingBlock.PIECE, piece)));
+        scene.particles(0, scene.at(VoidAltarTile.WARMING_TIME), SceneFx.voidGather(ALTAR_VOID));
+        scene.particles(VoidAltarTile.WARMING_TIME, scene.next(), SceneFx.voidThread(ALTAR_VOID, ALTAR_TOP));
 
         return scene.build();
     }

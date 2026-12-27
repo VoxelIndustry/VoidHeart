@@ -521,6 +521,12 @@ public class RecipesProvider extends FabricRecipeProvider
                     VoidHeartBlocks.RAVENOUS_GOLD_BLOCK, VoidHeartBlocks.RAVENOUS_GOLD_BLOCK,
                     VoidHeartItems.AZURIUM_SHARD, VoidHeartItems.AZURIUM_SHARD,
                     Items.ECHO_SHARD, Items.ECHO_SHARD);
+            // A wheel of stone wound with azurium, half a ring at a time. Placeholder ingredients until picked from play
+            offerAltarRecipe("accretion_ring", new ItemStack(net.voxelindustry.voidheart.common.content.altar.ring.RingContent.ACCRETION_RING, 8), Items.GRINDSTONE,
+                    VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.VOID_HARDENED_PLATE,
+                    VoidHeartBlocks.VOIDSTONE_POLISHED, VoidHeartBlocks.VOIDSTONE_POLISHED,
+                    VoidHeartItems.AZURIUM_SHARD, VoidHeartItems.AZURIUM_SHARD,
+                    VoidHeartItems.VOID_PEARL, VoidHeartItems.VOID_PEARL);
             offerAltarRecipe("void_lamp_from_glowstone", VoidHeartBlocks.VOID_LAMP, Blocks.GLOWSTONE,
                     VoidHeartItems.OBSIDIAN_SHARD, VoidHeartItems.OBSIDIAN_SHARD, VoidHeartItems.OBSIDIAN_SHARD, VoidHeartItems.OBSIDIAN_SHARD,
                     Items.REDSTONE, Items.REDSTONE, Items.REDSTONE, Items.REDSTONE);

@@ -47,6 +47,7 @@ public class ResearchSceneClientTest implements FabricClientGameTest
     private static final Identifier FORGE      = id("shatter_forge");
     private static final Identifier ATHANOR    = id("tria_prima");
     private static final Identifier STELLAR_FORGE = Identifier.fromNamespaceAndPath(MODID, "stellar_shatter_forge");
+    private static final Identifier ACCRETION_RING = Identifier.fromNamespaceAndPath(MODID, "accretion_ring");
     private static final Identifier VOID_ENERGY = id("void_energy");
     private static final Identifier ARMILLARY  = id("armillary");
     private static final Identifier ARCHIVE    = id("archive_expansion");
@@ -204,6 +205,15 @@ public class ResearchSceneClientTest implements FabricClientGameTest
             hover(context, new int[] { 2, 2 });
             captureSteps(context, "stellar");
             captureMoment(context, "stellar-crowned", 1, 40);
+            context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+            context.waitTicks(3);
+
+            context.runOnClient(client -> screen(client).showScene(ACCRETION_RING));
+            context.waitTicks(3);
+            if (!context.computeOnClient(client -> screen(client).sceneOpen()))
+                throw new AssertionError("Falling Inward should open the ring's scene");
+            hover(context, new int[] { 2, 2 });
+            captureSteps(context, "ring");
             context.getInput().pressKey(InputConstants.KEY_ESCAPE);
             context.waitTicks(3);
 

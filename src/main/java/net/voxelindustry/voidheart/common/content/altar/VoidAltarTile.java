@@ -27,7 +27,14 @@ import net.voxelindustry.steamlayer.recipe.state.RecipeState;
 import net.voxelindustry.steamlayer.tile.TileBase;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.block.Block;
+import net.voxelindustry.voidheart.common.content.altar.ring.AccretionRingBlock;
+import net.voxelindustry.voidheart.common.content.altar.ring.RingBalance;
+import net.voxelindustry.voidheart.common.content.altar.ring.RingLayout;
 import net.voxelindustry.voidheart.common.content.athanor.AthanorMath;
+import net.voxelindustry.voidheart.common.energy.VoidEnergy;
+import net.voxelindustry.voidheart.common.energy.machine.DrawCredit;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
 import net.voxelindustry.voidheart.common.content.essence.OfferingHarvest;
 import net.voxelindustry.voidheart.common.content.essence.EssenceType;
@@ -162,6 +169,25 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
     // Only told to Jade: whether the item on the altar is a rite's result, kept so a reload leaves it unblamed
     private boolean resultLying;
 
+    /**
+     * How high the Accretion Ring this altar works under stands over it, or 0 for none.
+     */
+    @Getter
+    private int     ringHeight;
+    /**
+     * Whether its ring gets no void energy at all for a rite under way, which waits until some comes.
+     */
+    @Getter
+    private boolean ringStarved;
+    // Whether the ring was paid for on the last tick, so a weak supply slows the essence it draws as it slows the rest
+    private boolean ringPaid;
+    // Whether the ring's blocks were last set lit
+    private boolean ringLit;
+    private final DrawCredit ringCredit = new DrawCredit();
+
+    // How often the altar looks for a ring over it
+    private static final int RING_CHECK_TICKS = 10;
+
     private final Collection<Identifier> syncElements = singletonList(AltarCraftingSyncElement.IDENTIFIER);
 
     // How often the altar is heard drinking while relays feed it, and when it last was, in server game time
@@ -182,6 +208,15 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
     ////////////
     // CLIENT //
     ////////////
+
+    // How far the ring's light has turned, in radians, and how awake it is from 0 to 1, now and a tick ago
+    private static final float RING_IDLE_TURN = 0.006F;
+    private static final float RING_WORK_TURN = 0.11F;
+    private static final float RING_WAKE_STEP = 0.04F;
+    private float ringTurn;
+    private float ringTurnBefore;
+    private float ringWake;
+    private float ringWakeBefore;
 
     private Vector3f bezierFirstPoint;
     private Vector3f bezierSecondPoint;
@@ -234,6 +269,8 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
         coolProgress = tag.getIntOr("coolProgress", 0);
         isCrafting = tag.getBooleanOr("isCrafting", false);
         resultLying = tag.getBooleanOr("resultLying", false);
+        ringHeight = tag.getIntOr("ring_height", 0);
+        ringStarved = tag.getBooleanOr("ring_starved", false);
         // A sync can land on the end of the cooling before the client's own count reaches it, and the rift still closes in its flash
         if (isClient() && previousCoolProgress > 0 && coolProgress == 0 && !isCrafting)
             closedAt = clientTime();
@@ -325,6 +362,8 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
         tag.putInt("coolProgress", coolProgress);
         tag.putBoolean("isCrafting", isCrafting);
         tag.putBoolean("resultLying", resultLying);
+        tag.putInt("ring_height", ringHeight);
+        tag.putBoolean("ring_starved", ringStarved);
 
         if (isServer())
         {
@@ -623,9 +662,10 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
         if (altar.isClient())
         {
             altar.playParticleEffects();
+            altar.turnRing();
             clientSounds.accept(altar);
 
-            if (altar.isCrafting && altar.warmProgress < WARMING_TIME)
+            if (altar.isCrafting && !altar.ringStarved && altar.warmProgress < WARMING_TIME)
                 altar.warmProgress++;
             if (altar.isCrafting)
                 altar.riteAspect = altar.drinkAspect();
@@ -654,8 +694,13 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
         if (world.getGameTime() % 20 == 0)
             altar.settleStrands(world.getGameTime());
 
+        if (world.getGameTime() % RING_CHECK_TICKS == 0)
+            altar.checkRing();
+        altar.lightRing();
+
         if (!altar.isCrafting)
         {
+            altar.setRingStarved(false);
             altar.retryIdleStart();
             return;
         }
@@ -664,6 +709,14 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
         {
             altar.failCrafting();
             altar.sync();
+            return;
+        }
+
+        if (!altar.payRing())
+        {
+            // The client counts the warming by itself, and would run ahead of a rite a weak supply slows
+            if (!altar.ringStarved && altar.warmProgress < WARMING_TIME)
+                altar.sync();
             return;
         }
 
@@ -682,6 +735,163 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
         altar.computeConsumeAction();
         altar.computeCraftFinalization();
         altar.sync();
+    }
+
+    /**
+     * Looks for an Accretion Ring over the altar, taking the one it finds and letting go of one no longer whole. A ring whose chunks aren't all loaded
+     * is left as it was.
+     */
+    public void checkRing()
+    {
+        if (!(getLevel() instanceof ServerLevel server) || isRemoved()
+                || !server.hasChunksAt(getBlockPos().offset(-RingLayout.REACH, 0, -RingLayout.REACH), getBlockPos().offset(RingLayout.REACH, 0, RingLayout.REACH)))
+            return;
+        int found = RingLayout.find(ringHeight, this::isRingPart, offset -> server.getBlockState(getBlockPos().offset(offset)).is(VoidHeartBlocks.VOID_ALTAR));
+        if (found == ringHeight)
+        {
+            // A block put in another's place within the ring, or a light left on over a reload, takes its part again
+            if (found > 0)
+                setRing(true);
+            return;
+        }
+
+        releaseRing();
+        ringHeight = found;
+        if (found > 0)
+        {
+            setRing(true);
+            playAtRing(VoidHeartSounds.ACCRETION_RING_FORM, found);
+        }
+        setChanged();
+        sync();
+    }
+
+    /**
+     * Whether a ring block stands there that no other altar's ring holds.
+     */
+    private boolean isRingPart(BlockPos offset)
+    {
+        var pos = getBlockPos().offset(offset);
+        var state = getLevel().getBlockState(pos);
+        if (!(state.getBlock() instanceof AccretionRingBlock))
+            return false;
+        var holder = AccretionRingBlock.holder(getLevel(), pos, state);
+        return holder == null || holder == this;
+    }
+
+    private void releaseRing()
+    {
+        if (ringHeight == 0)
+            return;
+        setRing(false);
+        playAtRing(VoidHeartSounds.ACCRETION_RING_PART, ringHeight);
+        ringHeight = 0;
+        ringPaid = false;
+        ringLit = false;
+        // With no ring left to power, the rite goes on at the altar's own pace
+        ringStarved = false;
+    }
+
+    private void setRing(boolean formed)
+    {
+        for (int piece = 1; piece <= RingLayout.PIECES; piece++)
+        {
+            var pos = getBlockPos().offset(RingLayout.offset(piece)).above(ringHeight);
+            if (!getLevel().isLoaded(pos))
+                continue;
+            var state = getLevel().getBlockState(pos);
+            if (!(state.getBlock() instanceof AccretionRingBlock))
+                continue;
+            var shown = state.setValue(AccretionRingBlock.PIECE, formed ? piece : 0).setValue(BlockStateProperties.LIT, formed && ringLit);
+            if (shown != state)
+                getLevel().setBlock(pos, shown, Block.UPDATE_CLIENTS);
+        }
+    }
+
+    private void playAtRing(SoundEvent sound, int height)
+    {
+        getLevel().playSound(null, getBlockPos().above(height), sound, SoundSource.BLOCKS, 1, 1);
+    }
+
+    /**
+     * The ring is lit while a rite runs under it on power.
+     */
+    private void lightRing()
+    {
+        boolean lit = ringHeight > 0 && isCrafting && !ringStarved;
+        if (lit == ringLit)
+            return;
+        ringLit = lit;
+        setRing(true);
+    }
+
+    /**
+     * Pays the ring's void energy for this tick, as long as the rite is moving on. One waiting pays nothing, and so gets nothing of the ring's pull.
+     *
+     * @return whether the rite may go on this tick, always so without a ring
+     */
+    private boolean payRing()
+    {
+        if (ringHeight == 0 || !(getLevel() instanceof ServerLevel server))
+            return true;
+        boolean moving = warmProgress < WARMING_TIME || consumingPillarIndex != -1 || (drinking && thirst.isEmpty());
+        if (!moving)
+        {
+            ringPaid = false;
+            setRingStarved(false);
+            return true;
+        }
+        ringPaid = ringCredit.pay(RingBalance.DRAW_PER_TICK, amount -> VoidEnergy.draw(server, getBlockPos(), amount));
+        // A weak supply only slows the rite; starved means nothing came at all
+        setRingStarved(!ringPaid && ringCredit.lastDrawn() == 0);
+        return ringPaid;
+    }
+
+    private void setRingStarved(boolean starved)
+    {
+        if (starved == ringStarved)
+            return;
+        ringStarved = starved;
+        setChanged();
+        sync();
+    }
+
+    /**
+     * Whether the ring over the altar, if any, has void energy to draw on.
+     */
+    private boolean hasRingPower()
+    {
+        return ringHeight == 0 || (getLevel() instanceof ServerLevel server && VoidEnergy.available(server, getBlockPos()) > 0);
+    }
+
+    private void turnRing()
+    {
+        boolean working = ringHeight > 0 && isCrafting && !ringStarved;
+        ringWakeBefore = ringWake;
+        ringWake = Math.clamp(ringWake + (working ? RING_WAKE_STEP : -RING_WAKE_STEP), 0, 1);
+        ringTurnBefore = ringTurn;
+        ringTurn += RING_IDLE_TURN + (RING_WORK_TURN - RING_IDLE_TURN) * ringWake;
+        if (ringTurn > Mth.TWO_PI)
+        {
+            ringTurn -= Mth.TWO_PI;
+            ringTurnBefore -= Mth.TWO_PI;
+        }
+    }
+
+    /**
+     * @return how far the ring's light has turned, in radians, on the client
+     */
+    public float ringTurn(float partialTicks)
+    {
+        return Mth.lerp(partialTicks, ringTurnBefore, ringTurn);
+    }
+
+    /**
+     * @return how awake the ring is, from 0 at rest to 1 at work, on the client
+     */
+    public float ringWake(float partialTicks)
+    {
+        return Mth.lerp(partialTicks, ringWakeBefore, ringWake);
     }
 
     private void computeCraftFinalization()
@@ -716,7 +926,7 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
             cachedToConsume = ItemStack.EMPTY;
         }
 
-        if (consumeProgress < VoidAltarTile.ITEM_EATING_TIME)
+        if (consumeProgress < RingBalance.eatingTime(ITEM_EATING_TIME, ringHeight > 0))
             consumeProgress++;
         else
         {
@@ -929,7 +1139,7 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
      */
     public boolean canSupply(AltarRecipe recipe)
     {
-        return lacking(recipe, reserveHoard()).isEmpty();
+        return hasRingPower() && lacking(recipe, reserveHoard()).isEmpty();
     }
 
     /**
@@ -937,7 +1147,7 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
      */
     public boolean canSupply(AltarRecipe recipe, net.voxelindustry.voidheart.common.content.hoard.HoardKey scope)
     {
-        return lacking(recipe, getLevel() instanceof ServerLevel server && !net.voxelindustry.voidheart.common.content.hoard.HoardReach.forbidden(server)
+        return hasRingPower() && lacking(recipe, getLevel() instanceof ServerLevel server && !net.voxelindustry.voidheart.common.content.hoard.HoardReach.forbidden(server)
                 ? net.voxelindustry.voidheart.common.content.hoard.PocketHoard.get(server.getServer()).of(scope) : null).isEmpty();
     }
 
@@ -1002,7 +1212,7 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
     @Override
     public int spaceFor(EssenceType type)
     {
-        if (!drinking || currentRecipe == null)
+        if (!drinking || currentRecipe == null || ringStarved)
             return 0;
         return AthanorMath.missing(currentRecipe.getAspects(), drunk).getOrDefault(type, 0);
     }
@@ -1022,6 +1232,12 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
             play(VoidHeartSounds.ALTAR_DRINK, varied());
         }
         return taken;
+    }
+
+    @Override
+    public int pull()
+    {
+        return ringHeight > 0 && ringPaid ? RingBalance.SPEED : 1;
     }
 
     @Override
@@ -1181,7 +1397,7 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
      */
     public enum Stall
     {
-        NONE, PILLARS, NO_RITE, RESEARCH, INGREDIENTS, ITEM, ESSENCE
+        NONE, PILLARS, NO_RITE, RESEARCH, INGREDIENTS, ITEM, ESSENCE, POWER
     }
 
     /**
@@ -1194,6 +1410,8 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
 
         if (isCrafting)
         {
+            if (ringStarved)
+                return Stall.POWER;
             if (currentRecipe == null || recipeState == null || warmProgress < WARMING_TIME)
                 return Stall.NONE;
             var next = getNextItemToEat();
@@ -1577,6 +1795,8 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
     public void preRemoveSideEffects(BlockPos pos, BlockState state)
     {
         removeItself();
+        if (isServer())
+            releaseRing();
         // The finished result of an Officiant's craft goes back to it rather than to the ground, so the craft isn't made again
         if (!isCrafting && pinned == null && net.voxelindustry.voidheart.common.content.works.OfficiantTile.handOver(level, pos.below(), ticket, stack))
             stack = ItemStack.EMPTY;

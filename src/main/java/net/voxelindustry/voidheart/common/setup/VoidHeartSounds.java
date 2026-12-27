@@ -646,6 +646,9 @@ public final class VoidHeartSounds
     public static final SoundEvent SUN_MOUTH_POURS        = register("entity.sun_mouth.pour");
     public static final SoundEvent SUN_MOUTH_SHUTS        = register("entity.sun_mouth.shut");
     public static final SoundEvent SUN_MOUTH_BREAKS       = register("entity.sun_mouth.break");
+    /** An Accretion Ring closing over a Void Altar, and coming apart. */
+    public static final SoundEvent ACCRETION_RING_FORM = register("block.accretion_ring.form");
+    public static final SoundEvent ACCRETION_RING_PART = register("block.accretion_ring.part");
     /** A sealed door parting for a warp shard, and shutting. */
     public static final SoundEvent SEAT_GATE_PART = register("palatine.seat_gate_part");
     public static final SoundEvent SEAT_GATE_SHUT = register("palatine.seat_gate_shut");

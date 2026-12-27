@@ -6,6 +6,7 @@ import it.unimi.dsi.fastutil.floats.FloatArrayList;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import net.minecraft.core.BlockPos;
 import net.voxelindustry.voidheart.client.render.altar.RiftTimeline;
+import net.voxelindustry.voidheart.client.render.state.ShatterForgeRenderState.HintDraw;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -22,6 +23,14 @@ public class VoidAltarRenderState extends FloatingItemRenderState
     public final IntArrayList   riftRuns    = new IntArrayList();
     public final FloatArrayList riftGlow    = new FloatArrayList();
     public final FloatArrayList riftSolid   = new FloatArrayList();
+
+    // The Accretion Ring over it: how high, or 0 for none, how far its light has turned and its motes have fallen, how awake it is, and the blocks it lacks
+    public int   ringHeight;
+    public float ringTurn;
+    public float ringFall;
+    public float ringWake;
+    public int   ringColor;
+    public final List<HintDraw> ringHints = new ArrayList<>();
 
     public boolean drinking;
     public float   drinkFill;

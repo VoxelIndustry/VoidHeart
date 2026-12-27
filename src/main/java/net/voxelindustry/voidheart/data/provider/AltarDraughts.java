@@ -35,6 +35,8 @@ final class AltarDraughts
         fiery(1_000, "blaze_rod");
         // A star bound to burn in a forge is lit with what it will burn
         fiery(5_000, "stellar_corona");
+        // What hurries every later rite is hurried into being, half a ring at a time
+        fiery(3_000, "accretion_ring");
 
         stillness(2_000, "sin_cleansing", "greater_shielding_apparatus", "armor_spectral_lens", "officiant", "memoriam_lens", "underway_key", "tide_lens");
         stillness(6_000, "supreme_shielding_apparatus");
