@@ -1,0 +1,30 @@
+{
+  "parent": "voidheart:star_kindled",
+  "criteria": {
+    "furious_sun_mouth": {
+      "conditions": {
+        "milestone": "furious_sun_mouth"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.furious_sun_mouth.description"
+    },
+    "frame": "challenge",
+    "hidden": true,
+    "icon": {
+      "id": "voidheart:rune_staff"
+    },
+    "title": {
+      "translate": "advancements.voidheart.furious_sun_mouth.title"
+    }
+  },
+  "requirements": [
+    [
+      "furious_sun_mouth"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

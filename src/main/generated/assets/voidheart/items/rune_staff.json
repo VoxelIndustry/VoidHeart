@@ -1,6 +1,44 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "voidheart:item/rune_staff"
+    "type": "minecraft:select",
+    "cases": [
+      {
+        "model": {
+          "type": "minecraft:composite",
+          "models": [
+            {
+              "type": "minecraft:model",
+              "model": "voidheart:item/rune_staff"
+            },
+            {
+              "type": "minecraft:special",
+              "base": "voidheart:item/rune_staff",
+              "model": {
+                "type": "voidheart:staff_glint",
+                "still": true
+              }
+            }
+          ]
+        },
+        "when": "gui"
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:composite",
+      "models": [
+        {
+          "type": "minecraft:model",
+          "model": "voidheart:item/rune_staff"
+        },
+        {
+          "type": "minecraft:special",
+          "base": "voidheart:item/rune_staff",
+          "model": {
+            "type": "voidheart:staff_glint"
+          }
+        }
+      ]
+    },
+    "property": "minecraft:display_context"
   }
 }

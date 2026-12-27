@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "G": "voidheart:black_glass",
+    "P": "voidheart:void_hardened_plate",
+    "V": "voidheart:voidstone_polished"
+  },
+  "pattern": [
+    "GGG",
+    "VPV",
+    "VVV"
+  ],
+  "result": {
+    "count": 4,
+    "id": "voidheart:nursery_kerb"
+  }
+}

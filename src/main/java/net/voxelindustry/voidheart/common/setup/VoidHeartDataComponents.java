@@ -15,6 +15,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.Registry;
 import net.voxelindustry.voidheart.common.content.sin.Sin;
+import net.voxelindustry.voidheart.common.content.star.StarLink;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -91,6 +92,8 @@ public class VoidHeartDataComponents
     public static DataComponentType<HeartOwner>      HEART_OWNER;
     public static DataComponentType<DoorLink>        DOOR_LINK;
     public static DataComponentType<RiftKeyLink>     RIFT_KEY_LINK;
+    /** The star a staff answers to. */
+    public static DataComponentType<StarLink>        STAR_LINK;
     public static DataComponentType<Integer>         CORRUPTION;
     public static DataComponentType<Integer>         EXPERIENCE;
     public static DataComponentType<EssenceStorage>  ESSENCE_STORAGE;
@@ -157,6 +160,7 @@ public class VoidHeartDataComponents
         HEART_OWNER = register("heart_owner", HeartOwner.CODEC);
         DOOR_LINK = register("door_link", DoorLink.CODEC);
         RIFT_KEY_LINK = register("rift_key_link", RiftKeyLink.CODEC);
+        STAR_LINK = register("star_link", StarLink.CODEC);
         CORRUPTION = register("corruption", Codec.INT);
         EXPERIENCE = register("experience", Codec.INT);
         ESSENCE_STORAGE = register("essence_storage", EssenceStorage.CODEC);

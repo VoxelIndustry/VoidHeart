@@ -1,10 +1,13 @@
 package net.voxelindustry.voidheart.common.content.kleinstar;
 
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.BlockGetter;
@@ -17,12 +20,21 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEffects;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.BiConsumer;
 
 /**
  * What a Klein Star leaves on the blocks around its burst. Every face of a full block that the burst shone on stays lit for a while, and whatever living
  * comes near one is left Radiant again. Nothing is placed in the world and none of it is saved: the server only remembers where bursts happened, and each
  * client works out the same faces to draw from {@link #lit}.
+ * <p>
+ * What moves as it burns, as a Furious Sun Mouth's beam does, lights its faces through {@link #light} instead: each face is remembered once, however often it is
+ * lit again, until a while after the last time.
  */
 public final class RadiantCover
 {
@@ -35,6 +47,9 @@ public final class RadiantCover
 
     private static final List<Cover> COVERS = new ArrayList<>();
 
+    /** Until when each face was last lit by something that moves, by its block, then by which way it faces. */
+    private static final Map<ResourceKey<Level>, Map<BlockPos, long[]>> SWEPT = new HashMap<>();
+
     private RadiantCover()
     {
     }
@@ -44,14 +59,47 @@ public final class RadiantCover
         COVERS.add(new Cover(level.dimension(), center, radius, level.getServer().getTickCount() + KleinStarBalance.COVER_TICKS));
     }
 
+    /** Lights the faces round a place, which something that moves shines on now, and tells everyone near enough to see them. */
+    public static void light(ServerLevel level, Vec3 center, double radius)
+    {
+        long until = level.getServer().getTickCount() + KleinStarBalance.COVER_TICKS;
+        var swept = SWEPT.computeIfAbsent(level.dimension(), dimension -> new HashMap<>());
+        faces(level, center, radius, (pos, face) -> swept.computeIfAbsent(pos.immutable(), lit -> new long[Direction.values().length])[face.ordinal()] = until);
+        var payload = new RadiantCoverPayload(center, (float) radius);
+        PlayerLookup.around(level, center, KleinStarBalance.SEEN_RANGE).forEach(viewer -> ServerPlayNetworking.send(viewer, payload));
+    }
+
+    /** Every face lit from there, see {@link #lit}. The place handed over is only good while it is. */
+    public static void faces(BlockGetter level, Vec3 center, double radius, BiConsumer<BlockPos, Direction> each)
+    {
+        int reach = Mth.ceil(radius);
+        var middle = BlockPos.containing(center);
+        for (var pos : BlockPos.betweenClosed(middle.offset(-reach, -reach, -reach), middle.offset(reach, reach, reach)))
+        {
+            if (!level.getBlockState(pos).isSolidRender())
+                continue;
+            for (var face : Direction.values())
+                if (lit(level, pos, face, center, radius))
+                    each.accept(pos, face);
+        }
+    }
+
+    /** How many faces what moves has lit in a level and are still lit, for game tests. */
+    public static int swept(ServerLevel level)
+    {
+        long now = level.getServer().getTickCount();
+        return SWEPT.getOrDefault(level.dimension(), Map.of()).values().stream().mapToInt(untils -> (int) Arrays.stream(untils).filter(until -> until > now).count()).sum();
+    }
+
     public static void clear()
     {
         COVERS.clear();
+        SWEPT.clear();
     }
 
     public static void tickServer(MinecraftServer server)
     {
-        if (COVERS.isEmpty())
+        if (COVERS.isEmpty() && SWEPT.isEmpty())
             return;
         long now = server.getTickCount();
         COVERS.removeIf(cover -> cover.until() <= now);
@@ -70,6 +118,37 @@ public final class RadiantCover
                     living.addEffect(new MobEffectInstance(VoidHeartEffects.RADIANT, KleinStarBalance.RADIANT_TICKS));
             }
         }
+        for (var dimension : List.copyOf(SWEPT.keySet()))
+        {
+            var level = server.getLevel(dimension);
+            var swept = SWEPT.get(dimension);
+            if (level != null)
+                swept.entrySet().removeIf(block -> !stillLit(level, block.getKey(), block.getValue(), now));
+            if (level == null || swept.isEmpty())
+                SWEPT.remove(dimension);
+            else
+                burnBeside(level, swept.keySet());
+        }
+    }
+
+    private static boolean stillLit(ServerLevel level, BlockPos pos, long[] untils, long now)
+    {
+        if (!level.isLoaded(pos) || !level.getBlockState(pos).isSolidRender())
+            return false;
+        boolean any = false;
+        for (var face : Direction.values())
+            // Never loading what lies beside it, over the edge of a chunk
+            any |= untils[face.ordinal()] > now && level.isLoaded(pos.relative(face)) && !level.getBlockState(pos.relative(face)).isSolidRender();
+        return any;
+    }
+
+    private static void burnBeside(ServerLevel level, Set<BlockPos> lit)
+    {
+        var burnt = new HashSet<LivingEntity>();
+        for (var pos : lit)
+            burnt.addAll(level.getEntitiesOfClass(LivingEntity.class, new AABB(pos).inflate(KleinStarBalance.COVER_REACH), living -> living.isAlive() && !living.isSpectator()));
+        for (var living : burnt)
+            living.addEffect(new MobEffectInstance(VoidHeartEffects.RADIANT, KleinStarBalance.RADIANT_TICKS));
     }
 
     /**

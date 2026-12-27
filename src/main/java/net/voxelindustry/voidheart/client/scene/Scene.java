@@ -20,6 +20,7 @@ import net.voxelindustry.voidheart.common.content.glebe.Allele;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeBalance;
 import net.voxelindustry.voidheart.common.content.glebe.HeadStrike;
 import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplex;
+import net.voxelindustry.voidheart.common.content.star.StarLook;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -63,7 +64,7 @@ public record Scene(Identifier id, List<Step> steps, List<Cue> cues, List<Place>
     public static final int THEME = -1;
 
     public sealed interface Cue permits Place, Clear, Ghost, Highlight, Flight, Reach, Link, Outline, Label, Click, Actor, Particles, Key, Creature, Spell,
-            Complex, SeeThrough, Pearl, Cradle, Lens, Strike, Thicket, Pot
+            Complex, SeeThrough, Pearl, Cradle, Lens, Strike, Thicket, Pot, Nursery
     {
     }
 
@@ -153,6 +154,53 @@ public record Scene(Identifier id, List<Step> steps, List<Cue> cues, List<Place>
      * @param plant   what grows in it, a cell of its habit
      */
     public record Pot(Moment from, Moment to, BlockPos pos, Direction against, BlockState plant, boolean wilted) implements Cue
+    {
+    }
+
+    /**
+     * The mouth of a nursery that stands formed, what hangs in it and its lance's beam, drawn as the world draws them. Its blocks are placed as any other.
+     *
+     * @param lance    the lance's block, over the middle of the mouth
+     * @param seeded   when a cold seed is hung in it
+     * @param lights   when that becomes a star, no sooner than it is hung
+     * @param kindled  how far the seed is kindled, from 0 to 1
+     * @param heat     from cold at -1 to hot at 1, and likewise weight from swollen to dense and voice from serene to raging
+     * @param trembles how near the star is to flaring, from 0 to 1
+     * @param stains   the sins that show in it, each set in place of the one before
+     */
+    public record Nursery(Moment from, Moment to, BlockPos lance, Moment seeded, Moment lights, List<Change> kindled, List<Change> heat, List<Change> weight,
+                          List<Change> voice, List<Change> trembles, List<Beaming> beams, List<Feed> feeds, List<Stained> stains, List<Moment> flares) implements Cue
+    {
+        public Nursery
+        {
+            kindled = List.copyOf(kindled);
+            heat = List.copyOf(heat);
+            weight = List.copyOf(weight);
+            voice = List.copyOf(voice);
+            trembles = List.copyOf(trembles);
+            beams = List.copyOf(beams);
+            feeds = List.copyOf(feeds);
+            stains = List.copyOf(stains);
+            flares = List.copyOf(flares);
+        }
+    }
+
+    /** A lance's beam, up from one moment to another. */
+    public record Beaming(Moment from, Moment to)
+    {
+    }
+
+    /**
+     * What a sluice pours into a star from one moment to another.
+     *
+     * @param corner of the rim, as {@link net.voxelindustry.voidheart.common.content.star.nursery.NurseryLayout#corner} counts them
+     * @param width  how wide it runs, from 1
+     */
+    public record Feed(Moment from, Moment to, int corner, EssenceType essence, int width)
+    {
+    }
+
+    public record Stained(Moment at, List<StarLook.Stain> stains)
     {
     }
 
@@ -796,6 +844,12 @@ public record Scene(Identifier id, List<Step> steps, List<Cue> cues, List<Place>
         public Builder pot(Pot pot)
         {
             cues.add(pot);
+            return this;
+        }
+
+        public Builder nursery(Nursery nursery)
+        {
+            cues.add(nursery);
             return this;
         }
 

@@ -100,6 +100,9 @@ final class AltarDraughts
         contravoid(4_000, "trawler_crown");
         // What looks into the abyss is steeped in what it is made of
         contravoid(8_000, "well_heart");
+        // What lights a star, and what is to be lit, are steeped in fire first
+        fiery(8_000, "kindling_lance");
+        fiery(12_000, "star_seed");
         // What holds the void off in the tunnels is steeped in what unmakes it
         contravoid(1_500, "contravoid_pylon");
         // What holds the void off for a minute, on less of the same

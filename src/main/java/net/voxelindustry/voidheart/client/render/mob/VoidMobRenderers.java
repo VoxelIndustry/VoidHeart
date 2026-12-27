@@ -19,8 +19,8 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.EntityRenderers;
 import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
-import net.voxelindustry.voidheart.client.curse.StigmaLayer;
 import net.minecraft.resources.Identifier;
+import net.voxelindustry.voidheart.client.curse.StigmaLayer;
 import net.voxelindustry.voidheart.client.model.mob.ArcaneEyeModel;
 import net.voxelindustry.voidheart.client.model.mob.BarnacleGrowthModel;
 import net.voxelindustry.voidheart.client.model.mob.CenturionModel;
@@ -68,6 +68,7 @@ import net.voxelindustry.voidheart.client.model.mob.WraithModel;
 import net.voxelindustry.voidheart.client.model.mob.WraithScarabModel;
 import net.voxelindustry.voidheart.client.model.mob.WraithBeastModel;
 import net.voxelindustry.voidheart.client.model.mob.DullahanModel;
+import net.voxelindustry.voidheart.client.render.star.StellarFangRender;
 import net.voxelindustry.voidheart.common.content.mob.CorruptedCrab;
 import net.voxelindustry.voidheart.common.content.palatine.keeper.KeeperContent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
@@ -238,6 +239,8 @@ public final class VoidMobRenderers
         EntityRenderers.register(VoidHeartEntities.SAPPER_CHARGE, SapperChargeRender::new);
         // Drawn by KleinStarRender with its arcs and burst, which outlive it
         EntityRenderers.register(VoidHeartEntities.KLEIN_STAR, NoopRenderer::new);
+        EntityRenderers.register(VoidHeartEntities.STELLAR_FANG, StellarFangRender::new);
+        EntityRenderers.register(VoidHeartEntities.SUN_MOUTH, net.voxelindustry.voidheart.client.render.star.SunMouthRender::new);
         EntityRenderers.register(VoidHeartEntities.VOID_ORB, context -> new GlowQuadRender<>(context, texture("void_orb"), 0.42F));
         EntityRenderers.register(VoidHeartEntities.EYE_MAW,
                 context -> new EyeMawRender<>(context, EyeMawModel.SMALL, 1, texture("eye_maw"), texture("eye_maw_glow"), 1, 0.3F));

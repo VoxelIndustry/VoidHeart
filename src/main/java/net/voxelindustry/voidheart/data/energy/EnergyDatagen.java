@@ -72,6 +72,7 @@ public final class EnergyDatagen
         TrawlerDatagen.blockModels(generators);
         net.voxelindustry.voidheart.common.content.creation.CreationDatagen.blockModels(generators);
         net.voxelindustry.voidheart.common.content.abysswell.WellDatagen.blockModels(generators);
+        net.voxelindustry.voidheart.common.content.star.nursery.NurseryDatagen.blockModels(generators);
     }
 
     public static void itemModels(ItemModelGenerators generators)
@@ -90,6 +91,7 @@ public final class EnergyDatagen
         WorksDatagen.itemModels(generators);
         TrawlerDatagen.itemModels(generators);
         net.voxelindustry.voidheart.common.content.creation.CreationDatagen.itemModels(generators);
+        net.voxelindustry.voidheart.common.content.star.nursery.NurseryDatagen.itemModels(generators);
         GnawerDatagen.itemModels(generators);
         net.voxelindustry.voidheart.common.content.underway.convoy.pylon.PylonDatagen.itemModels(generators);
         net.voxelindustry.voidheart.common.energy.fold.FoldDatagen.itemModels(generators);
@@ -125,6 +127,7 @@ public final class EnergyDatagen
         TrawlerDatagen.recipes(recipes);
         net.voxelindustry.voidheart.common.content.creation.CreationDatagen.recipes(recipes);
         net.voxelindustry.voidheart.common.content.abysswell.WellDatagen.recipes(recipes);
+        net.voxelindustry.voidheart.common.content.star.nursery.NurseryDatagen.recipes(recipes);
     }
 
     /**
@@ -156,6 +159,7 @@ public final class EnergyDatagen
         TrawlerDatagen.loot(loot);
         net.voxelindustry.voidheart.common.content.creation.CreationDatagen.loot(loot);
         net.voxelindustry.voidheart.common.content.abysswell.WellDatagen.loot(loot);
+        net.voxelindustry.voidheart.common.content.star.nursery.NurseryDatagen.loot(loot);
     }
 
     public static void tags(EnergyTags tags)

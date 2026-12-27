@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "G": "voidheart:black_glass",
+    "O": "voidheart:ascended_orichalcum_ingot",
+    "P": "voidheart:void_hardened_plate",
+    "R": "voidheart:ravenous_relay",
+    "V": "voidheart:voidstone_polished"
+  },
+  "pattern": [
+    "VOV",
+    "GRG",
+    "VPV"
+  ],
+  "result": {
+    "id": "voidheart:nursery_sluice"
+  }
+}

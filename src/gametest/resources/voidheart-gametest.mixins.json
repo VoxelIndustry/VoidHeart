@@ -17,6 +17,7 @@
     "ScreenshotCloseMixin",
     "ScreenshotPacingMixin",
     "ServerTickMixin",
+    "SideViewCameraMixin",
     "UtilClockMixin"
   ],
   "injectors": {

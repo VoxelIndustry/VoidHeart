@@ -32,6 +32,7 @@ public class VoidHeartCommands
         AtelierCommands.register(builder);
         TrawlerCommands.register(builder);
         AbyssWellCommands.register(builder);
+        StarCommands.register(builder);
         MausoleumCommands.register(builder);
         CovenantCommands.register(builder);
         ArmillaryCommands.register(builder);

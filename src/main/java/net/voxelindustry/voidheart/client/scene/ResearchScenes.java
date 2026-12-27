@@ -112,6 +112,8 @@ public final class ResearchScenes
         scripts("thorns_and_thistles", List.of(GlebeArmedScenes::heads, GlebeArmedScenes::habits));
         script("walking_garden", GlebeArmedScenes::pots, "glebe_pot");
         script("the_bower", GlebeScenes::bower);
+        script("ad_astra", StarScenes::kindling, "kindling_lance", "star_seed", "nursery_kerb", "nursery_rib");
+        script("per_aspera", StarScenes::breeding, "nursery_sluice");
         script("verdant_growth", GlebeTieScenes::verdant);
         script("living_sod", GlebeTieScenes::livingSod);
         script("perennial", GlebeTieScenes::perennial, "perennial_seed");

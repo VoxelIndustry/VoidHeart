@@ -316,7 +316,12 @@ public final class AssaultStaff
     /** Where {@link #muzzle(Player, double)} lies between ticks. */
     public static Vec3 muzzle(Player player, double forward, float partialTicks)
     {
-        var look = player.getViewVector(partialTicks);
+        return muzzle(player, player.getViewVector(partialTicks), forward, partialTicks);
+    }
+
+    /** As {@link #muzzle(Player, double, float)}, with its barrels along another way than the wearer's look. */
+    public static Vec3 muzzle(Player player, Vec3 look, double forward, float partialTicks)
+    {
         var body = Vec3.directionFromRotation(0, player.getPreciseBodyRotation(partialTicks));
         var right = new Vec3(-body.z, 0, body.x).scale(player.getMainArm() == HumanoidArm.RIGHT ? 1 : -1);
         return player.getPosition(partialTicks).add(0, player.getBbHeight() * SHOULDER, 0).add(right.scale(SIDE)).add(look.scale(forward));

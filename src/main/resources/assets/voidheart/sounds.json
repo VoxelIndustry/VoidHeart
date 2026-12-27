@@ -10400,6 +10400,303 @@
       }
     ]
   },
+  "block.nursery.form": {
+    "subtitle": "subtitles.voidheart.block.nursery.form",
+    "sounds": [
+      {
+        "name": "minecraft:block.respawn_anchor.charge",
+        "type": "event",
+        "pitch": 0.45,
+        "volume": 0.8
+      }
+    ]
+  },
+  "block.nursery.fail": {
+    "subtitle": "subtitles.voidheart.block.nursery.fail",
+    "sounds": [
+      {
+        "name": "minecraft:block.respawn_anchor.deplete",
+        "type": "event",
+        "pitch": 0.55,
+        "volume": 0.8
+      }
+    ]
+  },
+  "block.kindling_lance.hum": {
+    "subtitle": "subtitles.voidheart.block.kindling_lance.hum",
+    "sounds": [
+      {
+        "name": "minecraft:block.beacon.ambient",
+        "type": "event",
+        "pitch": 1.4,
+        "volume": 0.7
+      }
+    ]
+  },
+  "block.kindling_lance.fire": {
+    "subtitle": "subtitles.voidheart.block.kindling_lance.fire",
+    "sounds": [
+      {
+        "name": "minecraft:block.beacon.activate",
+        "type": "event",
+        "pitch": 1.3,
+        "volume": 0.8
+      }
+    ]
+  },
+  "block.kindling_lance.falter": {
+    "subtitle": "subtitles.voidheart.block.kindling_lance.falter",
+    "sounds": [
+      {
+        "name": "minecraft:block.fire.extinguish",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.6
+      }
+    ]
+  },
+  "block.nursery.seed": {
+    "subtitle": "subtitles.voidheart.block.nursery.seed",
+    "sounds": [
+      {
+        "name": "minecraft:block.end_portal_frame.fill",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 1.0
+      }
+    ]
+  },
+  "block.nursery.kindle": {
+    "subtitle": "subtitles.voidheart.block.nursery.kindle",
+    "sounds": [
+      {
+        "name": "minecraft:entity.wither.spawn",
+        "type": "event",
+        "pitch": 1.6,
+        "volume": 0.5
+      }
+    ]
+  },
+  "block.nursery.swallow": {
+    "subtitle": "subtitles.voidheart.block.nursery.swallow",
+    "sounds": [
+      {
+        "name": "minecraft:block.sculk_catalyst.bloom",
+        "type": "event",
+        "pitch": 0.7,
+        "volume": 1.0
+      }
+    ]
+  },
+  "block.nursery.flare": {
+    "subtitle": "subtitles.voidheart.block.nursery.flare",
+    "sounds": [
+      {
+        "name": "minecraft:entity.lightning_bolt.impact",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 2.0
+      }
+    ]
+  },
+  "block.nursery.link": {
+    "subtitle": "subtitles.voidheart.block.nursery.link",
+    "sounds": [
+      {
+        "name": "minecraft:block.respawn_anchor.charge",
+        "type": "event",
+        "pitch": 1.4,
+        "volume": 0.8
+      }
+    ]
+  },
+  "block.nursery.burn": {
+    "subtitle": "subtitles.voidheart.block.nursery.burn",
+    "sounds": [
+      {
+        "name": "minecraft:block.lava.ambient",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.5
+      }
+    ]
+  },
+  "block.nursery.seethe": {
+    "subtitle": "subtitles.voidheart.block.nursery.seethe",
+    "sounds": [
+      {
+        "name": "minecraft:entity.blaze.ambient",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.35
+      }
+    ]
+  },
+  "block.nursery.sing": {
+    "subtitle": "subtitles.voidheart.block.nursery.sing",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.resonate",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.5
+      }
+    ]
+  },
+  "block.nursery.feed": {
+    "subtitle": "subtitles.voidheart.block.nursery.feed",
+    "sounds": [
+      {
+        "name": "minecraft:block.bubble_column.whirlpool_ambient",
+        "type": "event",
+        "pitch": 0.8,
+        "volume": 0.4
+      }
+    ]
+  },
+  "block.nursery.tremble": {
+    "subtitle": "subtitles.voidheart.block.nursery.tremble",
+    "sounds": [
+      {
+        "name": "minecraft:block.heavy_core.place",
+        "type": "event",
+        "pitch": 0.7,
+        "volume": 1.0
+      }
+    ]
+  },
+  "block.nursery.settle": {
+    "subtitle": "subtitles.voidheart.block.nursery.settle",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.chime",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 1.0
+      }
+    ]
+  },
+  "entity.stellar_fang.rise": {
+    "subtitle": "subtitles.voidheart.entity.stellar_fang.rise",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_cluster.place",
+        "type": "event",
+        "pitch": 1.7,
+        "volume": 0.6
+      }
+    ]
+  },
+  "entity.stellar_fang.leave": {
+    "subtitle": "subtitles.voidheart.entity.stellar_fang.leave",
+    "sounds": [
+      {
+        "name": "minecraft:item.firecharge.use",
+        "type": "event",
+        "pitch": 1.8,
+        "volume": 0.35
+      }
+    ]
+  },
+  "entity.stellar_fang.strike": {
+    "subtitle": "subtitles.voidheart.entity.stellar_fang.strike",
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.hurt_on_fire",
+        "type": "event",
+        "pitch": 1.6,
+        "volume": 0.35
+      }
+    ]
+  },
+  "entity.stellar_fang.gutter": {
+    "subtitle": "subtitles.voidheart.entity.stellar_fang.gutter",
+    "sounds": [
+      {
+        "name": "minecraft:block.fire.extinguish",
+        "type": "event",
+        "pitch": 1.6,
+        "volume": 0.4
+      }
+    ]
+  },
+  "entity.sun_mouth.open": {
+    "subtitle": "subtitles.voidheart.entity.sun_mouth.open",
+    "sounds": [
+      {
+        "name": "minecraft:block.beacon.power_select",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 1.0
+      }
+    ]
+  },
+  "entity.sun_mouth.tear": {
+    "subtitle": "subtitles.voidheart.entity.sun_mouth.tear",
+    "sounds": [
+      {
+        "name": "minecraft:item.armor.equip_elytra",
+        "type": "event",
+        "pitch": 0.7,
+        "volume": 1.0
+      }
+    ]
+  },
+  "entity.sun_mouth.burst": {
+    "subtitle": "subtitles.voidheart.entity.sun_mouth.burst",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.sonic_boom",
+        "type": "event",
+        "pitch": 0.8,
+        "volume": 1.0
+      }
+    ]
+  },
+  "entity.sun_mouth.pour": {
+    "subtitle": "subtitles.voidheart.entity.sun_mouth.pour",
+    "sounds": [
+      {
+        "name": "minecraft:item.firecharge.use",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 0.9
+      }
+    ]
+  },
+  "entity.sun_mouth.sear": {
+    "subtitle": "subtitles.voidheart.entity.sun_mouth.sear",
+    "sounds": [
+      {
+        "name": "minecraft:block.lava.extinguish",
+        "type": "event",
+        "pitch": 0.7,
+        "volume": 0.5
+      }
+    ]
+  },
+  "entity.sun_mouth.shut": {
+    "subtitle": "subtitles.voidheart.entity.sun_mouth.shut",
+    "sounds": [
+      {
+        "name": "minecraft:block.beacon.deactivate",
+        "type": "event",
+        "pitch": 0.8,
+        "volume": 0.9
+      }
+    ]
+  },
+  "entity.sun_mouth.break": {
+    "subtitle": "subtitles.voidheart.entity.sun_mouth.break",
+    "sounds": [
+      {
+        "name": "minecraft:block.respawn_anchor.deplete",
+        "type": "event",
+        "pitch": 1.2,
+        "volume": 0.9
+      }
+    ]
+  },
   "palatine.gate_part": {
     "subtitle": "subtitles.voidheart.palatine.gate_part",
     "sounds": [

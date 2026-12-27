@@ -20,6 +20,7 @@ import net.voxelindustry.voidheart.client.armor.ArmorSight;
 import net.voxelindustry.voidheart.client.armor.ArmorWings;
 import net.voxelindustry.voidheart.client.armor.VoidArmorLook;
 import net.voxelindustry.voidheart.client.render.KleinStarRender;
+import net.voxelindustry.voidheart.client.render.star.LevelStaff;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -45,6 +46,8 @@ public class MixinLivingEntityRendererMemory
         state.setData(SensedFoes.KEY, SensedFoes.silhouette(entity));
         // Whoever grows a Klein Star on a staff holds the staff out
         state.setData(KleinStarRender.RAISED_ARM, KleinStarRender.raisedArm(entity));
+        // Whoever holds a Furious Sun Mouth open has it level in both hands
+        state.setData(LevelStaff.KEY, LevelStaff.of(entity, partialTicks));
         // What a Void Armor wearer's spectral lens shows of it through walls
         state.setData(ArmorSight.SPECTRAL, ArmorSight.silhouette(entity, partialTicks));
         // The Void Armor a player has on, if any, drawn in place of their body
