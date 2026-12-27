@@ -5,8 +5,8 @@
     {
       "rolls": {
         "type": "minecraft:uniform",
-        "min": 1,
-        "max": 2
+        "min": 2,
+        "max": 3
       },
       "entries": [
         {
@@ -22,8 +22,8 @@
             "type": "minecraft:set_count",
             "count": {
               "type": "minecraft:uniform",
-              "min": 1,
-              "max": 2
+              "min": 2,
+              "max": 3
             },
             "add": false
           }
@@ -36,8 +36,8 @@
             "type": "minecraft:set_count",
             "count": {
               "type": "minecraft:uniform",
-              "min": 1,
-              "max": 2
+              "min": 2,
+              "max": 3
             },
             "add": false
           }
@@ -45,7 +45,16 @@
         {
           "type": "minecraft:item",
           "name": "voidheart:memoriam_shard",
-          "weight": 2
+          "weight": 2,
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 1,
+              "max": 2
+            },
+            "add": false
+          }
         },
         {
           "type": "minecraft:item",
@@ -55,7 +64,16 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:ender_pearl",
-          "weight": 3
+          "weight": 3,
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 1,
+              "max": 2
+            },
+            "add": false
+          }
         },
         {
           "type": "minecraft:item",
@@ -66,7 +84,7 @@
             "count": {
               "type": "minecraft:uniform",
               "min": 1,
-              "max": 2
+              "max": 3
             },
             "add": false
           }
@@ -165,7 +183,7 @@
       "rolls": 1,
       "condition": {
         "type": "minecraft:random_chance",
-        "chance": 0.25
+        "chance": 0.5
       },
       "entries": [
         {
@@ -189,7 +207,7 @@
       "rolls": 1,
       "condition": {
         "type": "minecraft:random_chance",
-        "chance": 0.15
+        "chance": 0.2
       },
       "entries": [
         {
