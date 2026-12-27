@@ -14,6 +14,7 @@ import net.voxelindustry.voidheart.client.render.mausoleum.FuneraryFlames;
 import net.voxelindustry.voidheart.client.render.state.DullahanRenderState;
 import net.voxelindustry.voidheart.common.content.mausoleum.Dullahan;
 import net.voxelindustry.voidheart.common.content.mausoleum.DullahanCrown;
+import net.voxelindustry.voidheart.common.content.mausoleum.MausoleumBalance;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
@@ -30,6 +31,7 @@ public class DullahanRender extends MobRenderer<Dullahan, DullahanRenderState, D
     private static final Identifier GLOW = Identifier.fromNamespaceAndPath(MODID, "textures/entity/dullahan_glow.png");
 
     private static final float SHADOW = 0.9F;
+    private static final float REAR_TICKS = 8, REAR_DOWN_TICKS = 5;
 
     public DullahanRender(EntityRendererProvider.Context context)
     {
@@ -49,12 +51,15 @@ public class DullahanRender extends MobRenderer<Dullahan, DullahanRenderState, D
     {
         super.extractRenderState(rider, state, partialTicks);
         state.solid = 1;
-        state.rear = 0;
-        state.slam = 0;
         state.dodge = 0;
         state.phase = rider.phase();
         state.phaseAge = rider.tickCount - rider.phaseChangedTick + partialTicks;
         state.swingLeft = rider.swingsLeft();
+        state.wasCharging = rider.wasCharging;
+        // Its mount rears before a charge and comes down as it goes
+        state.rear = state.phase != Dullahan.Phase.CHARGE_WINDUP ? 0
+                : Mth.clamp(state.phaseAge / REAR_TICKS, 0, 1) * Mth.clamp((MausoleumBalance.CHARGE_WINDUP - state.phaseAge) / REAR_DOWN_TICKS, 0, 1);
+        state.slam = state.phase == Dullahan.Phase.CHARGE ? Mth.clamp(1 - state.phaseAge / REAR_DOWN_TICKS, 0, 1) : 0;
         state.released = rider.released();
     }
 

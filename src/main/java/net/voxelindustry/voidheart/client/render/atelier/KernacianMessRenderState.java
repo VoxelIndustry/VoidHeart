@@ -15,6 +15,11 @@ public class KernacianMessRenderState extends LivingEntityRenderState
     public Vec3 spot = Vec3.ZERO;
     public Vec3 muzzle = Vec3.ZERO;
     public float tracer;
+    /** How long its arbalest has been out aside, or below 0, where that line starts and ends, and which way the arm turns and tips, in degrees. */
+    public float asideTicks = -1;
+    public Vec3 asideSpot = Vec3.ZERO, asideMuzzle = Vec3.ZERO;
+    public float asideYaw, asidePitch;
+    public boolean tracerAside;
     public boolean eyeLit;
     public float heat;
     /** Each sword's blade over the last moments, newest first, as {base x, y, z, tip x, y, z} in the model's frame. */
@@ -23,7 +28,7 @@ public class KernacianMessRenderState extends LivingEntityRenderState
     /** How far open its ribs and iris stand on its core once its chest is open. */
     public float iris;
     public float venting;
-    public float cutWindup = AtelierBalance.TWIN_CUT_WINDUP, hammerWindup = AtelierBalance.HAMMER_WINDUP, crouchTicks = AtelierBalance.LEAP_CROUCH;
+    public float cutWindup = AtelierBalance.TWIN_CUT_WINDUP, hammerWindup = AtelierBalance.HAMMER_WINDUP, spinWindup = AtelierBalance.SPIN_WINDUP, crouchTicks = AtelierBalance.LEAP_CROUCH;
     public float coreGlow;
     public @Nullable Vec3 beamFrom, beamTo;
     public float beamTicks;

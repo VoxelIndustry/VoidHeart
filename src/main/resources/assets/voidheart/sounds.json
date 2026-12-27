@@ -4297,6 +4297,16 @@
       }
     ]
   },
+  "entity.dullahan.charge": {
+    "subtitle": "subtitles.voidheart.entity.dullahan.charge",
+    "sounds": [
+      {
+        "name": "minecraft:entity.horse.angry",
+        "type": "event",
+        "pitch": 0.55
+      }
+    ]
+  },
   "entity.dullahan.release": {
     "subtitle": "subtitles.voidheart.entity.dullahan.release",
     "sounds": [

@@ -46,6 +46,8 @@ public class DullahanModel extends EntityModel<DullahanRenderState>
     private static final float SWING_ARM_OUT = -0.7F;
     private static final float SCYTHE_LEVEL = 1.45F;
 
+    private static final float COUCH_TICKS = 10, COUCH_LEAN = 0.3F, COUCH_TWIST = 0.5F;
+
     private static final float SLUMP = 0.65F;
     private static final float SLUMP_ARM = 0.35F;
     private static final float SLUMP_SCYTHE = 1.6F;
@@ -157,6 +159,13 @@ public class DullahanModel extends EntityModel<DullahanRenderState>
                 scytheArm.zRot = Mth.lerp(settle, Mth.lerp(swing, side * WIND_ARM_OUT, side * SWING_ARM_OUT), 0);
                 scythe.xRot = Mth.lerp(settle, SCYTHE_LEVEL, SCYTHE_REST);
             }
+            case CHARGE_WINDUP -> couch(side, smooth(state.phaseAge / COUCH_TICKS));
+            case CHARGE -> couch(side, 1);
+            case RIDE ->
+            {
+                if (state.wasCharging)
+                    couch(side, 1 - smooth(state.phaseAge / COUCH_TICKS));
+            }
             case STUNNED ->
             {
                 float slump = smooth(state.phaseAge / SLUMP_TICKS);
@@ -173,6 +182,16 @@ public class DullahanModel extends EntityModel<DullahanRenderState>
 
         cloak.xRot = state.walkAnimationSpeed * CLOAK_TRAIL + Mth.sin(state.ageInTicks * CLOAK_SWAY_RATE) * CLOAK_SWAY + 0.08F;
         cloak.zRot = Mth.cos(state.ageInTicks * CLOAK_SWAY_RATE * 0.7F) * CLOAK_SWAY * 0.4F;
+    }
+
+    /** The scythe held out level to one side and the rider low over the reins, as it charges. */
+    private void couch(float side, float amount)
+    {
+        torso.xRot += COUCH_LEAN * amount;
+        torso.yRot = side * WIND_TWIST * COUCH_TWIST * amount;
+        scytheArm.xRot = Mth.lerp(amount, SCYTHE_ARM_REST, WIND_ARM_RAISE);
+        scytheArm.zRot = side * WIND_ARM_OUT * amount;
+        scythe.xRot = Mth.lerp(amount, SCYTHE_REST, SCYTHE_LEVEL);
     }
 
     private static float smooth(float t)

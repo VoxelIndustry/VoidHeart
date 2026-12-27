@@ -78,6 +78,7 @@ public final class VoidHeartSounds
     public static final MobSounds MALEFICENT_WISP   = mob("maleficent_wisp");
     public static final SoundEvent DULLAHAN_WINDUP  = register("entity.dullahan.windup");
     public static final SoundEvent DULLAHAN_SWEEP   = register("entity.dullahan.sweep");
+    public static final SoundEvent DULLAHAN_CHARGE  = register("entity.dullahan.charge");
     public static final SoundEvent DULLAHAN_RELEASE = register("entity.dullahan.release");
     public static final SoundEvent DULLAHAN_GLANCE  = register("entity.dullahan.glance");
     public static final SoundEvent WISP_WINDUP      = register("entity.maleficent_wisp.windup");

@@ -54,5 +54,11 @@ public final class DullahanCrown
         return Math.min(MAX_WISPS_PER_FLAME, 1 + Math.max(0, party - 1) / 2);
     }
 
+    /** @return how long a flame leaving stuns it against a party of that size: only a moment once there is more than one to fight */
+    public static int stunTicks(int party)
+    {
+        return party >= MausoleumBalance.PARTY ? MausoleumBalance.PARTY_STUN_TICKS : MausoleumBalance.STUN_TICKS;
+    }
+
     public static final int MAX_WISPS_PER_FLAME = 4;
 }

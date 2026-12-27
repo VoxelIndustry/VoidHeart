@@ -47,9 +47,11 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 import java.util.UUID;
 
 import static net.voxelindustry.voidheart.common.content.mausoleum.MausoleumBalance.*;
@@ -59,6 +61,9 @@ import static net.voxelindustry.voidheart.common.content.mausoleum.MausoleumBala
  * before it with long sweeps of its scythe, turning slowly enough that its flank is the place to be. A crown of eight green flames floats where
  * its head would be: each time it loses a ninth of its health one of them leaves as a Maleficent Wisp, the rider is stunned until that wisp is put out or half
  * a minute has passed, wraiths come out of the walls, and nothing harms the rider while a wisp still burns. It dies only once every flame is out.
+ * <p>
+ * Against a party it staggers for a moment only and fights on while its wisps burn, and now and then its mount rears and it charges straight
+ * through them at whoever keeps farthest from it.
  */
 public class Dullahan extends VoidMonster implements PartyBoss
 {
@@ -82,7 +87,10 @@ public class Dullahan extends VoidMonster implements PartyBoss
         RIDE,
         WINDUP,
         RECOVER,
-        STUNNED;
+        STUNNED,
+        /** Rearing, then riding a straight line. Last, as a phase is saved by its place here. */
+        CHARGE_WINDUP,
+        CHARGE;
 
         private static final Phase[] VALUES = values();
     }
@@ -124,6 +132,10 @@ public class Dullahan extends VoidMonster implements PartyBoss
     private int phaseTicks;
     private int sweepCooldown;
     private int stunTicks;
+    private int chargeCooldown = CHARGE_FIRST;
+    private @Nullable Player chargePrey;
+    private int chargeTicks;
+    private final Set<UUID> riddenDown = new HashSet<>();
     private int glanceDelay;
     private @Nullable BlockPos post;
     private float postYaw;
@@ -132,6 +144,9 @@ public class Dullahan extends VoidMonster implements PartyBoss
 
     /** Client only: when it last changed phase, by its own tick count. */
     public int phaseChangedTick = -100;
+    /** Client only: whether the phase before this one was a charge, which its scythe comes back from. */
+    public boolean wasCharging;
+    private Phase seenPhase = Phase.IDLE;
 
     public Dullahan(EntityType<? extends Dullahan> type, Level level)
     {
@@ -209,7 +224,11 @@ public class Dullahan extends VoidMonster implements PartyBoss
     {
         super.onSyncedDataUpdated(accessor);
         if (DATA_PHASE.equals(accessor) && level().isClientSide())
+        {
             phaseChangedTick = tickCount;
+            wasCharging = seenPhase == Phase.CHARGE;
+            seenPhase = phase();
+        }
     }
 
     @Override
@@ -252,6 +271,8 @@ public class Dullahan extends VoidMonster implements PartyBoss
             glanceDelay--;
         if (sweepCooldown > 0)
             sweepCooldown--;
+        if (isAwake() && chargeCooldown > 0)
+            chargeCooldown--;
         if (tickCount % WISP_CHECK_TICKS == 0)
             checkWisps(level);
 
@@ -260,7 +281,10 @@ public class Dullahan extends VoidMonster implements PartyBoss
         if (target == null && phase() != Phase.STUNNED)
         {
             if (isAwake() && level.getNearestPlayer(this, RIDER_RANGE) == null)
+            {
                 setPhase(Phase.IDLE);
+                chargeCooldown = CHARGE_FIRST;
+            }
             if (!isAwake())
             {
                 bossEvent.setVisible(false);
@@ -281,7 +305,9 @@ public class Dullahan extends VoidMonster implements PartyBoss
             case STUNNED -> stunned();
             case WINDUP -> windUp(level, target);
             case RECOVER -> recover();
-            default -> ride(target);
+            case CHARGE_WINDUP -> rear(level);
+            case CHARGE -> charge(level);
+            default -> ride(level, target);
         }
     }
 
@@ -311,9 +337,11 @@ public class Dullahan extends VoidMonster implements PartyBoss
         turnTowards(postYaw, RIDER_TURN);
     }
 
-    private void ride(@Nullable LivingEntity target)
+    private void ride(ServerLevel level, @Nullable LivingEntity target)
     {
         if (target == null)
+            return;
+        if (chargeCooldown == 0 && fightParty().size() >= PARTY && startCharge(level))
             return;
         double distance = horizontalDistanceTo(target);
         if (distance > RIDE_STOP)
@@ -354,6 +382,75 @@ public class Dullahan extends VoidMonster implements PartyBoss
         {
             sweepCooldown = SWEEP_COOLDOWN;
             setPhase(Phase.RIDE);
+        }
+    }
+
+    /** Its mount rears at whoever fights it from farthest off. @return whether there was anyone to charge */
+    public boolean startCharge(ServerLevel level)
+    {
+        chargePrey = level.getEntitiesOfClass(Player.class, getBoundingBox().inflate(CHARGE_RANGE), EntitySelector.NO_CREATIVE_OR_SPECTATOR.and(Entity::isAlive)).stream()
+                .filter(player -> distanceTo(player) <= CHARGE_RANGE && canAttack(player) && hasLineOfSight(player))
+                .max(Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
+        if (chargePrey == null)
+            return false;
+        getNavigation().stop();
+        // From here too, so one cut short by a flame leaving isn't taken up again as soon as it shakes that off
+        chargeCooldown = CHARGE_COOLDOWN;
+        setPhase(Phase.CHARGE_WINDUP);
+        playSound(VoidHeartSounds.DULLAHAN_CHARGE, 2, 0.8F);
+        return true;
+    }
+
+    /** Reared, it comes round to its mark, then holds its line still while embers run out along it over the floor. */
+    private void rear(ServerLevel level)
+    {
+        getNavigation().stop();
+        if (phaseTicks <= CHARGE_WINDUP - CHARGE_LOCK && chargePrey != null && chargePrey.isAlive() && chargePrey.level() == level)
+            turnTowards(yawTo(chargePrey), CHARGE_TURN);
+        double length = chargeLength();
+        if (phaseTicks >= CHARGE_WINDUP - CHARGE_LOCK && phaseTicks % 2 == 0)
+        {
+            var way = Vec3.directionFromRotation(0, getYRot());
+            for (double along = 1.5; along <= length; along++)
+                level.sendParticles(VoidHeart.FUNERARY_FLAME_PARTICLE, getX() + way.x * along, getY() + 0.1, getZ() + way.z * along, 1, 0.3, 0, 0.3, 0.01);
+        }
+        if (phaseTicks < CHARGE_WINDUP)
+            return;
+        riddenDown.clear();
+        chargeTicks = Math.min(CHARGE_MOST_TICKS, Mth.ceil(length / CHARGE_SPEED));
+        setPhase(Phase.CHARGE);
+    }
+
+    private double chargeLength()
+    {
+        double away = chargePrey == null || chargePrey.level() != level() ? 0 : horizontalDistanceTo(chargePrey);
+        return Math.clamp(away + CHARGE_PAST, CHARGE_LEAST, CHARGE_SPEED * CHARGE_MOST_TICKS);
+    }
+
+    /** Straight down its line at a gallop, riding down everyone in the way once, until it is past its mark or meets a wall. */
+    private void charge(ServerLevel level)
+    {
+        getNavigation().stop();
+        if (phaseTicks > chargeTicks || phaseTicks > 2 && horizontalCollision)
+        {
+            setDeltaMovement(getDeltaMovement().multiply(0.3, 1, 0.3));
+            chargeCooldown = CHARGE_COOLDOWN;
+            sweepCooldown = Math.max(sweepCooldown, CHARGE_SPENT);
+            chargePrey = null;
+            setPhase(Phase.RIDE);
+            return;
+        }
+        var way = Vec3.directionFromRotation(0, getYRot());
+        setDeltaMovement(way.x * CHARGE_SPEED, getDeltaMovement().y, way.z * CHARGE_SPEED);
+        // As far ahead as it comes this tick, so no one is stepped over
+        var path = getBoundingBox().inflate(CHARGE_SIDE, 0, CHARGE_SIDE).expandTowards(way.scale(CHARGE_SPEED));
+        for (var victim : level.getEntitiesOfClass(LivingEntity.class, path, this::mayReap))
+        {
+            if (!riddenDown.add(victim.getUUID()))
+                continue;
+            var source = damageSources().mobAttack(this);
+            if (victim.hurtServer(level, source, CHARGE_DAMAGE))
+                victim.knockback(CHARGE_KNOCKBACK, getX() - victim.getX(), getZ() - victim.getZ(), source, CHARGE_DAMAGE);
         }
     }
 
@@ -497,7 +594,7 @@ public class Dullahan extends VoidMonster implements PartyBoss
         }
         getNavigation().stop();
         setPhase(Phase.STUNNED);
-        stunTicks = STUN_TICKS;
+        stunTicks = DullahanCrown.stunTicks(party);
         level.playSound(null, getX(), getY() + CROWN_HEIGHT, getZ(), VoidHeartSounds.DULLAHAN_RELEASE, SoundSource.HOSTILE, 2, 0.6F);
         var crown = crownCenter();
         level.sendParticles(VoidHeart.FUNERARY_FLAME_PARTICLE, crown.x, crown.y, crown.z, 30, 0.3, 0.3, 0.3, 0.08);
@@ -703,6 +800,9 @@ public class Dullahan extends VoidMonster implements PartyBoss
         input.read("fight_party", FightParty.CODEC).ifPresent(fightParty::copyFrom);
         entityData.set(DATA_PHASE, Mth.clamp(input.getIntOr("Phase", 0), 0, Phase.VALUES.length - 1));
         entityData.set(DATA_RELEASED, Mth.clamp(input.getIntOr("Released", 0), 0, DullahanCrown.FLAMES));
+        // A charge's line isn't saved, so it takes up riding again
+        if (phase() == Phase.CHARGE_WINDUP || phase() == Phase.CHARGE)
+            entityData.set(DATA_PHASE, Phase.RIDE.ordinal());
         stunTicks = input.getIntOr("Stun", 0);
         wisps.clear();
         wisps.addAll(input.read("Wisps", UUIDUtil.CODEC.listOf()).orElse(List.of()));
