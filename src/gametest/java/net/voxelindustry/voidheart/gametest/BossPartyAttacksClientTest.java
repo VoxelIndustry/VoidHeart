@@ -8,10 +8,12 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
 import net.fabricmc.fabric.api.entity.FakePlayer;
 import net.minecraft.client.CameraType;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
 import net.voxelindustry.voidheart.common.content.atelier.mess.KernacianMess;
 import net.voxelindustry.voidheart.common.content.atelier.mess.MessTactics.Action;
 import net.voxelindustry.voidheart.common.content.fight.FightParties;
@@ -95,7 +97,15 @@ public class BossPartyAttacksClientTest implements FabricClientGameTest
         look(server, X + 0.5, -8, X + 0.5, 3, 0.5);
         context.waitTicks(4);
         standMess(server, 0, 3);
-        server.runOnServer(minecraft -> expect(mess(minecraft).perform(Action.SPIN_CUT), "The Mess would not spin"));
+        // Behind it, one block in its blades' reach and one past it, in the corner of the square round it
+        var near = new BlockPos(X - 3, FLAT_FEET + 1, -1);
+        var corner = new BlockPos(X - 4, FLAT_FEET + 1, -4);
+        server.runOnServer(minecraft ->
+        {
+            minecraft.overworld().setBlockAndUpdate(near, Blocks.STONE.defaultBlockState());
+            minecraft.overworld().setBlockAndUpdate(corner, Blocks.STONE.defaultBlockState());
+            expect(mess(minecraft).perform(Action.SPIN_CUT), "The Mess would not spin");
+        });
         context.waitTicks(SPIN_WINDUP - 4);
         shot(context, "party-mess-spin-raised");
         for (int step = 0; step < 4; step++)
@@ -103,6 +113,12 @@ public class BossPartyAttacksClientTest implements FabricClientGameTest
             context.waitTicks(2);
             shot(context, "party-mess-spin-turn-" + step);
         }
+        server.runOnServer(minecraft ->
+        {
+            expect(minecraft.overworld().getBlockState(near).isAir(), "The spin should fell what is built in its reach");
+            expect(minecraft.overworld().getBlockState(corner).is(Blocks.STONE), "The spin should leave what stands past its blades");
+            minecraft.overworld().removeBlock(corner, false);
+        });
         discard(server);
     }
 

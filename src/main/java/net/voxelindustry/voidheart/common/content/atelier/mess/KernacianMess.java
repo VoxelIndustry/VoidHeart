@@ -780,8 +780,11 @@ public class KernacianMess extends Automaton implements PartyBoss
         int reach = Mth.ceil(TWIN_CUT_REACH);
         int height = target == null ? FELL_LEAST : Mth.clamp(Mth.ceil(target.getY()) - floorY, FELL_LEAST, FELL_MOST);
         for (var pos : BlockPos.betweenClosed(getBlockX() - reach, floorY + 1, getBlockZ() - reach, getBlockX() + reach, floorY + height, getBlockZ() + reach))
-            if (cutsRound || MessTactics.inCut(getYRot(), pos.getX() + 0.5 - getX(), pos.getZ() + 0.5 - getZ()))
+        {
+            double dx = pos.getX() + 0.5 - getX(), dz = pos.getZ() + 0.5 - getZ();
+            if (cutsRound ? Math.hypot(dx, dz) <= TWIN_CUT_REACH : MessTactics.inCut(getYRot(), dx, dz))
                 smash(level, pos);
+        }
     }
 
     private void start(ServerLevel level, Action action, LivingEntity target)
