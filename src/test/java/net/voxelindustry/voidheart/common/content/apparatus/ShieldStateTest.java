@@ -51,6 +51,16 @@ class ShieldStateTest
     }
 
     @Test
+    void refillsSlowlyUnderFireUnlessBroken()
+    {
+        var framed = STATS.refillingUnderFire(0.5F);
+        assertThat(new ShieldState(4, 8, 10).tick(framed)).isEqualTo(new ShieldState(4.05F, 8, 9));
+        assertThat(new ShieldState(8, 8, 10).tick(framed)).isEqualTo(new ShieldState(8, 8, 9));
+        assertThat(new ShieldState(0, 8, 10).tick(framed)).isEqualTo(new ShieldState(0, 8, 9));
+        assertThat(new ShieldState(4, 8, 10).tick(STATS)).isEqualTo(new ShieldState(4, 8, 9));
+    }
+
+    @Test
     void aHitSmallerThanTheShieldIsStoppedWhole()
     {
         var hit = new ShieldState(8, 8, 0).absorb(STATS, 3);

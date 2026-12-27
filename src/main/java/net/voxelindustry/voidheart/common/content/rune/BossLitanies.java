@@ -32,13 +32,14 @@ public final class BossLitanies
     }
 
     /**
-     * The rune graven on the staff in that hand, read as its element and form would have it, for a litany that leans on the plain grammar for whom it reaches.
+     * The rune graven on the staff in that hand, or on the Assault Staff firing now, read as its element and form would have it, for a litany that leans on the plain grammar for whom it reaches.
      */
     static @Nullable RuneAct act(ServerLevel level, Player caster, InteractionHand hand)
     {
-        var staff = caster.getItemInHand(hand);
+        var firing = AssaultStaff.firing(caster);
+        var staff = firing != null ? firing : caster.getItemInHand(hand);
         var rune = RuneHolders.rune(staff);
-        var cast = rune == null ? null : RuneEffects.resolve(rune, RuneCarrier.STAFF);
+        var cast = rune == null ? null : RuneEffects.resolve(rune, firing != null ? RuneCarrier.ASSAULT_STAFF : RuneCarrier.STAFF);
         return cast == null ? null : RuneAct.of(level, cast, caster, staff, RuneColour.PLAIN);
     }
 

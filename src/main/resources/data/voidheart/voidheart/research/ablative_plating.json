@@ -13,8 +13,5 @@
   ],
   "recipes": [
     "voidheart:altar/armor_ablative_plating"
-  ],
-  "hidden_until": [
-    "voidheart:underway_key"
   ]
 }

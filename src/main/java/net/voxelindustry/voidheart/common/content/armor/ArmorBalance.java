@@ -26,6 +26,8 @@ public final class ArmorBalance
 
     /** Guess: what a fight costs a tick on average with the bare frame, walking and sprinting included. */
     public static final long FIGHT_DRAIN             = 40;
+    /** Guess: what the frame's guard costs a tick over a fight, half of what standing still among four of the Daedalus' mobs in enchanted netherite would. */
+    public static final long GUARD_FIGHT_DRAIN       = 15;
     /** Guess: added by exoskeleton power over a fight, its hum and its powered jumps and hits. */
     public static final long EXOSKELETON_FIGHT_DRAIN = 14;
     public static final long NIGHT_VISION_DRAIN      = 2;
@@ -61,9 +63,19 @@ public final class ArmorBalance
     public static final double REGEN_DRAIN_PER_POINT = 40;
     /** How much faster the frame refills its socketed apparatus than the apparatus would alone. */
     public static final float  REGEN_BOOST           = 1.5F;
-    /** What of a blow the ablative plating leaves the wearer, in health, after armour, enchantments and the socketed apparatus. */
-    public static final float  PLATING_THRESHOLD      = 6;
-    /** Guess: what each point of a blow past the threshold costs the plating; a refitted cart's ram on Hard costs about 17k. */
+    /** How much of that pace it keeps while the apparatus waits after a hit, so a shield under fire still comes back a little. A broken one waits in full. */
+    public static final float  REFILL_UNDER_FIRE     = 1 / 3F;
+    /** Guess: the share of each blow the frame itself takes, once armour and enchantments have had it and before the socketed apparatus. */
+    public static final float  GUARD_SHARE           = 0.5F;
+    /** Guess: what each point of a blow the frame takes costs it. */
+    public static final long   GUARD_DRAIN_PER_POINT = 300;
+    /**
+     * Guess: the health the ablative plating lets the wearer lose over {@value #PLATING_WINDOW} ticks, however many blows it comes in, once armour, the
+     * frame and the socketed apparatus have had them.
+     */
+    public static final float  PLATING_THRESHOLD      = 3;
+    public static final int    PLATING_WINDOW         = 20;
+    /** Guess: what each point past the threshold costs the plating. */
     public static final long   PLATING_DRAIN_PER_POINT = 1_500;
     /** Guess: 500 a heart of fall damage taken by the legs instead of the wearer. */
     public static final long   FALL_DRAIN_PER_POINT   = 250;
@@ -94,6 +106,8 @@ public final class ArmorBalance
     public static final float EXOSKELETON_JUMP  = 2F;
     /** Guess: about what each exoskeleton past the first adds to the jump, in blocks, for the frame's screen. */
     public static final float EXTRA_EXOSKELETON_JUMP = 0.85F;
+    /** Guess: how much harder the frame's own weight lands every blow, the held weapon's damage and the exoskeletons' included. */
+    public static final float FRAME_HIT         = 0.25F;
     public static final float EXOSKELETON_HIT   = 3F;
     /** Guess: knockback added to a powered hit, half of a Knockback I. */
     public static final float EXOSKELETON_KNOCKBACK = 0.5F;

@@ -1,8 +1,8 @@
 package net.voxelindustry.voidheart.common.content.daedalus;
 
 import com.mojang.serialization.Codec;
-import it.unimi.dsi.fastutil.longs.Long2LongMap;
 import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -195,6 +195,18 @@ public final class KnittingWalls
             opened.putIfAbsent(pos, due.get(pos) - WallKnit.KNIT_TICKS);
             due.put(pos, time);
             setDirty();
+        }
+
+        /** The places of the walls that knit by a time, apart from the ledger so that it may change while they are gone through. */
+        private LongArrayList dueBy(long time)
+        {
+            var places = new LongArrayList();
+            for (var entry : due.long2LongEntrySet())
+            {
+                if (entry.getLongValue() <= time)
+                    places.add(entry.getLongKey());
+            }
+            return places;
         }
 
         private void forget(long pos)
@@ -468,13 +480,13 @@ public final class KnittingWalls
         long time = level.getGameTime();
         int knitted = 0;
         var cursor = new BlockPos.MutableBlockPos();
-        var done = new ArrayList<Long>();
-        var later = new HashMap<Long, Long>();
-        for (Long2LongMap.Entry entry : ledger.due.long2LongEntrySet())
+        // Laying a wall or squeezing a creature changes blocks, which changed() files in the ledger at once: it is never gone through meanwhile, and
+        // each place is settled in it before the level is touched, so that a wall lost again by the laying stays filed
+        for (long key : ledger.dueBy(time))
         {
-            if (entry.getLongValue() > time)
+            if (ledger.due.getOrDefault(key, Long.MAX_VALUE) > time)
                 continue;
-            cursor.set(entry.getLongKey());
+            cursor.set(key);
             if (!level.isLoaded(cursor) || !level.isPositionEntityTicking(cursor))
                 continue;
             var state = level.getBlockState(cursor);
@@ -482,31 +494,29 @@ public final class KnittingWalls
             if (planned == null || asPlanned(state, planned))
             {
                 // Put back by hand
-                done.add(entry.getLongKey());
+                ledger.forget(key);
                 continue;
             }
             if (!state.isAir() && !state.canBeReplaced())
             {
                 // Plugged with something else, which the maze lets stand until it is taken out
-                done.add(entry.getLongKey());
-                ledger.plugged.add(entry.getLongKey());
+                ledger.forget(key);
+                ledger.plugged.add(key);
                 continue;
             }
             var inside = level.getEntitiesOfClass(LivingEntity.class, new AABB(cursor), creature -> creature.isAlive() && !creature.isSpectator() && !(creature instanceof PalatineKeeper));
             if (!inside.isEmpty())
             {
+                ledger.putOff(key, time + WallKnit.RETRY_TICKS);
                 for (var creature : inside)
                     squeeze(level, cursor, creature);
-                later.put(entry.getLongKey(), time + WallKnit.RETRY_TICKS);
                 continue;
             }
             if (knitted++ >= KNITS_PER_CHECK)
                 break;
+            ledger.forget(key);
             lay(level, ledger, cursor.immutable(), planned, knitted <= 4 || level.getRandom().nextInt(8) == 0);
-            done.add(entry.getLongKey());
         }
-        done.forEach(ledger::forget);
-        later.forEach(ledger::putOff);
     }
 
     private static void lay(ServerLevel level, Ledger ledger, BlockPos pos, BlockState planned, boolean heard)

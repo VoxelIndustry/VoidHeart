@@ -71,6 +71,9 @@ public class Dullahan extends VoidMonster implements PartyBoss
     public static final double CROWN_FORWARD = 0;
     public static final double CROWN_RADIUS = 0.34;
 
+    /** How far aside a wisp held at the crown hangs, as a share of the room the rider's width leaves it. */
+    private static final double CROWN_HOLD_SHARE = 0.85;
+
     public static final int DEATH_TICKS = 50;
 
     public enum Phase
@@ -468,14 +471,21 @@ public class Dullahan extends VoidMonster implements PartyBoss
         int party = fightParty().size();
         var prey = preyFor(level, DullahanCrown.wispsPerFlame(party));
         double wispHealth = WISP_HEALTH * FightParty.healthMultiplier(party, WISP_HEALTH_PER_MATE);
+        // Beside a wall or a column the ring reaches into the stone, where a wisp can't be struck
+        boolean cramped = false;
+        for (int index = 0; index < prey.size(); index++)
+        {
+            var place = wispPlace(released, index, prey.size());
+            cramped |= !level.noCollision(VoidHeartEntities.MALEFICENT_WISP.getSpawnAABB(place));
+        }
         for (int index = 0; index < prey.size(); index++)
         {
             var wisp = VoidHeartEntities.MALEFICENT_WISP.create(level, EntitySpawnReason.MOB_SUMMONED);
             if (wisp == null)
                 continue;
-            var at = crownFlame(released);
-            double spread = index * Mth.TWO_PI / prey.size();
-            wisp.snapTo(at.x + Math.cos(spread) * 0.3 * index, at.y - MaleficentWisp.SIZE / 2, at.z + Math.sin(spread) * 0.3 * index, getYRot(), 0);
+            wisp.snapTo(wispPlace(released, index, prey.size()), getYRot(), 0);
+            if (cramped)
+                holdInCrown(wisp, index * Mth.TWO_PI / prey.size());
             wisp.setPersistenceRequired();
             var maxHealth = wisp.getAttribute(Attributes.MAX_HEALTH);
             if (maxHealth != null)
@@ -591,6 +601,21 @@ public class Dullahan extends VoidMonster implements PartyBoss
     {
         var forward = Vec3.directionFromRotation(0, yBodyRot).scale(CROWN_FORWARD);
         return position().add(forward.x, CROWN_HEIGHT, forward.z);
+    }
+
+    /** Where the feet of one of a flame's wisps are as it leaves the crown, each further out round the flame than the one before. */
+    private Vec3 wispPlace(int flame, int index, int count)
+    {
+        double spread = index * Mth.TWO_PI / count;
+        return crownFlame(flame).add(Math.cos(spread) * 0.3 * index, -MaleficentWisp.SIZE / 2, Math.sin(spread) * 0.3 * index);
+    }
+
+    /** Sets a wisp at the crown, a little to one side so that several don't hang as one, and wholly within the rider's own body, which no stone reaches into. */
+    void holdInCrown(MaleficentWisp wisp, double angle)
+    {
+        double y = getY() + Math.min(CROWN_HEIGHT - MaleficentWisp.SIZE / 2, HEIGHT - MaleficentWisp.SIZE);
+        double aside = (WIDTH - MaleficentWisp.SIZE) / 2 * CROWN_HOLD_SHARE;
+        wisp.snapTo(getX() + Math.cos(angle) * aside, y, getZ() + Math.sin(angle) * aside, wisp.getYRot(), 0);
     }
 
     /** Where the flame of a place in the ring burns, the first at its front and the rest round it clockwise. */

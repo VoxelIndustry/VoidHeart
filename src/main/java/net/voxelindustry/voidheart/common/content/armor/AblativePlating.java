@@ -23,8 +23,9 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * The ablative plating at work: what a blow leaves past {@value ArmorBalance#PLATING_THRESHOLD} health, once armour, enchantments and the socketed
- * apparatus have had it, is paid from the frame's charge by the point, as far as the charge goes. It takes what the apparatus takes and lets through what
+ * The ablative plating at work: what its wearer would lose past {@value ArmorBalance#PLATING_THRESHOLD} health over a second ({@link PlatingWindow}),
+ * once armour, enchantments, the frame and the socketed apparatus have had the blows, is paid from the frame's charge by the point, as far as the charge
+ * goes. It takes what the apparatus takes and lets through what
  * the apparatus lets through, and goes with the exoskeleton power when the frame runs low.
  * <p>
  * The plate nearest the blow ({@link PlatingPlate}) is kept on the wearer with when it paid and synced to every client, which flashes its seam.
@@ -60,19 +61,22 @@ public final class AblativePlating
     }
 
     /**
-     * Takes what it can of a blow that armour, enchantments and the socketed apparatus have already had.
+     * Takes what it can of a blow that armour, enchantments, the frame and the socketed apparatus have already had.
      *
      * @return what is left for absorption hearts and health
      */
     public static float absorb(Player player, DamageSource source, float damage)
     {
-        if (!(player instanceof ServerPlayer server) || damage <= ArmorBalance.PLATING_THRESHOLD || source.is(ShieldingApparatus.BYPASSES))
+        if (!(player instanceof ServerPlayer server) || damage <= 0 || source.is(ShieldingApparatus.BYPASSES))
             return damage;
         var worn = ArmorWear.worn(server);
         if (worn == null || worn.phase() != WornArmor.Phase.WORN || !ArmorWear.load(server).plating())
             return damage;
         var under = UnderFrames.of(server);
-        float taken = ArmorDrain.platingTaken(damage, ArmorWear.charge(server), under);
+        long now = server.level().getGameTime();
+        var window = ArmorWear.platingWindow(server);
+        float taken = ArmorDrain.platingTaken(damage, window.room(now), ArmorWear.charge(server), under);
+        window.lose(now, damage - taken);
         if (taken <= 0)
             return damage;
         ArmorWear.draw(server, ArmorDrain.platingCost(taken, under));

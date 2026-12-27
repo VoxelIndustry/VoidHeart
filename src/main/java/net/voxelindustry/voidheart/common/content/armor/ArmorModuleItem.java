@@ -7,6 +7,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
 import net.voxelindustry.voidheart.common.content.armor.ArmorGrids.Placement;
+import net.voxelindustry.voidheart.common.content.rune.Litanies;
 import net.voxelindustry.voidheart.common.content.rune.Rune;
 import net.voxelindustry.voidheart.common.content.rune.RuneCarrier;
 import net.voxelindustry.voidheart.common.content.rune.RuneText;
@@ -74,7 +75,12 @@ public class ArmorModuleItem extends Item
             if (rune == null)
                 tooltip.accept(Component.translatable(MODID + ".armor_module." + module.getSerializedName() + ".blank").withStyle(ChatFormatting.DARK_GRAY));
             else
+            {
+                var litany = module == ArmorModule.ASSAULT_STAFF ? Litanies.shownName(rune, RuneCarrier.ASSAULT_STAFF) : null;
+                if (litany != null)
+                    tooltip.accept(Component.translatable(MODID + ".rune.litany", litany).withStyle(ChatFormatting.GOLD));
                 RuneText.tooltip(rune, module == ArmorModule.ASSAULT_STAFF ? RuneCarrier.ASSAULT_STAFF : RuneCarrier.VOID_ARMOR, tooltip);
+            }
         }
         var support = module.restsOn();
         if (support != null)

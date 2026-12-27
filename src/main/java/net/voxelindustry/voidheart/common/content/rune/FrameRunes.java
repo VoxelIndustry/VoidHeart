@@ -155,8 +155,16 @@ public final class FrameRunes
 
     static boolean refuse(ServerPlayer player, String key)
     {
-        if (!key.isEmpty())
-            player.sendOverlayMessage(Component.translatable(MODID + "." + key));
+        return refuse(player, key.isEmpty() ? null : Component.translatable(MODID + "." + key));
+    }
+
+    /**
+     * @param told what the wearer is told, or null when they were already
+     */
+    static boolean refuse(ServerPlayer player, @Nullable Component told)
+    {
+        if (told != null)
+            player.sendOverlayMessage(told);
         player.level().playSound(null, player.getX(), player.getY() + 1.5, player.getZ(), SoundEvents.DISPENSER_FAIL, SoundSource.PLAYERS, 0.6F, 1.6F);
         return false;
     }

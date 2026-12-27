@@ -30,8 +30,8 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 
 /**
  * A survival player opens a Wraith Veil tunnel through a six block wall, walks in, sees a zombie hidden in the stone beside it, and is pushed out
- * unhurt when it collapses. Then down through a floor and up through a ceiling, and turned away by fluid, bedrock and a wall too thick, and walks
- * a tunnel another player opened.
+ * unhurt when it collapses. Then down through a floor and up through a ceiling, turned away by lava, water inside the wall, bedrock and a
+ * wall too thick, into a pool and out of it, and walks a tunnel another player opened.
  */
 public class WraithVeilClientTest implements FabricClientGameTest
 {
@@ -170,9 +170,9 @@ public class WraithVeilClientTest implements FabricClientGameTest
             context.takeScreenshot("wraith-veil-closed-receding");
             server.runCommand("kill @e[type=zombie]");
 
-            // Fluid inside the wall: no preview, and using it does nothing
+            // Water inside the wall, too low to stand in: no preview, and using it does nothing
             clearCooldown(server);
-            server.runCommand("fill 4 " + FEET + " 0 4 " + (FEET + 1) + " 0 water");
+            server.runCommand("setblock 4 " + FEET + " 0 water");
             aimCamera(server, 0.5, FEET, 0.5, 2, FEET + 1, 0.5);
             // Long enough for the marks to have faded, so the screenshot only shows a preview
             context.waitTicks(50);
@@ -343,6 +343,8 @@ public class WraithVeilClientTest implements FabricClientGameTest
             walkAndLook(context, server, 32.5, 2.3, "hill");
             server.runOnServer(minecraft -> expect(minecraft.overworld().getBlockState(new BlockPos(2, FEET + 1, 32)).is(Blocks.GRASS_BLOCK),
                     "Expected the server to keep the hill's grass"));
+
+            crossIntoWater(context, server);
 
             // Down through a floor three blocks thick: the shaft is climbed down like a ladder
             server.runCommand("fill -9 " + (FEET + 4) + " -9 -5 " + (FEET + 6) + " -5 stone");
@@ -518,6 +520,67 @@ public class WraithVeilClientTest implements FabricClientGameTest
         turn(context, -90, 0);
         waitFor(context, server, Plan.totalTicks() + 40, "the " + name + " tunnel to close", minecraft -> !WallPassages.isPassing(player(minecraft)));
         waitForClient(context, 40, "the client to close the " + name + " tunnel", minecraft -> !WallPassages.isPassing(minecraft.player));
+        clearCooldown(server);
+    }
+
+    /**
+     * From dry land through a wall into a pool with a step in it under water, then back out from the pool. Lava in its place turns the veil away.
+     */
+    private static void crossIntoWater(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runCommand("fill 2 " + FEET + " 36 10 " + (FEET + 3) + " 42 stone");
+        server.runCommand("fill 5 " + FEET + " 37 9 " + (FEET + 2) + " 41 lava");
+        aimCamera(server, 0.5, FEET, 39.5, 2, FEET + 1, 39.5);
+        context.waitTicks(3);
+        expectRefused(context, server, "lava beyond the wall");
+
+        server.runCommand("fill 5 " + FEET + " 37 9 " + (FEET + 2) + " 41 water");
+        server.runCommand("setblock 5 " + FEET + " 39 cobblestone");
+        var step = new BlockPos(5, FEET, 39);
+        waitForClient(context, 40, "the wall before a pool to be crossable", minecraft -> previewPlan(minecraft) != null);
+        context.takeScreenshot("wraith-veil-water-preview");
+        rightClick(context);
+        waitForClient(context, 40, "the tunnel into the pool to open",
+                minecraft -> WallPassages.ticksOf(minecraft.player) > WallPassagePlan.MARK_TICKS + WallPassagePlan.BORE_TICKS + 2);
+        context.takeScreenshot("wraith-veil-water-outside");
+        expectClient(context, "the step to be erased and the water over it to stay", minecraft ->
+                minecraft.level.getBlockState(step).isAir() && minecraft.level.getBlockState(step.above()).is(Blocks.WATER));
+        context.getInput().holdKey(options -> options.keyUp);
+        waitForClient(context, 80, "the player to walk into the tunnel to the pool", minecraft -> minecraft.player.getX() > 3.5);
+        context.takeScreenshot("wraith-veil-water-inside");
+        context.getInput().holdKey(options -> options.keyJump);
+        waitForClient(context, 120, "the player to come out into the pool", minecraft -> minecraft.player.getX() > 6.5 && minecraft.player.isInWater());
+        context.getInput().releaseKey(options -> options.keyJump);
+        context.getInput().releaseKey(options -> options.keyUp);
+        context.takeScreenshot("wraith-veil-water-out");
+        waitFor(context, server, Plan.totalTicks() + 40, "the tunnel into the pool to close", minecraft -> !WallPassages.isPassing(player(minecraft)));
+        waitForClient(context, 40, "the client to close the tunnel into the pool", minecraft -> !WallPassages.isPassing(minecraft.player));
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            expect(player.getX() > 6 && player.isInWater(), "Expected the player in the pool, got " + player.position());
+            expect(player.getHealth() >= player.getMaxHealth(), "Expected no harm on the way into the pool, health " + player.getHealth());
+        });
+        expectClient(context, "the step to come back", minecraft -> minecraft.level.getBlockState(step).is(Blocks.COBBLESTONE));
+
+        clearCooldown(server);
+        server.runCommand("setblock 5 " + FEET + " 39 water");
+        aimCamera(server, 5.5, FEET, 39.5, 5, FEET + 1, 39.5);
+        waitForClient(context, 40, "the wall to be crossable from the pool too", minecraft -> previewPlan(minecraft) != null);
+        rightClick(context);
+        waitForClient(context, 40, "the tunnel out of the pool to open",
+                minecraft -> WallPassages.ticksOf(minecraft.player) > WallPassagePlan.MARK_TICKS + WallPassagePlan.BORE_TICKS + 2);
+        context.getInput().holdKey(options -> options.keyUp);
+        waitForClient(context, 120, "the player to come out of the pool's wall", minecraft -> minecraft.player.getX() < 1.5);
+        context.getInput().releaseKey(options -> options.keyUp);
+        waitFor(context, server, Plan.totalTicks() + 40, "the tunnel out of the pool to close", minecraft -> !WallPassages.isPassing(player(minecraft)));
+        waitForClient(context, 40, "the client to close the tunnel out of the pool", minecraft -> !WallPassages.isPassing(minecraft.player));
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            expect(player.getX() < 2 && !player.isInWater(), "Expected the player on dry land, got " + player.position());
+            expect(player.getHealth() >= player.getMaxHealth(), "Expected no harm on the way out of the pool, health " + player.getHealth());
+        });
         clearCooldown(server);
     }
 

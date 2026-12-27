@@ -623,7 +623,7 @@ public class VoidArmorScreen extends AbstractContainerScreen<VoidArmorMenu>
         y = row(graphics, tablet, y, "speed", "+" + Math.round(stats.speedBonus() * 100) + "%", VALUE_COLOR);
         y = row(graphics, tablet, y, "jump", Component.translatable(MODID + ".void_armor_screen.blocks", number(stats.jumpBlocks())).getString(), VALUE_COLOR);
         y = row(graphics, tablet, y, "reach", "+" + number(ArmorBalance.ENTITY_REACH), VALUE_COLOR);
-        y = row(graphics, tablet, y, "hit", stats.hitBonus() > 0 ? "+" + number(stats.hitBonus()) : "-", stats.hitBonus() > 0 ? VALUE_COLOR : MUTED_COLOR);
+        y = row(graphics, tablet, y, "hit", (stats.hitBonus() > 0 ? "+" + number(stats.hitBonus()) + " " : "") + "+" + Math.round(ArmorBalance.FRAME_HIT * 100) + "%", VALUE_COLOR);
         if (stats.levitation())
             y = row(graphics, tablet, y, "flight", Component.translatable(MODID + ".void_armor_screen.minutes", number(stats.flightMinutes())).getString(),
                     0xFF000000 | ArmorModule.LEVITATION.rgb());

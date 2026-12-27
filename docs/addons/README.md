@@ -262,6 +262,7 @@ registrar.litanyCast("tidal_call", new TidalCall());
 
 - A cast gives its cost, its cooldown and what it does.
 - It may also give a refusal, in your own words, for when it won't answer.
+- A Void Armor's Assault Staff casts it too, and is held in neither hand: the hand passed is then the main one, whatever that holds, so don't read the staff from it.
 - Teach it by listing it in a research's `litanies`.
 
 Its text keys are:
