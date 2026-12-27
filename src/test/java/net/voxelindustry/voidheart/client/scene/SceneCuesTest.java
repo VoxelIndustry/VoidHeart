@@ -4,10 +4,15 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
 import net.voxelindustry.voidheart.common.content.glebe.Allele;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeBalance;
 import net.voxelindustry.voidheart.common.content.glebe.HeadStrike;
+import net.voxelindustry.voidheart.common.content.sin.Sin;
+import net.voxelindustry.voidheart.common.content.star.StarLook;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
@@ -165,5 +170,36 @@ class SceneCuesTest
         var above = new SceneView(0, 30, 10, 0, 0, 0);
 
         assertThat(above.depth(0, 1, 0)).isLessThan(above.depth(0, 0, 0));
+    }
+
+    @Test
+    void nursery_tellsWhatItWasAtAnyTickBeforeToo()
+    {
+        var nursery = new Scene.Nursery(new Scene.Moment(0, 5), Scene.Moment.NEVER, BlockPos.ZERO, new Scene.Moment(0, 10), new Scene.Moment(1, 0),
+                List.of(new Scene.Change(new Scene.Moment(0, 20), new Scene.Moment(1, 0), 1)), List.of(new Scene.Change(new Scene.Moment(1, 20), new Scene.Moment(1, 40), 0.9F)),
+                List.of(), List.of(), List.of(), List.of(new Scene.Beaming(new Scene.Moment(0, 20), new Scene.Moment(1, 0))),
+                List.of(new Scene.Feed(new Scene.Moment(1, 20), new Scene.Moment(1, 40), 2, EssenceRegistry.FIERY, 3)),
+                List.of(new Scene.Stained(new Scene.Moment(1, 50), List.of(new StarLook.Stain(Sin.WRATH, 1)))), List.of(new Scene.Moment(1, 60)));
+        var scene = scene().nursery(nursery);
+
+        assertThat(at(scene, 4).nurseries()).isEmpty();
+        var shown = at(scene, 170).nurseries().getFirst();
+        assertThat(shown.look(9)).isNull();
+        assertThat(shown.look(15).lit()).isFalse();
+        assertThat(shown.look(15).kindled()).isZero();
+        assertThat(shown.look(60).kindled()).isBetween(0.1F, 0.9F);
+        assertThat(shown.look(100).lit()).isTrue();
+        assertThat(shown.look(145).heat()).isCloseTo(0.9F, within(1E-4F));
+        assertThat(shown.look(149).stains()).isEmpty();
+        assertThat(shown.look(150).stains()).hasSize(1);
+        assertThat(shown.beams(19)).isFalse();
+        assertThat(shown.beams(50)).isTrue();
+        assertThat(shown.beams(100)).isFalse();
+        assertThat(shown.pouring(2, 130)).isEqualTo(EssenceRegistry.FIERY);
+        assertThat(shown.width(2, 130)).isEqualTo(3);
+        assertThat(shown.pouring(1, 130)).isEqualTo(EssenceRegistry.EMPTY);
+        assertThat(shown.width(2, 140)).isZero();
+        assertThat(shown.sinceFlare()).isEqualTo(10);
+        assertThat(at(scene, 159).nurseries().getFirst().sinceFlare()).isNegative();
     }
 }

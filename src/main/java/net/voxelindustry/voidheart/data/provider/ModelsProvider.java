@@ -63,6 +63,7 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.client.render.tormenter.MalignantTormenterItemRender;
 import net.voxelindustry.voidheart.client.render.blight.BlightEdgeRender;
 import net.voxelindustry.voidheart.client.render.blight.BlightSeepRender;
+import net.voxelindustry.voidheart.client.render.star.StaffGlintRender;
 import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusProp;
@@ -1412,7 +1413,12 @@ public class ModelsProvider extends FabricModelProvider
         generator.generateFlatItem(RuneContent.GRAVEN_TABLET, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(RuneContent.SUPREME_SLATE, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(RuneContent.GRAVING_INK, ModelTemplates.FLAT_ITEM);
-        generator.generateFlatItem(RuneContent.RUNE_STAFF, ModelTemplates.FLAT_HANDHELD_ITEM);
+        // The star it is linked to glints in its head, still in screens
+        var runeStaff = generator.createFlatItemModel(RuneContent.RUNE_STAFF, ModelTemplates.FLAT_HANDHELD_ITEM);
+        generator.itemModelOutput.accept(RuneContent.RUNE_STAFF, ItemModelUtils.select(new DisplayContext(),
+                ItemModelUtils.composite(ItemModelUtils.plainModel(runeStaff), ItemModelUtils.specialModel(runeStaff, new StaffGlintRender.Unbaked(false))),
+                ItemModelUtils.when(ItemDisplayContext.GUI,
+                        ItemModelUtils.composite(ItemModelUtils.plainModel(runeStaff), ItemModelUtils.specialModel(runeStaff, new StaffGlintRender.Unbaked(true))))));
         generator.generateFlatItem(RuneContent.GRAVEN_MARK, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.LEY_DIVINING_ROD, ModelTemplates.FLAT_HANDHELD_ITEM);
         generator.generateFlatItem(VoidHeartItems.BLESSED_CONTRAPTION, ModelTemplates.FLAT_ITEM);

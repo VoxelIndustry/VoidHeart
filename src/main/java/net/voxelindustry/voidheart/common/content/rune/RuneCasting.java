@@ -636,7 +636,7 @@ public final class RuneCasting
      * Whether a beam as wide as {@code width} from {@code from} to {@code end} crosses the box. Its width reaches out across the line only, never on past its
      * end, so what stands just behind the wall that stopped it is spared, even close enough for that width to reach back over where the beam began.
      */
-    static boolean crosses(AABB box, double width, Vec3 from, Vec3 end)
+    public static boolean crosses(AABB box, double width, Vec3 from, Vec3 end)
     {
         var wide = box.inflate(width);
         if (!wide.contains(from) && wide.clip(from, end).isEmpty())
@@ -657,7 +657,7 @@ public final class RuneCasting
      * Whether nothing solid stands between where a beam began and the nearest point of a creature's own box. A beam's width only widens what it reaches in the
      * open, so this keeps that width from reaching a creature behind the wall that stopped it, whatever the angle.
      */
-    static boolean inSight(Level level, Vec3 from, AABB box)
+    public static boolean inSight(Level level, Vec3 from, AABB box)
     {
         if (box.contains(from))
             return true;

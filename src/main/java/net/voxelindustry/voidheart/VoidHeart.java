@@ -266,6 +266,11 @@ public class VoidHeart implements ModInitializer
         RuneContent.register();
         Litanies.register();
         KleinStarLitany.register();
+        net.voxelindustry.voidheart.common.content.star.litany.StellarFangsLitany.register();
+        net.voxelindustry.voidheart.common.content.star.litany.FuriousSunMouthLitany.register();
+        net.voxelindustry.voidheart.common.content.star.litany.StarDraw.register();
+        net.voxelindustry.voidheart.common.content.star.litany.FangStrikePayload.register();
+        net.voxelindustry.voidheart.common.content.star.StarGlimmer.register();
         VoidArmorContent.register();
         net.voxelindustry.voidheart.common.content.scorpion.ScorpionContent.register();
         HoardContent.register();
@@ -273,6 +278,8 @@ public class VoidHeart implements ModInitializer
         net.voxelindustry.voidheart.common.content.trawler.TrawlerContent.register();
         net.voxelindustry.voidheart.common.content.creation.CreationContent.register();
         net.voxelindustry.voidheart.common.content.abysswell.WellContent.register();
+        net.voxelindustry.voidheart.common.content.star.nursery.NurseryContent.register();
+        net.voxelindustry.voidheart.common.content.altar.ring.RingContent.register();
         net.voxelindustry.voidheart.common.content.glebe.GlebeContent.register();
         WorksContent.register();
         net.voxelindustry.voidheart.common.invasion.InvasionContent.register();
@@ -359,10 +366,13 @@ public class VoidHeart implements ModInitializer
         CursePayloads.register();
         WallPassagePayloads.register();
         KleinStarBurstPayload.register();
+        net.voxelindustry.voidheart.common.content.kleinstar.RadiantCoverPayload.register();
         KleinStarPathPayload.register();
         KleinStarSettings.register();
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> KleinStarSettings.onJoin(handler.getPlayer()));
         ServerTickEvents.END_SERVER_TICK.register(KleinStarSettings::tickServer);
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> net.voxelindustry.voidheart.common.content.star.StarGlimmer.onJoin(handler.getPlayer()));
+        ServerTickEvents.END_SERVER_TICK.register(net.voxelindustry.voidheart.common.content.star.StarGlimmer::tickServer);
         ServerTickEvents.END_SERVER_TICK.register(RadiantCover::tickServer);
         WallPassages.register();
         Sanctums.register();
@@ -448,6 +458,7 @@ public class VoidHeart implements ModInitializer
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
         {
             AnchorGlints.forget(handler.getPlayer().getUUID());
+            net.voxelindustry.voidheart.common.content.star.litany.StarDraw.onLeave(handler.getPlayer());
             RiftGlints.forget(handler.getPlayer().getUUID());
             AnchorWaypoints.forget(handler.getPlayer().getUUID());
             Knowledge.forgetReader(handler.getPlayer().getUUID());
@@ -484,6 +495,8 @@ public class VoidHeart implements ModInitializer
             KleinStarSettings.clear();
             Litanies.clear();
             DragoonBeamLitany.clear();
+            net.voxelindustry.voidheart.common.content.star.litany.StarDraw.clear();
+            net.voxelindustry.voidheart.common.content.star.StarGlimmer.clear();
             Curses.clear();
             DungeonTeleportLock.clear();
             net.voxelindustry.voidheart.common.content.carving.CarvingReading.clear();

@@ -20,6 +20,8 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.data.energy.EnergyRecipes;
 
+import java.util.List;
+
 import static net.minecraft.client.data.models.BlockModelGenerators.plainVariant;
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
@@ -71,7 +73,7 @@ public final class WellDatagen
         {
             int at = spot;
             var model = ModelLocationUtils.getModelLocation(block, "_" + spot);
-            generators.modelOutput.accept(model, () -> pieceModel(part.kind(), at));
+            generators.modelOutput.accept(model, () -> model(WellGeometry.piece(part.kind(), at)));
             for (var facing : Direction.Plane.HORIZONTAL)
                 dispatch.select(spot, facing, turned(model, facing));
         }
@@ -90,10 +92,10 @@ public final class WellDatagen
     }
 
     /**
-     * The faces each box shows, with the UVs vanilla gives a box from its place in the block. No face is culled: the pieces meet inside the well, where a
-     * neighbour's shape would cull a face its model doesn't cover.
+     * A model of boxes in the well's materials, each with the faces it shows and the UVs vanilla gives a box from its place in the block. No face is
+     * culled: the pieces meet inside what they form, where a neighbour's shape would cull a face its model doesn't cover.
      */
-    private static JsonObject pieceModel(WellLayout.Kind kind, int spot)
+    public static JsonObject model(List<WellGeometry.Box> boxes)
     {
         var textures = new JsonObject();
         textures.addProperty("particle", MODID + ":block/well_casing");
@@ -104,7 +106,7 @@ public final class WellDatagen
         textures.addProperty("glint", MODID + ":block/well_glint");
 
         var elements = new JsonArray();
-        for (var box : WellGeometry.piece(kind, spot))
+        for (var box : boxes)
         {
             if (box.faces().isEmpty())
                 continue;

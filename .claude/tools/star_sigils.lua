@@ -1,5 +1,5 @@
--- Sigils of the star page's constellations: draws them into the research atlas at v=132 (u=90, 100, 110), then lays the
--- research font's second sigil sheet, sigils_more.png, from the atlas sigils u=60..110 (glyphs E111-E116, see ResearchText).
+-- Sigils of the star page's constellations: draws them into the research atlas at v=132 (u=90, 100, 110, 120), then lays the
+-- research font's second sigil sheet, sigils_more.png, from the atlas sigils u=60..120 (glyphs E111-E117, see ResearchText).
 -- Run: Aseprite.exe -b --script-param "dir=src/main/resources/assets/voidheart/textures" --script .claude/tools/star_sigils.lua
 local pc = app.pixelColor
 local BODY = pc.rgba(255, 255, 255, 255)
@@ -35,6 +35,15 @@ local SIGILS = {
     ".......",
     "#######",
   },
+  [120] = { -- Astra Husbandry: a star held over a cradle
+    "...#...",
+    "..###..",
+    "...#...",
+    "#.....#",
+    "#.....#",
+    ".##.##.",
+    "...#...",
+  },
 }
 
 local dir = app.params["dir"]
@@ -65,9 +74,9 @@ for u, rows in pairs(SIGILS) do
 end
 atlas:saveAs(atlasPath)
 
-local sheet = Image(54, 9, ColorMode.RGB)
+local sheet = Image(63, 9, ColorMode.RGB)
 sheet:clear(CLEAR)
-for i = 0, 5 do
+for i = 0, 6 do
   local u = 60 + i * 10
   for y = 0, 8 do
     for x = 0, 8 do

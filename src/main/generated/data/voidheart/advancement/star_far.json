@@ -1,0 +1,30 @@
+{
+  "parent": "voidheart:star_kindled",
+  "criteria": {
+    "star_far": {
+      "conditions": {
+        "milestone": "star_far"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.star_far.description"
+    },
+    "frame": "challenge",
+    "hidden": true,
+    "icon": {
+      "id": "voidheart:nursery_sluice"
+    },
+    "title": {
+      "translate": "advancements.voidheart.star_far.title"
+    }
+  },
+  "requirements": [
+    [
+      "star_far"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

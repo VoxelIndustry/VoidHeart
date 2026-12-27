@@ -184,9 +184,9 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
     private static final float CRACKLE_CHANCE  = 1 / 30F;
 
     /**
-     * The client's sounds, installed by the client registrar so the server never loads them.
+     * The client's hum and the lamps it turns, called on each client tick and installed by the client registrar so the server never loads them.
      */
-    public static Consumer<ShatterForgeTile> clientSounds = tile ->
+    public static Consumer<ShatterForgeTile> clientWork = tile ->
     {
     };
 
@@ -1494,7 +1494,7 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
         {
             forge.playParticleEffects();
             forge.tickBeamFormation();
-            clientSounds.accept(forge);
+            clientWork.accept(forge);
 
             // A forge the server holds for want of void energy warms no further here either
             if (forge.isCrafting && !forge.powerStarved && forge.warmProgress < forge.getWarmingTime())

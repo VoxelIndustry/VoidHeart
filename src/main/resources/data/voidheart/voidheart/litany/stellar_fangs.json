@@ -1,0 +1,15 @@
+{
+  "glyphs": [
+    "deep",
+    "fiery",
+    "clear",
+    "bolt"
+  ],
+  "touches": [
+    ["deep", "fiery"],
+    ["deep", "clear"],
+    ["fiery", "clear"],
+    ["fiery", "bolt"],
+    ["clear", "bolt"]
+  ]
+}

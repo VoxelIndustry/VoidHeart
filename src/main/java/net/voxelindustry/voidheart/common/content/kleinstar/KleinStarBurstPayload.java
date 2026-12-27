@@ -14,8 +14,9 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
  * A Klein Star burst, sent to everyone near enough to see it, who draw the flash and light the blocks around it for themselves.
  *
  * @param coverTicks how long the lit blocks keep burning
+ * @param flash      whether a star bursts there, rather than something else lighting the blocks
  */
-public record KleinStarBurstPayload(Vec3 center, float radius, int coverTicks) implements CustomPacketPayload
+public record KleinStarBurstPayload(Vec3 center, float radius, int coverTicks, boolean flash) implements CustomPacketPayload
 {
     public static final Type<KleinStarBurstPayload> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "klein_star_burst"));
 
@@ -23,6 +24,7 @@ public record KleinStarBurstPayload(Vec3 center, float radius, int coverTicks) i
             Vec3.STREAM_CODEC, KleinStarBurstPayload::center,
             ByteBufCodecs.FLOAT, KleinStarBurstPayload::radius,
             ByteBufCodecs.VAR_INT, KleinStarBurstPayload::coverTicks,
+            ByteBufCodecs.BOOL, KleinStarBurstPayload::flash,
             KleinStarBurstPayload::new);
 
     public static void register()

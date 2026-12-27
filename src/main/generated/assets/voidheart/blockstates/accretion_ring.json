@@ -1,0 +1,106 @@
+{
+  "variants": {
+    "lit=false,piece=0": {
+      "model": "voidheart:block/accretion_ring"
+    },
+    "lit=false,piece=1": {
+      "model": "voidheart:block/accretion_ring_1"
+    },
+    "lit=false,piece=10": {
+      "model": "voidheart:block/accretion_ring_10"
+    },
+    "lit=false,piece=11": {
+      "model": "voidheart:block/accretion_ring_11"
+    },
+    "lit=false,piece=12": {
+      "model": "voidheart:block/accretion_ring_12"
+    },
+    "lit=false,piece=13": {
+      "model": "voidheart:block/accretion_ring_13"
+    },
+    "lit=false,piece=14": {
+      "model": "voidheart:block/accretion_ring_14"
+    },
+    "lit=false,piece=15": {
+      "model": "voidheart:block/accretion_ring_15"
+    },
+    "lit=false,piece=16": {
+      "model": "voidheart:block/accretion_ring_16"
+    },
+    "lit=false,piece=2": {
+      "model": "voidheart:block/accretion_ring_2"
+    },
+    "lit=false,piece=3": {
+      "model": "voidheart:block/accretion_ring_3"
+    },
+    "lit=false,piece=4": {
+      "model": "voidheart:block/accretion_ring_4"
+    },
+    "lit=false,piece=5": {
+      "model": "voidheart:block/accretion_ring_5"
+    },
+    "lit=false,piece=6": {
+      "model": "voidheart:block/accretion_ring_6"
+    },
+    "lit=false,piece=7": {
+      "model": "voidheart:block/accretion_ring_7"
+    },
+    "lit=false,piece=8": {
+      "model": "voidheart:block/accretion_ring_8"
+    },
+    "lit=false,piece=9": {
+      "model": "voidheart:block/accretion_ring_9"
+    },
+    "lit=true,piece=0": {
+      "model": "voidheart:block/accretion_ring"
+    },
+    "lit=true,piece=1": {
+      "model": "voidheart:block/accretion_ring_1_lit"
+    },
+    "lit=true,piece=10": {
+      "model": "voidheart:block/accretion_ring_10_lit"
+    },
+    "lit=true,piece=11": {
+      "model": "voidheart:block/accretion_ring_11_lit"
+    },
+    "lit=true,piece=12": {
+      "model": "voidheart:block/accretion_ring_12_lit"
+    },
+    "lit=true,piece=13": {
+      "model": "voidheart:block/accretion_ring_13_lit"
+    },
+    "lit=true,piece=14": {
+      "model": "voidheart:block/accretion_ring_14_lit"
+    },
+    "lit=true,piece=15": {
+      "model": "voidheart:block/accretion_ring_15_lit"
+    },
+    "lit=true,piece=16": {
+      "model": "voidheart:block/accretion_ring_16_lit"
+    },
+    "lit=true,piece=2": {
+      "model": "voidheart:block/accretion_ring_2_lit"
+    },
+    "lit=true,piece=3": {
+      "model": "voidheart:block/accretion_ring_3_lit"
+    },
+    "lit=true,piece=4": {
+      "model": "voidheart:block/accretion_ring_4_lit"
+    },
+    "lit=true,piece=5": {
+      "model": "voidheart:block/accretion_ring_5_lit"
+    },
+    "lit=true,piece=6": {
+      "model": "voidheart:block/accretion_ring_6_lit"
+    },
+    "lit=true,piece=7": {
+      "model": "voidheart:block/accretion_ring_7_lit"
+    },
+    "lit=true,piece=8": {
+      "model": "voidheart:block/accretion_ring_8_lit"
+    },
+    "lit=true,piece=9": {
+      "model": "voidheart:block/accretion_ring_9_lit"
+    }
+  }
+}

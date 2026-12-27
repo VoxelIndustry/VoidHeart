@@ -11,6 +11,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.Containers;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.ContainerUser;
 import net.minecraft.world.entity.player.Inventory;
@@ -142,17 +143,47 @@ public class PaleSarcophagusTile extends RandomizableContainerBlockEntity
         slateGiven = true;
         var slate = new ItemStack(RuneContent.GREATER_SLATE);
         slate.set(VoidHeartDataComponents.RUNE, rune);
-        int free = -1;
-        // In the middle of what it holds, where the walker's hands were crossed
-        for (int offset = 0; offset < SIZE && free < 0; offset++)
-        {
-            int slot = (SIZE / 2 + (offset % 2 == 0 ? offset / 2 : -(offset + 1) / 2) + SIZE) % SIZE;
-            if (items.get(slot).isEmpty())
-                free = slot;
-        }
+        int free = nearMiddle(false);
+        // Rolling its table splits stacks over every slot there is, so two of a kind often have to lie together again to leave it one
+        if (free < 0)
+            free = nearMiddle(true);
         if (free >= 0)
             items.set(free, slate);
+        else
+            Containers.dropItemStack(level, getBlockPos().getX(), getBlockPos().getY() + 1, getBlockPos().getZ(), slate);
         setChanged();
+    }
+
+    /**
+     * The empty slot nearest the middle of what it holds, where the walker's hands were crossed, or -1.
+     *
+     * @param merging whether to empty a slot by laying its stack onto another of its kind
+     */
+    private int nearMiddle(boolean merging)
+    {
+        for (int offset = 0; offset < SIZE; offset++)
+        {
+            int slot = (SIZE / 2 + (offset % 2 == 0 ? offset / 2 : -(offset + 1) / 2) + SIZE) % SIZE;
+            if (items.get(slot).isEmpty() || merging && mergeAway(slot))
+                return slot;
+        }
+        return -1;
+    }
+
+    /** Lays the whole of a slot's stack onto another of its kind with room for it, if there is one. */
+    private boolean mergeAway(int slot)
+    {
+        var stack = items.get(slot);
+        for (int other = 0; other < SIZE; other++)
+        {
+            var onto = items.get(other);
+            if (other == slot || !ItemStack.isSameItemSameComponents(stack, onto) || stack.getCount() + onto.getCount() > onto.getMaxStackSize())
+                continue;
+            onto.grow(stack.getCount());
+            items.set(slot, ItemStack.EMPTY);
+            return true;
+        }
+        return false;
     }
 
     @Override

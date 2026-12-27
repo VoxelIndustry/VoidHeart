@@ -1,0 +1,30 @@
+{
+  "parent": "voidheart:pilgrim",
+  "criteria": {
+    "star_kindled": {
+      "conditions": {
+        "milestone": "star_kindled"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.star_kindled.description"
+    },
+    "frame": "goal",
+    "hidden": true,
+    "icon": {
+      "id": "voidheart:star_seed"
+    },
+    "title": {
+      "translate": "advancements.voidheart.star_kindled.title"
+    }
+  },
+  "requirements": [
+    [
+      "star_kindled"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

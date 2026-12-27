@@ -71,6 +71,8 @@ import net.voxelindustry.voidheart.common.content.mob.VoidSkeleton;
 import net.voxelindustry.voidheart.common.content.mob.Wraith;
 import net.voxelindustry.voidheart.common.content.mob.WraithStain;
 import net.voxelindustry.voidheart.common.content.shouldereye.ShoulderEyeEntity;
+import net.voxelindustry.voidheart.common.content.star.litany.StellarFang;
+import net.voxelindustry.voidheart.common.content.star.litany.SunMouth;
 import net.voxelindustry.voidheart.common.content.trawler.visitation.Glutton;
 import net.voxelindustry.voidheart.common.content.trawler.visitation.Gyre;
 import net.voxelindustry.voidheart.common.content.trawler.visitation.Usher;
@@ -109,6 +111,8 @@ public class VoidHeartEntities
     public static EntityType<net.voxelindustry.voidheart.common.invasion.keep.army.SapperCharge>       SAPPER_CHARGE;
     public static EntityType<VoidOrb> VOID_ORB;
     public static EntityType<KleinStar> KLEIN_STAR;
+    public static EntityType<StellarFang> STELLAR_FANG;
+    public static EntityType<SunMouth> SUN_MOUTH;
     public static EntityType<EyeMaw> EYE_MAW;
     public static EntityType<LargeEyeMaw> LARGE_EYE_MAW;
     public static EntityType<ArcaneEye> ARCANE_EYE;
@@ -713,6 +717,24 @@ public class VoidHeartEntities
 
         KLEIN_STAR = register("klein_star", EntityType.Builder.<KleinStar>of(KleinStar::new, MobCategory.MISC)
                 .sized(0.5F, 0.5F)
+                .clientTrackingRange(8)
+                .updateInterval(1)
+                .fireImmune()
+                .noSave()
+                .noSummon()
+                .noLootTable());
+
+        STELLAR_FANG = register("stellar_fang", EntityType.Builder.<StellarFang>of(StellarFang::new, MobCategory.MISC)
+                .sized(StellarFang.SIZE, StellarFang.SIZE)
+                .clientTrackingRange(8)
+                .updateInterval(1)
+                .fireImmune()
+                .noSave()
+                .noSummon()
+                .noLootTable());
+
+        SUN_MOUTH = register("sun_mouth", EntityType.Builder.<SunMouth>of(SunMouth::new, MobCategory.MISC)
+                .sized(SunMouth.SIZE, SunMouth.SIZE)
                 .clientTrackingRange(8)
                 .updateInterval(1)
                 .fireImmune()

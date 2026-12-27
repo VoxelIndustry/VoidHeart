@@ -34,7 +34,7 @@ public final class BossLitanies
     /**
      * The rune graven on the staff in that hand, or on the Assault Staff firing now, read as its element and form would have it, for a litany that leans on the plain grammar for whom it reaches.
      */
-    static @Nullable RuneAct act(ServerLevel level, Player caster, InteractionHand hand)
+    public static @Nullable RuneAct act(ServerLevel level, Player caster, InteractionHand hand)
     {
         var firing = AssaultStaff.firing(caster);
         var staff = firing != null ? firing : caster.getItemInHand(hand);

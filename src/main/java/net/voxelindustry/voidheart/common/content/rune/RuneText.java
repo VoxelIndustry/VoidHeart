@@ -12,6 +12,8 @@ import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.function.IntSupplier;
 import java.util.function.Predicate;
+import net.minecraft.world.item.ItemStack;
+import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
@@ -179,5 +181,13 @@ public final class RuneText
             tooltip.accept(Component.translatable(MODID + ".rune.corrupts").withStyle(ChatFormatting.DARK_RED, ChatFormatting.ITALIC));
         if (!RuneGrammar.reads(rune, carrier))
             tooltip.accept(Component.translatable(MODID + ".rune.unread").withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
+    }
+
+    /** Whose star a staff answers to, if it was linked to one. */
+    public static void starLine(ItemStack staff, Consumer<Component> tooltip)
+    {
+        var link = staff.get(VoidHeartDataComponents.STAR_LINK);
+        if (link != null)
+            tooltip.accept(Component.translatable(MODID + ".rune.star", link.name()).withStyle(ChatFormatting.GOLD));
     }
 }

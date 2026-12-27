@@ -1,0 +1,91 @@
+{
+  "variants": {
+    "facing=east,spot=0": {
+      "model": "voidheart:block/nursery_kerb"
+    },
+    "facing=east,spot=1": {
+      "model": "voidheart:block/nursery_kerb_1",
+      "y": 90
+    },
+    "facing=east,spot=2": {
+      "model": "voidheart:block/nursery_kerb_2",
+      "y": 90
+    },
+    "facing=east,spot=3": {
+      "model": "voidheart:block/nursery_kerb_3",
+      "y": 90
+    },
+    "facing=east,spot=4": {
+      "model": "voidheart:block/nursery_kerb_4",
+      "y": 90
+    },
+    "facing=east,spot=5": {
+      "model": "voidheart:block/nursery_kerb_5",
+      "y": 90
+    },
+    "facing=north,spot=0": {
+      "model": "voidheart:block/nursery_kerb"
+    },
+    "facing=north,spot=1": {
+      "model": "voidheart:block/nursery_kerb_1"
+    },
+    "facing=north,spot=2": {
+      "model": "voidheart:block/nursery_kerb_2"
+    },
+    "facing=north,spot=3": {
+      "model": "voidheart:block/nursery_kerb_3"
+    },
+    "facing=north,spot=4": {
+      "model": "voidheart:block/nursery_kerb_4"
+    },
+    "facing=north,spot=5": {
+      "model": "voidheart:block/nursery_kerb_5"
+    },
+    "facing=south,spot=0": {
+      "model": "voidheart:block/nursery_kerb"
+    },
+    "facing=south,spot=1": {
+      "model": "voidheart:block/nursery_kerb_1",
+      "y": 180
+    },
+    "facing=south,spot=2": {
+      "model": "voidheart:block/nursery_kerb_2",
+      "y": 180
+    },
+    "facing=south,spot=3": {
+      "model": "voidheart:block/nursery_kerb_3",
+      "y": 180
+    },
+    "facing=south,spot=4": {
+      "model": "voidheart:block/nursery_kerb_4",
+      "y": 180
+    },
+    "facing=south,spot=5": {
+      "model": "voidheart:block/nursery_kerb_5",
+      "y": 180
+    },
+    "facing=west,spot=0": {
+      "model": "voidheart:block/nursery_kerb"
+    },
+    "facing=west,spot=1": {
+      "model": "voidheart:block/nursery_kerb_1",
+      "y": 270
+    },
+    "facing=west,spot=2": {
+      "model": "voidheart:block/nursery_kerb_2",
+      "y": 270
+    },
+    "facing=west,spot=3": {
+      "model": "voidheart:block/nursery_kerb_3",
+      "y": 270
+    },
+    "facing=west,spot=4": {
+      "model": "voidheart:block/nursery_kerb_4",
+      "y": 270
+    },
+    "facing=west,spot=5": {
+      "model": "voidheart:block/nursery_kerb_5",
+      "y": 270
+    }
+  }
+}

@@ -43,13 +43,13 @@ public final class WellGeometry
     /** A box in pixels, with the faces it shows. */
     public record Box(int x0, int y0, int z0, int x1, int y1, int z1, Skin skin, List<Direction> faces)
     {
-        Box(int x0, int y0, int z0, int x1, int y1, int z1, Skin skin)
+        public Box(int x0, int y0, int z0, int x1, int y1, int z1, Skin skin)
         {
             this(x0, y0, z0, x1, y1, z1, skin, List.of(Direction.values()));
         }
 
         /** The part of it in the block whose low corner lies here, in that block's own pixels, or null for none. A face made by the cut is not shown. */
-        @Nullable Box in(int left, int bottom, int front)
+        public @Nullable Box in(int left, int bottom, int front)
         {
             int cx0 = Math.max(x0, left), cy0 = Math.max(y0, bottom), cz0 = Math.max(z0, front);
             int cx1 = Math.min(x1, left + BLOCK), cy1 = Math.min(y1, bottom + BLOCK), cz1 = Math.min(z1, front + BLOCK);
@@ -73,7 +73,7 @@ public final class WellGeometry
             return new Box(cx0 - left, cy0 - bottom, cz0 - front, cx1 - left, cy1 - bottom, cz1 - front, skin, List.copyOf(shown));
         }
 
-        Box turned(Direction facing)
+        public Box turned(Direction facing)
         {
             var box = this;
             for (int turn = 0; turn < WellLayout.turns(facing); turn++)

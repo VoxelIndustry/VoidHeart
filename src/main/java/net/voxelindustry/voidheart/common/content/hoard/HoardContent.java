@@ -27,6 +27,9 @@ import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.voxelindustry.voidheart.common.content.covenant.Covenants;
+import net.voxelindustry.voidheart.common.content.hoard.shelf.HoardShelfBlock;
+import net.voxelindustry.voidheart.common.content.hoard.shelf.HoardShelfTile;
+import net.voxelindustry.voidheart.common.content.hoard.shelf.ShelfPayloads;
 import net.voxelindustry.voidheart.common.item.LoreBlockItem;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTiles;
@@ -43,10 +46,12 @@ public final class HoardContent
     public static Block HOARD_COFFER;
     public static Block FOLD;
     public static Block ASPECT_FOLD;
+    public static Block HOARD_SHELF;
 
     public static BlockEntityType<HoardCofferTile> HOARD_COFFER_TILE;
     public static BlockEntityType<FoldTile>        FOLD_TILE;
     public static BlockEntityType<AspectFoldTile>  ASPECT_FOLD_TILE;
+    public static BlockEntityType<HoardShelfTile>  HOARD_SHELF_TILE;
 
     public static ExtendedMenuType<HoardMenu, HoardMenu.Opening> HOARD_MENU;
 
@@ -82,6 +87,13 @@ public final class HoardContent
                 .lightLevel(state -> 6)
                 .pushReaction(PushReaction.IMMOVEABLE)
                 .sound(SoundType.METAL), (block, properties) -> new LoreBlockItem(block, properties, MODID + ".aspect_fold.lore"));
+        HOARD_SHELF = VoidHeartBlocks.registerBlock("hoard_shelf", HoardShelfBlock::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.COLOR_ORANGE)
+                .instrument(NoteBlockInstrument.BASEDRUM)
+                .requiresCorrectToolForDrops()
+                .strength(2F, 6F)
+                .pushReaction(PushReaction.IMMOVEABLE)
+                .sound(SoundType.COPPER), (block, properties) -> new LoreBlockItem(block, properties, MODID + ".hoard_shelf.lore"));
 
         HOARD_BAG = net.voxelindustry.voidheart.common.setup.VoidHeartItems.registerItem("hoard_bag", HoardBagItem::new);
         RECKONING_BAG = net.voxelindustry.voidheart.common.setup.VoidHeartItems.registerItem("reckoning_bag", properties -> new HoardBagItem(properties, true));
@@ -89,6 +101,7 @@ public final class HoardContent
         VoidHeartTiles.registerTile(HOARD_COFFER_TILE = FabricBlockEntityTypeBuilder.create(HoardCofferTile::new, HOARD_COFFER).build(), "hoard_coffer");
         VoidHeartTiles.registerTile(FOLD_TILE = FabricBlockEntityTypeBuilder.create(FoldTile::new, FOLD).build(), "fold");
         VoidHeartTiles.registerTile(ASPECT_FOLD_TILE = FabricBlockEntityTypeBuilder.create(AspectFoldTile::new, ASPECT_FOLD).build(), "aspect_fold");
+        VoidHeartTiles.registerTile(HOARD_SHELF_TILE = FabricBlockEntityTypeBuilder.create(HoardShelfTile::new, HOARD_SHELF).build(), "hoard_shelf");
 
         ItemStorage.SIDED.registerForBlockEntity((fold, direction) -> fold.storage(), FOLD_TILE);
 
@@ -96,6 +109,7 @@ public final class HoardContent
                 new ExtendedMenuType<>(HoardMenu::new, HoardMenu.Opening.STREAM_CODEC));
         HoardPayloads.register();
         HoardLogPayloads.register();
+        ShelfPayloads.register();
         ReserveVessels.register();
         Covenants.onParting(HoardPartings::parted);
     }

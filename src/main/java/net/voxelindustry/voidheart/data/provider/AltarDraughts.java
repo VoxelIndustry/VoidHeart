@@ -35,9 +35,12 @@ final class AltarDraughts
         fiery(1_000, "blaze_rod");
         // A star bound to burn in a forge is lit with what it will burn
         fiery(5_000, "stellar_corona");
+        // What hurries every later rite is hurried into being, half a ring at a time
+        fiery(3_000, "accretion_ring");
 
         stillness(2_000, "sin_cleansing", "greater_shielding_apparatus", "armor_spectral_lens", "officiant", "memoriam_lens", "underway_key", "tide_lens");
         stillness(6_000, "supreme_shielding_apparatus");
+        stillness(500, "hoard_shelf");
         stillness(1_000, "apparatus_ember_ward", "apparatus_arrow_ward", "apparatus_blast_ward", "apparatus_arcane_ward", "apparatus_grudge_ward",
                 "armor_night_vision", "void_key");
         stillness(1_500, "apparatus_pulse_core", "apparatus_blink_core", "apparatus_stasis_core", "apparatus_mending_core", "hoard_coffer", "fold", "aspect_fold", "hoard_bag", "reckoning_bag", "void_door",
@@ -100,6 +103,9 @@ final class AltarDraughts
         contravoid(4_000, "trawler_crown");
         // What looks into the abyss is steeped in what it is made of
         contravoid(8_000, "well_heart");
+        // What lights a star, and what is to be lit, are steeped in fire first
+        fiery(8_000, "kindling_lance");
+        fiery(12_000, "star_seed");
         // What holds the void off in the tunnels is steeped in what unmakes it
         contravoid(1_500, "contravoid_pylon");
         // What holds the void off for a minute, on less of the same

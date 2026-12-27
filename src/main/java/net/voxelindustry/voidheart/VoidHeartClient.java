@@ -239,6 +239,7 @@ public class VoidHeartClient implements ClientModInitializer
     {
         ModelLoadingPlugin.register(new VoidHeartModelLoadingPlugin());
         PictureInPictureRendererRegistry.register(context -> new ScenePictureRender());
+        PictureInPictureRendererRegistry.register(context -> new net.voxelindustry.voidheart.client.render.star.StarWindowRender());
 
         // A forge source pillar raises its item to the forge item height so the beam runs level
         BlockEntityRenderers.register(VoidHeartTiles.VOID_PILLAR, ctx -> new FloatingItemRender<VoidPillarTile>(ctx, VoidPillarTile::getStack,
@@ -256,19 +257,27 @@ public class VoidHeartClient implements ClientModInitializer
         BlockEntityRenderers.register(VoidHeartTiles.FUNERARY_ORB, FuneraryOrbRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.SARCOPHAGUS, SarcophagusRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.VOID_ALTAR, VoidAltarRender::new);
-        // Both machines hum while they work, swelling as the altar warms and as the forge's beam forms
         // A bundle's dark changes no light the engine holds, so the meshes it reaches are redrawn by hand
         net.voxelindustry.voidheart.common.content.allicium.AlliciumBundleTile.clientRedraw = (level, sections) ->
         {
             if (level instanceof net.minecraft.client.multiplayer.ClientLevel clientLevel)
                 clientLevel.setSectionRangeDirty(sections[0], sections[1], sections[2], sections[3], sections[4], sections[5]);
         };
-        net.voxelindustry.voidheart.common.content.altar.VoidAltarTile.clientSounds = altar -> net.voxelindustry.voidheart.client.sound.MachineHum.follow(altar,
-                net.voxelindustry.voidheart.common.setup.VoidHeartSounds.ALTAR_HUM,
-                () -> altar.isCrafting() ? Math.min(1F, altar.getWarmProgress() / (float) net.voxelindustry.voidheart.common.content.altar.VoidAltarTile.WARMING_TIME) : 0);
-        net.voxelindustry.voidheart.common.content.shatterforge.ShatterForgeTile.clientSounds = forge -> net.voxelindustry.voidheart.client.sound.MachineHum.follow(forge,
-                net.voxelindustry.voidheart.common.setup.VoidHeartSounds.FORGE_HUM,
-                () -> forge.isCrafting() ? forge.getBeamFormation(0) : 0);
+        // Both machines hum while they work, swelling as the altar warms and as the forge's beam forms
+        // Lit lamps near either stay violet until its rift has closed or its beam has gone
+        net.voxelindustry.voidheart.common.content.altar.VoidAltarTile.clientWork = altar ->
+        {
+            net.voxelindustry.voidheart.client.sound.MachineHum.follow(altar, net.voxelindustry.voidheart.common.setup.VoidHeartSounds.ALTAR_HUM,
+                    () -> altar.isCrafting() ? Math.min(1F, altar.getWarmProgress() / (float) net.voxelindustry.voidheart.common.content.altar.VoidAltarTile.WARMING_TIME) : 0);
+            net.voxelindustry.voidheart.client.lamp.LampGlow.follow(altar, altar.isCrafting() || altar.getCoolProgress() > 0);
+        };
+        net.voxelindustry.voidheart.common.content.shatterforge.ShatterForgeTile.clientWork = forge ->
+        {
+            net.voxelindustry.voidheart.client.sound.MachineHum.follow(forge, net.voxelindustry.voidheart.common.setup.VoidHeartSounds.FORGE_HUM,
+                    () -> forge.isCrafting() ? forge.getBeamFormation(0) : 0);
+            net.voxelindustry.voidheart.client.lamp.LampGlow.follow(forge, forge.isCrafting() || forge.getBeamFormation(1) > 0);
+        };
+        net.voxelindustry.voidheart.client.lamp.LampGlow.register();
         // The athanor simmers while it brews, lower on a weak supply; the armillary's rings hum as they scan and search
         net.voxelindustry.voidheart.common.content.athanor.AthanorTile.clientSounds = athanor -> net.voxelindustry.voidheart.client.sound.MachineHum.follow(athanor,
                 net.voxelindustry.voidheart.common.setup.VoidHeartSounds.ATHANOR_SIMMER,
@@ -302,6 +311,8 @@ public class VoidHeartClient implements ClientModInitializer
                 net.voxelindustry.voidheart.client.render.TrawlerCrownRender::new);
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.abysswell.WellContent.WELL_HEART_TILE,
                 net.voxelindustry.voidheart.client.render.abysswell.WellHeartRender::new);
+        BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.star.nursery.NurseryContent.KINDLING_LANCE_TILE,
+                net.voxelindustry.voidheart.client.render.star.KindlingLanceRender::new);
         net.voxelindustry.voidheart.client.render.abysswell.WellMirrors.register();
         // The tool floats where the void altar's item does, the mending altar being its shape in amber
         BlockEntityRenderers.register(VoidHeartTiles.MENDING_ALTAR, ctx -> new FloatingItemRender<MendingAltarTile>(ctx, MendingAltarTile::getTool, 1 + 2 / 16D,
@@ -323,6 +334,7 @@ public class VoidHeartClient implements ClientModInitializer
                 net.voxelindustry.voidheart.client.render.glassed.SandfallOverlay::extract);
         BlockEntityRenderers.register(VoidHeartTiles.ATHANOR, AthanorRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.PLACED_FLASKS, PlacedFlasksRender::new);
+        BlockEntityRenderers.register(HoardContent.HOARD_SHELF_TILE, net.voxelindustry.voidheart.client.render.HoardShelfRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.CRUCIBLE, ctx -> new FloatingItemRender<CrucibleTile>(ctx, CrucibleTile::getStack, 0.8));
         BlockEntityRenderers.register(VoidHeartTiles.VOID_HEART, VoidHeartRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.EXPERIENCE_SKULL, ExperienceSkullRender::new);
@@ -347,6 +359,10 @@ public class VoidHeartClient implements ClientModInitializer
         MenuScreens.register(VoidHeartMenus.KNOWLEDGE_REPOSITORY, ResearchScreen::new);
         MenuScreens.register(VoidHeartMenus.ARMILLARY, ArmillaryScreen::new);
         MenuScreens.register(net.voxelindustry.voidheart.common.content.abomination.AbominationContent.AMALGAMATION_ORGAN_MENU, net.voxelindustry.voidheart.client.screen.AmalgamationOrganScreen::new);
+        ClientPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.star.nursery.StarPayloads.Told.TYPE,
+                (payload, context) -> net.voxelindustry.voidheart.client.screen.StarScreen.receive(payload));
+        ClientPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.hoard.shelf.ShelfPayloads.Told.TYPE,
+                (payload, context) -> net.voxelindustry.voidheart.client.screen.ShelfScreen.receive(payload));
         ClientPlayNetworking.registerGlobalReceiver(ArmillaryPayloads.View.TYPE, (payload, context) -> ArmillaryScreen.receive(payload));
         ClientPlayNetworking.registerGlobalReceiver(ArmillaryPayloads.Opened.TYPE, (payload, context) -> net.voxelindustry.voidheart.client.screen.ArmillaryToast.show(payload));
         ClientPlayNetworking.registerGlobalReceiver(ArmillaryPayloads.Tremor.TYPE, (payload, context) -> ArmillaryTremor.receive(payload));
@@ -503,6 +519,8 @@ public class VoidHeartClient implements ClientModInitializer
         net.voxelindustry.voidheart.client.glebe.ClientHerbal.register();
         net.voxelindustry.voidheart.client.glebe.GlebeOutlineRender.register();
         net.voxelindustry.voidheart.client.glebe.FruitBurstRender.register();
+        net.voxelindustry.voidheart.client.render.star.FangStrikeRender.register();
+        net.voxelindustry.voidheart.client.render.star.StaffGlintRender.register();
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents.CHUNK_LOAD.register(net.voxelindustry.voidheart.common.content.glebe.GlebeShade::chunkLoaded);
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents.CHUNK_UNLOAD.register(net.voxelindustry.voidheart.common.content.glebe.GlebeShade::chunkUnloaded);
         net.voxelindustry.voidheart.client.render.AnchorDepthProperty.register();
@@ -585,6 +603,7 @@ public class VoidHeartClient implements ClientModInitializer
         SpecialModelRenderers.ID_MAPPER.put(Identifier.fromNamespaceAndPath(VoidHeart.MODID, "jarred_abomination"),
                 net.voxelindustry.voidheart.client.render.abomination.JarredAbominationItemRender.Unbaked.MAP_CODEC);
         SpecialModelRenderers.ID_MAPPER.put(Identifier.fromNamespaceAndPath(VoidHeart.MODID, "scion"), net.voxelindustry.voidheart.client.glebe.ScionItemRender.Unbaked.MAP_CODEC);
+        SpecialModelRenderers.ID_MAPPER.put(Identifier.fromNamespaceAndPath(VoidHeart.MODID, "staff_glint"), net.voxelindustry.voidheart.client.render.star.StaffGlintRender.Unbaked.MAP_CODEC);
         SpecialModelRenderers.ID_MAPPER.put(Identifier.fromNamespaceAndPath(VoidHeart.MODID, "blight_edge"), BlightEdgeRender.Unbaked.MAP_CODEC);
         net.minecraft.client.renderer.item.ItemModels.ID_MAPPER.put(Identifier.fromNamespaceAndPath(VoidHeart.MODID, "blight_seep"),
                 net.voxelindustry.voidheart.client.render.blight.BlightSeepRender.Unbaked.MAP_CODEC);
@@ -679,6 +698,9 @@ public class VoidHeartClient implements ClientModInitializer
             net.voxelindustry.voidheart.client.glebe.ClientHerbal.clear();
             net.voxelindustry.voidheart.client.glebe.GlebeOutlineRender.clear();
             net.voxelindustry.voidheart.client.glebe.FruitBurstRender.clear();
+            net.voxelindustry.voidheart.client.render.star.FangStrikeRender.clear();
+            net.voxelindustry.voidheart.common.content.star.litany.SunMouth.forget();
+            net.voxelindustry.voidheart.client.render.star.StaffGlintRender.clear();
             net.voxelindustry.voidheart.client.render.mob.WardGlanceRender.clear();
             KleinStarRender.leave();
             Litanies.forget();

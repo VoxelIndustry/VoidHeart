@@ -9,6 +9,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
@@ -16,8 +17,14 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.research.KnowledgeColumnBlock;
+import net.voxelindustry.voidheart.common.content.shores.ShoresContent;
+import net.voxelindustry.voidheart.common.content.shores.tomb.PaleSarcophagusTile;
+import net.voxelindustry.voidheart.common.content.shores.tomb.TombRunes;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
+import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonTheme;
+
+import java.util.Objects;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
@@ -30,6 +37,12 @@ public class LootTablesClientTest implements FabricClientGameTest
 {
     private static final int FEET = -60;
     private static final int CHEST_ROLLS = 40;
+    private static final int STAR_ROLLS = 4000;
+    private static final int CHEST_SLOTS = 27;
+    /** Slots of a pale urn and of a bundle of flotsam, and how many tables fill one or the other. */
+    private static final int SMALL_SLOTS = 5;
+    private static final int SMALL_TABLES = 22;
+    private static final int SARCOPHAGUS_ROLLS = 200;
     private static final int EXPLOSION_ROLLS = 400;
     private static final float EXPLOSION_RADIUS = 8;
     private static final String FOLDER = "loot_table/";
@@ -47,6 +60,8 @@ public class LootTablesClientTest implements FabricClientGameTest
             {
                 checkEveryTableLoads(minecraft);
                 checkChests(minecraft);
+                checkShores(minecraft);
+                checkSarcophagus(minecraft);
                 checkExplosions(minecraft);
                 checkKnowledgeColumn(minecraft);
             });
@@ -91,6 +106,82 @@ public class LootTablesClientTest implements FabricClientGameTest
             System.out.println("[Loot] " + theme + " chests hold " + (items / (double) CHEST_ROLLS) + " items on average, largest stack " + largest);
             expect(largest > 1, "Chests in " + theme + " should hold stacks, the largest was " + largest);
         }
+    }
+
+    /**
+     * Nether stars turn up now and then in the Shores' wrecks, moored worlds and tombs, likeliest in the moored ones, and never in what is small or comes
+     * back with the tide, whose tables must also fit the five slots that hold them.
+     */
+    private static void checkShores(MinecraftServer minecraft)
+    {
+        double wreck = starShare(minecraft, "shores_wreck", CHEST_SLOTS);
+        double tide = starShare(minecraft, "shores_wreck_tide", CHEST_SLOTS);
+        double tomb = starShare(minecraft, "shores_tomb", CHEST_SLOTS - 1);
+        double moored = starShare(minecraft, "shores_moored", CHEST_SLOTS);
+        expect(wreck > 0 && tide > 0 && tomb > 0, "Wrecks, tide wrecks and tombs should each hold a star now and then, got " + wreck + ", " + tide + " and " + tomb);
+        expect(moored > wreck && moored > tide && moored > tomb && moored < 0.12, "Moored worlds should hold stars the most often, yet rarely, got " + moored);
+
+        int small = 0;
+        for (var id : minecraft.getResourceManager().listResources("loot_table/chests", file -> file.getNamespace().equals(MODID)
+                && (file.getPath().contains("/shores_mark_") || file.getPath().contains("/shores_flotsam_"))).keySet())
+        {
+            var name = id.getPath().substring("loot_table/chests/".length(), id.getPath().length() - EXTENSION.length());
+            expect(starShare(minecraft, name, SMALL_SLOTS) == 0, name + " should hold no star");
+            small++;
+        }
+        expect(small == SMALL_TABLES, "Expected " + SMALL_TABLES + " urn and flotsam tables, found " + small);
+    }
+
+    /** Rolls a chest table many times, checks that it always fits its container, and returns the share of rolls that held a nether star. */
+    private static double starShare(MinecraftServer minecraft, String name, int slots)
+    {
+        var table = minecraft.reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, Identifier.fromNamespaceAndPath(MODID, "chests/" + name)));
+        expect(table != LootTable.EMPTY, "No chest table " + name);
+        var params = new LootParams.Builder(minecraft.overworld()).withParameter(LootContextParams.ORIGIN, Vec3.ZERO).create(LootContextParamSets.CHEST);
+        int stars = 0;
+        int most = 0;
+        for (int roll = 0; roll < STAR_ROLLS; roll++)
+        {
+            var stacks = table.getRandomItems(params, roll + 1);
+            most = Math.max(most, stacks.size());
+            if (stacks.stream().anyMatch(stack -> stack.is(Items.NETHER_STAR)))
+                stars++;
+        }
+        System.out.println("[Loot] " + name + " holds at most " + most + " stacks, a star in " + stars + " of " + STAR_ROLLS);
+        expect(most > 0 && most <= slots, name + " should fit " + slots + " slots, it rolled " + most + " stacks");
+        return stars / (double) STAR_ROLLS;
+    }
+
+    /** However full its table fills a sarcophagus, the slate graven with its husk's rune lies in it rather than on the floor. */
+    private static void checkSarcophagus(MinecraftServer minecraft)
+    {
+        var level = minecraft.overworld();
+        var pos = new BlockPos(0, FEET + 30, 0);
+        level.setBlockAndUpdate(pos, ShoresContent.PALE_SARCOPHAGUS.defaultBlockState());
+        var tile = (PaleSarcophagusTile) Objects.requireNonNull(level.getBlockEntity(pos));
+        var rune = TombRunes.of(1);
+        int[] nowhere = new int[6];
+        int full = 0;
+        for (int roll = 1; roll <= SARCOPHAGUS_ROLLS; roll++)
+        {
+            tile.clearContent();
+            tile.lay(rune, nowhere, nowhere, roll);
+            tile.unpackLootTable(null);
+            int stacks = 0;
+            int slates = 0;
+            for (int slot = 0; slot < tile.getContainerSize(); slot++)
+            {
+                var stack = tile.getItem(slot);
+                stacks += stack.isEmpty() ? 0 : 1;
+                slates += rune.equals(stack.get(VoidHeartDataComponents.RUNE)) ? 1 : 0;
+            }
+            full += stacks == tile.getContainerSize() ? 1 : 0;
+            expect(slates == 1, "A sarcophagus should hold its slate, roll " + roll + " held " + slates + " among " + stacks + " stacks");
+        }
+        System.out.println("[Loot] " + full + " of " + SARCOPHAGUS_ROLLS + " sarcophagi were full");
+        expect(full > 0, "Some sarcophagi should be full, or this checks nothing");
+        tile.clearContent();
+        level.removeBlock(pos, false);
     }
 
     private static void checkExplosions(MinecraftServer minecraft)

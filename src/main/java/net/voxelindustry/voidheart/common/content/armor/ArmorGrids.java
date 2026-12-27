@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.voxelindustry.voidheart.common.content.apparatus.ComponentShape;
 import net.voxelindustry.voidheart.common.content.rune.Rune;
+import net.voxelindustry.voidheart.common.content.star.StarLink;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -22,16 +23,23 @@ public record ArmorGrids(List<Placement> helm, List<Placement> core, List<Placem
 
     /**
      * @param rune the rune of the slate set in a Rune Mount, kept on the frame while the mount is in it
+     * @param star the star an Assault Staff answers to, kept as its rune is
      */
-    public record Placement(ArmorModule module, int x, int y, int rotation, @Nullable Rune rune)
+    public record Placement(ArmorModule module, int x, int y, int rotation, @Nullable Rune rune, @Nullable StarLink star)
     {
         public static final Codec<Placement> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 ArmorModule.CODEC.fieldOf("module").forGetter(Placement::module),
                 Codec.intRange(0, 15).fieldOf("x").forGetter(Placement::x),
                 Codec.intRange(0, 15).fieldOf("y").forGetter(Placement::y),
                 Codec.intRange(0, 3).optionalFieldOf("rotation", 0).forGetter(Placement::rotation),
-                Rune.CODEC.optionalFieldOf("rune").forGetter(placement -> Optional.ofNullable(placement.rune()))
-        ).apply(instance, (module, x, y, rotation, rune) -> new Placement(module, x, y, rotation, rune.orElse(null))));
+                Rune.CODEC.optionalFieldOf("rune").forGetter(placement -> Optional.ofNullable(placement.rune())),
+                StarLink.CODEC.optionalFieldOf("star").forGetter(placement -> Optional.ofNullable(placement.star()))
+        ).apply(instance, (module, x, y, rotation, rune, star) -> new Placement(module, x, y, rotation, rune.orElse(null), star.orElse(null))));
+
+        public Placement(ArmorModule module, int x, int y, int rotation, @Nullable Rune rune)
+        {
+            this(module, x, y, rotation, rune, null);
+        }
 
         public Placement(ArmorModule module, int x, int y, int rotation)
         {

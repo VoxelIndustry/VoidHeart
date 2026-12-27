@@ -112,6 +112,15 @@ public interface IEssenceReceiver
     }
 
     /**
+     * @return how many times the share of a route a machine would get it draws at once, as far as the source holds it, such as an altar under an
+     * Accretion Ring
+     */
+    default int pull()
+    {
+        return 1;
+    }
+
+    /**
      * @return whether collectors and stores that see it feed it straight, with no relay between; false where taking essence is a deliberate act,
      * such as Contravoid closing a fissure, so it only takes what a relay brings
      */

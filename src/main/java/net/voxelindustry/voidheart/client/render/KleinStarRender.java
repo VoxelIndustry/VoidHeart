@@ -3,7 +3,9 @@ package net.voxelindustry.voidheart.client.render;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
+import it.unimi.dsi.fastutil.ints.Int2FloatFunction;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLevelEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
@@ -44,6 +46,7 @@ import net.voxelindustry.voidheart.common.content.kleinstar.KleinStarPathPayload
 import net.voxelindustry.voidheart.common.content.kleinstar.KleinStarSettings;
 import net.voxelindustry.voidheart.common.content.kleinstar.KleinStarTargeting;
 import net.voxelindustry.voidheart.common.content.kleinstar.RadiantCover;
+import net.voxelindustry.voidheart.common.content.kleinstar.RadiantCoverPayload;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayDeque;
@@ -341,10 +344,29 @@ public final class KleinStarRender
     {
     }
 
+    private record SweptAt(BlockPos pos, Direction direction)
+    {
+    }
+
+    /** A face lit by something that moves: when it first and last was, and the most light each of its corners got. */
+    private static final class Swept
+    {
+        final Face    face;
+        final long    since;
+        final float[] corners = new float[4];
+        long          last;
+
+        Swept(Face face, long since)
+        {
+            this.face = face;
+            this.since = since;
+        }
+    }
+
     /**
      * @param rays where its rays and flung plates go, each as long as the share of the blast it reaches
      */
-    private record Burst(Vec3 center, float radius, long start, int coverTicks, List<Face> faces, Vec3[] rays)
+    private record Burst(Vec3 center, float radius, long start, int coverTicks, boolean flash, List<Face> faces, Vec3[] rays)
     {
     }
 
@@ -375,6 +397,8 @@ public final class KleinStarRender
     // Where a star would burst if the player holding a staff called one now
     private static @Nullable Vec3 idleAim;
     private static final List<Burst>          BURSTS = new ArrayList<>();
+    // The faces lit by something that moves, each once however often it is lit again
+    private static final Map<SweptAt, Swept>  SWEPT  = new HashMap<>();
     private static final Random               RANDOM = new Random();
 
     private static int drawn;
@@ -391,6 +415,12 @@ public final class KleinStarRender
             if (level != null)
                 burst(level, payload);
         });
+        ClientPlayNetworking.registerGlobalReceiver(RadiantCoverPayload.TYPE, (payload, context) ->
+        {
+            var level = context.client().level;
+            if (level != null)
+                sweep(level, payload.center(), payload.radius());
+        });
         ClientPlayNetworking.registerGlobalReceiver(KleinStarPathPayload.TYPE, (payload, context) ->
         {
             var fx = STARS.get(payload.starId());
@@ -402,12 +432,15 @@ public final class KleinStarRender
         ClientPlayNetworking.registerGlobalReceiver(KleinStarSettings.Told.TYPE, (payload, context) -> KleinStarSettings.accept(payload));
         LevelRenderEvents.COLLECT_SUBMITS.register(KleinStarRender::collectSubmits);
         ClientTickEvents.END_CLIENT_TICK.register(client -> tick(client.level));
+        // What was lit is kept by place alone, and another dimension may have a wall at the same one
+        ClientLevelEvents.AFTER_CLIENT_LEVEL_CHANGE.register((client, level) -> clear());
     }
 
     public static void clear()
     {
         STARS.clear();
         BURSTS.clear();
+        SWEPT.clear();
         PENDING.clear();
         idleAim = null;
     }
@@ -440,6 +473,12 @@ public final class KleinStarRender
     public static int litFaces()
     {
         return BURSTS.isEmpty() ? 0 : BURSTS.get(BURSTS.size() - 1).faces().size();
+    }
+
+    /** How many faces something that moves has lit and are still drawn, for game tests. */
+    public static int sweptFaces()
+    {
+        return SWEPT.size();
     }
 
     /** Where the latest burst happened, for game tests. */
@@ -510,20 +549,13 @@ public final class KleinStarRender
         var center = payload.center();
         double radius = payload.radius();
         var faces = new ArrayList<Face>();
-        int reach = Mth.ceil(radius);
-        var middle = BlockPos.containing(center);
-        for (var pos : BlockPos.betweenClosed(middle.offset(-reach, -reach, -reach), middle.offset(reach, reach, reach)))
-        {
-            if (!level.getBlockState(pos).isSolidRender())
-                continue;
-            for (var direction : Direction.values())
-                if (RadiantCover.lit(level, pos, direction, center, radius))
-                    faces.add(face(pos, direction, center));
-        }
+        RadiantCover.faces(level, center, radius, (pos, direction) -> faces.add(face(pos, direction, center)));
         var rays = new Vec3[BURST_RAYS];
         for (int i = 0; i < BURST_RAYS; i++)
             rays[i] = randomHeading().scale(RAY_SHORTEST + RANDOM.nextDouble() * (1 - RAY_SHORTEST));
-        BURSTS.add(new Burst(center, payload.radius(), level.getGameTime(), payload.coverTicks(), faces, rays));
+        BURSTS.add(new Burst(center, payload.radius(), level.getGameTime(), payload.coverTicks(), payload.flash(), faces, rays));
+        if (!payload.flash())
+            return;
 
         for (int i = 0; i < BURST_SPARKS; i++)
         {
@@ -542,6 +574,25 @@ public final class KleinStarRender
             var away = at.subtract(center).normalize().add(normal).scale(DEBRIS_SPEED * (0.5 + RANDOM.nextDouble()));
             level.addParticle(new BlockParticleOption(ParticleTypes.BLOCK, state), at.x, at.y, at.z, away.x, away.y, away.z);
         }
+    }
+
+    private static void sweep(ClientLevel level, Vec3 center, double radius)
+    {
+        long now = level.getGameTime();
+        RadiantCover.faces(level, center, radius, (pos, direction) ->
+        {
+            var swept = SWEPT.computeIfAbsent(new SweptAt(pos.immutable(), direction), at -> new Swept(face(at.pos(), direction, center), now));
+            swept.last = now;
+            for (int corner = 0; corner < 4; corner++)
+                swept.corners[corner] = Math.max(swept.corners[corner], falloff(swept.face.corners()[corner], center, radius));
+        });
+    }
+
+    /** How much of its light a burst or a beam leaves there: all of it round its middle, none at its rim. */
+    private static float falloff(Vec3 corner, Vec3 center, double radius)
+    {
+        double away = Math.min(1, corner.distanceTo(center) / (radius - COVER_SHORT));
+        return (float) (1 - away * away * away * away);
     }
 
     private static Face face(BlockPos pos, Direction direction, Vec3 center)
@@ -614,6 +665,19 @@ public final class KleinStarRender
         STARS.values().removeIf(fx -> fx.seen != now || fx.star.isRemoved());
         PENDING.keySet().removeIf(id -> level.getEntity(id) == null);
         idleAim = idleAim(level);
+
+        // Put out for good by whatever covers it, as on the server
+        SWEPT.entrySet().removeIf(swept -> now - swept.getValue().last > KleinStarBalance.COVER_TICKS || !level.getBlockState(swept.getKey().pos()).isSolidRender()
+                || level.getBlockState(swept.getKey().pos().relative(swept.getKey().direction())).isSolidRender());
+        if (!SWEPT.isEmpty())
+        {
+            var lit = SWEPT.values().iterator();
+            for (int skipped = RANDOM.nextInt(SWEPT.size()); skipped > 0; skipped--)
+                lit.next();
+            var face = lit.next().face;
+            var at = onFace(face);
+            level.addParticle(ParticleTypes.WAX_ON, at.x, at.y, at.z, 0, 0.6, 0);
+        }
 
         BURSTS.removeIf(burst -> now - burst.start() > burst.coverTicks() + SHELL_TICKS);
         for (var burst : BURSTS)
@@ -765,7 +829,7 @@ public final class KleinStarRender
         for (var burst : BURSTS)
         {
             float ticks = level.getGameTime() - burst.start() + partialTicks;
-            if (ticks >= DIM_RELEASE_TICKS)
+            if (!burst.flash() || ticks >= DIM_RELEASE_TICKS)
                 continue;
             float near = nearness(camera, burst.center());
             float dim = DIM * (1 - ticks / DIM_RELEASE_TICKS) * near;
@@ -786,7 +850,7 @@ public final class KleinStarRender
     private static void collectSubmits(LevelRenderContext context)
     {
         var level = Minecraft.getInstance().level;
-        if (level == null || STARS.isEmpty() && BURSTS.isEmpty() && idleAim == null)
+        if (level == null || STARS.isEmpty() && BURSTS.isEmpty() && SWEPT.isEmpty() && idleAim == null)
             return;
 
         var levelState = context.levelState();
@@ -800,6 +864,11 @@ public final class KleinStarRender
             star(frame, fx, time, now, partialTicks);
         for (var burst : BURSTS)
             burst(frame, burst, time, now);
+        for (var swept : SWEPT.values())
+        {
+            float shown = (float) (Mth.clamp((now - swept.since) / COVER_RISE_TICKS, 0, 1) * Mth.clamp((swept.last + KleinStarBalance.COVER_TICKS - now) / COVER_FADE_TICKS, 0, 1));
+            cover(frame, swept.face, corner -> swept.corners[corner], shown, time);
+        }
 
         var player = Minecraft.getInstance().player;
         if (player != null)
@@ -932,7 +1001,7 @@ public final class KleinStarRender
         if (ticks < 0)
             return;
 
-        if (ticks < SHELL_TICKS)
+        if (burst.flash() && ticks < SHELL_TICKS)
         {
             float spread = ticks / SHELL_TICKS;
             float eased = 1 - (1 - spread) * (1 - spread);
@@ -946,7 +1015,7 @@ public final class KleinStarRender
             frame.halo().sprite(burst.center(), burst.radius() * FLARE_RADIUS * eased, time * HALO_SPIN * 4, ARGB.color(Math.round(FLARE_ALPHA * (1 - spread)), WHITE));
         }
 
-        if (ticks < SHARD_FLING_TICKS)
+        if (burst.flash() && ticks < SHARD_FLING_TICKS)
         {
             float flung = ticks / SHARD_FLING_TICKS;
             float eased = 1 - (1 - flung) * (1 - flung);
@@ -971,45 +1040,48 @@ public final class KleinStarRender
             if (lit <= 0)
                 continue;
             float shown = Math.min(1, lit / COVER_RISE_TICKS) * (float) Mth.clamp((cutoff - face.distance()) / COVER_EDGE, 0, 1);
-            if (shown <= 0)
-                continue;
+            cover(frame, face, corner -> falloff(face.corners()[corner], burst.center(), burst.radius()), shown, time);
+        }
+    }
 
-            var corners = face.corners();
-            int[] colors = new int[4];
-            int brightest = 0;
-            for (int i = 0; i < 4; i++)
-            {
-                colors[i] = coverColor(burst, corners[i], time, shown);
-                brightest = Math.max(brightest, ARGB.alpha(colors[i]));
-            }
-            if (brightest == 0)
-                continue;
-            frame.cover().face(corners, colors, frameOf(time, COVER_FRAME_TICKS, face.phase()));
+    /** A lit face, and the filaments that rise from some. @param light how much light each of its corners got, 0 to 1 */
+    private static void cover(Frame frame, Face face, Int2FloatFunction light, float shown, float time)
+    {
+        if (shown <= 0)
+            return;
+        var corners = face.corners();
+        int[] colors = new int[4];
+        int brightest = 0;
+        for (int i = 0; i < 4; i++)
+        {
+            colors[i] = coverColor(corners[i], time, shown * light.get(i));
+            brightest = Math.max(brightest, ARGB.alpha(colors[i]));
+        }
+        if (brightest == 0)
+            return;
+        frame.cover().face(corners, colors, frameOf(time, COVER_FRAME_TICKS, face.phase()));
 
-            if (face.lick())
-            {
-                var middle = corners[0].add(corners[2]).scale(0.5);
-                float flicker = 0.6F + 0.4F * Mth.sin(time * 0.7F + face.phase());
-                int color = ARGB.color(Math.round(LICK_ALPHA * flicker * brightest / 255F), WHITE);
-                int lickFrame = frameOf(time, LICK_FRAME_TICKS, face.phase());
-                frame.corona().upright(middle, new Vec3(1, 0, 1).normalize(), LICK_HALF_WIDTH, LICK_HEIGHT, lickFrame, color);
-                frame.corona().upright(middle, new Vec3(1, 0, -1).normalize(), LICK_HALF_WIDTH, LICK_HEIGHT, lickFrame, color);
-            }
+        if (face.lick())
+        {
+            var middle = corners[0].add(corners[2]).scale(0.5);
+            float flicker = 0.6F + 0.4F * Mth.sin(time * 0.7F + face.phase());
+            int color = ARGB.color(Math.round(LICK_ALPHA * flicker * brightest / 255F), WHITE);
+            int lickFrame = frameOf(time, LICK_FRAME_TICKS, face.phase());
+            frame.corona().upright(middle, new Vec3(1, 0, 1).normalize(), LICK_HALF_WIDTH, LICK_HEIGHT, lickFrame, color);
+            frame.corona().upright(middle, new Vec3(1, 0, -1).normalize(), LICK_HALF_WIDTH, LICK_HEIGHT, lickFrame, color);
         }
     }
 
     /**
-     * The light at one corner of a lit face: holding out from the middle and gone at the rim of the blast, and drifting in patches. It only depends on
-     * where the corner is, so the faces around a corner agree on it and the cover has no seams.
+     * The light at one corner of a lit face, drifting in patches. It only depends on where the corner is, so the faces around a corner agree on it and the
+     * cover has no seams.
      */
-    private static int coverColor(Burst burst, Vec3 corner, float time, float shown)
+    private static int coverColor(Vec3 corner, float time, float shown)
     {
-        double away = Math.min(1, corner.distanceTo(burst.center()) / (burst.radius() - COVER_SHORT));
-        float falloff = (float) (1 - away * away * away * away);
         float drift = time * SHIMMER_SPEED;
         float wave = Mth.sin((float) corner.x * 1.7F + drift + Mth.sin((float) corner.z * 2.3F - drift * 0.7F) * 1.3F + (float) corner.y * 1.9F);
         float shimmer = SHIMMER_FLOOR + (1 - SHIMMER_FLOOR) * (0.5F + 0.5F * wave);
-        return ARGB.color(Math.round(COVER_ALPHA * shown * falloff * shimmer), WHITE);
+        return ARGB.color(Math.round(COVER_ALPHA * shown * shimmer), WHITE);
     }
 
     /**

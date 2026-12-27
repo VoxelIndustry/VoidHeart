@@ -328,7 +328,7 @@ public final class WorksSession
     {
         if (!shows(covenant))
             return;
-        WorksContent.cancel(player.level().getServer(), scope(), job, player.getUUID());
+        WorksContent.cancelAsked(player.level().getServer(), scope(), job, player.getUUID());
         broadcast(true);
     }
 

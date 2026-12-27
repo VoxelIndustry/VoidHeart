@@ -14,7 +14,10 @@ import net.minecraft.client.renderer.oit.OitPipelineSet;
 import net.minecraft.client.renderer.rendertype.LayeringTransform;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.TextureTransform;
 import net.minecraft.resources.Identifier;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -361,6 +364,67 @@ public class VoidHeartRenderTypes
     {
         return RenderType.create(MODID + "_abyss_well",
                 RenderSetup.builder(ABYSS_WELL_PIPELINE).withTexture("Sampler0", PALATINE_VIEW).withTexture("DissolveMaskSampler", picture).createRenderSetup());
+    }
+
+    /**
+     * A nursery's mouth with its star alight, see {@code star_mouth.fsh}. Its own vertex stage unpacks what the star is from the vertices, whose usual
+     * meanings none of it keeps, so it reads no texture. Opaque, writing depth and lit by nothing.
+     */
+    public static final RenderType STAR_MOUTH = RenderType.create(MODID + "_star_mouth", RenderSetup.builder(
+            RenderPipeline.builder(RenderPipelines.ENTITY_NO_LIGHTMAP_SNIPPET)
+                    .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/star_mouth"))
+                    .withVertexShader(Identifier.fromNamespaceAndPath(MODID, "core/star_mouth"))
+                    .withFragmentShader(Identifier.fromNamespaceAndPath(MODID, "core/star_mouth"))
+                    .withColorTargetState(ColorTargetState.DEFAULT)
+                    .withCull(false)
+                    .build()).withTexture("Sampler0", AbstractEndPortalRenderer.END_PORTAL_LOCATION).createRenderSetup());
+
+    /** {@link #STAR_MOUTH} torn open in the air, standing any way round and seen from both sides. */
+    public static final RenderType STAR_MOUTH_TORN = RenderType.create(MODID + "_star_mouth_torn", RenderSetup.builder(
+            RenderPipeline.builder(RenderPipelines.ENTITY_NO_LIGHTMAP_SNIPPET)
+                    .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/star_mouth_torn"))
+                    .withVertexShader(Identifier.fromNamespaceAndPath(MODID, "core/star_mouth"))
+                    .withFragmentShader(Identifier.fromNamespaceAndPath(MODID, "core/star_mouth"))
+                    .withShaderDefine("TORN")
+                    .withColorTargetState(ColorTargetState.DEFAULT)
+                    .withCull(false)
+                    .build()).withTexture("Sampler0", AbstractEndPortalRenderer.END_PORTAL_LOCATION).createRenderSetup());
+
+    /**
+     * What runs under a nursery's glass, see {@code star_thread.vsh}: solid, at the depth of the glass it is seen through, so it shows over {@link #STAR_MOUTH}
+     * whichever of the two is drawn first.
+     */
+    public static final RenderType STAR_THREAD = RenderType.create(MODID + "_star_thread", RenderSetup.builder(
+            RenderPipeline.builder(RenderPipelines.ENTITY_NO_LIGHTMAP_SNIPPET)
+                    .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/star_thread"))
+                    .withVertexShader(Identifier.fromNamespaceAndPath(MODID, "core/star_thread"))
+                    .withFragmentShader(Identifier.fromNamespaceAndPath(MODID, "core/star_thread"))
+                    .withColorTargetState(ColorTargetState.DEFAULT)
+                    .withCull(false)
+                    .build()).withTexture("Sampler0", AbstractEndPortalRenderer.END_PORTAL_LOCATION).createRenderSetup());
+
+    /** Where the eye stands from the middle of the glass {@link #STAR_MOUTH_STAGED} draws next. */
+    private static final Vector3f STAR_STAGE_EYE = new Vector3f();
+
+    /**
+     * {@link #STAR_MOUTH} in a picture of a screen, where a place is given in pixels and there is no camera to trace from: the eye comes as the texture
+     * transform's translation, set by {@link #stageStar} for each picture before it is drawn.
+     */
+    public static final RenderType STAR_MOUTH_STAGED = RenderType.create(MODID + "_star_mouth_staged", RenderSetup.builder(
+            RenderPipeline.builder(RenderPipelines.ENTITY_NO_LIGHTMAP_SNIPPET)
+                    .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/star_mouth_staged"))
+                    .withVertexShader(Identifier.fromNamespaceAndPath(MODID, "core/star_mouth"))
+                    .withFragmentShader(Identifier.fromNamespaceAndPath(MODID, "core/star_mouth"))
+                    .withShaderDefine("STAGED")
+                    .withColorTargetState(ColorTargetState.DEFAULT)
+                    .withCull(false)
+                    .build()).withTexture("Sampler0", AbstractEndPortalRenderer.END_PORTAL_LOCATION)
+            .setTextureTransform(new TextureTransform(MODID + "_star_stage", () -> new Matrix4f().translation(STAR_STAGE_EYE))).createRenderSetup());
+
+    /** Has {@link #STAR_MOUTH_STAGED} seen from here, in blocks from the middle of its glass. One picture is drawn before the next is laid out. */
+    public static void stageStar(float eyeX, float eyeY, float eyeZ)
+    {
+        STAR_STAGE_EYE.set(eyeX, eyeY, eyeZ);
     }
 
     private static final Identifier SILHOUETTE_TEXTURE = Identifier.fromNamespaceAndPath(MODID, "textures/entity/insight_silhouette.png");

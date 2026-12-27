@@ -52,6 +52,7 @@ public class AltarProvider implements IBlockComponentProvider
                 case RESEARCH -> tooltip.add(line("locked").withStyle(ChatFormatting.RED));
                 case INGREDIENTS -> tooltip.add(line("ingredients").withStyle(ChatFormatting.YELLOW));
                 case ITEM -> tooltip.add(line("waiting", data.item().getHoverName()).withStyle(ChatFormatting.YELLOW));
+                case POWER -> tooltip.add(line("power").withStyle(ChatFormatting.RED));
                 case ESSENCE -> tooltip.add(line("thirst").withStyle(ChatFormatting.RED));
                 case NONE ->
                 {

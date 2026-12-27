@@ -1,0 +1,30 @@
+{
+  "parent": "voidheart:star_kindled",
+  "criteria": {
+    "stellar_fangs": {
+      "conditions": {
+        "milestone": "stellar_fangs"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.stellar_fangs.description"
+    },
+    "frame": "goal",
+    "hidden": true,
+    "icon": {
+      "id": "voidheart:rune_staff"
+    },
+    "title": {
+      "translate": "advancements.voidheart.stellar_fangs.title"
+    }
+  },
+  "requirements": [
+    [
+      "stellar_fangs"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

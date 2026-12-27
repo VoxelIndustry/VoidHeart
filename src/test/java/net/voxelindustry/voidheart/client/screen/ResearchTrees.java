@@ -37,7 +37,7 @@ final class ResearchTrees
             Map.entry(Constellation.CRYSTALLOGRAPHY, "Crystallography"),
             Map.entry(Constellation.GLEBE, "The Glebe"), Map.entry(ResearchTrees.HUSBANDRY, "Husbandry of the Deep"), Map.entry(ResearchTrees.TIDES, "Tides"),
             Map.entry(Constellation.of(id("wayfaring")), "Wayfaring"), Map.entry(Constellation.of(id("host")), "The Host"),
-            Map.entry(Constellation.of(id("ascension")), "Ascension"));
+            Map.entry(Constellation.of(id("ascension")), "Ascension"), Map.entry(Constellation.of(id("husbandry")), "Astra Husbandry"));
 
     private ResearchTrees()
     {

@@ -17,6 +17,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
 
+import net.voxelindustry.voidheart.common.content.altar.ring.RingBalance;
+
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -181,7 +183,9 @@ public final class DirectFeed
             var spaces = new int[targets.size()];
             for (var i = 0; i < spaces.length; i++)
                 spaces[i] = machines.get(targets.get(i)).spaceFor(aspect);
-            var shares = RelayShares.split(Math.min(RelayNetwork.TRANSFER_AMOUNT, source.available()), spaces);
+            var budget = Math.min(RelayNetwork.TRANSFER_AMOUNT, source.available());
+            var shares = RelayShares.split(budget, spaces);
+            var spare = source.available() - budget;
 
             var sent = 0;
             for (var i = 0; i < shares.length; i++)
@@ -194,6 +198,9 @@ public final class DirectFeed
                 var share = Math.min(shares[i], machine.spaceFor(aspect));
                 if (share <= 0)
                     continue;
+                var extra = RingBalance.extraPull(share, machine.pull(), machine.spaceFor(aspect), spare);
+                spare -= extra;
+                share += extra;
                 // Taken out first, so a store that holds less than it said only passes on what it gave
                 var taken = source.take().applyAsInt(share);
                 if (taken <= 0)

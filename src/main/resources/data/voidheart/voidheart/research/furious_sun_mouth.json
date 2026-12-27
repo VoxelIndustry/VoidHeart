@@ -1,0 +1,20 @@
+{
+  "tier": 4,
+  "page": "star",
+  "constellation": "husbandry",
+  "icon": "voidheart:rune_staff",
+  "requires": [
+    "voidheart:per_aspera"
+  ],
+  "insight_cost": 0,
+  "breakthrough_cost": 1,
+  "knowledge_cost": 60000,
+  "knowledge_per_second": 6,
+  "strain": 100,
+  "hidden_until": [
+    "voidheart:per_aspera"
+  ],
+  "litanies": [
+    "voidheart:furious_sun_mouth"
+  ]
+}

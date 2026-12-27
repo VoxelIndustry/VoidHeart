@@ -614,6 +614,41 @@ public final class VoidHeartSounds
     public static final SoundEvent ABYSS_WELL_PASS  = register("block.abyss_well.pass");
     public static final SoundEvent ABYSS_WELL_SHUT  = register("block.abyss_well.shut");
     public static final SoundEvent ABYSS_WELL_FAIL  = register("block.abyss_well.fail");
+
+    // A nursery: its ring closing and coming apart, its lance's beam, and the star under it hung, lit, fed and choked
+    public static final SoundEvent NURSERY_FORMS          = register("block.nursery.form");
+    public static final SoundEvent NURSERY_FAILS          = register("block.nursery.fail");
+    public static final SoundEvent KINDLING_LANCE_HUM     = register("block.kindling_lance.hum");
+    public static final SoundEvent KINDLING_LANCE_FIRES   = register("block.kindling_lance.fire");
+    public static final SoundEvent KINDLING_LANCE_FALTERS = register("block.kindling_lance.falter");
+    public static final SoundEvent STAR_SEEDED            = register("block.nursery.seed");
+    public static final SoundEvent STAR_KINDLED           = register("block.nursery.kindle");
+    public static final SoundEvent STAR_SWALLOWS          = register("block.nursery.swallow");
+    public static final SoundEvent STAR_FLARES            = register("block.nursery.flare");
+    public static final SoundEvent STAR_LINKED            = register("block.nursery.link");
+    // A lit star heard now and then, by its voice: even, raging or serene; then as it is fed, as it is about to flare, and as it takes to being fed again
+    public static final SoundEvent STAR_BURNS             = register("block.nursery.burn");
+    public static final SoundEvent STAR_SEETHES           = register("block.nursery.seethe");
+    public static final SoundEvent STAR_SINGS             = register("block.nursery.sing");
+    public static final SoundEvent STAR_FED               = register("block.nursery.feed");
+    public static final SoundEvent STAR_TREMBLES          = register("block.nursery.tremble");
+    public static final SoundEvent STAR_SETTLES           = register("block.nursery.settle");
+    // Stellar Fangs: one rising by the staff, leaving it, striking, and going out before it left
+    public static final SoundEvent STELLAR_FANG_RISES     = register("entity.stellar_fang.rise");
+    public static final SoundEvent STELLAR_FANG_LEAVES    = register("entity.stellar_fang.leave");
+    public static final SoundEvent STELLAR_FANG_STRIKES   = register("entity.stellar_fang.strike");
+    public static final SoundEvent STELLAR_FANG_GUTTERS   = register("entity.stellar_fang.gutter");
+    // Furious Sun Mouth: opening, each jerk it tears by, bursting out, pouring and searing what it lands on, over and over, shutting, and shut early
+    public static final SoundEvent SUN_MOUTH_OPENS        = register("entity.sun_mouth.open");
+    public static final SoundEvent SUN_MOUTH_TEARS        = register("entity.sun_mouth.tear");
+    public static final SoundEvent SUN_MOUTH_BURSTS       = register("entity.sun_mouth.burst");
+    public static final SoundEvent SUN_MOUTH_SEARS        = register("entity.sun_mouth.sear");
+    public static final SoundEvent SUN_MOUTH_POURS        = register("entity.sun_mouth.pour");
+    public static final SoundEvent SUN_MOUTH_SHUTS        = register("entity.sun_mouth.shut");
+    public static final SoundEvent SUN_MOUTH_BREAKS       = register("entity.sun_mouth.break");
+    /** An Accretion Ring closing over a Void Altar, and coming apart. */
+    public static final SoundEvent ACCRETION_RING_FORM = register("block.accretion_ring.form");
+    public static final SoundEvent ACCRETION_RING_PART = register("block.accretion_ring.part");
     /** A sealed door parting for a warp shard, and shutting. */
     public static final SoundEvent SEAT_GATE_PART = register("palatine.seat_gate_part");
     public static final SoundEvent SEAT_GATE_SHUT = register("palatine.seat_gate_shut");

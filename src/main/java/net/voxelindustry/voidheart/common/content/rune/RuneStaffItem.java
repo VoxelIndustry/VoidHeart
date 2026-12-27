@@ -103,6 +103,7 @@ public class RuneStaffItem extends Item
         if (rune == null)
         {
             tooltip.accept(Component.translatable(MODID + ".rune_staff.empty").withStyle(ChatFormatting.DARK_GRAY));
+            RuneText.starLine(stack, tooltip);
             return;
         }
         // A given name hides the litany's, so the tooltip says it instead
@@ -111,6 +112,7 @@ public class RuneStaffItem extends Item
             tooltip.accept(Component.translatable(MODID + ".rune.litany", litany).withStyle(ChatFormatting.GOLD));
         RuneText.tooltip(rune, RuneCarrier.STAFF, tooltip);
         tooltip.accept(Component.translatable(MODID + ".rune_staff.charge." + RuneHolders.fillWord(stack)).withStyle(ChatFormatting.DARK_AQUA));
+        RuneText.starLine(stack, tooltip);
     }
 
     @Override

@@ -31,6 +31,7 @@ import net.voxelindustry.voidheart.common.advancement.Milestone;
 import net.voxelindustry.voidheart.common.advancement.MilestoneTrigger;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationContent;
 import net.voxelindustry.voidheart.common.content.abysswell.WellContent;
+import net.voxelindustry.voidheart.common.content.altar.ring.RingContent;
 import net.voxelindustry.voidheart.common.content.allicium.AlliciumContent;
 import net.voxelindustry.voidheart.common.content.armor.VoidArmorContent;
 import net.voxelindustry.voidheart.common.content.backportal.BackPortalContent;
@@ -54,6 +55,7 @@ import net.voxelindustry.voidheart.common.content.shores.ShoresContent;
 import net.voxelindustry.voidheart.common.content.shores.tomb.PaleSarcophagusTile;
 import net.voxelindustry.voidheart.common.content.travelanchor.TravelAnchorContent;
 import net.voxelindustry.voidheart.common.content.trawler.TrawlerContent;
+import net.voxelindustry.voidheart.common.content.star.nursery.NurseryContent;
 import net.voxelindustry.voidheart.common.content.underway.convoy.pylon.PylonContent;
 import net.voxelindustry.voidheart.common.content.works.WorksContent;
 import net.voxelindustry.voidheart.common.energy.distil.DistilContent;
@@ -166,7 +168,8 @@ public class AdvancementsProvider extends FabricAdvancementProvider
 
         var relay = task(pocket, "ravenous_relay", VoidHeartBlocks.RAVENOUS_RELAY, TASK, has(VoidHeartBlocks.RAVENOUS_RELAY));
         task(relay, "wrought_anchor", VoidHeartBlocks.WROUGHT_ANCHOR, TASK, has(VoidHeartBlocks.WROUGHT_ANCHOR));
-        task(relay, "void_furnace", VoidFurnaceContent.VOID_FURNACE, TASK, has(VoidFurnaceContent.VOID_FURNACE));
+        var furnace = task(relay, "void_furnace", VoidFurnaceContent.VOID_FURNACE, TASK, has(VoidFurnaceContent.VOID_FURNACE));
+        task(furnace, "accretion_ring", RingContent.ACCRETION_RING, GOAL, has(RingContent.ACCRETION_RING));
         task(relay, "gnawer", GnawerContent.GNAWER, TASK, has(GnawerContent.GNAWER));
         task(relay, "reverse_field_fold", FoldContent.REVERSE_FIELD_FOLD, TASK, has(FoldContent.REVERSE_FIELD_FOLD));
         var infestation = task(relay, "infestation_cleared", VoidHeartBlocks.VILE_FLESH, GOAL, reached(Milestone.INFESTATION_CLEARED));
@@ -300,6 +303,10 @@ public class AdvancementsProvider extends FabricAdvancementProvider
         var pilgrim = anyDiscovery(shores, "pilgrim", VoidHeartItems.WEEPERS_VEIL, GOAL, PILGRIMS);
         task(pilgrim, "pilgrim_relic", VoidHeartItems.LAMPLIGHTERS_SNUFFER, TASK, reached(Milestone.PILGRIM_RELIC));
         allDiscoveries(pilgrim, "pilgrims", VoidHeartItems.THURIFERS_CENSER, PILGRIMS);
+        var kindled = hidden(pilgrim, "star_kindled", NurseryContent.STAR_SEED, GOAL, reached(Milestone.STAR_KINDLED));
+        hidden(kindled, "star_far", NurseryContent.NURSERY_SLUICE, CHALLENGE, reached(Milestone.STAR_FAR));
+        hidden(kindled, "stellar_fangs", RuneContent.RUNE_STAFF, GOAL, reached(Milestone.STELLAR_FANGS));
+        hidden(kindled, "furious_sun_mouth", RuneContent.RUNE_STAFF, CHALLENGE, reached(Milestone.FURIOUS_SUN_MOUTH));
         var precentor = task(pilgrim, "precentor", VoidHeartItems.PRECENTORS_BATON, CHALLENGE, discovered("precentor"));
 
         var well = hidden(precentor, "abyss_well", WellContent.WELL_HEART, GOAL, reached(Milestone.ABYSS_WELL));
