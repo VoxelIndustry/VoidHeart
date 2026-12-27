@@ -389,7 +389,21 @@ public final class WorksContent
     }
 
     /**
-     * Cancels an order as a player asked, counting what it was to make under them in the covenant's ledger when it was the covenant's.
+     * Cancels an order as a player asked. One placed to keep an item takes its level with it, or it would be ordered again seconds later.
+     *
+     * @return whether there was such an order
+     */
+    public static boolean cancelAsked(MinecraftServer server, HoardKey scope, int job, UUID by)
+    {
+        if (!cancel(server, scope, job, by))
+            return false;
+        WorksState.get(server).works(scope).stopKeepingFor(job);
+        return true;
+    }
+
+    /**
+     * Cancels an order, counting what it was to make under a player in the covenant's ledger when it was the covenant's. A level it was placed to keep
+     * stays.
      *
      * @return whether there was such an order
      */
@@ -412,7 +426,7 @@ public final class WorksContent
         if (scope == null)
             return 0;
         var job = IntegerArgumentType.getInteger(context, "job");
-        var cancelled = cancel(context.getSource().getServer(), scope, job, context.getSource().getPlayerOrException().getUUID());
+        var cancelled = cancelAsked(context.getSource().getServer(), scope, job, context.getSource().getPlayerOrException().getUUID());
         context.getSource().sendSuccess(() -> Component.literal(cancelled ? "Cancelled order #" + job : "No order #" + job), false);
         return cancelled ? 1 : 0;
     }

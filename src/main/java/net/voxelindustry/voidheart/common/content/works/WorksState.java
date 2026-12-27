@@ -92,6 +92,21 @@ public class WorksState extends SavedData
         }
 
         /**
+         * Stops keeping the item an order was placed to keep, if it was, since its level would only order it again.
+         */
+        void stopKeepingFor(int job)
+        {
+            keepJobs.entrySet().removeIf(entry ->
+            {
+                if (entry.getValue() != job)
+                    return false;
+                keeps.remove(entry.getKey());
+                keepers.remove(entry.getKey());
+                return true;
+            });
+        }
+
+        /**
          * Forgets the graphs of orders that are done or cancelled.
          */
         void tidy()
