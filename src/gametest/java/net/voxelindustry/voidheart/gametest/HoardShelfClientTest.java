@@ -10,6 +10,7 @@ import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
@@ -31,6 +32,8 @@ import net.voxelindustry.voidheart.common.energy.creative.CreativeEnergyContent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.common.world.VoidPocketState;
 
+import java.util.HashSet;
+import java.util.List;
 import java.util.UUID;
 
 import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
@@ -69,6 +72,7 @@ public class HoardShelfClientTest implements FabricClientGameTest
             checkRefusals(context, server);
             checkScreen(context, server);
             checkFollows(context, server);
+            checkShared(context, server);
             checkCovenant(context, server);
             capture(context, server);
         }
@@ -125,6 +129,11 @@ public class HoardShelfClientTest implements FabricClientGameTest
     private static HoardShelfTile shelf(MinecraftServer minecraft)
     {
         return (HoardShelfTile) minecraft.overworld().getBlockEntity(SHELF);
+    }
+
+    private static HoardShelfTile shelf(MinecraftServer minecraft, BlockPos pos)
+    {
+        return (HoardShelfTile) minecraft.overworld().getBlockEntity(pos);
     }
 
     private static void aim(ClientGameTestContext context, TestServerContext server, int place)
@@ -341,6 +350,39 @@ public class HoardShelfClientTest implements FabricClientGameTest
         expect(server.computeOnServer(minecraft -> shelf(minecraft).kept(2)) == null, "an oil the category takes was kept a place");
     }
 
+    /** Shelves following one category share its kinds out: none twice, one left goes to the next, and one set down by hand moves. */
+    private static void checkShared(ClientGameTestContext context, TestServerContext server)
+    {
+        var second = SHELF.above();
+        var third = SHELF.above(2);
+        server.runOnServer(minecraft -> place(minecraft, second, Direction.NORTH).follow(ShelfCategory.OILS));
+        context.waitTicks(25);
+        server.runOnServer(minecraft ->
+        {
+            place(minecraft, third, Direction.NORTH).follow(ShelfCategory.OILS);
+            expect(of(VoidHeartItems.SEARING_OIL).equals(shelf(minecraft, second).shown(0)), "the second shelf shows " + shelf(minecraft, second).shown(0));
+        });
+        context.waitTicks(25);
+        server.runOnServer(minecraft ->
+        {
+            for (int place = 0; place < ShelfLayout.PLACES; place++)
+                expect(shelf(minecraft, third).shown(place) == null, "the third shelf shows again " + shelf(minecraft, third).shown(place));
+            minecraft.overworld().removeBlock(second, false);
+        });
+        waitFor(context, server, 25, "an oil a removed shelf left was not taken up by the next",
+                minecraft -> of(VoidHeartItems.SEARING_OIL).equals(shelf(minecraft, third).shown(0)));
+
+        server.runOnServer(minecraft ->
+        {
+            expect(of(VoidHeartItems.CONCUSSIVE_OIL).equals(shelf(minecraft).shown(1)), "the first shelf shows " + shelf(minecraft).shown(1));
+            shelf(minecraft, third).put(player(minecraft), new ItemStack(VoidHeartItems.CONCUSSIVE_OIL), 2);
+        });
+        waitFor(context, server, 25, "an oil set down by hand did not move from the shelf filled with it", minecraft ->
+                of(VoidHeartItems.CONCUSSIVE_OIL).equals(shelf(minecraft, third).shown(2)) && shelf(minecraft).shown(1) == null);
+        server.runOnServer(minecraft -> minecraft.overworld().removeBlock(third, false));
+        waitFor(context, server, 25, "the first shelf did not take its oil back", minecraft -> of(VoidHeartItems.CONCUSSIVE_OIL).equals(shelf(minecraft).shown(1)));
+    }
+
     /** Widened, it shows the covenant's hoard, but only what its placer knows of. */
     private static void checkCovenant(ClientGameTestContext context, TestServerContext server)
     {
@@ -400,6 +442,8 @@ public class HoardShelfClientTest implements FabricClientGameTest
         // One more unpowered by having no owner, one stacked over the first, and four back to back on a pillar
         server.runOnServer(minecraft ->
         {
+            // Kinds enough for all of them, as none is shown twice
+            BuiltInRegistries.ITEM.stream().filter(item -> ShelfCategory.holds(of(item))).limit(40).forEach(item -> hoard(minecraft).insert(of(item), 1));
             place(minecraft, SHELF.above(), Direction.NORTH).follow(ShelfCategory.EVERYTHING);
             minecraft.overworld().setBlockAndUpdate(SHELF.west(), HoardContent.HOARD_SHELF.defaultBlockState());
             var pillar = SHELF.offset(-8, 0, 0);
@@ -410,11 +454,18 @@ public class HoardShelfClientTest implements FabricClientGameTest
         context.waitTicks(25);
         server.runOnServer(minecraft ->
         {
+            var seen = new HashSet<ItemVariant>();
+            for (var shelf : List.of(shelf(minecraft), shelf(minecraft, SHELF.above())))
+                for (int place = 0; place < ShelfLayout.PLACES; place++)
+                    expect(shelf.shown(place) == null || seen.add(shelf.shown(place)), shelf.shown(place) + " stands twice");
             for (var side : Direction.Plane.HORIZONTAL)
             {
                 var tile = (HoardShelfTile) minecraft.overworld().getBlockEntity(SHELF.offset(-8, 0, 0).relative(side));
                 for (int place = 0; place < ShelfLayout.PLACES; place++)
+                {
                     expect(tile.shown(place) != null, "the shelf facing " + side + " shows nothing at " + place);
+                    expect(seen.add(tile.shown(place)), tile.shown(place) + " stands twice, again on the shelf facing " + side);
+                }
             }
         });
         hideGui(context, true);

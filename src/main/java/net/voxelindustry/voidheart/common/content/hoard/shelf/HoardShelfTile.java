@@ -6,6 +6,7 @@ import lombok.Getter;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -41,13 +42,15 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
  * A shelf showing four kinds of its placer's hoard, or of their covenant's once widened. It holds nothing itself: what stands on it is in the hoard, so
- * taking one takes it from there and setting one down puts it there, each for a Fold's toll from the field around it.
+ * taking one takes it from there and setting one down puts it there, each for a Fold's toll from the field around it. Those of one hoard standing near
+ * one another never fill with the same kind.
  */
 public class HoardShelfTile extends TileBase
 {
@@ -55,6 +58,8 @@ public class HoardShelfTile extends TileBase
     private static final int LOOK_PERIOD = 10;
     /** How long it goes without reading an unchanged hoard again, as what its placer knows of a covenant's may have changed. */
     private static final int READ_PERIOD = 200;
+    /** How far along each axis shelves share out their kinds. No more than a chunk, as those around a ticking one are always loaded. */
+    private static final int SHARE_REACH = 16;
 
     /** A kind and the place it is kept for or shown at, as saved. */
     private record Placed(int place, ItemVariant kind)
@@ -169,10 +174,64 @@ public class HoardShelfTile extends TileBase
             if (count > 0 && ShelfCategory.holds(kind) && knows(server, hoard, owner, kind))
                 held.add(kind);
         });
-        var follows = held.stream().filter(category::takes)
+        var elsewhere = elsewhere(hoard);
+        var follows = held.stream().filter(kind -> category.takes(kind) && !elsewhere.contains(kind))
                 .sorted(Comparator.<ItemVariant>comparingLong(kind -> -counts.get(kind))
                         .thenComparing(kind -> BuiltInRegistries.ITEM.getKey(kind.getItem())).thenComparingInt(ItemVariant::hashCode)).toList();
         show(ShelfPicks.pick(kept, shown, held, follows));
+    }
+
+    /** @return the other shelves within reach, whatever hoard they show */
+    private List<HoardShelfTile> near(ServerLevel server)
+    {
+        var near = new ArrayList<HoardShelfTile>();
+        int minX = SectionPos.blockToSectionCoord(worldPosition.getX() - SHARE_REACH);
+        int maxX = SectionPos.blockToSectionCoord(worldPosition.getX() + SHARE_REACH);
+        int minZ = SectionPos.blockToSectionCoord(worldPosition.getZ() - SHARE_REACH);
+        int maxZ = SectionPos.blockToSectionCoord(worldPosition.getZ() + SHARE_REACH);
+        for (int chunkX = minX; chunkX <= maxX; chunkX++)
+            for (int chunkZ = minZ; chunkZ <= maxZ; chunkZ++)
+            {
+                var chunk = server.getChunkSource().getChunkNow(chunkX, chunkZ);
+                if (chunk == null)
+                    continue;
+                for (var tile : chunk.getBlockEntities().values())
+                    if (tile instanceof HoardShelfTile shelf && shelf != this && !shelf.isRemoved()
+                            && worldPosition.distChessboard(shelf.worldPosition) <= SHARE_REACH)
+                        near.add(shelf);
+            }
+        return near;
+    }
+
+    /** @return the kinds other shelves of the same hoard near it have, less those kept on one whose placer doesn't know of them, as it can't show them */
+    private Set<ItemVariant> elsewhere(PocketHoard.Hoard hoard)
+    {
+        if (!(level instanceof ServerLevel server))
+            return Set.of();
+        var near = new ArrayList<ShelfPicks.Near<ItemVariant>>();
+        for (var shelf : near(server))
+        {
+            var other = shelf.hoard();
+            if (other == null || !other.key().equals(hoard.key()))
+                continue;
+            var keeps = shelf.kept.stream().filter(kind -> kind != null && knows(server, hoard, shelf.owner, kind)).toList();
+            near.add(new ShelfPicks.Near<>(keeps, shelf.shown, shelf.worldPosition.compareTo(worldPosition) < 0));
+        }
+        return ShelfPicks.elsewhere(shown, near);
+    }
+
+    /** Has the shelves near it work out anew what they show, as it took or left a kind. */
+    private void stirNear()
+    {
+        if (level instanceof ServerLevel server)
+            near(server).forEach(shelf -> shelf.readKey = null);
+    }
+
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state)
+    {
+        super.preRemoveSideEffects(pos, state);
+        stirNear();
     }
 
     private void show(List<@Nullable ItemVariant> now)
@@ -187,6 +246,7 @@ public class HoardShelfTile extends TileBase
     {
         setChanged();
         sync();
+        stirNear();
     }
 
     /** Looks at the hoard at once, after a change of its own. */
@@ -221,7 +281,7 @@ public class HoardShelfTile extends TileBase
 
     /**
      * Sets one of the held stack down at a place, putting it in the hoard. A place kept for nothing and showing nothing is kept for it from then on,
-     * unless its kind already belongs on the shelf.
+     * unless its kind already belongs on the shelf. One a shelf near it was filled with moves here.
      */
     public void put(ServerPlayer player, ItemStack stack, int place)
     {
@@ -246,7 +306,9 @@ public class HoardShelfTile extends TileBase
         stack.consume(1, player);
         if (!stands && free)
         {
-            if (category.takes(kind))
+            // Moved here from a shelf nearby only if this one can show it
+            boolean moves = knows(player.level(), hoard, owner, kind) && elsewhere(hoard).contains(kind);
+            if (category.takes(kind) && !moves)
                 // Where it was set down, rather than at the first free place
                 shown.set(place, kind);
             else
