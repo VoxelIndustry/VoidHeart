@@ -618,14 +618,20 @@ public class Gisant extends PalatineKeeper
             choose();
     }
 
+    /** The height a foe stands at, or whatever carries them: somebody in a saddle sits well over the floor. */
+    private static double floor(LivingEntity foe)
+    {
+        return foe.getRootVehicle().getY();
+    }
+
     /** Sets both their places, each the nearer it can have. */
     private void plan(LivingEntity foe)
     {
         var other = fellow();
-        var places = GisantStations.across(ground, foe.getX(), foe.getY(), foe.getZ(), getX(), getZ());
+        var places = GisantStations.across(ground, foe.getX(), floor(foe), foe.getZ(), getX(), getZ());
         beside = places == null;
         if (beside)
-            places = GisantStations.beside(ground, foe.getX(), foe.getY(), foe.getZ(), getX(), getZ());
+            places = GisantStations.beside(ground, foe.getX(), floor(foe), foe.getZ(), getX(), getZ());
         if (places == null)
         {
             station = null;
@@ -760,7 +766,7 @@ public class Gisant extends PalatineKeeper
         if (!(level() instanceof ServerLevel level) || phase() == Phase.SINK || phase() == Phase.AWAY || isStill())
             return;
         // Salt round it holds it out of the stone, and it fights on where it is
-        if (!homeward && saltNear(level, position(), SALT_REACH))
+        if (!homeward && (isPinned() || saltNear(level, position(), SALT_REACH)))
         {
             setPhase(Phase.STRIDE);
             return;
@@ -781,7 +787,7 @@ public class Gisant extends PalatineKeeper
             return;
         var other = fellow();
         through = GisantPlace.near(level, foe.position(), OUT_NEAR).stream()
-                .filter(sleeper -> Math.abs(sleeper.y() - foe.getY()) < SAME_FLOOR && sleeper.distance(foe.getX(), foe.getY(), foe.getZ()) > 2.5)
+                .filter(sleeper -> Math.abs(sleeper.y() - floor(foe)) < SAME_FLOOR && sleeper.distance(foe.getX(), foe.getY(), foe.getZ()) > 2.5)
                 .filter(sleeper -> (other == null || !sleeper.equals(other.through) && !sleeper.equals(other.figure)) && GisantPlace.isWhole(level, sleeper) && !saltNear(level, GisantPlace.middle(sleeper), SALT_REACH + 1))
                 .min(Comparator.comparingDouble(sleeper -> sleeper.distance(foe.getX(), foe.getY(), foe.getZ()))).orElse(null);
         if (through != null)
@@ -795,10 +801,10 @@ public class Gisant extends PalatineKeeper
             return;
         }
         var behind = foe.position().subtract(foe.getLookAngle().multiply(1, 0, 1).normalize().scale(STATION));
-        var places = GisantStations.across(ground, foe.getX(), foe.getY(), foe.getZ(), behind.x, behind.z);
+        var places = GisantStations.across(ground, foe.getX(), floor(foe), foe.getZ(), behind.x, behind.z);
         // Someone in a recess has only their front open
         if (places == null)
-            places = GisantStations.beside(ground, foe.getX(), foe.getY(), foe.getZ(), behind.x, behind.z);
+            places = GisantStations.beside(ground, foe.getX(), floor(foe), foe.getZ(), behind.x, behind.z);
         if (places == null)
             return;
         // The second of the two comes out across from the first
@@ -921,13 +927,30 @@ public class Gisant extends PalatineKeeper
                 provoke(by);
             return hurt;
         }
-        if (steady == 0 && phase() != Phase.KNEEL && !homeward)
-        {
-            poise += whole - getHealth();
-            if (poise >= GisantBalance.POISE)
-                stagger();
-        }
+        if (shaken(whole - getHealth()))
+            stagger();
         return hurt;
+    }
+
+    /** Takes from its poise, and says whether nothing of it is left. */
+    private boolean shaken(float by)
+    {
+        if (steady > 0 || phase() == Phase.KNEEL || isCalm())
+            return false;
+        poise += by;
+        return poise >= GisantBalance.POISE;
+    }
+
+    /** One blade turned throws both off, each being the other's reflection. */
+    @Override
+    public void parried()
+    {
+        var other = fellow();
+        boolean falls = shaken(PARRIED);
+        if (other != null)
+            falls |= other.shaken(PARRIED);
+        if (falls)
+            stagger();
     }
 
     /** Brings it to its knees, and its twin with it. */

@@ -69,6 +69,9 @@ public class KernacianMessModel extends EntityModel<KernacianMessRenderState>
     /** The hammer arm, the bow and the bend when the hammer meets the floor: in a slam, coming down from a leap, and wedged after it. */
     private static final float[] SLAM = { -0.75F, 0.1F, -0.4F }, LEAP_STRIKE = { -0.6F, 0.1F, -0.25F }, WEDGED_STRIKE = { -0.65F, 0.1F, -0.35F };
     private static final float SLAM_BOW = 0.6F, SLAM_BEND = 0.5F, LEAP_BOW = 0.45F, LEAP_TUCK = 0.6F, WEDGED_BOW = 0.35F, WEDGED_BEND = 0.75F;
+    /** Its upper arms held out for a spin, sloping down so the blades pass at the height of whoever stands round it, on bent legs. */
+    private static final float[][] SPUN = { { 0, 0.95F, 0 }, { 0, -0.95F, 0 } };
+    private static final float SPIN_BEND = 0.55F;
     /** Kneeling as its chest opens: its arms flung wide, its chest leant back and its head thrown back. */
     private static final float[][] FLUNG = { { -0.3F, 1.25F, -0.2F }, { -0.3F, -1.25F, -0.2F }, { 0.1F, 0.95F, -0.3F }, { 0.1F, -0.95F, -0.3F } };
     private static final float OPENING_KNEEL = 0.9F, OPENING_LEAN = -0.25F, OPENING_HEAD = -0.35F;
@@ -292,6 +295,7 @@ public class KernacianMessModel extends EntityModel<KernacianMessRenderState>
             case DORMANT, STIRRING -> dormant();
             case WAKING -> waking(t);
             case TWIN_CUT -> twinCut(t, state.cutWindup);
+            case SPIN_CUT -> spinCut(t, state.spinWindup);
             case HAMMER -> hammer(t, state.hammerWindup);
             case ARBALEST -> aim(t, state.xRot);
             case CROUCH -> crouch(Math.min(1, t / state.crouchTicks));
@@ -308,7 +312,9 @@ public class KernacianMessModel extends EntityModel<KernacianMessRenderState>
             weapon.visible = true;
         if (state.deathTime > 0)
             falling(state.deathTime);
-        if (state.reloadTicks > 0 && state.action != Action.ARBALEST)
+        if (state.asideTicks >= 0)
+            aimAside(state.asideTicks, state.asideYaw, state.asidePitch);
+        else if (state.reloadTicks > 0 && state.action != Action.ARBALEST)
         {
             leftLower.xRot = -0.5F;
             leftLowerFore.xRot = -1.1F;
@@ -494,6 +500,37 @@ public class KernacianMessModel extends EntityModel<KernacianMessRenderState>
         rightUpperFore.xRot = Mth.lerp(rise * (1 - strike), READY[UPPER_RIGHT][2], 0);
         leftUpperFore.xRot = rightUpperFore.xRot;
         chest.xRot = Mth.lerp(strike * (1 - recover), -0.08F * rise, 0.2F);
+    }
+
+    /**
+     * Its swords go out to either side as it settles on its legs, then everything above its waist turns once round clockwise, its head
+     * still held on whom it faces.
+     */
+    private void spinCut(float t, float windup)
+    {
+        float out = eased(t / (windup * 0.6F)) * (1 - eased((t - windup - SPIN_TICKS - 4) / (SPIN_RECOVER - 4)));
+        for (int arm = UPPER_RIGHT; arm <= UPPER_LEFT; arm++)
+        {
+            pose(arm, SPUN[arm], out);
+            weapons[arm].xRot = Mth.lerp(out, SWORD_TILT, 0);
+        }
+        chest.xRot = Mth.lerp(out, HUNCH, 0);
+        chest.yRot = Mth.TWO_PI * Mth.clamp((t - windup) / SPIN_TICKS, 0, 1);
+        head.yRot -= chest.yRot;
+        bend(SPIN_BEND * out);
+    }
+
+    /** Its arbalest arm turned out at someone else while the rest of it strikes, kicking as the bolt leaves, then drawn in to be reloaded. */
+    private void aimAside(float t, float yaw, float pitch)
+    {
+        float raise = eased(t / 6), done = eased((t - ARBALEST_AIM - 3) / (ARBALEST_RECOVER - 3));
+        float kick = Math.max(0, 1 - Math.abs(t - ARBALEST_AIM - 1) / 3);
+        // Held on its line whatever its chest does as it bends into a blow
+        float level = -1.45F + pitch * Mth.DEG_TO_RAD - chest.xRot * Mth.cos(yaw * Mth.DEG_TO_RAD) - 0.35F * kick;
+        leftLower.xRot = Mth.lerp(done, Mth.lerp(raise, READY[LOWER_LEFT][0], level), -0.5F);
+        leftLower.yRot = yaw * Mth.DEG_TO_RAD * raise * (1 - done);
+        leftLower.zRot = Mth.lerp(raise * (1 - done), READY[LOWER_LEFT][1], 0);
+        leftLowerFore.xRot = Mth.lerp(done, Mth.lerp(raise, READY[LOWER_LEFT][2], -0.1F), -1.1F);
     }
 
     /** The hammer goes up over its head, then it bends into the blow and brings it down on the floor before it. */

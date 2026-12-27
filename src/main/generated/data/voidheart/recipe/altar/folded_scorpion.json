@@ -1,0 +1,59 @@
+{
+  "type": "voidheart:altar",
+  "aspects": {
+    "voidheart:fiery": 8000
+  },
+  "inputs": {
+    "minecraft:itemstack": [
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:scorpion_chassis"
+      },
+      {
+        "components": {
+          "voidheart:superfluid": 96000
+        },
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:tesseract",
+        "strictTagComparing": true
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:kernacian_core"
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:large_rubrum_cell"
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:allicium_shard"
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:allicium_shard"
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "minecraft:piston"
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "minecraft:piston"
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "minecraft:saddle"
+      }
+    ]
+  },
+  "outputs": {
+    "minecraft:itemstack": [
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:folded_scorpion"
+      }
+    ]
+  },
+  "time": 20
+}

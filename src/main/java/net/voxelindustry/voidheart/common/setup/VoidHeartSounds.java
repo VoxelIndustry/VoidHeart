@@ -78,6 +78,7 @@ public final class VoidHeartSounds
     public static final MobSounds MALEFICENT_WISP   = mob("maleficent_wisp");
     public static final SoundEvent DULLAHAN_WINDUP  = register("entity.dullahan.windup");
     public static final SoundEvent DULLAHAN_SWEEP   = register("entity.dullahan.sweep");
+    public static final SoundEvent DULLAHAN_CHARGE  = register("entity.dullahan.charge");
     public static final SoundEvent DULLAHAN_RELEASE = register("entity.dullahan.release");
     public static final SoundEvent DULLAHAN_GLANCE  = register("entity.dullahan.glance");
     public static final SoundEvent WISP_WINDUP      = register("entity.maleficent_wisp.windup");
@@ -753,6 +754,32 @@ public final class VoidHeartSounds
         var prefix = "ambient." + name + ".";
         return new Ambience(register(prefix + "loop"), register(prefix + "mood"), register(prefix + "additions"));
     }
+
+    /** What a Kernacian Scorpion sounds like, all of it machinery. */
+    public static final SoundEvent SCORPION_STEP           = register("entity.kernacian_scorpion.step");
+    public static final SoundEvent SCORPION_HURT           = register("entity.kernacian_scorpion.hurt");
+    public static final SoundEvent SCORPION_POUNCE         = register("entity.kernacian_scorpion.pounce");
+    public static final SoundEvent SCORPION_DARK           = register("entity.kernacian_scorpion.dark");
+    public static final SoundEvent SCORPION_VANISH         = register("entity.kernacian_scorpion.vanish");
+    public static final SoundEvent SCORPION_FOLD           = register("entity.kernacian_scorpion.fold");
+    public static final SoundEvent SCORPION_UNFOLD         = register("entity.kernacian_scorpion.unfold");
+    public static final SoundEvent SCORPION_FOLDED         = register("entity.kernacian_scorpion.folded");
+    public static final SoundEvent SCORPION_CELL           = register("entity.kernacian_scorpion.cell");
+    public static final SoundEvent SCORPION_FED            = register("entity.kernacian_scorpion.fed");
+    public static final SoundEvent SCORPION_GUARD          = register("entity.kernacian_scorpion.guard");
+    public static final SoundEvent SCORPION_PARRY          = register("entity.kernacian_scorpion.parry");
+    public static final SoundEvent SCORPION_SNAP           = register("entity.kernacian_scorpion.snap");
+    public static final SoundEvent SCORPION_PINCH          = register("entity.kernacian_scorpion.pinch");
+    public static final SoundEvent SCORPION_GRIP           = register("entity.kernacian_scorpion.grip");
+    public static final SoundEvent SCORPION_RELEASE        = register("entity.kernacian_scorpion.release");
+    public static final SoundEvent SCORPION_COCK           = register("entity.kernacian_scorpion.cock");
+    public static final SoundEvent SCORPION_STING          = register("entity.kernacian_scorpion.sting");
+    public static final SoundEvent SCORPION_PIERCE         = register("entity.kernacian_scorpion.pierce");
+    public static final SoundEvent SCORPION_GLANCE         = register("entity.kernacian_scorpion.glance");
+    public static final SoundEvent SCORPION_CHARGE         = register("entity.kernacian_scorpion.charge");
+    public static final SoundEvent SCORPION_LANCE          = register("entity.kernacian_scorpion.lance");
+    public static final SoundEvent SCORPION_DOCK_CALL      = register("block.scorpion_dock.call");
+    public static final SoundEvent FOLDED_SCORPION_CRUMBLE = register("item.folded_scorpion.crumble");
 
     private static MobSounds mob(String name)
     {

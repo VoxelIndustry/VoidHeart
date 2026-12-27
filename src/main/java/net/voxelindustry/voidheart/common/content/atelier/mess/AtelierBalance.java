@@ -26,6 +26,11 @@ public final class AtelierBalance
     public static final double TWIN_CUT_ARC = 150;
     public static final int TWIN_CUT_COOLDOWN = 30;
 
+    /** Against a party: with someone else at its back it turns its swords all the way round at the waist instead, each blade passing everyone in reach once a half turn. */
+    public static final int SPIN_WINDUP = 24;
+    public static final int SPIN_TICKS = 10;
+    public static final int SPIN_RECOVER = 18;
+
     public static final int HAMMER_WINDUP = 24;
     public static final int HAMMER_RECOVER = 16;
     public static final float HAMMER_DAMAGE = 50;
@@ -35,10 +40,10 @@ public final class AtelierBalance
     public static final double HAMMER_HIT_RADIUS = 1.5;
     public static final float HAMMER_BURN_SECONDS = 2;
     public static final int HAMMER_COOLDOWN = 60;
-    public static final double SHOCKWAVE_RADIUS = 5;
+    public static final double SHOCKWAVE_RADIUS = 8;
     public static final double SHOCKWAVE_SPEED = 0.5;
     public static final double SHOCKWAVE_BAND = 0.6;
-    public static final float SHOCKWAVE_DAMAGE = 12;
+    public static final float SHOCKWAVE_DAMAGE = 30;
 
     public static final double ARBALEST_MIN = 8;
     public static final double ARBALEST_MAX = 30;
@@ -49,6 +54,12 @@ public final class AtelierBalance
     public static final float ARBALEST_DAMAGE = 24;
     public static final float ARBALEST_SHIELD_SECONDS = 3;
     public static final double ARBALEST_BOLT_WIDTH = 0.3;
+    /** How many must fight it before its arbalest takes a second of them while its other arms cut or hammer the first. */
+    public static final int ASIDE_PARTY = 2;
+    /** How long before it looses aside its line holds still, so whoever it is aimed at can step out of it. */
+    public static final int ASIDE_LOCK = 6;
+    /** How far its arbalest arm turns out to its own side and across its front, in degrees from where it faces. */
+    public static final double ASIDE_OUT = 150, ASIDE_ACROSS = 50;
 
     public static final int LEAP_INTERVAL_MIN = 280;
     public static final int LEAP_INTERVAL_SPREAD = 80;

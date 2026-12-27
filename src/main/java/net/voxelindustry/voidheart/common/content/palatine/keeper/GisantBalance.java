@@ -45,6 +45,8 @@ public final class GisantBalance
     /** What it takes before it goes down, how quickly it steadies, how long it then kneels and how long after nothing staggers it. */
     public static final float POISE = 36, STEADIES = 0.12F;
     public static final int   KNEEL_TICKS = 80, STEADY_TICKS = 100;
+    /** What a blow of theirs turned aside takes from the poise of both, two within a few seconds bringing them down however much they steady between. */
+    public static final float PARRIED = 24;
 
     // Its way through the stone
     public static final int    SINK_TICKS = 16, AWAY_TICKS = 16, RISE_TICKS = 14;

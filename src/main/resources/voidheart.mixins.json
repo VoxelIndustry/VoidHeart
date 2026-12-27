@@ -162,6 +162,8 @@
     "client.MixinMinecraftFallThrough",
     "client.MixinMinecraftCinch",
     "client.MixinGameRendererIndwelling",
+    "client.MixinMinecraftScorpion",
+    "client.MixinGameRendererScorpion",
     "client.MixinMinecraftOculusControls",
     "client.MixinMinecraftVoidArmor",
     "client.MixinMouseHandlerVoidArmor",

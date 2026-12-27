@@ -23,6 +23,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.VoidHeart;
 import net.voxelindustry.voidheart.common.content.palatine.wreck.DisruptionFields;
 import net.voxelindustry.voidheart.common.content.mob.VoidMonster;
 import net.voxelindustry.voidheart.common.content.palatine.mask.KeeperMask;
@@ -52,6 +53,11 @@ public abstract class PalatineKeeper extends VoidMonster
     private static final int    SHARD_TICKS = 10;
     /** The halls are long and a keeper is seen from far down them, so one only rests once nobody could be watching. */
     private static final double REST_RANGE = 160;
+
+    private static final int    PIN_SPARKS = 8;
+
+    /** The limb something has hold of, -1 when none is, and how long it is held yet; and how long it is kept out of the stone. Never saved. */
+    private int seized = -1, seizedLeft, pinned;
 
     /** Everyone who has struck it, or whose creature has. */
     private final Set<UUID> fighters = new HashSet<>();
@@ -99,6 +105,61 @@ public abstract class PalatineKeeper extends VoidMonster
         return isPickable();
     }
 
+    /** How long one of its limbs would be held by something strong enough to take hold of it now, 0 where it can't be. */
+    protected int holdable(int slot)
+    {
+        return 0;
+    }
+
+    /** Has something take hold of one of its limbs for as long as it can be held, and says whether it did. */
+    public boolean seize(int slot, LivingEntity by)
+    {
+        int ticks = isAlive() && seized < 0 ? holdable(slot) : 0;
+        if (ticks <= 0)
+            return false;
+        seized = slot;
+        seizedLeft = ticks;
+        roused(by);
+        return true;
+    }
+
+    /** Whoever took hold of it gave it a reason to mind them. */
+    protected void roused(LivingEntity by)
+    {
+    }
+
+    public void letGo(int slot)
+    {
+        if (seized == slot)
+            seized = -1;
+    }
+
+    public boolean isSeized(int slot)
+    {
+        return seized == slot && slot >= 0;
+    }
+
+    protected boolean isSeized()
+    {
+        return seized >= 0;
+    }
+
+    /** Keeps it out of the stone a while, as salt round it would. */
+    public void pin(int ticks)
+    {
+        pinned = Math.max(pinned, ticks);
+    }
+
+    public boolean isPinned()
+    {
+        return pinned > 0;
+    }
+
+    /** A blow of its own was turned aside. */
+    public void parried()
+    {
+    }
+
     /** A blow on one of its limbs. */
     protected abstract boolean hurtPart(ServerLevel level, DamageSource source, float damage, int slot);
 
@@ -127,6 +188,13 @@ public abstract class PalatineKeeper extends VoidMonster
         if (level() instanceof ServerLevel level && isAlive())
         {
             KeeperHearing.listen(level, this);
+            if (seized >= 0 && (--seizedLeft <= 0 || holdable(seized) <= 0))
+                seized = -1;
+            if (pinned > 0 && --pinned % PIN_SPARKS == 0)
+            {
+                var at = heart(1);
+                level.sendParticles(VoidHeart.VOID_EMBER_PARTICLE, at.x, at.y, at.z, 4, 0.6, 0.6, 0.6, 0.04);
+            }
             if ((tickCount + getId()) % SHARD_TICKS == 0)
                 lookForShards();
         }

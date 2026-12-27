@@ -37,11 +37,34 @@ public final class MausoleumBalance
     public static final int SWEEP_WINDUP = 26;
     public static final int SWEEP_RECOVER = 18;
     public static final int SWEEP_COOLDOWN = 28;
-    public static final float SWEEP_DAMAGE = 18;
+    public static final float SWEEP_DAMAGE = 30;
     public static final double SWEEP_KNOCKBACK = 1.3;
 
     /** How long a flame leaving the crown holds it still, unless its wisp is put out sooner. */
     public static final int STUN_TICKS = 600;
+    /** As many fighters as this are a party: it only staggers this long, then fights on, still out of reach while a wisp burns. */
+    public static final int PARTY = 2;
+    public static final int PARTY_STUN_TICKS = 60;
+
+    // Its charge, against a party alone, through them at whoever keeps farthest from it
+    public static final int CHARGE_WINDUP = 34;
+    /** How long before it goes its line holds still, and how fast it comes round to it before, in degrees a tick. */
+    public static final int CHARGE_LOCK = 10;
+    public static final float CHARGE_TURN = 9;
+    /** Blocks a tick, how far past its mark it rides, and how long a charge may last. */
+    public static final double CHARGE_SPEED = 0.8;
+    public static final double CHARGE_PAST = 4;
+    public static final double CHARGE_LEAST = 9;
+    public static final int CHARGE_MOST_TICKS = 40;
+    /** How far to its sides it rides down whoever stands there. */
+    public static final double CHARGE_SIDE = 0.7;
+    public static final double CHARGE_RANGE = 28;
+    public static final float CHARGE_DAMAGE = 30;
+    public static final double CHARGE_KNOCKBACK = 1.6;
+    public static final int CHARGE_COOLDOWN = 160;
+    /** How soon after it wakes it may charge, and how long after a charge it holds its scythe. */
+    public static final int CHARGE_FIRST = 80;
+    public static final int CHARGE_SPENT = 24;
 
     // Maleficent wisps
     public static final double WISP_HEALTH = 14;

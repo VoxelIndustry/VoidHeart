@@ -486,7 +486,7 @@ public class Pallbearer extends PalatineKeeper
         {
             var hip = PallbearerGait.hip(leg, getX(), getZ(), getYRot());
             double reach = Math.hypot(noise.x - hip[0], noise.z - hip[1]);
-            if (reach < least && gait.stands(leg) && gait.othersBear(leg) && gait.stands(PallbearerGait.partner(leg)))
+            if (reach < least && !isSeized(leg) && gait.stands(leg) && gait.othersBear(leg) && gait.stands(PallbearerGait.partner(leg)))
             {
                 least = reach;
                 best = leg;
@@ -623,6 +623,19 @@ public class Pallbearer extends PalatineKeeper
 
     // Its legs and its mask
 
+    /** A leg it stands on can be taken hold of, not its claw as it strikes. */
+    @Override
+    protected int holdable(int slot)
+    {
+        return slot == MASK || slot == claw || isAway() || phase() == Phase.KNEEL ? 0 : SEIZED_TICKS;
+    }
+
+    @Override
+    protected void roused(LivingEntity by)
+    {
+        provoke(by);
+    }
+
     @Override
     public boolean hurtServer(ServerLevel level, DamageSource source, float damage)
     {
@@ -651,12 +664,12 @@ public class Pallbearer extends PalatineKeeper
     protected boolean hurtPart(ServerLevel level, DamageSource source, float damage, int slot)
     {
         boolean mask = slot == MASK;
-        float share = !mask ? LEG_SHARE : phase() == Phase.KNEEL ? KNEEL_MASK_SHARE : MASK_SHARE;
+        float share = !mask ? isSeized(slot) ? 1 : LEG_SHARE : phase() == Phase.KNEEL ? KNEEL_MASK_SHARE : MASK_SHARE;
         if (!hurtServer(level, source, damage * share))
             return false;
         if (!mask && isAlive() && phase() != Phase.KNEEL)
         {
-            legHealth[slot] -= damage;
+            legHealth[slot] -= damage * share / LEG_SHARE;
             if (legHealth[slot] <= 0)
                 fallToKnees();
         }
@@ -691,6 +704,9 @@ public class Pallbearer extends PalatineKeeper
     /** Goes as near a heading as there is room for, turning to it first where it lies far off the way it faces. */
     private void go(double wanted, double speed, double turn)
     {
+        // Held by a leg, it stands where it is
+        if (isSeized())
+            return;
         if (Double.isNaN(way) || (tickCount + getId()) % FEEL_TICKS == 0)
             way = wayNear(wanted);
         if (Double.isNaN(way))
@@ -724,6 +740,8 @@ public class Pallbearer extends PalatineKeeper
     private double turnToward(double heading, double most)
     {
         double off = Mth.wrapDegrees(heading - getYRot());
+        if (isSeized())
+            return off;
         float yaw = (float) (getYRot() + Mth.clamp(off, -most, most));
         setYRot(yaw);
         setYBodyRot(yaw);
@@ -738,7 +756,7 @@ public class Pallbearer extends PalatineKeeper
         blocked = 0;
         sinceNearer = 0;
         nearest = Double.MAX_VALUE;
-        if (sinkRest > 0 || !(level() instanceof ServerLevel level) || saltNear(level, position(), SALT_REACH) || position().distanceTo(place) > SINK_REACH + LEASH)
+        if (sinkRest > 0 || isPinned() || isSeized() || !(level() instanceof ServerLevel level) || saltNear(level, position(), SALT_REACH) || position().distanceTo(place) > SINK_REACH + LEASH)
             return false;
         for (int turn = 0; turn < RISE_TRIES; turn++)
         {

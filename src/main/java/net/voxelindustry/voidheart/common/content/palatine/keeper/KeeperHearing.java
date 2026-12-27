@@ -11,6 +11,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.scorpion.KernacianScorpion;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -61,7 +62,8 @@ public final class KeeperHearing
     private static HallNoise of(Holder<GameEvent> event, @org.jspecify.annotations.Nullable Entity maker)
     {
         // What the void's own do is no news to a keeper, nor is anyone in creative or spectating; a thing thrown is heard whoever threw it
-        if (maker instanceof Player player && (player.isCreative() || player.isSpectator()) || maker instanceof Enemy || maker instanceof KeeperPart
+        var whose = maker instanceof KernacianScorpion ridden && ridden.getControllingPassenger() != null ? ridden.getControllingPassenger() : maker;
+        if (whose instanceof Player player && (player.isCreative() || player.isSpectator()) || maker instanceof Enemy || maker instanceof KeeperPart
                 || maker != null && maker.dampensVibrations())
             return HallNoise.HUSHED;
         if (maker != null && maker.isSteppingCarefully() && event.is(GameEventTags.IGNORE_VIBRATIONS_SNEAKING))
@@ -72,6 +74,9 @@ public final class KeeperHearing
             return HallNoise.BLAST;
         if (maker instanceof Projectile || !(maker instanceof LivingEntity))
             return HallNoise.HUSHED;
+        // Eight feet set down one at a time are hardly heard until it runs
+        if (maker instanceof KernacianScorpion scorpion && event.is(GameEvent.STEP.key()))
+            return HallNoise.step(!scorpion.runs(), true);
         if (event.is(GameEvent.STEP.key()))
             return HallNoise.step(false, maker.isSprinting());
         if (event.is(GameEvent.HIT_GROUND.key()))

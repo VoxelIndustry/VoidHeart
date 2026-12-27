@@ -9,19 +9,21 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.scorpion.KernacianScorpion;
 import org.jspecify.annotations.Nullable;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * Whom a Handmaiden's hands have closed on: the held creature carries its id, synced to them alone, since a player's own client moves them and is what draws
- * them to the stone. A hold counts only while that Handmaiden stands and holds them, so none outlives it. It isn't saved.
+ * Whom a Handmaiden's hands have closed on: the held creature carries its id, synced, since a player's own client moves them, or the scorpion they drive,
+ * and is what draws them to the stone. A hold counts only while that Handmaiden stands and holds them, so none outlives it. It isn't saved.
  */
 public final class HandmaidenHold
 {
     public static final AttachmentType<Integer> HOLD = AttachmentRegistry.create(Identifier.fromNamespaceAndPath(MODID, "handmaiden_hold"),
-            builder -> builder.syncWith(ByteBufCodecs.VAR_INT.cast(), AttachmentSyncPredicate.targetOnly()));
+            builder -> builder.syncWith(ByteBufCodecs.VAR_INT.cast(), AttachmentSyncPredicate.all()));
 
     private HandmaidenHold()
     {
@@ -42,6 +44,12 @@ public final class HandmaidenHold
     public static boolean isHeld(Entity entity)
     {
         return holder(entity) != null;
+    }
+
+    /** What its hands close on to have a player: themselves, or the scorpion they sit in, whose seats they can't be taken from. */
+    static LivingEntity taken(Player player)
+    {
+        return player.getVehicle() instanceof KernacianScorpion scorpion ? scorpion : player;
     }
 
     static void hold(LivingEntity creature, Handmaiden handmaiden)

@@ -21,8 +21,10 @@ public final class MessTactics
         OPENING,
         BEAM,
         RETURNING,
-        /** Someone treads the star chart, so the hall sounds its alarm. Last, as an action is saved by its place here. */
-        STIRRING
+        /** Someone treads the star chart, so the hall sounds its alarm. */
+        STIRRING,
+        /** Its swords all the way round, with a party about it. Last, as an action is saved by its place here. */
+        SPIN_CUT
     }
 
     /**
@@ -99,6 +101,7 @@ public final class MessTactics
         int full = switch (action)
         {
             case TWIN_CUT -> TWIN_CUT_WINDUP;
+            case SPIN_CUT -> SPIN_WINDUP;
             case HAMMER -> HAMMER_WINDUP;
             case ARBALEST -> ARBALEST_AIM;
             case CROUCH -> LEAP_CROUCH;
@@ -119,6 +122,7 @@ public final class MessTactics
         {
             case WAKING -> WAKE_TICKS;
             case TWIN_CUT -> windup(action, coreOpen) + TWIN_CUT_SECOND_BLADE + TWIN_CUT_RECOVER;
+            case SPIN_CUT -> windup(action, coreOpen) + SPIN_TICKS + SPIN_RECOVER;
             case HAMMER -> windup(action, coreOpen) + HAMMER_RECOVER;
             case ARBALEST -> windup(action, coreOpen) + ARBALEST_RECOVER;
             case CROUCH -> windup(action, coreOpen);
@@ -162,6 +166,33 @@ public final class MessTactics
         double facingX = -Math.sin(Math.toRadians(yawDegrees)), facingZ = Math.cos(Math.toRadians(yawDegrees));
         double cos = (dx * facingX + dz * facingZ) / distance;
         return cos >= Math.cos(Math.toRadians(TWIN_CUT_ARC / 2));
+    }
+
+    /**
+     * @return whether one of its two outstretched blades passes a point during a tick of its spin, counted from 1. They start straight out to its
+     * right and left and turn clockwise as seen from above, so everything in reach is passed twice, half a turn apart.
+     */
+    public static boolean passedBySpin(double yawDegrees, double dx, double dz, int tick)
+    {
+        if (tick < 1 || tick > SPIN_TICKS || Math.hypot(dx, dz) > TWIN_CUT_REACH)
+            return false;
+        double step = 360.0 / SPIN_TICKS;
+        double behindBlade = between(yawDegrees, dx, dz) - 90 - step * (tick - 1);
+        return ((behindBlade % 180) + 180) % 180 < step;
+    }
+
+    /** @return whether its arbalest arm, its lower left, can turn to a point while the rest of it goes on facing where it does */
+    public static boolean inArbalestArc(double yawDegrees, double dx, double dz)
+    {
+        double turn = between(yawDegrees, dx, dz);
+        return turn >= -ASIDE_OUT && turn <= ASIDE_ACROSS;
+    }
+
+    /** @return how far a point lies round from where it faces, in degrees from -180 to 180, its right positive */
+    private static double between(double yawDegrees, double dx, double dz)
+    {
+        double turn = (Math.toDegrees(Math.atan2(-dx, dz)) - yawDegrees) % 360;
+        return turn > 180 ? turn - 360 : turn < -180 ? turn + 360 : turn;
     }
 
     /** @return how far the hammer's ring has rolled from where it struck, a number of ticks after */

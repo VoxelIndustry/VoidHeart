@@ -65,6 +65,14 @@ class DullahanCrownTest
     }
 
     @Test
+    void aPartyOnlyStaggersIt()
+    {
+        assertEquals(MausoleumBalance.STUN_TICKS, DullahanCrown.stunTicks(1));
+        assertEquals(MausoleumBalance.PARTY_STUN_TICKS, DullahanCrown.stunTicks(2));
+        assertEquals(MausoleumBalance.PARTY_STUN_TICKS, DullahanCrown.stunTicks(4));
+    }
+
+    @Test
     void aFlameSplitsIntoMoreWispsForABiggerPartyUpToFour()
     {
         assertEquals(1, DullahanCrown.wispsPerFlame(1));

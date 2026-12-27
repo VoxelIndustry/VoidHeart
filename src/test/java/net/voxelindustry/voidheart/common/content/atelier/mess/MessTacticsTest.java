@@ -73,9 +73,52 @@ class MessTacticsTest
         assertThat(MessTactics.inCut(0, 0, TWIN_CUT_REACH + 0.5)).isFalse();
     }
 
+    /** Two blades over a whole turn: whoever stands in reach is passed twice, half a turn apart, wherever it faces, and no one out of reach. */
+    @Test
+    void itsSpinPassesEveryoneInReachTwice()
+    {
+        for (double yaw : new double[] { 0, 73, -160, 540 })
+            for (int degrees = 1; degrees < 360; degrees += 7)
+            {
+                double dx = Math.cos(Math.toRadians(degrees)) * 3, dz = Math.sin(Math.toRadians(degrees)) * 3;
+                var passed = new java.util.ArrayList<Integer>();
+                for (int tick = 0; tick <= SPIN_TICKS + 2; tick++)
+                {
+                    if (MessTactics.passedBySpin(yaw, dx, dz, tick))
+                        passed.add(tick);
+                    assertThat(MessTactics.passedBySpin(yaw, dx * 2, dz * 2, tick)).isFalse();
+                }
+                assertThat(passed).as("at %d facing %s", degrees, yaw).hasSize(2);
+                assertThat(passed.get(1) - passed.get(0)).isEqualTo(SPIN_TICKS / 2);
+            }
+        // Facing south its right is west, and the right blade goes on from there to its back
+        assertThat(MessTactics.passedBySpin(0, -3, -0.5, 1)).isTrue();
+        assertThat(MessTactics.passedBySpin(0, -3, 0.5, 1)).isFalse();
+    }
+
+    /** Its arbalest hangs on its left, east of it as it faces south, and doesn't reach across to its far right. */
+    @Test
+    void itsArbalestTurnsOutToItsOwnSide()
+    {
+        assertThat(MessTactics.inArbalestArc(0, 5, 0)).isTrue();
+        assertThat(MessTactics.inArbalestArc(0, 5, -5)).isTrue();
+        assertThat(MessTactics.inArbalestArc(0, 0, 5)).isTrue();
+        assertThat(MessTactics.inArbalestArc(0, -5, 0)).isFalse();
+        assertThat(MessTactics.inArbalestArc(0, -5, -5)).isFalse();
+        assertThat(MessTactics.inArbalestArc(90, 0, 5)).as("facing west its left is south").isTrue();
+    }
+
+    /** The shot aside is over before the shortest blow it goes with. */
+    @Test
+    void aShotAsideFitsInsideABlow()
+    {
+        for (var action : new Action[] { Action.TWIN_CUT, Action.HAMMER })
+            assertThat(MessTactics.duration(action, true)).as("%s", action).isGreaterThanOrEqualTo(ARBALEST_AIM + ARBALEST_RECOVER);
+    }
+
     /** The ring rolls out and catches a body on the ground once, as its front passes, and can be jumped. */
     @Test
-    void theRingRollsOutToFiveBlocks()
+    void theRingRollsOutToItsRadius()
     {
         assertThat(MessTactics.ringRadius(0)).isZero();
         assertThat(MessTactics.ringRadius(100)).isEqualTo(SHOCKWAVE_RADIUS);
@@ -114,7 +157,7 @@ class MessTacticsTest
     @Test
     void withItsCoreBareEveryWindupIsAFifthShorter()
     {
-        for (var action : new Action[] { Action.TWIN_CUT, Action.HAMMER, Action.CROUCH })
+        for (var action : new Action[] { Action.TWIN_CUT, Action.SPIN_CUT, Action.HAMMER, Action.CROUCH })
         {
             int full = MessTactics.windup(action, false);
             assertThat(MessTactics.windup(action, true)).as("%s", action).isEqualTo(Math.round(full * PHASE_TWO_WINDUP)).isLessThan(full);
@@ -169,5 +212,6 @@ class MessTacticsTest
         assertThat(Action.DORMANT.ordinal()).isZero();
         assertThat(Action.RETURNING.ordinal()).isEqualTo(11);
         assertThat(Action.STIRRING.ordinal()).isEqualTo(12);
+        assertThat(Action.SPIN_CUT.ordinal()).isEqualTo(13);
     }
 }

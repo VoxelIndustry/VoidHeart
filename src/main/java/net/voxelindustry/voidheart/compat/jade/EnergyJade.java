@@ -39,6 +39,7 @@ public final class EnergyJade
         ContravoidReactorJade.register(registration);
         DeepSiphonJade.register(registration);
         TwinVentricleJade.register(registration);
+        net.voxelindustry.voidheart.common.content.scorpion.ScorpionJade.register(registration);
         GnawerJade.register(registration);
         net.voxelindustry.voidheart.common.content.underway.convoy.pylon.PylonJade.register(registration);
         net.voxelindustry.voidheart.common.energy.fold.FoldJade.register(registration);
@@ -66,6 +67,7 @@ public final class EnergyJade
         DeepSiphonJade.registerClient(registration);
         TwinVentricleJade.registerClient(registration);
         VoidArmorJade.registerClient(registration);
+        net.voxelindustry.voidheart.common.content.scorpion.ScorpionJade.registerClient(registration);
         GnawerJade.registerClient(registration);
         net.voxelindustry.voidheart.common.content.underway.convoy.pylon.PylonJade.registerClient(registration);
         net.voxelindustry.voidheart.common.energy.fold.FoldJade.registerClient(registration);
