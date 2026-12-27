@@ -13,6 +13,7 @@ import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
@@ -235,6 +236,14 @@ public final class WallPassages
         return level.getBlockState(pos);
     }
 
+    /**
+     * @return whether this is water with nothing in it to bump into, kelp and the like included, but not a waterlogged block
+     */
+    private static boolean isOpenWater(Level level, BlockPos pos, BlockState state)
+    {
+        return state.getFluidState().is(FluidTags.WATER) && state.getCollisionShape(level, pos).isEmpty();
+    }
+
     public static WallPassagePlan.Cells cells(Level level, Entity body)
     {
         return new WallPassagePlan.Cells()
@@ -247,7 +256,7 @@ public final class WallPassages
                 // Another's tunnel may have erased it from this client's sight, but the server plans on the true block
                 var state = trueState(level, pos);
                 if (!state.getFluidState().isEmpty())
-                    return Cell.FORBIDDEN;
+                    return isOpenWater(level, pos, state) ? Cell.WATER : Cell.FORBIDDEN;
                 if (state.getCollisionShape(level, pos).isEmpty())
                     return Cell.OPEN;
                 // Containers and other block entities are never erased, even from sight
@@ -343,6 +352,9 @@ public final class WallPassages
             var current = active.level.getBlockState(at);
             // A sign or banner has nothing to bump into, so a tunnel may hold one, but erasing it would lose what it shows: it stays
             if (current.isAir() || current.hasBlockEntity())
+                continue;
+            // Water over a step at a mouth is outside the wall, and would leave a hole in the pool
+            if (isOpenWater(active.level, at, current))
                 continue;
             // Erasing it, or again after the server sent it back
             var pos = at.immutable();

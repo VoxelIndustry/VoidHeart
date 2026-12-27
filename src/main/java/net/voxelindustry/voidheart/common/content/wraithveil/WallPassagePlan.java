@@ -15,7 +15,8 @@ import java.util.List;
 /**
  * Where a Wraith Veil can open a tunnel through a wall, floor or ceiling. The world is only read through {@link Cells}, so this is unit tested
  * without a level. A tunnel goes straight in from the face that was used, at most {@link #MAX_DEPTH} blocks, and opens at the first spot past it
- * where a standing body fits. Anything forbidden on the way, such as fluid, bedrock, a pocket wall or a block entity, rules the whole tunnel out.
+ * where a standing body fits. Anything forbidden on the way, such as lava, bedrock, a pocket wall or a block entity, rules the whole tunnel out.
+ * Water is never crossed, but either mouth may open into it.
  * Everything else in it, whole blocks, slabs, glass or air, is erased from its bearer's sight while it is open, so whatever was in the way is
  * simply gone.
  * <p>
@@ -52,11 +53,11 @@ public final class WallPassagePlan
 
     /**
      * OPEN has nothing to bump into, SOLID is a whole opaque block a tunnel can cross, PARTIAL is anything else in the way, such as a slab,
-     * carpet, fence or glass, and FORBIDDEN rules a tunnel out.
+     * carpet, fence or glass, WATER can be come out into but not crossed, and FORBIDDEN rules a tunnel out.
      */
     public enum Cell
     {
-        OPEN, PARTIAL, SOLID, FORBIDDEN
+        OPEN, PARTIAL, SOLID, WATER, FORBIDDEN
     }
 
     public interface Cells
@@ -288,7 +289,7 @@ public final class WallPassagePlan
     public static @Nullable Plan plan(Cells cells, Bore bore, BlockPos clicked, Direction face, Vec3 feet, Vec3 hit)
     {
         var used = cells.at(clicked);
-        if (used == Cell.OPEN || used == Cell.FORBIDDEN)
+        if (used == Cell.OPEN || bars(used))
             return null;
         for (var footprint : footprints(bore, clicked, face, hit))
         {
@@ -296,7 +297,7 @@ public final class WallPassagePlan
             if (face.getAxis().isHorizontal())
                 plan = throughWall(cells, bore, footprint, clicked, face, feet);
             // The used block's row is in the tube too, and past the used block only the footprint's other columns can bar it
-            else if (anyForbidden(cells, footprint, clicked))
+            else if (bars(row(cells, footprint, clicked)))
                 plan = null;
             else
                 plan = face == Direction.UP ? throughFloor(cells, bore, footprint, clicked) : throughCeiling(cells, bore, footprint, clicked);
@@ -365,14 +366,14 @@ public final class WallPassagePlan
                 if (exit != null)
                     return wallTunnel(cells, bore, footprint, face, into, base, k, entrySpot, exit);
             }
-            if (k == MAX_DEPTH || column(cells, footprint, column, floor, floor + rows - 1) == Cell.FORBIDDEN)
+            if (k == MAX_DEPTH || bars(column(cells, footprint, column, floor, floor + rows - 1)))
                 return null;
         }
         return null;
     }
 
     /**
-     * @return where a body stands in this column on the tunnel's floor or one up, out of any fluid, or null
+     * @return where a body stands in this column on the tunnel's floor or one up, in the open or in water, or null
      */
     private static @Nullable Vec3 exitAt(Cells cells, Bore bore, Footprint footprint, BlockPos column, int floor)
     {
@@ -397,8 +398,13 @@ public final class WallPassagePlan
         int first = entrySpot.y - floor > bore.headroom() ? -1 : 0;
         int last = exit.y - floor > bore.headroom() ? k : k - 1;
         for (int i = first; i <= last; i++)
-            if (column(cells, footprint, base.relative(into, i), floor, top) == Cell.FORBIDDEN)
+        {
+            var crossed = column(cells, footprint, base.relative(into, i), floor, top);
+            // What is stood on outside either mouth may lie under water, which stays while it is erased
+            boolean outside = i < 0 || i >= k;
+            if (outside ? crossed == Cell.FORBIDDEN : bars(crossed))
                 return null;
+        }
 
         double halfU = bore.markHalf(bore.width()), halfV = bore.markHalf(bore.height());
         double rise = bore.height() / 2.0;
@@ -429,7 +435,7 @@ public final class WallPassagePlan
     }
 
     /**
-     * @return FORBIDDEN if any of these rows is anywhere across the footprint, SOLID if all are, OPEN otherwise
+     * @return FORBIDDEN if any of these rows is anywhere across the footprint, or else WATER if any is, SOLID if all are, OPEN otherwise
      */
     private static Cell column(Cells cells, Footprint footprint, BlockPos at, int fromY, int toY)
     {
@@ -440,15 +446,39 @@ public final class WallPassagePlan
                 var cell = cells.at(at.offset(offset).atY(y));
                 if (cell == Cell.FORBIDDEN)
                     return Cell.FORBIDDEN;
-                if (cell != Cell.SOLID)
+                if (cell == Cell.WATER)
+                    result = Cell.WATER;
+                else if (cell != Cell.SOLID && result != Cell.WATER)
                     result = Cell.OPEN;
             }
         return result;
     }
 
-    private static boolean anyForbidden(Cells cells, Footprint footprint, BlockPos at)
+    private static Cell row(Cells cells, Footprint footprint, BlockPos at)
     {
-        return column(cells, footprint, at, at.getY(), at.getY()) == Cell.FORBIDDEN;
+        return column(cells, footprint, at, at.getY(), at.getY());
+    }
+
+    /**
+     * @return whether a tunnel can't cross this
+     */
+    private static boolean bars(Cell cell)
+    {
+        return cell == Cell.FORBIDDEN || cell == Cell.WATER;
+    }
+
+    /**
+     * @return whether nothing here is in a body's way as it comes out, water aside
+     */
+    private static boolean allClear(Cells cells, Footprint footprint, BlockPos at)
+    {
+        for (var offset : footprint.offsets())
+        {
+            var cell = cells.at(at.offset(offset));
+            if (cell != Cell.OPEN && cell != Cell.WATER)
+                return false;
+        }
+        return true;
     }
 
     private static boolean allOpen(Cells cells, Footprint footprint, BlockPos at)
@@ -485,19 +515,41 @@ public final class WallPassagePlan
         for (int k = 1; k <= MAX_DEPTH; k++)
         {
             var upper = clicked.below(k);
-            var lower = upper.below();
-            if (anyForbidden(cells, footprint, upper))
-                return null;
+            var under = row(cells, footprint, upper);
             // Anything in the way, or a pocket too small to hang in, is crossed
-            var exit = Vec3.atBottomCenterOf(lower).add(footprint.centre()).add(0, standHeight(cells, footprint, lower), 0);
-            if (!allOpen(cells, footprint, upper) || anyForbidden(cells, footprint, lower) || !cells.fits(exit))
+            var exit = allClear(cells, footprint, upper) ? hangingSpot(cells, bore, footprint, upper, under == Cell.WATER) : null;
+            if (exit == null)
+            {
+                if (bars(under))
+                    return null;
                 continue;
+            }
 
             double half = bore.markHalf(bore.width());
             var top = Vec3.atBottomCenterOf(clicked).add(footprint.centre()).add(0, 1, 0);
             var last = clicked.below(k - 1);
             return tube(footprint, last, clicked, Direction.DOWN, k, new Mark(top, Direction.UP, half, half),
                     new Mark(Vec3.atBottomCenterOf(last).add(footprint.centre()), Direction.DOWN, half, half), top, exit, last);
+        }
+        return null;
+    }
+
+    /**
+     * @param submerged whether water lies right under the floor. A body too tall to hang there with its feet a block down goes deeper then, since
+     *                  the tunnel can't be taken on through the water to make room for its head
+     * @return where a body hangs with its feet in the block under this one, or null when it doesn't fit
+     */
+    private static @Nullable Vec3 hangingSpot(Cells cells, Bore bore, Footprint footprint, BlockPos upper, boolean submerged)
+    {
+        int deepest = submerged ? Math.max(1, Mth.ceil(bore.bodyHeight() - FEET_EPSILON) - 1) : 1;
+        for (int down = 1; down <= deepest; down++)
+        {
+            var feet = upper.below(down);
+            if (row(cells, footprint, feet) == Cell.FORBIDDEN)
+                return null;
+            var spot = standingSpot(cells, footprint, feet);
+            if (spot != null)
+                return spot;
         }
         return null;
     }
@@ -510,12 +562,14 @@ public final class WallPassagePlan
         for (int k = 1; k <= MAX_DEPTH; k++)
         {
             var cell = clicked.above(k);
-            if (anyForbidden(cells, footprint, cell))
-                return null;
             // Climbing out needs the block on top clear; anything there is crossed and erased instead
             var exit = Vec3.atBottomCenterOf(cell).add(footprint.centre());
-            if (!allOpen(cells, footprint, cell) || !cells.fits(exit))
+            if (!allClear(cells, footprint, cell) || column(cells, footprint, cell, cell.getY(), topRow(exit, bore)) == Cell.FORBIDDEN || !cells.fits(exit))
+            {
+                if (bars(row(cells, footprint, cell)))
+                    return null;
                 continue;
+            }
 
             var climbFrom = clicked;
             for (int down = 1; down <= CLIMB_REACH && allOpen(cells, footprint, clicked.below(down)); down++)

@@ -72,7 +72,7 @@ class WallPassagePlanTest
                     for (int z = Mth.floor(feet.z - halfWidth); z <= Mth.floor(feet.z + halfWidth - 1e-6); z++)
                     {
                         var pos = new BlockPos(x, y, z);
-                        if (at(pos) != Cell.OPEN && feet.y < y + heights.getOrDefault(pos, 2D))
+                        if (at(pos) != Cell.OPEN && at(pos) != Cell.WATER && feet.y < y + heights.getOrDefault(pos, 2D))
                             return false;
                     }
             return true;
@@ -285,6 +285,65 @@ class WallPassagePlanTest
     }
 
     @Test
+    void wall_comesOutIntoWaterAndOutOfIt()
+    {
+        var far = wall(3).fill(3, 0, -5, 20, 4, 5, Cell.WATER);
+        assertThat(WallPassagePlan.plan(far, new BlockPos(0, 0, 0), Direction.WEST, BEFORE_WALL)).as("dry to water")
+                .isNotNull().extracting(WallPassagePlan.Plan::exitSpot).isEqualTo(new Vec3(3.5, 0, 0.5));
+        assertThat(WallPassagePlan.plan(far, new BlockPos(2, 0, 0), Direction.EAST, new Vec3(3.6, 0, 0.5))).as("water to dry")
+                .isNotNull().extracting(WallPassagePlan.Plan::exitSpot).isEqualTo(new Vec3(-0.5, 0, 0.5));
+
+        var shallow = wall(3).fill(3, 0, -5, 20, 0, 5, Cell.WATER);
+        assertThat(WallPassagePlan.plan(shallow, new BlockPos(0, 0, 0), Direction.WEST, BEFORE_WALL)).as("shallow")
+                .isNotNull().extracting(WallPassagePlan.Plan::exitSpot).isEqualTo(new Vec3(3.5, 0, 0.5));
+    }
+
+    @Test
+    void wall_aStepUnderWaterIsTakenInAtEitherMouth()
+    {
+        var grid = wall(3).fill(3, 0, -5, 20, 4, 5, Cell.WATER).fill(3, 0, 0, 3, 0, 0, Cell.SOLID);
+
+        var plan = WallPassagePlan.plan(grid, new BlockPos(0, 0, 0), Direction.WEST, BEFORE_WALL);
+
+        assertThat(plan).isNotNull();
+        assertThat(plan.exitSpot()).isEqualTo(new Vec3(3.5, 1, 0.5));
+        assertThat(plan.tubeMax()).isEqualTo(new BlockPos(3, 1, 0));
+
+        var slab = wall(3).fill(-5, 0, -5, -1, 4, 5, Cell.WATER).low(-1, 0, 0, 0.5);
+        assertThat(WallPassagePlan.plan(slab, new BlockPos(0, 0, 0), Direction.WEST, new Vec3(-0.5, 0.5, 0.5))).as("a slab under water in front")
+                .isNotNull().extracting(WallPassagePlan.Plan::tubeMin).isEqualTo(new BlockPos(-1, 0, 0));
+    }
+
+    @Test
+    void wall_waterTooSmallToStandInOrLavaBeyond_noPassage()
+    {
+        assertThat(WallPassagePlan.plan(wall(5).fill(2, 0, 0, 2, 0, 0, Cell.WATER), new BlockPos(0, 0, 0), Direction.WEST, BEFORE_WALL)).as("water inside").isNull();
+        assertThat(WallPassagePlan.plan(wall(3).fill(3, 0, -5, 20, 4, 5, Cell.FORBIDDEN), new BlockPos(0, 0, 0), Direction.WEST, BEFORE_WALL)).as("lava").isNull();
+        assertThat(WallPassagePlan.plan(wall(3).fill(3, 0, -5, 20, 0, 5, Cell.WATER).fill(3, 1, -5, 20, 4, 5, Cell.FORBIDDEN), new BlockPos(0, 0, 0), Direction.WEST,
+                BEFORE_WALL)).as("lava over water").isNull();
+    }
+
+    @Test
+    void floorAndCeiling_comeOutIntoWaterButNeverCrossIt()
+    {
+        var feet = new Vec3(0.5, 1, 0.5);
+        var floor = new Grid().fill(-3, -2, -3, 3, 0, 3, Cell.SOLID).fill(-3, -7, -3, 3, -7, 3, Cell.SOLID);
+        assertThat(WallPassagePlan.plan(floor.fill(-3, -6, -3, 3, -3, 3, Cell.WATER), new BlockPos(0, 0, 0), Direction.UP, feet)).as("floor over water")
+                .isNotNull().extracting(WallPassagePlan.Plan::exitSpot).isEqualTo(new Vec3(0.5, -4, 0.5));
+        assertThat(WallPassagePlan.plan(floor.fill(-3, -3, -3, 3, -3, 3, Cell.OPEN), new BlockPos(0, 0, 0), Direction.UP, feet)).as("air over the water").isNotNull();
+        assertThat(WallPassagePlan.plan(floor.fill(-3, -6, -3, 3, -3, 3, Cell.FORBIDDEN), new BlockPos(0, 0, 0), Direction.UP, feet)).as("floor over lava").isNull();
+        assertThat(WallPassagePlan.plan(new Grid().fill(-3, -6, -3, 3, 0, 3, Cell.SOLID).fill(0, -2, 0, 0, -2, 0, Cell.WATER), new BlockPos(0, 0, 0), Direction.UP, feet))
+                .as("water inside the floor").isNull();
+
+        var ceiling = new Grid().fill(-3, 4, -3, 3, 5, 3, Cell.SOLID);
+        var under = new Vec3(0.5, 0, 0.5);
+        assertThat(WallPassagePlan.plan(ceiling.fill(-3, 6, -3, 3, 9, 3, Cell.WATER), new BlockPos(0, 4, 0), Direction.DOWN, under)).as("ceiling under water")
+                .isNotNull().extracting(WallPassagePlan.Plan::exitSpot).isEqualTo(new Vec3(0.5, 6, 0.5));
+        assertThat(WallPassagePlan.plan(ceiling.fill(-3, 7, -3, 3, 7, 3, Cell.SOLID), new BlockPos(0, 4, 0), Direction.DOWN, under)).as("water too low to stand in").isNull();
+        assertThat(WallPassagePlan.plan(ceiling.fill(-3, 6, -3, 3, 7, 3, Cell.FORBIDDEN), new BlockPos(0, 4, 0), Direction.DOWN, under)).as("ceiling under lava").isNull();
+    }
+
+    @Test
     void floor_comesOutHangingUnderIt()
     {
         // Floor 2 thick at y = -1..0, room below
@@ -396,6 +455,24 @@ class WallPassagePlanTest
         assertThat(plan.tubeMax()).isEqualTo(new BlockPos(0, 0, 0));
         assertThat(plan.exitSpot()).isEqualTo(new Vec3(0, -5, 0));
         assertThat(plan.entry().center()).isEqualTo(new Vec3(0, 1, 0));
+    }
+
+    @Test
+    void pall_floor_overWater_hangsDeepEnoughForTheHead()
+    {
+        var hit = new Vec3(0.2, 1, 0.2);
+        var grid = new Grid().armoured().fill(-3, -2, -3, 3, 0, 3, Cell.SOLID).fill(-3, -7, -3, 3, -3, 3, Cell.WATER).fill(-3, -8, -3, 3, -8, 3, Cell.SOLID);
+
+        var plan = WallPassagePlan.plan(grid, PALL, new BlockPos(0, 0, 0), Direction.UP, new Vec3(0.5, 1, 0.5), hit);
+
+        // The water can't be taken into the tunnel to make room for the head, so the tunnel ends at the floor and the body hangs lower
+        assertThat(plan).isNotNull();
+        assertThat(plan.depth()).isEqualTo(3);
+        assertThat(plan.tubeMin()).isEqualTo(new BlockPos(-1, -2, -1));
+        assertThat(plan.exitSpot()).isEqualTo(new Vec3(0, -5, 0));
+
+        assertThat(WallPassagePlan.plan(grid.fill(-3, -5, -3, 3, -5, 3, Cell.FORBIDDEN), PALL, new BlockPos(0, 0, 0), Direction.UP, new Vec3(0.5, 1, 0.5), hit))
+                .as("lava where the feet would hang").isNull();
     }
 
     @Test
