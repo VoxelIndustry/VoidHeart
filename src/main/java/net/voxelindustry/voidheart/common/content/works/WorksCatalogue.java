@@ -376,14 +376,7 @@ public final class WorksCatalogue
      */
     private WorksRecipe.Ingredient<ItemVariant> asAltarTakes(ItemStack wanted, Map<Item, List<ItemVariant>> heldByItem)
     {
-        if (GlebeSapItem.anyServes(wanted))
-            return asBrewTakes(wanted);
-        var options = new ArrayList<ItemVariant>();
-        options.add(ItemVariant.of(wanted));
-        for (var held : heldByItem.getOrDefault(wanted.getItem(), List.of()))
-            if (!options.contains(held) && AltarIngredients.accepts(held.toStack(), wanted))
-                options.add(held);
-        return new WorksRecipe.Ingredient<>(options, Math.max(1, wanted.getCount()));
+        return asAltarTakes(wanted, List.of(wanted), heldByItem);
     }
 
     /**
@@ -391,11 +384,22 @@ public final class WorksCatalogue
      */
     private WorksRecipe.Ingredient<ItemVariant> asPillarTakes(ItemStack wanted, Map<Item, List<ItemVariant>> heldByItem)
     {
-        var choices = AltarIngredients.choices(wanted);
-        if (choices.size() == 1)
-            return asAltarTakes(wanted, heldByItem);
-        return new WorksRecipe.Ingredient<>(choices.stream().flatMap(choice -> asAltarTakes(choice, heldByItem).options().stream()).distinct().toList(),
-                Math.max(1, wanted.getCount()));
+        return asAltarTakes(wanted, AltarIngredients.choices(wanted), heldByItem);
+    }
+
+    private WorksRecipe.Ingredient<ItemVariant> asAltarTakes(ItemStack wanted, List<ItemStack> choices, Map<Item, List<ItemVariant>> heldByItem)
+    {
+        if (GlebeSapItem.anyServes(wanted))
+            return asBrewTakes(wanted);
+        var options = new ArrayList<ItemVariant>();
+        for (var choice : choices)
+        {
+            options.add(ItemVariant.of(choice));
+            for (var held : heldByItem.getOrDefault(choice.getItem(), List.of()))
+                if (!options.contains(held) && AltarIngredients.accepts(held.toStack(), wanted))
+                    options.add(held);
+        }
+        return new WorksRecipe.Ingredient<>(options, Math.max(1, wanted.getCount()));
     }
 
     private void addAltar(MinecraftServer server, UUID owner, Map<ItemVariant, Long> hoard)

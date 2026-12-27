@@ -17,6 +17,7 @@ import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.palatine.keeper.FlightWatch;
 import net.voxelindustry.voidheart.common.content.palatine.keeper.Gisant;
 import net.voxelindustry.voidheart.common.content.palatine.keeper.Handmaiden;
+import net.voxelindustry.voidheart.common.content.palatine.keeper.HandmaidenBalance;
 import net.voxelindustry.voidheart.common.content.palatine.keeper.HandmaidenSeat;
 import net.voxelindustry.voidheart.common.content.palatine.keeper.KeeperContent;
 import net.voxelindustry.voidheart.common.content.palatine.keeper.KeeperPart;
@@ -271,6 +272,19 @@ public class KernacianScorpionKeepersClientTest implements FabricClientGameTest
         context.getInput().releaseKey(options -> options.keyDown);
         var free = ask(server, KernacianScorpion::position);
         expect(free.z > to.z + 1, "Let go, it should be its driver's again, it went from " + to + " to " + free);
+
+        // At the end of the longest salt keeps her out, a sting still holds her for all of its own time
+        waitFor(context, server, 400, "Let be, she should come out to mend", minecraft -> maiden(minecraft).phase() == Handmaiden.Phase.STONE
+                && maiden(minecraft).mendBy(player(minecraft).position()));
+        waitFor(context, server, 200, "She should mend", minecraft -> maiden(minecraft).phase() == Handmaiden.Phase.MEND);
+        server.runOnServer(minecraft ->
+        {
+            setIntField(maiden(minecraft), Handmaiden.class, "phaseTicks", HandmaidenBalance.MEND_MOST + HandmaidenBalance.PINNED_TICKS - 1);
+            maiden(minecraft).pin(PINNED_TICKS);
+        });
+        context.waitTicks(PINNED_TICKS - 10);
+        expect(server.computeOnServer(minecraft -> maiden(minecraft).phase()) == Handmaiden.Phase.MEND, "Stung she should stay out of the stone");
+        waitFor(context, server, 30, "The pin worn off she should sink", minecraft -> maiden(minecraft) == null || maiden(minecraft).phase() != Handmaiden.Phase.MEND);
         rid(server);
         server.runCommand("fill -20 " + FLAT_FEET + " -11 20 " + (FLAT_FEET + 14) + " -9 air");
     }

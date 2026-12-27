@@ -66,6 +66,9 @@ public final class ScorpionFrame
             // Backing down it keeps its head up
             if (over.length() > HEADING_FROM && over.normalize().y > -0.8)
                 heading = heading.lerp(over.normalize(), 0.25).normalize();
+            // Round an inner corner it may still head straight out of the new wall
+            var along = heading.subtract(into.scale(heading.dot(into)));
+            heading = along.length() > HEADING_FROM ? along.normalize() : new Vec3(0, 1, 0);
             wanted.set(turned(heading, into.scale(-1)));
             place = into.scale(WIDTH / 2).add(0, HEIGHT / 2, 0);
         }

@@ -45,6 +45,8 @@ public class KernacianScorpionWeaponsClientTest implements FabricClientGameTest
 {
     private static final int   SHOT_WIDTH = 1280, SHOT_HEIGHT = 720;
     private static final float TOUGH = 1000;
+    private static final int   SWEEP_STEPS = 6;
+    private static final double SWEEP_ASIDE = 4, SWEEP_FROM = 3, SWEEP_STEP = 0.4;
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -66,6 +68,7 @@ public class KernacianScorpionWeaponsClientTest implements FabricClientGameTest
                 parry(context, server);
                 ownHands(context, server);
                 alone(context, server);
+                lanceSweep(context, server);
                 keeper(context, server);
                 gunner(context, server);
             }
@@ -373,6 +376,55 @@ public class KernacianScorpionWeaponsClientTest implements FabricClientGameTest
 
         context.getInput().pressKey(InputConstants.KEY_R);
         waitFor(context, server, PLANT_TICKS + 10, "It should stand up again", minecraft -> !first(minecraft, ScorpionContent.SCORPION).planting());
+    }
+
+    /** Small steps close past the lance as it pours, all of it held still so that only the eye moves between them. */
+    private static void lanceSweep(ClientGameTestContext context, TestServerContext server)
+    {
+        facing(context, server, 9);
+        context.getInput().pressKey(InputConstants.KEY_R);
+        context.waitTicks(PLANT_TICKS + 5);
+        int stand = server.computeOnServer(minecraft ->
+        {
+            var made = eyes(minecraft, SWEEP_ASIDE, FLAT_FEET + 1, SWEEP_FROM);
+            made.setInvisible(true);
+            made.setNoGravity(true);
+            return made.getId();
+        });
+        face(context, server);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+        waitForTail(context, server, 40, Tail.POUR);
+        context.waitTicks(10);
+        server.runCommand("tick freeze");
+        try
+        {
+            // What a player rides ticks on in a frozen game
+            server.runOnServer(minecraft -> player(minecraft).stopRiding());
+            context.waitTicks(5);
+            for (int step = 0; step < SWEEP_STEPS; step++)
+            {
+                double along = SWEEP_FROM + step * SWEEP_STEP;
+                context.runOnClient(minecraft ->
+                {
+                    var eyes = (LivingEntity) minecraft.level.getEntity(stand);
+                    eyes.setPos(SWEEP_ASIDE, FLAT_FEET + 1, along);
+                    eyes.setYRot(70);
+                    eyes.setXRot(5);
+                    eyes.setOldPosAndRot();
+                    eyes.yHeadRot = eyes.yHeadRotO = eyes.getYRot();
+                    minecraft.setCameraEntity(eyes);
+                });
+                shoot(context, "lance-sweep-" + step);
+            }
+            expect(ask(server, KernacianScorpion::tail) == Tail.POUR, "It should pour all through the sweep");
+        }
+        finally
+        {
+            context.runOnClient(minecraft -> minecraft.setCameraEntity(minecraft.player));
+            server.runCommand("tick unfreeze");
+        }
+        server.runOnServer(minecraft -> minecraft.overworld().getEntity(stand).discard());
+        waitForTail(context, server, 20, Tail.REST);
     }
 
     /** What a sting and the lance take from a Pallbearer, through its leg and then its mask on its knees. */

@@ -103,7 +103,7 @@ public class FoldedScorpionItem extends Item
             for (double z = -AROUND; z <= AROUND; z += STEP)
             {
                 var at = from.add(x, 0, z);
-                if ((best == null || at.distanceToSqr(from) < best.distanceToSqr(from)) && Scorpions.hasRoom(level, at))
+                if ((best == null || at.distanceToSqr(from) < best.distanceToSqr(from)) && !Scorpions.barred(level, at) && Scorpions.hasRoom(level, at))
                     best = at;
             }
         return best;

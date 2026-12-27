@@ -7,10 +7,15 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -26,6 +31,7 @@ import net.voxelindustry.voidheart.common.content.scorpion.ScorpionContent;
 import net.voxelindustry.voidheart.common.content.scorpion.Scorpions;
 import net.voxelindustry.voidheart.common.content.works.StationKind;
 import net.voxelindustry.voidheart.common.content.works.WorksCatalogue;
+import net.voxelindustry.voidheart.common.content.works.WorksRecipe;
 import net.voxelindustry.voidheart.common.energy.storage.RubrumContent;
 import net.voxelindustry.voidheart.common.energy.superfluid.TesseractItem;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
@@ -71,6 +77,7 @@ public class KernacianScorpionResearchClientTest implements FabricClientGameTest
                 server.runCommand("gamemode creative @a");
                 context.waitTicks(20);
                 context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+                hideGui(context, false);
 
                 blueprint(context, world, server);
                 research(context, server);
@@ -166,13 +173,29 @@ public class KernacianScorpionResearchClientTest implements FabricClientGameTest
                    && inputs.stream().filter(item -> item == VoidHeartItems.VOID_HARDENED_PLATE).count() == 4 && inputs.size() == 6,
                     "The chassis should take two Ascended Orichalcum and four plates, takes " + inputs);
 
-            var catalogue = WorksCatalogue.of(minecraft, player(minecraft).getUUID(), Set.of(StationKind.ALTAR), Set.of(), Map.of());
+            var catalogue = WorksCatalogue.of(minecraft, player(minecraft).getUUID(), Set.of(StationKind.ALTAR), Set.of(),
+                    Map.of(renamed(VoidHeartItems.SYNTHETIC_KERNACIAN_CORE), 1L, renamed(VoidHeartItems.KERNACIAN_CORE), 1L));
             var works = catalogue.recipesFor(ItemVariant.of(ScorpionContent.FOLDED_SCORPION));
             expect(works.size() == 1, "The works should know one way to make it, know " + works.size());
             for (var core : List.of(VoidHeartItems.KERNACIAN_CORE, VoidHeartItems.SYNTHETIC_KERNACIAN_CORE))
-                expect(works.getFirst().inputs().stream().anyMatch(ingredient -> ingredient.options().contains(ItemVariant.of(core))),
+                expect(takes(works.getFirst(), ItemVariant.of(core)),
                         "The works should take " + core + " for it");
+            // As the altar does, whose pillars take a made core whatever it is named
+            expect(takes(works.getFirst(), renamed(VoidHeartItems.SYNTHETIC_KERNACIAN_CORE)), "The works should take a renamed made core that is held");
+            expect(!takes(works.getFirst(), renamed(VoidHeartItems.KERNACIAN_CORE)), "The works should leave a renamed taken core, as the altar does");
         });
+    }
+
+    private static boolean takes(WorksRecipe<ItemVariant> recipe, ItemVariant item)
+    {
+        return recipe.inputs().stream().anyMatch(ingredient -> ingredient.options().contains(item));
+    }
+
+    private static ItemVariant renamed(Item item)
+    {
+        var stack = new ItemStack(item);
+        stack.set(DataComponents.CUSTOM_NAME, Component.literal("Heart"));
+        return ItemVariant.of(stack);
     }
 
     private static void rite(ClientGameTestContext context, TestServerContext server)
@@ -217,11 +240,21 @@ public class KernacianScorpionResearchClientTest implements FabricClientGameTest
             inventory.setItem(1, new ItemStack(ScorpionContent.SCORPION_CHASSIS));
             inventory.setItem(2, new ItemStack(ScorpionContent.DOCK));
         });
-        context.runOnClient(minecraft -> minecraft.player.getInventory().setSelectedSlot(0));
         server.runCommand("gamemode survival @a");
         aimCamera(server, 0, FLAT_FEET, -13, 0, FLAT_FEET, -10);
-        context.waitTicks(10);
-        context.takeScreenshot("scorpion-research-items");
+        var held = List.of("folded", "chassis", "dock");
+        for (int slot = held.size() - 1; slot >= 0; slot--)
+        {
+            int selected = slot;
+            context.runOnClient(minecraft -> minecraft.player.getInventory().setSelectedSlot(selected));
+            context.waitTicks(10);
+            context.takeScreenshot("scorpion-research-in-hand-" + held.get(slot));
+        }
+        context.setScreen(() -> new InventoryScreen(Minecraft.getInstance().player));
+        context.waitTicks(3);
+        context.takeScreenshot("scorpion-research-inventory");
+        context.setScreen(() -> null);
+        context.waitTicks(3);
         rightClick(context);
         waitFor(context, server, 10, "It should unfold", minecraft -> standing(minecraft) != null);
         server.runOnServer(minecraft ->

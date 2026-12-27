@@ -102,6 +102,10 @@ class ScorpionMovesTest
         charge.spend(3.0 * CAPACITY);
         assertThat(charge.empty()).isTrue();
         assertThat(charge.get()).isZero();
+        // What it couldn't pay isn't taken out of its next filling
+        charge.set(CAPACITY);
+        charge.went(1, false);
+        assertThat(CAPACITY - charge.get()).isBetween(RUN_COST, RUN_COST + 1);
     }
 
     private static ScorpionFrame settled(float yaw, Direction wall, Vec3 moved)
@@ -149,6 +153,23 @@ class ScorpionMovesTest
         var stance = settled(0, Direction.SOUTH, new Vec3(0.2, 0, 0)).stance(Vec3.ZERO);
         near(stance.ahead(), new Vec3(1, 0, 0));
         near(stance.up(), new Vec3(0, 0, -1));
+    }
+
+    @Test
+    void roundAnInnerCornerAndStoppedThereItLiesSquareToTheNewWall()
+    {
+        for (int way : new int[] { 1, -1 })
+        {
+            var frame = settled(0, Direction.SOUTH, new Vec3(0.2 * way, 0, 0));
+            var next = way > 0 ? Direction.EAST : Direction.WEST;
+            for (int tick = 0; tick < 80; tick++)
+            {
+                frame.tick(0, next, Vec3.ZERO, false, 0);
+                assertThat(frame.turn(1).lengthSquared()).isCloseTo(1, within(1E-3F));
+            }
+            near(frame.stance(Vec3.ZERO).up(), next.getUnitVec3().scale(-1));
+            near(frame.stance(Vec3.ZERO).ahead(), new Vec3(0, 1, 0));
+        }
     }
 
     @Test

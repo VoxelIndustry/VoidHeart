@@ -801,7 +801,7 @@ public class Handmaiden extends PalatineKeeper
         boolean enough = taken >= RECOIL;
         boolean done = phaseTicks >= MEND_MOST || phaseTicks >= MEND_LEAST && holes(seat.middle(), REACH).isEmpty();
         // Salt round its stain, or a sting in it, holds it out of the stone a while
-        if ((enough || done) && !(phaseTicks < MEND_MOST + PINNED_TICKS && (salted(seat) || isPinned())))
+        if ((enough || done) && !isPinned() && !(phaseTicks < MEND_MOST + PINNED_TICKS && salted(seat)))
         {
             if (enough)
                 sound(VoidHeartSounds.HANDMAIDEN_RECOIL, seat.middle(), 3);

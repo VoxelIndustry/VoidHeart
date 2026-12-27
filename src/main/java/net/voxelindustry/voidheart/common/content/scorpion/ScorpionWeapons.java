@@ -340,7 +340,7 @@ final class ScorpionWeapons
     private void sting(ServerLevel level, Player rider)
     {
         var at = scorpion.tailAt();
-        var struck = meant != null && meant.isAlive() && meant.getBoundingBox().inflate(MISSED).contains(at) ? meant
+        var struck = meant != null && meant.isAlive() && isFoe(level, rider, meant) && meant.getBoundingBox().inflate(MISSED).contains(at) ? meant
                 : foes(level, rider, new AABB(at, at).inflate(CAUGHT)).stream().min(Comparator.comparingDouble(foe -> foe.getBoundingBox().distanceToSqr(at))).orElse(null);
         meant = null;
         if (struck != null && struck.hurtServer(level, level.damageSources().source(DAMAGE, scorpion, rider), STING_DAMAGE))

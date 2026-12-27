@@ -51,7 +51,7 @@ public final class ScorpionCharge
     {
         owed += Math.max(0, cost);
         int whole = (int) Math.min(owed, CAPACITY);
-        owed -= whole;
+        owed -= Math.floor(owed);
         set(charge - whole);
     }
 

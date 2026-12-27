@@ -1,5 +1,5 @@
 {
-  "parent": "minecraft:block/block",
+  "parent": "minecraft:block/thin_block",
   "textures": {
     "particle": "voidheart:block/voidstone_polished",
     "bottom": "voidheart:block/voidstone_polished",
