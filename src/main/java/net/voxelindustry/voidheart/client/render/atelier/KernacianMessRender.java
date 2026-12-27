@@ -164,6 +164,17 @@ public class KernacianMessRender extends MobRenderer<KernacianMess, KernacianMes
         // Before its first shot there is no tracer to fade
         float sinceLoose = mess.loosedSeenAt == Integer.MIN_VALUE ? TRACER_TICKS : mess.tickCount - mess.loosedSeenAt + partialTicks;
         state.tracer = sinceLoose < TRACER_TICKS ? 1 - sinceLoose / TRACER_TICKS : 0;
+        state.tracerAside = mess.loosedAside;
+        // Felled as it aims, it never looses, so its line goes with it
+        state.asideTicks = mess.aimsAside() && state.deathTime == 0 ? mess.tickCount - mess.asideSeenAt + partialTicks : -1;
+        if (state.asideTicks >= 0 || state.tracer > 0 && state.tracerAside)
+        {
+            state.asideSpot = mess.asideSpot().subtract(origin);
+            state.asideMuzzle = KernacianMess.asideMuzzleOffset(state.bodyRot, state.asideSpot);
+            var way = state.asideSpot.subtract(state.asideMuzzle);
+            state.asideYaw = Mth.wrapDegrees((float) (Mth.atan2(way.z, way.x) * Mth.RAD_TO_DEG) - 90 - state.bodyRot);
+            state.asidePitch = (float) (-Mth.atan2(way.y, way.horizontalDistance()) * Mth.RAD_TO_DEG);
+        }
         state.eyeLit = !asleep(state.action) && (state.action != Action.WAKING || state.actionTicks >= EYE_LIGHTS) && state.deathTime < DEATH_KNEELS;
         // Falling it doesn't flash red as the hurt do
         if (state.deathTime > 0)
@@ -173,9 +184,10 @@ public class KernacianMessRender extends MobRenderer<KernacianMess, KernacianMes
         state.venting = mess.venting() / (float) VENTING_TICKS;
         state.cutWindup = MessTactics.windup(Action.TWIN_CUT, state.coreOpen);
         state.hammerWindup = MessTactics.windup(Action.HAMMER, state.coreOpen);
+        state.spinWindup = MessTactics.windup(Action.SPIN_CUT, state.coreOpen);
         state.crouchTicks = MessTactics.windup(Action.CROUCH, state.coreOpen);
         state.heat = heat(state, mess.tickCount - mess.cooledSeenAt + partialTicks);
-        state.swish = state.action == Action.TWIN_CUT ? swish(state) : new float[0][][];
+        state.swish = state.action == Action.TWIN_CUT || state.action == Action.SPIN_CUT ? swish(state) : new float[0][][];
         float open = state.action == Action.OPENING ? eased((state.actionTicks - FIRST_LEAF) / (CORE_FULL - FIRST_LEAF)) : state.coreOpen ? Mth.lerp(eased(state.iris), SHUT_GLOW, 1) : 0;
         state.coreGlow = open * (state.venting > 0 ? Mth.lerp(state.venting, 1, VENTING_GLOW) : 1);
         if (state.deathTime > 0)
@@ -284,6 +296,7 @@ public class KernacianMessRender extends MobRenderer<KernacianMess, KernacianMes
     {
         past.action = state.action;
         past.cutWindup = state.cutWindup;
+        past.spinWindup = state.spinWindup;
         past.coreOpen = state.coreOpen;
         past.reloadTicks = state.reloadTicks;
         past.ageInTicks = state.ageInTicks;
@@ -309,10 +322,15 @@ public class KernacianMessRender extends MobRenderer<KernacianMess, KernacianMes
     {
         super.submit(state, poseStack, collector, camera);
         float t = state.actionTicks;
-        if (state.action == Action.ARBALEST && t < ARBALEST_AIM)
+        if (state.action == Action.ARBALEST && t < ARBALEST_AIM && state.deathTime == 0)
             SecurityBeams.submitAim(poseStack, collector, state.muzzle, state.spot, t > ARBALEST_AIM - 6, state.ageInTicks);
+        if (state.asideTicks >= 0 && state.asideTicks < ARBALEST_AIM)
+            SecurityBeams.submitAim(poseStack, collector, state.asideMuzzle, state.asideSpot, state.asideTicks > ARBALEST_AIM - ASIDE_LOCK, state.ageInTicks);
         if (state.tracer > 0)
-            SecurityBeams.submitTracer(poseStack, collector, state.muzzle, state.spot, state.tracer);
+            SecurityBeams.submitTracer(poseStack, collector, state.tracerAside ? state.asideMuzzle : state.muzzle, state.tracerAside ? state.asideSpot : state.spot, state.tracer);
+        // How far its blades will reach all round it, drawn in to that as it winds up
+        if (state.action == Action.SPIN_CUT && t < state.spinWindup)
+            ring(poseStack, collector, Vec3.ZERO, Mth.lerp(t / state.spinWindup, (float) TWIN_CUT_REACH + 0.8F, (float) TWIN_CUT_REACH), HAMMER_MARK);
         if (state.action == Action.HAMMER)
         {
             float windup = state.hammerWindup;

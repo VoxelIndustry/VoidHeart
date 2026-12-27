@@ -62,6 +62,7 @@ final class AtelierCommands
                         .then(literal("slay").executes(context -> mess(context, "slay")))
                         .then(literal("reset").executes(context -> mess(context, "reset")))
                         .then(literal("cut").executes(context -> mess(context, "cut")))
+                        .then(literal("spin").executes(context -> mess(context, "spin")))
                         .then(literal("hammer").executes(context -> mess(context, "hammer")))
                         .then(literal("arbalest").executes(context -> mess(context, "arbalest")))
                         .then(literal("leap").executes(context -> mess(context, "leap")))
@@ -175,6 +176,7 @@ final class AtelierCommands
                 yield true;
             }
             case "cut" -> mess.perform(MessTactics.Action.TWIN_CUT);
+            case "spin" -> mess.perform(MessTactics.Action.SPIN_CUT);
             case "hammer" -> mess.perform(MessTactics.Action.HAMMER);
             case "arbalest" -> mess.perform(MessTactics.Action.ARBALEST);
             case "beam" -> mess.perform(MessTactics.Action.BEAM);

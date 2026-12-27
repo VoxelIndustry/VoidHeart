@@ -87,6 +87,8 @@ public class KernacianMess extends Automaton implements PartyBoss
 
     /** The entity event that tells clients a bolt flew, to the spot synced with it. */
     public static final byte LOOSED = 71;
+    /** As {@link #LOOSED}, for a bolt loosed aside at a second fighter while its other arms were at work. */
+    public static final byte LOOSED_ASIDE = 73;
 
     private static final EntityDataAccessor<Integer> DATA_ACTION = SynchedEntityData.defineId(KernacianMess.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Vector3fc> DATA_SPOT = SynchedEntityData.defineId(KernacianMess.class, EntityDataSerializers.VECTOR3);
@@ -95,6 +97,9 @@ public class KernacianMess extends Automaton implements PartyBoss
     private static final EntityDataAccessor<Integer> DATA_VENTING = SynchedEntityData.defineId(KernacianMess.class, EntityDataSerializers.INT);
     /** The middle of the star chart it keeps to, over its floor, which clients find its vents round; far below the world until known. */
     private static final EntityDataAccessor<Vector3fc> DATA_CHART = SynchedEntityData.defineId(KernacianMess.class, EntityDataSerializers.VECTOR3);
+    /** Whether its arbalest is out aside at a second fighter, and where that line ends. */
+    private static final EntityDataAccessor<Boolean> DATA_ASIDE = SynchedEntityData.defineId(KernacianMess.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Vector3fc> DATA_ASIDE_SPOT = SynchedEntityData.defineId(KernacianMess.class, EntityDataSerializers.VECTOR3);
     private static final Vector3f UNKNOWN_CHART = new Vector3f(0, -10000, 0);
     /** The entity event that tells clients a landing set every broken tile venting at once. */
     public static final byte BURST = 72;
@@ -139,6 +144,8 @@ public class KernacianMess extends Automaton implements PartyBoss
     private final ServerBossEvent bossEvent = new ServerBossEvent(UUID.randomUUID(), getDisplayName(), BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.NOTCHED_10);
     private final LongOpenHashSet broken = new LongOpenHashSet();
     private final Set<UUID> caughtByRing = new HashSet<>();
+    /** Whom its spin has struck this half turn, so running round with a blade isn't struck by it twice. */
+    private final Set<UUID> cutThisHalfTurn = new HashSet<>();
 
     private int actionTicks;
     private @Nullable Vec3 centre;
@@ -154,6 +161,9 @@ public class KernacianMess extends Automaton implements PartyBoss
     private Vec3 heldAt = Vec3.ZERO;
     /** Whether its blades clear what is built all round it, as its way out may lie round its gantry rather than straight at its target. */
     private boolean cutsRound;
+    /** Whom its arbalest is out aside at, and for how many ticks it has been. */
+    private @Nullable Player asideTarget;
+    private int asideTicks;
     private Vec3 leapFrom = Vec3.ZERO;
     private Vec3 leapTo = Vec3.ZERO;
     private int beamCooldown;
@@ -178,6 +188,9 @@ public class KernacianMess extends Automaton implements PartyBoss
     /** On the client: when it saw its action last change, by its own tick count, so poses run from what it saw. */
     public int actionSeenAt;
     public int loosedSeenAt = Integer.MIN_VALUE;
+    /** Whether the bolt it last saw fly went aside, and when it saw the arbalest go out aside, by its own tick count. */
+    public boolean loosedAside;
+    public int asideSeenAt;
     /** When it saw a hammer blow or a landing end, from which its hammer cools. */
     public int cooledSeenAt = -100_000;
     private Action seenAction = Action.DORMANT;
@@ -231,6 +244,8 @@ public class KernacianMess extends Automaton implements PartyBoss
         builder.define(DATA_CORE_OPEN, false);
         builder.define(DATA_VENTING, 0);
         builder.define(DATA_CHART, UNKNOWN_CHART);
+        builder.define(DATA_ASIDE, false);
+        builder.define(DATA_ASIDE_SPOT, new Vector3f());
     }
 
     @Override
@@ -253,6 +268,19 @@ public class KernacianMess extends Automaton implements PartyBoss
     public Vec3 spot()
     {
         var spot = entityData.get(DATA_SPOT);
+        return new Vec3(spot.x(), spot.y(), spot.z());
+    }
+
+    /** @return whether its arbalest is out aside at a second fighter */
+    public boolean aimsAside()
+    {
+        return entityData.get(DATA_ASIDE);
+    }
+
+    /** @return where its line aside ends, or where the bolt it loosed along it struck */
+    public Vec3 asideSpot()
+    {
+        var spot = entityData.get(DATA_ASIDE_SPOT);
         return new Vec3(spot.x(), spot.y(), spot.z());
     }
 
@@ -345,6 +373,8 @@ public class KernacianMess extends Automaton implements PartyBoss
     public void onSyncedDataUpdated(EntityDataAccessor<?> accessor)
     {
         super.onSyncedDataUpdated(accessor);
+        if (DATA_ASIDE.equals(accessor) && aimsAside())
+            asideSeenAt = tickCount;
         if (DATA_ACTION.equals(accessor))
         {
             if (seenAction == Action.HAMMER || seenAction == Action.WEDGED)
@@ -428,8 +458,11 @@ public class KernacianMess extends Automaton implements PartyBoss
     {
         if (event == BURST)
             burstSeenAt = level().getGameTime();
-        else if (event == LOOSED)
+        else if (event == LOOSED || event == LOOSED_ASIDE)
+        {
             loosedSeenAt = tickCount;
+            loosedAside = event == LOOSED_ASIDE;
+        }
         else
             super.handleEntityEvent(event);
     }
@@ -535,6 +568,7 @@ public class KernacianMess extends Automaton implements PartyBoss
             }
             case STALKING -> stalk(level, target);
             case TWIN_CUT -> twinCut(level, target);
+            case SPIN_CUT -> spinCut(level, target);
             case HAMMER -> hammer(level);
             case ARBALEST -> arbalest(level, target);
             case CROUCH -> crouch(level, target);
@@ -548,6 +582,7 @@ public class KernacianMess extends Automaton implements PartyBoss
             case BEAM -> beam(level, target);
             case RETURNING -> returning();
         }
+        shootAside(level, target);
         watchTheChart(level);
         keepOnTheChart();
         FightParties.tick(this);
@@ -620,6 +655,8 @@ public class KernacianMess extends Automaton implements PartyBoss
         outOfReach = reachable ? 0 : outOfReach + 1;
         var next = MessTactics.choose(new MessTactics.Situation(distance, onFloor, sinceLeap, leapInterval, outOfReach, twinCutCooldown == 0, hammerCooldown == 0,
                 reloadTicks() == 0, favourHammer, coreOpen(), beamCooldown == 0, venting() > 0, underGantry(), isBarred(level, target), held >= SHUT_IN_TICKS));
+        if (next == Action.TWIN_CUT && isSurrounded(level, target))
+            next = Action.SPIN_CUT;
         if (next != Action.STALKING)
         {
             start(level, next, target);
@@ -750,7 +787,7 @@ public class KernacianMess extends Automaton implements PartyBoss
     private void start(ServerLevel level, Action action, LivingEntity target)
     {
         getNavigation().stop();
-        cutsRound = held >= HELD_TICKS;
+        cutsRound = held >= HELD_TICKS || action == Action.SPIN_CUT;
         // A shot or a beam gets it no further out of what holds it, and a hammer blow only clears what lies ahead, so the next cut still goes all round
         if (action != Action.ARBALEST && action != Action.BEAM && action != Action.HAMMER)
             held = 0;
@@ -770,6 +807,12 @@ public class KernacianMess extends Automaton implements PartyBoss
             {
                 favourHammer = true;
                 faceTowards(target);
+            }
+            case SPIN_CUT ->
+            {
+                favourHammer = true;
+                faceTowards(target);
+                level.playSound(null, blockPosition(), SoundEvents.PISTON_CONTRACT, SoundSource.HOSTILE, 2, 0.4F);
             }
             case ARBALEST -> spot(target.getBoundingBox().getCenter());
             case CROUCH -> steam(level, STEAM_PUFFS);
@@ -808,6 +851,100 @@ public class KernacianMess extends Automaton implements PartyBoss
             twinCutCooldown = TWIN_CUT_COOLDOWN;
             act(Action.STALKING);
         }
+    }
+
+    /**
+     * @return whether someone else fighting it stands in its blades' reach where a cut at its target would miss them. While its core vents it is
+     * worn out, and only cuts ahead.
+     */
+    private boolean isSurrounded(ServerLevel level, LivingEntity target)
+    {
+        if (venting() > 0)
+            return false;
+        float yaw = yawTo(target);
+        return !level.getEntitiesOfClass(Player.class, getBoundingBox().inflate(TWIN_CUT_REACH, 1, TWIN_CUT_REACH), player -> player != target && valid(player)
+                && horizontal(player) <= TWIN_CUT_REACH && !MessTactics.inCut(yaw, player.getX() - getX(), player.getZ() - getZ())).isEmpty();
+    }
+
+    /** Swords held straight out, it turns all the way round at the waist. It faces where it did as it began, so stepping back is the way out. */
+    private void spinCut(ServerLevel level, @Nullable LivingEntity target)
+    {
+        int turning = actionTicks - windup(Action.SPIN_CUT);
+        if (turning == 1)
+            fell(level, target);
+        if (turning >= 1 && turning <= SPIN_TICKS)
+        {
+            if (turning % (SPIN_TICKS / 2) == 1)
+            {
+                cutThisHalfTurn.clear();
+                level.playSound(null, blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 2, 0.5F);
+            }
+            for (var body : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(TWIN_CUT_REACH, 1, TWIN_CUT_REACH), this::canStrike))
+            {
+                if (!MessTactics.passedBySpin(getYRot(), body.getX() - getX(), body.getZ() - getZ(), turning) || !cutThisHalfTurn.add(body.getUUID()))
+                    continue;
+                body.damageCooldownTime = 0;
+                body.hurtServer(level, damageSources().mobAttack(this), TWIN_CUT_DAMAGE);
+            }
+        }
+        if (actionTicks >= MessTactics.duration(Action.SPIN_CUT, coreOpen()))
+        {
+            twinCutCooldown = TWIN_CUT_COOLDOWN;
+            act(Action.STALKING);
+        }
+    }
+
+    /**
+     * Against a party its arbalest arm works on its own: as its swords or its hammer start on one of them, it goes out aside at another, shows its
+     * line, holds it still a moment and looses. It lets the shot go once the blow it goes with is over or broken off, or once its line lies where
+     * that arm can't turn.
+     */
+    private void shootAside(ServerLevel level, @Nullable LivingEntity target)
+    {
+        boolean striking = action() == Action.TWIN_CUT || action() == Action.HAMMER;
+        if (asideTicks == 0)
+        {
+            if (!striking || actionTicks > 1 || target == null || reloadTicks() > 0 || fightParty().size() < ASIDE_PARTY)
+                return;
+            asideTarget = asideTarget(level, target);
+            if (asideTarget == null)
+                return;
+            level.playSound(null, blockPosition(), SoundEvents.CROSSBOW_LOADING_END.value(), SoundSource.HOSTILE, 2, 0.6F);
+            asideSpot(asideTarget.getBoundingBox().getCenter());
+            entityData.set(DATA_ASIDE, true);
+        }
+        asideTicks++;
+        boolean aiming = asideTicks <= ARBALEST_AIM;
+        if (asideTicks <= ARBALEST_AIM - ASIDE_LOCK && asideTarget != null)
+            asideSpot(asideTarget.getBoundingBox().getCenter());
+        var line = asideSpot().subtract(position());
+        if (!striking || asideTicks > ARBALEST_AIM + ARBALEST_RECOVER
+            || aiming && (asideTarget == null || !valid(asideTarget) || !MessTactics.inArbalestArc(getYRot(), line.x, line.z)))
+        {
+            asideTicks = 0;
+            asideTarget = null;
+            entityData.set(DATA_ASIDE, false);
+            return;
+        }
+        if (asideTicks == ARBALEST_AIM)
+        {
+            asideSpot(loose(level, position().add(asideMuzzleOffset(getYRot(), asideSpot().subtract(position()))), asideSpot()));
+            level.broadcastEntityEvent(this, LOOSED_ASIDE);
+        }
+    }
+
+    /** @return the farthest other fighter its arbalest arm can turn to and see, as those hanging back are safe from the rest of it */
+    private @Nullable Player asideTarget(ServerLevel level, LivingEntity target)
+    {
+        var players = level.getEntitiesOfClass(Player.class, getBoundingBox().inflate(ARBALEST_MAX), player -> player != target && valid(player)
+                && horizontal(player) >= ARBALEST_OFF_FLOOR_MIN && horizontal(player) <= ARBALEST_MAX
+                && MessTactics.inArbalestArc(getYRot(), player.getX() - getX(), player.getZ() - getZ()) && hasLineOfSight(player));
+        return players.stream().max(java.util.Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
+    }
+
+    private void asideSpot(Vec3 spot)
+    {
+        entityData.set(DATA_ASIDE_SPOT, new Vector3f((float) spot.x, (float) spot.y, (float) spot.z));
     }
 
     private void hammer(ServerLevel level)
@@ -857,16 +994,22 @@ public class KernacianMess extends Automaton implements PartyBoss
             spot(target.getBoundingBox().getCenter());
         }
         if (actionTicks == ARBALEST_AIM)
-            loose(level);
+        {
+            spot(loose(level, muzzle(), spot()));
+            level.broadcastEntityEvent(this, LOOSED);
+        }
         if (actionTicks >= MessTactics.duration(Action.ARBALEST, coreOpen()))
             act(Action.STALKING);
     }
 
-    /** Looses a bolt along the line it showed, which goes through a built wall's first blocks. A raised shield stops it but is knocked out of use for a moment. */
-    private void loose(ServerLevel level)
+    /**
+     * Looses a bolt along the line it showed, which goes through a built wall's first blocks. A raised shield stops it but is knocked out of use for
+     * a moment.
+     *
+     * @return where the bolt stopped
+     */
+    private Vec3 loose(ServerLevel level, Vec3 muzzle, Vec3 aim)
     {
-        var muzzle = muzzle();
-        var aim = spot();
         level.playSound(null, BlockPos.containing(muzzle), SoundEvents.CROSSBOW_SHOOT, SoundSource.HOSTILE, 2, 0.5F);
         UnderwayShots.puff(level, muzzle);
         var way = aim.subtract(muzzle);
@@ -887,11 +1030,9 @@ public class KernacianMess extends Automaton implements PartyBoss
                 end = met.get();
             }
         }
-        spot(end);
-        level.broadcastEntityEvent(this, LOOSED);
         entityData.set(DATA_RELOAD, ARBALEST_RELOAD + ARBALEST_RECOVER);
         if (struck == null)
-            return;
+            return end;
         var source = damageSources().source(BOLT, this);
         if (struck.applyItemBlocking(level, source, ARBALEST_DAMAGE) > 0)
         {
@@ -899,9 +1040,10 @@ public class KernacianMess extends Automaton implements PartyBoss
             var blocks = shield == null ? null : shield.get(DataComponents.BLOCKS_ATTACKS);
             if (blocks != null)
                 blocks.disable(level, struck, ARBALEST_SHIELD_SECONDS, shield);
-            return;
+            return end;
         }
         struck.hurtServer(level, source, ARBALEST_DAMAGE);
+        return end;
     }
 
     private BlockHitResult clip(ServerLevel level, Vec3 from, Vec3 to)
@@ -1343,10 +1485,15 @@ public class KernacianMess extends Automaton implements PartyBoss
 
     private void faceTowards(LivingEntity target)
     {
-        float yaw = (float) (Mth.atan2(target.getZ() - getZ(), target.getX() - getX()) * Mth.RAD_TO_DEG) - 90;
+        float yaw = yawTo(target);
         setYRot(yaw);
         setYBodyRot(yaw);
         setYHeadRot(yaw);
+    }
+
+    private float yawTo(LivingEntity target)
+    {
+        return (float) (Mth.atan2(target.getZ() - getZ(), target.getX() - getX()) * Mth.RAD_TO_DEG) - 90;
     }
 
     private Vec3 muzzle()
@@ -1354,12 +1501,24 @@ public class KernacianMess extends Automaton implements PartyBoss
         return position().add(muzzleOffset(getYRot()));
     }
 
-    /** @return where the arbalest's muzzle lies from the feet of a Mess facing {@code yawDegrees} */
+    /** @return where the arbalest's muzzle lies from the feet of a Mess facing {@code yawDegrees}: ahead of its left shoulder, whose arm holds it */
     public static Vec3 muzzleOffset(double yawDegrees)
     {
         double yaw = Math.toRadians(yawDegrees);
         double forwardX = -Math.sin(yaw), forwardZ = Math.cos(yaw);
-        return new Vec3(forwardX * MUZZLE_AHEAD - forwardZ * MUZZLE_SIDE, MUZZLE_HEIGHT, forwardZ * MUZZLE_AHEAD + forwardX * MUZZLE_SIDE);
+        return new Vec3(forwardX * MUZZLE_AHEAD + forwardZ * MUZZLE_SIDE, MUZZLE_HEIGHT, forwardZ * MUZZLE_AHEAD - forwardX * MUZZLE_SIDE);
+    }
+
+    /**
+     * @return where the arbalest's muzzle lies from the feet of a Mess facing {@code yawDegrees} with that arm turned aside at {@code spot}, from its
+     * feet too: an arm's length from its left shoulder
+     */
+    public static Vec3 asideMuzzleOffset(double yawDegrees, Vec3 spot)
+    {
+        double yaw = Math.toRadians(yawDegrees);
+        var shoulder = new Vec3(Math.cos(yaw) * MUZZLE_SIDE, 0, Math.sin(yaw) * MUZZLE_SIDE);
+        var way = spot.subtract(shoulder).multiply(1, 0, 1);
+        return shoulder.add(way.normalize().scale(Math.min(MUZZLE_AHEAD, way.length() * 0.8))).add(0, MUZZLE_HEIGHT, 0);
     }
 
     /** @return whether a place lies on the star chart, where it may stand */

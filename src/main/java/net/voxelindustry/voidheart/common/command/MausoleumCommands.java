@@ -34,6 +34,7 @@ final class MausoleumCommands
     private static final SimpleCommandExceptionType NOT_IN_MAUSOLEUM = new SimpleCommandExceptionType(Component.literal("Not in a mausoleum"));
     private static final SimpleCommandExceptionType NO_MAUSOLEUM = new SimpleCommandExceptionType(Component.literal("No mausoleum has that number"));
     private static final SimpleCommandExceptionType NO_RIDER = new SimpleCommandExceptionType(Component.literal("No Dullahan rides here"));
+    private static final SimpleCommandExceptionType NO_PREY = new SimpleCommandExceptionType(Component.literal("The Dullahan sees no one in survival to charge"));
     private static final SimpleCommandExceptionType NO_ROOM = new SimpleCommandExceptionType(Component.literal("Every mausoleum is taken"));
 
     private MausoleumCommands()
@@ -49,6 +50,7 @@ final class MausoleumCommands
                                 .executes(MausoleumCommands::enter)))
                 .then(literal("leave").executes(MausoleumCommands::leave))
                 .then(literal("flame").executes(MausoleumCommands::flame))
+                .then(literal("charge").executes(MausoleumCommands::charge))
                 .then(literal("slay").executes(MausoleumCommands::slay))
                 .then(literal("reset").executes(MausoleumCommands::reset)));
     }
@@ -111,6 +113,23 @@ final class MausoleumCommands
             rider.release(player.level());
         }
         return 1;
+    }
+
+    /** Has the rider charge the farthest player in survival it sees, party or not. */
+    private static int charge(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        mausoleumOf(player);
+        var riders = riders(player);
+        if (riders.isEmpty())
+            throw NO_RIDER.create();
+        int charging = 0;
+        for (var rider : riders)
+            if (rider.startCharge(player.level()))
+                charging++;
+        if (charging == 0)
+            throw NO_PREY.create();
+        return charging;
     }
 
     private static int slay(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
