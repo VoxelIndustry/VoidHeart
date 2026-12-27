@@ -8,9 +8,9 @@ import net.voxelindustry.voidheart.common.world.VoidPocketState;
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * Folds open onto their placer's pocket, so only a player who has one may place them.
+ * Folds and Hoard Shelves open onto their placer's pocket, so only a player who has one may place them.
  */
-final class HoardPlacing
+public final class HoardPlacing
 {
     private HoardPlacing()
     {
@@ -19,7 +19,7 @@ final class HoardPlacing
     /**
      * @return whether the placer has a pocket; the client lets it through and the server decides
      */
-    static boolean mayPlace(BlockPlaceContext context)
+    public static boolean mayPlace(BlockPlaceContext context)
     {
         var player = context.getPlayer();
         if (player == null || !(context.getLevel() instanceof ServerLevel level))

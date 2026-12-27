@@ -27,7 +27,7 @@ public final class HoardPayloads
 
     public record Entry(ItemVariant variant, long count)
     {
-        static final StreamCodec<RegistryFriendlyByteBuf, Entry> STREAM_CODEC = StreamCodec.composite(
+        public static final StreamCodec<RegistryFriendlyByteBuf, Entry> STREAM_CODEC = StreamCodec.composite(
                 ItemVariant.PACKET_CODEC, Entry::variant,
                 ByteBufCodecs.VAR_LONG, Entry::count,
                 Entry::new);
