@@ -46,6 +46,17 @@ class AtelierWakingTest
         assertThat(waking.afterTheFight()).isNotEmpty();
     }
 
+    /** An atelier written before the vault's window has a lamp where it hangs now, which still lights with the rest of the vault. */
+    @Test
+    void theLampTheWindowReplacedStillLights()
+    {
+        assertThat(plan.takenLamps()).isNotEmpty().allSatisfy(lamp ->
+        {
+            assertThat(AtelierWaking.afterTheFight(lamp[0], lamp[1], lamp[2])).isTrue();
+            assertThat(waking.afterTheFight()).contains(new AtelierWaking.Event(AtelierWaking.Kind.LAMP, lamp[0], lamp[1], lamp[2], true));
+        });
+    }
+
     /** The power runs in from the door: the Hall of Instruments is lit before the factory, and the whole wave takes about five seconds. */
     @Test
     void itRunsInFromTheDoor()

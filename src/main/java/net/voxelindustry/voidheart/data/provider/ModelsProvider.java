@@ -194,6 +194,7 @@ public class ModelsProvider extends FabricModelProvider
         PalaceModels.generate(generator);
         DaedalusHazardModels.generate(generator);
         CathedralModels.generate(generator);
+        StainedGlassModels.generate(generator);
         VoidTempleModels.generate(generator);
         ForestModels.generate(generator);
         MycosisModels.generate(generator);

@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "condition": {
+            "type": "minecraft:match_block",
+            "blocks": "voidheart:heart_window",
+            "state": {
+              "tile": "0"
+            }
+          },
+          "name": "voidheart:heart_window"
+        }
+      ],
+      "rolls": 1
+    }
+  ]
+}

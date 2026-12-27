@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "voidheart:leaded_glass",
+  "result": {
+    "id": "voidheart:precentor_window"
+  }
+}

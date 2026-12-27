@@ -28,6 +28,10 @@ public enum AtelierMaterial
     ORRERY_ANCHOR,
     /** The grass of the study's garden beds, where asphodels grow. */
     SOIL,
+    /** The window over the vault's reward, set into its back wall. */
+    WINDOW,
+    /** The hollow behind that window, which an unseen light fills. */
+    WINDOW_HOLLOW,
     STAIRS_NORTH,
     STAIRS_EAST,
     STAIRS_SOUTH,

@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_leaded_glass": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:leaded_glass"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "voidheart:ferryman_window_from_leaded_glass_stonecutting"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_leaded_glass"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "voidheart:ferryman_window_from_leaded_glass_stonecutting"
+    ]
+  }
+}

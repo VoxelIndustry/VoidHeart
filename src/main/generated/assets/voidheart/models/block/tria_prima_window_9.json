@@ -1,0 +1,112 @@
+{
+  "ambientocclusion": false,
+  "elements": [
+    {
+      "faces": {
+        "north": {
+          "texture": "#window",
+          "uv": [
+            16.0,
+            2.6666667,
+            8.0,
+            5.3333335
+          ]
+        },
+        "south": {
+          "texture": "#window",
+          "uv": [
+            8.0,
+            2.6666667,
+            16.0,
+            5.3333335
+          ]
+        }
+      },
+      "from": [
+        0.0,
+        0.0,
+        8.0
+      ],
+      "shade": false,
+      "to": [
+        16.0,
+        16.0,
+        8.0
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#came",
+          "uv": [
+            15.0,
+            7.0,
+            16.0,
+            9.0
+          ]
+        },
+        "east": {
+          "texture": "#came",
+          "uv": [
+            7.0,
+            0.0,
+            9.0,
+            16.0
+          ]
+        },
+        "north": {
+          "texture": "#came",
+          "uv": [
+            15.0,
+            0.0,
+            16.0,
+            16.0
+          ]
+        },
+        "south": {
+          "texture": "#came",
+          "uv": [
+            15.0,
+            0.0,
+            16.0,
+            16.0
+          ]
+        },
+        "up": {
+          "texture": "#came",
+          "uv": [
+            15.0,
+            7.0,
+            16.0,
+            9.0
+          ]
+        },
+        "west": {
+          "texture": "#came",
+          "uv": [
+            7.0,
+            0.0,
+            9.0,
+            16.0
+          ]
+        }
+      },
+      "from": [
+        15.0,
+        0.0,
+        7.0
+      ],
+      "shade": false,
+      "to": [
+        16.0,
+        16.0,
+        9.0
+      ]
+    }
+  ],
+  "textures": {
+    "came": "voidheart:block/stained_glass/came",
+    "particle": "voidheart:block/stained_glass/tria_prima",
+    "window": "voidheart:block/stained_glass/tria_prima"
+  }
+}

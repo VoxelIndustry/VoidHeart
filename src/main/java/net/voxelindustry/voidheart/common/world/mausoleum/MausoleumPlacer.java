@@ -11,8 +11,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.voxelindustry.voidheart.common.content.mausoleum.SarcophagusBlock;
 import net.voxelindustry.voidheart.common.content.shroud.ShroudAltarBlock;
+import net.voxelindustry.voidheart.common.content.stainedglass.StainedGlassContent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
+import net.voxelindustry.voidheart.common.world.daedalus.Compass;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusHash;
 import net.voxelindustry.voidheart.common.world.daedalus.ShroudBlocks;
 import net.voxelindustry.voidheart.common.world.daedalus.ShroudGate;
@@ -26,6 +28,7 @@ public final class MausoleumPlacer
 {
     private static final long SALT  = 0x4D4155534FL;
     private static final int  FLAGS = Block.UPDATE_CLIENTS;
+    private static final int  WINDOW_LIGHT = 12;
 
     private static final Cache<Long, MausoleumPlan> PLANS = CacheBuilder.newBuilder().maximumSize(4).build();
 
@@ -86,6 +89,15 @@ public final class MausoleumPlacer
                 }
             }
         }
+        for (var window : MausoleumPlan.WINDOWS)
+            window.forEach((x, y, z, tile) ->
+            {
+                if (x >= x0 && x < x1 && z >= z0 && z < z1)
+                    StainedGlassContent.hang(chunk, origin.offset(x, y, z), StainedGlassContent.state(window, window.facing(), tile));
+                int behindX = x - Compass.dx(window.facing()), behindZ = z - Compass.dz(window.facing());
+                if (behindX >= x0 && behindX < x1 && behindZ >= z0 && behindZ < z1)
+                    chunk.setBlockState(origin.offset(behindX, y, behindZ), StainedGlassContent.glow(WINDOW_LIGHT), 0);
+            });
         placeGate(level, origin, minX, minZ);
         for (var orb : plan.orbs())
         {

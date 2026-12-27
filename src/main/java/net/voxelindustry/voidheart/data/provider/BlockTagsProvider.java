@@ -83,6 +83,10 @@ public class BlockTagsProvider extends FabricTagsProvider.BlockTagsProvider
                 net.voxelindustry.voidheart.common.content.geode.GeodeContent.CANOPY_GLASS,
                 net.voxelindustry.voidheart.common.content.geode.GeodeContent.CANOPY_GLASS_PANE))
             pickaxeMineable.add(crystal.builtInRegistryHolder().key());
+        pickaxeMineable.add(net.voxelindustry.voidheart.common.content.stainedglass.StainedGlassContent.LEADED_GLASS.builtInRegistryHolder().key());
+        pickaxeMineable.add(net.voxelindustry.voidheart.common.content.stainedglass.StainedGlassContent.LEADED_GLASS_PANE.builtInRegistryHolder().key());
+        for (var window : net.voxelindustry.voidheart.common.content.stainedglass.StainedGlass.ALL)
+            pickaxeMineable.add(net.voxelindustry.voidheart.common.content.stainedglass.StainedGlassContent.window(window).builtInRegistryHolder().key());
 
         builder(BlockTags.MINEABLE_WITH_HOE)
                 .setReplace(false)
