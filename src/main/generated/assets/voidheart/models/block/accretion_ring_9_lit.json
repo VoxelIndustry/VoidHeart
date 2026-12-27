@@ -1,0 +1,169 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#rim"
+        },
+        "east": {
+          "texture": "#rim"
+        },
+        "up": {
+          "texture": "#rim"
+        },
+        "west": {
+          "texture": "#rim"
+        }
+      },
+      "from": [
+        8,
+        2,
+        0
+      ],
+      "to": [
+        16,
+        5,
+        16
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#body"
+        },
+        "east": {
+          "texture": "#body"
+        },
+        "up": {
+          "texture": "#body"
+        },
+        "west": {
+          "texture": "#body"
+        }
+      },
+      "from": [
+        10,
+        5,
+        0
+      ],
+      "to": [
+        14,
+        7,
+        16
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#metal"
+        },
+        "east": {
+          "texture": "#metal"
+        },
+        "up": {
+          "texture": "#metal"
+        },
+        "west": {
+          "texture": "#metal"
+        }
+      },
+      "from": [
+        12,
+        7,
+        0
+      ],
+      "to": [
+        15,
+        9,
+        16
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#channel"
+        },
+        "east": {
+          "texture": "#channel"
+        },
+        "up": {
+          "texture": "#channel"
+        },
+        "west": {
+          "texture": "#channel"
+        }
+      },
+      "from": [
+        9,
+        7,
+        0
+      ],
+      "light_emission": 15,
+      "to": [
+        12,
+        9,
+        16
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#body"
+        },
+        "east": {
+          "texture": "#body"
+        },
+        "up": {
+          "texture": "#body"
+        },
+        "west": {
+          "texture": "#body"
+        }
+      },
+      "from": [
+        10,
+        9,
+        0
+      ],
+      "to": [
+        14,
+        11,
+        16
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#rim"
+        },
+        "east": {
+          "texture": "#rim"
+        },
+        "up": {
+          "texture": "#rim"
+        },
+        "west": {
+          "texture": "#rim"
+        }
+      },
+      "from": [
+        8,
+        11,
+        0
+      ],
+      "to": [
+        16,
+        14,
+        16
+      ]
+    }
+  ],
+  "textures": {
+    "body": "voidheart:block/accretion_ring_body",
+    "channel": "voidheart:block/accretion_ring_channel_lit",
+    "metal": "voidheart:block/accretion_ring_metal",
+    "particle": "voidheart:block/accretion_ring_top",
+    "rim": "voidheart:block/accretion_ring_rim"
+  }
+}

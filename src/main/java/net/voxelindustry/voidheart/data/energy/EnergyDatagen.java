@@ -73,6 +73,7 @@ public final class EnergyDatagen
         net.voxelindustry.voidheart.common.content.creation.CreationDatagen.blockModels(generators);
         net.voxelindustry.voidheart.common.content.abysswell.WellDatagen.blockModels(generators);
         net.voxelindustry.voidheart.common.content.star.nursery.NurseryDatagen.blockModels(generators);
+        net.voxelindustry.voidheart.common.content.altar.ring.RingDatagen.blockModels(generators);
     }
 
     public static void itemModels(ItemModelGenerators generators)
@@ -160,6 +161,7 @@ public final class EnergyDatagen
         net.voxelindustry.voidheart.common.content.creation.CreationDatagen.loot(loot);
         net.voxelindustry.voidheart.common.content.abysswell.WellDatagen.loot(loot);
         net.voxelindustry.voidheart.common.content.star.nursery.NurseryDatagen.loot(loot);
+        net.voxelindustry.voidheart.common.content.altar.ring.RingDatagen.loot(loot);
     }
 
     public static void tags(EnergyTags tags)

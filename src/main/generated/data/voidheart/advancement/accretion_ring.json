@@ -1,0 +1,33 @@
+{
+  "parent": "voidheart:void_furnace",
+  "criteria": {
+    "accretion_ring": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:accretion_ring"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.accretion_ring.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "voidheart:accretion_ring"
+    },
+    "title": {
+      "translate": "advancements.voidheart.accretion_ring.title"
+    }
+  },
+  "requirements": [
+    [
+      "accretion_ring"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

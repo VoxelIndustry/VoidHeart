@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "voidheart:block/accretion_ring_top",
+    "side": "voidheart:block/accretion_ring_side"
+  }
+}

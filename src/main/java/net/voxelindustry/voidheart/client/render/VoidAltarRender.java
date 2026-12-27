@@ -17,6 +17,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.render.altar.AltarRiftRender;
+import net.voxelindustry.voidheart.client.render.altar.AltarRingRender;
 import net.voxelindustry.voidheart.client.render.state.VoidAltarRenderState;
 import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.client.util.MathUtil;
@@ -83,6 +84,8 @@ public class VoidAltarRender implements BlockEntityRenderer<VoidAltarTile, VoidA
 
         AltarRiftRender.extract(altar, state, partialTicks, cameraPosition, Minecraft.getInstance().gameRenderer.mainCamera().rotation());
 
+        AltarRingRender.extract(altar, state, partialTicks);
+
         var output = altar.getClientRecipeOutput();
         state.outputCount = output.getCount();
         state.choices = altar.getClientChoices();
@@ -101,6 +104,15 @@ public class VoidAltarRender implements BlockEntityRenderer<VoidAltarTile, VoidA
         }
     }
 
+    /**
+     * The rift and the ring stand well over the altar, and are seen when it isn't.
+     */
+    @Override
+    public boolean shouldRenderOffScreen()
+    {
+        return true;
+    }
+
     @Override
     public void submit(VoidAltarRenderState state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera)
     {
@@ -110,6 +122,7 @@ public class VoidAltarRender implements BlockEntityRenderer<VoidAltarTile, VoidA
 
         AltarRiftRender.submitRift(state, poseStack, collector, camera.orientation);
         AltarRiftRender.submitWorld(state, poseStack, collector);
+        AltarRingRender.submit(state, poseStack, collector, camera);
 
         if (state.drinking && state.drinkFill > 0)
             collector.submitCustomGeometry(poseStack, RenderTypes.beaconBeam(VoidBeamRender.VEIL_TEXTURE, true),

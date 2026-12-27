@@ -10290,6 +10290,28 @@
       }
     ]
   },
+  "block.accretion_ring.form": {
+    "subtitle": "subtitles.voidheart.block.accretion_ring.form",
+    "sounds": [
+      {
+        "name": "minecraft:block.vault.activate",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.9
+      }
+    ]
+  },
+  "block.accretion_ring.part": {
+    "subtitle": "subtitles.voidheart.block.accretion_ring.part",
+    "sounds": [
+      {
+        "name": "minecraft:block.vault.deactivate",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.9
+      }
+    ]
+  },
   "block.abyss_well.form": {
     "subtitle": "subtitles.voidheart.block.abyss_well.form",
     "sounds": [

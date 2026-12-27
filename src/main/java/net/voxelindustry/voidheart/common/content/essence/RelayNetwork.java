@@ -6,6 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.altar.ring.RingBalance;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayDeque;
@@ -120,7 +121,7 @@ public final class RelayNetwork
             if (source.store() instanceof IEssenceReceiver store)
             {
                 var budget = Math.min(TRANSFER_AMOUNT, store.amountOf(aspect));
-                var sent = feedMachines(level, relays, flows, flowCarries, source, budget, amount -> store.extract(aspect, amount));
+                var sent = feedMachines(level, relays, flows, flowCarries, source, budget, store.amountOf(aspect), amount -> store.extract(aspect, amount));
                 if (store.empties())
                     emptyInto(level, relays, flows, flowCarries, source, store, budget - sent);
                 continue;
@@ -136,7 +137,8 @@ public final class RelayNetwork
             // A collector feeds machines, and fills a store with whatever of its route it has left
             var collectorPos = source.pos();
             var budget = Math.min(TRANSFER_AMOUNT, collector.storage().amount());
-            var sent = feedMachines(level, relays, flows, flowCarries, source, budget, amount -> collector.storage().drain(aspect, amount));
+            var sent = feedMachines(level, relays, flows, flowCarries, source, budget, collector.storage().amount(),
+                    amount -> collector.storage().drain(aspect, amount));
 
             var left = budget - sent;
             var path = left > 0 ? findPath(level, relays, flowCarries, source.linked(), aspect, receiver -> receiver.isStore() && receiver.spaceFor(aspect) > 0) : null;
@@ -197,7 +199,7 @@ public final class RelayNetwork
     {
         var aspect = source.aspect();
         var budget = Math.min(TRANSFER_AMOUNT, yielder.yields(aspect));
-        var sent = feedMachines(level, relays, flows, carries, source, budget, amount -> yielder.drainYield(aspect, amount));
+        var sent = feedMachines(level, relays, flows, carries, source, budget, yielder.yields(aspect), amount -> yielder.drainYield(aspect, amount));
         var left = budget - sent;
         if (left <= 0)
             return;
@@ -243,11 +245,12 @@ public final class RelayNetwork
      * Shares up to a route's worth of one aspect from a source among every machine it reaches with room for it, through relays free or already
      * carrying that aspect, and shows it flowing to each.
      *
-     * @param take draws an amount out of the source
-     * @return amount sent
+     * @param stock all the source holds, which a machine drawing harder than others takes from past the budget
+     * @param take  draws an amount out of the source
+     * @return amount sent, past the budget where such a machine drew on it
      */
     private static int feedMachines(Level level, Map<BlockPos, RavenousRelayTile> relays, Map<BlockPos, Flow> flows,
-                                    BiPredicate<BlockPos, EssenceType> carries, Source source, int budget, IntUnaryOperator take)
+                                    BiPredicate<BlockPos, EssenceType> carries, Source source, int budget, int stock, IntUnaryOperator take)
     {
         if (budget <= 0)
             return 0;
@@ -263,14 +266,17 @@ public final class RelayNetwork
         var shares = RelayShares.split(budget, spaces);
 
         var sent = 0;
+        var spare = stock - budget;
         for (var i = 0; i < shares.length; i++)
         {
             if (shares[i] <= 0)
                 continue;
             var path = paths.get(i);
-            var received = path.receiver().receive(aspect, shares[i]);
+            var extra = RingBalance.extraPull(shares[i], path.receiver().pull(), spaces[i], spare);
+            var received = path.receiver().receive(aspect, shares[i] + extra);
             if (received <= 0)
                 continue;
+            spare -= Math.max(0, received - shares[i]);
             take.applyAsInt(received);
             sent += received;
             showFlow(flows, path, sourcePos, aspect);

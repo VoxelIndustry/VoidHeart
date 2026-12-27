@@ -31,6 +31,7 @@ import net.voxelindustry.voidheart.common.advancement.Milestone;
 import net.voxelindustry.voidheart.common.advancement.MilestoneTrigger;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationContent;
 import net.voxelindustry.voidheart.common.content.abysswell.WellContent;
+import net.voxelindustry.voidheart.common.content.altar.ring.RingContent;
 import net.voxelindustry.voidheart.common.content.allicium.AlliciumContent;
 import net.voxelindustry.voidheart.common.content.armor.VoidArmorContent;
 import net.voxelindustry.voidheart.common.content.backportal.BackPortalContent;
@@ -167,7 +168,8 @@ public class AdvancementsProvider extends FabricAdvancementProvider
 
         var relay = task(pocket, "ravenous_relay", VoidHeartBlocks.RAVENOUS_RELAY, TASK, has(VoidHeartBlocks.RAVENOUS_RELAY));
         task(relay, "wrought_anchor", VoidHeartBlocks.WROUGHT_ANCHOR, TASK, has(VoidHeartBlocks.WROUGHT_ANCHOR));
-        task(relay, "void_furnace", VoidFurnaceContent.VOID_FURNACE, TASK, has(VoidFurnaceContent.VOID_FURNACE));
+        var furnace = task(relay, "void_furnace", VoidFurnaceContent.VOID_FURNACE, TASK, has(VoidFurnaceContent.VOID_FURNACE));
+        task(furnace, "accretion_ring", RingContent.ACCRETION_RING, GOAL, has(RingContent.ACCRETION_RING));
         task(relay, "gnawer", GnawerContent.GNAWER, TASK, has(GnawerContent.GNAWER));
         task(relay, "reverse_field_fold", FoldContent.REVERSE_FIELD_FOLD, TASK, has(FoldContent.REVERSE_FIELD_FOLD));
         var infestation = task(relay, "infestation_cleared", VoidHeartBlocks.VILE_FLESH, GOAL, reached(Milestone.INFESTATION_CLEARED));

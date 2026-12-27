@@ -204,6 +204,7 @@
       "net.voxelindustry.voidheart.gametest.ForgeRelaySupplyClientTest",
       "net.voxelindustry.voidheart.gametest.StationFoundationsClientTest",
       "net.voxelindustry.voidheart.gametest.AltarEssenceClientTest",
+      "net.voxelindustry.voidheart.gametest.AccretionRingClientTest",
       "net.voxelindustry.voidheart.gametest.DirectFeedClientTest",
       "net.voxelindustry.voidheart.gametest.AltarRiteClientTest",
       "net.voxelindustry.voidheart.gametest.AltarTransmutationClientTest",
