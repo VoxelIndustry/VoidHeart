@@ -199,9 +199,9 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
     private long drankSoundAt = -DRINK_SOUND_TICKS;
 
     /**
-     * The client's sounds, installed by the client registrar so the server never loads them.
+     * The client's hum and the lamps it turns, called on each client tick and installed by the client registrar so the server never loads them.
      */
-    public static Consumer<VoidAltarTile> clientSounds = tile ->
+    public static Consumer<VoidAltarTile> clientWork = tile ->
     {
     };
 
@@ -663,7 +663,7 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
         {
             altar.playParticleEffects();
             altar.turnRing();
-            clientSounds.accept(altar);
+            clientWork.accept(altar);
 
             if (altar.isCrafting && !altar.ringStarved && altar.warmProgress < WARMING_TIME)
                 altar.warmProgress++;

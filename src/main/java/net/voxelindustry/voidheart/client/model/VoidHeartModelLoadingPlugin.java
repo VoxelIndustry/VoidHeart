@@ -6,6 +6,7 @@ import net.minecraft.client.resources.model.sprite.MaterialBaker;
 import net.minecraft.world.level.block.Block;
 import net.voxelindustry.voidheart.client.glebe.GlebeCellModel;
 import net.voxelindustry.voidheart.client.glebe.GlebeSheets;
+import net.voxelindustry.voidheart.client.lamp.VoidLampModel;
 import net.voxelindustry.voidheart.client.model.conduit.ConduitBakedModel;
 import net.voxelindustry.voidheart.client.model.conduit.ConduitSpriteManager;
 import net.voxelindustry.voidheart.client.model.monolith.VoidMonolithBakedModel;
@@ -31,7 +32,8 @@ public class VoidHeartModelLoadingPlugin implements ModelLoadingPlugin
                 VoidHeartBlocks.PORTAL_FRAME_CORE, PortalFrameCoreBakedModel::new,
                 VoidHeartBlocks.PORTAL_INTERIOR, net.voxelindustry.voidheart.client.model.portalframe.PortalInteriorBakedModel::new,
                 VoidHeartBlocks.VOID_MONOLITH, VoidMonolithBakedModel::new,
-                VoidHeartBlocks.VOID_CONDUIT, ConduitBakedModel::new
+                VoidHeartBlocks.VOID_CONDUIT, ConduitBakedModel::new,
+                VoidHeartBlocks.VOID_LAMP, VoidLampModel::new
         );
 
         var glebe = java.util.Set.of(GlebeContent.GLEBE_CARPET, GlebeContent.GLEBE_STALK, GlebeContent.GLEBE_CREEPER, GlebeContent.GLEBE_CANOPY,
@@ -61,6 +63,7 @@ public class VoidHeartModelLoadingPlugin implements ModelLoadingPlugin
         PortalFrameVeinSpriteManager.loadSprites(materials);
         ConduitSpriteManager.loadSprites(materials);
         GlebeSheets.loadSprites(materials);
+        VoidLampModel.loadSprites(materials);
         spritesLoadedFrom = materials;
     }
 }

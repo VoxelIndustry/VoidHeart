@@ -257,19 +257,27 @@ public class VoidHeartClient implements ClientModInitializer
         BlockEntityRenderers.register(VoidHeartTiles.FUNERARY_ORB, FuneraryOrbRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.SARCOPHAGUS, SarcophagusRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.VOID_ALTAR, VoidAltarRender::new);
-        // Both machines hum while they work, swelling as the altar warms and as the forge's beam forms
         // A bundle's dark changes no light the engine holds, so the meshes it reaches are redrawn by hand
         net.voxelindustry.voidheart.common.content.allicium.AlliciumBundleTile.clientRedraw = (level, sections) ->
         {
             if (level instanceof net.minecraft.client.multiplayer.ClientLevel clientLevel)
                 clientLevel.setSectionRangeDirty(sections[0], sections[1], sections[2], sections[3], sections[4], sections[5]);
         };
-        net.voxelindustry.voidheart.common.content.altar.VoidAltarTile.clientSounds = altar -> net.voxelindustry.voidheart.client.sound.MachineHum.follow(altar,
-                net.voxelindustry.voidheart.common.setup.VoidHeartSounds.ALTAR_HUM,
-                () -> altar.isCrafting() ? Math.min(1F, altar.getWarmProgress() / (float) net.voxelindustry.voidheart.common.content.altar.VoidAltarTile.WARMING_TIME) : 0);
-        net.voxelindustry.voidheart.common.content.shatterforge.ShatterForgeTile.clientSounds = forge -> net.voxelindustry.voidheart.client.sound.MachineHum.follow(forge,
-                net.voxelindustry.voidheart.common.setup.VoidHeartSounds.FORGE_HUM,
-                () -> forge.isCrafting() ? forge.getBeamFormation(0) : 0);
+        // Both machines hum while they work, swelling as the altar warms and as the forge's beam forms
+        // Lit lamps near either stay violet until its rift has closed or its beam has gone
+        net.voxelindustry.voidheart.common.content.altar.VoidAltarTile.clientWork = altar ->
+        {
+            net.voxelindustry.voidheart.client.sound.MachineHum.follow(altar, net.voxelindustry.voidheart.common.setup.VoidHeartSounds.ALTAR_HUM,
+                    () -> altar.isCrafting() ? Math.min(1F, altar.getWarmProgress() / (float) net.voxelindustry.voidheart.common.content.altar.VoidAltarTile.WARMING_TIME) : 0);
+            net.voxelindustry.voidheart.client.lamp.LampGlow.follow(altar, altar.isCrafting() || altar.getCoolProgress() > 0);
+        };
+        net.voxelindustry.voidheart.common.content.shatterforge.ShatterForgeTile.clientWork = forge ->
+        {
+            net.voxelindustry.voidheart.client.sound.MachineHum.follow(forge, net.voxelindustry.voidheart.common.setup.VoidHeartSounds.FORGE_HUM,
+                    () -> forge.isCrafting() ? forge.getBeamFormation(0) : 0);
+            net.voxelindustry.voidheart.client.lamp.LampGlow.follow(forge, forge.isCrafting() || forge.getBeamFormation(1) > 0);
+        };
+        net.voxelindustry.voidheart.client.lamp.LampGlow.register();
         // The athanor simmers while it brews, lower on a weak supply; the armillary's rings hum as they scan and search
         net.voxelindustry.voidheart.common.content.athanor.AthanorTile.clientSounds = athanor -> net.voxelindustry.voidheart.client.sound.MachineHum.follow(athanor,
                 net.voxelindustry.voidheart.common.setup.VoidHeartSounds.ATHANOR_SIMMER,
