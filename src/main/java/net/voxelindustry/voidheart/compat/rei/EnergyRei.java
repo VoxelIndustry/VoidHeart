@@ -79,6 +79,8 @@ public final class EnergyRei
                 amount(net.voxelindustry.voidheart.common.content.hoard.HoardBalance.cofferCapacity(net.voxelindustry.voidheart.common.content.crystal.BundleSize.LARGE))));
         page(net.voxelindustry.voidheart.common.content.hoard.HoardContent.FOLD, "pocket_hoard",
                 line("fold", net.voxelindustry.voidheart.common.content.hoard.HoardBalance.FOLD_COST_PER_ITEM));
+        page(net.voxelindustry.voidheart.common.content.hoard.HoardContent.HOARD_SHELF, "pocket_hoard",
+                line("hoard_shelf", net.voxelindustry.voidheart.common.content.hoard.HoardBalance.FOLD_COST_PER_ITEM));
         page(net.voxelindustry.voidheart.common.content.works.WorksContent.OFFICIANT, "officiants",
                 line("officiant", amount(net.voxelindustry.voidheart.common.content.works.WorksBalance.ITEM_COST)));
         page(net.voxelindustry.voidheart.common.content.works.WorksContent.MEMORIAM_LENS, "officiants", line("memoriam_lens"));

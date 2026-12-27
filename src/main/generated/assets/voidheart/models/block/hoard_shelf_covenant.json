@@ -1,0 +1,152 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#wood"
+        },
+        "east": {
+          "cullface": "east",
+          "texture": "#wood"
+        },
+        "north": {
+          "texture": "#back"
+        },
+        "south": {
+          "cullface": "south",
+          "texture": "#wood"
+        },
+        "up": {
+          "texture": "#wood"
+        },
+        "west": {
+          "cullface": "west",
+          "texture": "#wood"
+        }
+      },
+      "from": [
+        0,
+        0,
+        15
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#wood"
+        },
+        "east": {
+          "texture": "#wood"
+        },
+        "north": {
+          "texture": "#edge"
+        },
+        "up": {
+          "texture": "#wood"
+        },
+        "west": {
+          "cullface": "west",
+          "texture": "#wood"
+        }
+      },
+      "from": [
+        0,
+        0,
+        8
+      ],
+      "to": [
+        1,
+        16,
+        15
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#wood"
+        },
+        "east": {
+          "cullface": "east",
+          "texture": "#wood"
+        },
+        "north": {
+          "texture": "#edge"
+        },
+        "up": {
+          "texture": "#wood"
+        },
+        "west": {
+          "texture": "#wood"
+        }
+      },
+      "from": [
+        15,
+        0,
+        8
+      ],
+      "to": [
+        16,
+        16,
+        15
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#wood"
+        },
+        "north": {
+          "texture": "#edge"
+        },
+        "up": {
+          "texture": "#wood"
+        }
+      },
+      "from": [
+        1,
+        0,
+        8
+      ],
+      "to": [
+        15,
+        1,
+        15
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#wood"
+        },
+        "north": {
+          "texture": "#edge"
+        },
+        "up": {
+          "texture": "#wood"
+        }
+      },
+      "from": [
+        1,
+        8,
+        8
+      ],
+      "to": [
+        15,
+        9,
+        15
+      ]
+    }
+  ],
+  "textures": {
+    "back": "voidheart:block/hoard_shelf_back_covenant",
+    "edge": "voidheart:block/hoard_shelf_edge_dim",
+    "particle": "voidheart:block/voidstone_polished",
+    "wood": "voidheart:block/voidstone_polished"
+  }
+}

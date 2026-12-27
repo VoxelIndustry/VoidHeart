@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "covenant=false,facing=east,lit=false": {
+      "model": "voidheart:block/hoard_shelf_dim",
+      "y": 90
+    },
+    "covenant=false,facing=east,lit=true": {
+      "model": "voidheart:block/hoard_shelf",
+      "y": 90
+    },
+    "covenant=false,facing=north,lit=false": {
+      "model": "voidheart:block/hoard_shelf_dim"
+    },
+    "covenant=false,facing=north,lit=true": {
+      "model": "voidheart:block/hoard_shelf"
+    },
+    "covenant=false,facing=south,lit=false": {
+      "model": "voidheart:block/hoard_shelf_dim",
+      "y": 180
+    },
+    "covenant=false,facing=south,lit=true": {
+      "model": "voidheart:block/hoard_shelf",
+      "y": 180
+    },
+    "covenant=false,facing=west,lit=false": {
+      "model": "voidheart:block/hoard_shelf_dim",
+      "y": 270
+    },
+    "covenant=false,facing=west,lit=true": {
+      "model": "voidheart:block/hoard_shelf",
+      "y": 270
+    },
+    "covenant=true,facing=east,lit=false": {
+      "model": "voidheart:block/hoard_shelf_covenant",
+      "y": 90
+    },
+    "covenant=true,facing=east,lit=true": {
+      "model": "voidheart:block/hoard_shelf_covenant_lit",
+      "y": 90
+    },
+    "covenant=true,facing=north,lit=false": {
+      "model": "voidheart:block/hoard_shelf_covenant"
+    },
+    "covenant=true,facing=north,lit=true": {
+      "model": "voidheart:block/hoard_shelf_covenant_lit"
+    },
+    "covenant=true,facing=south,lit=false": {
+      "model": "voidheart:block/hoard_shelf_covenant",
+      "y": 180
+    },
+    "covenant=true,facing=south,lit=true": {
+      "model": "voidheart:block/hoard_shelf_covenant_lit",
+      "y": 180
+    },
+    "covenant=true,facing=west,lit=false": {
+      "model": "voidheart:block/hoard_shelf_covenant",
+      "y": 270
+    },
+    "covenant=true,facing=west,lit=true": {
+      "model": "voidheart:block/hoard_shelf_covenant_lit",
+      "y": 270
+    }
+  }
+}

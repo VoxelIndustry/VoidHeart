@@ -210,6 +210,7 @@
       "net.voxelindustry.voidheart.gametest.VoidLampGlowClientTest",
       "net.voxelindustry.voidheart.gametest.AltarTransmutationClientTest",
       "net.voxelindustry.voidheart.gametest.HoardClientTest",
+      "net.voxelindustry.voidheart.gametest.HoardShelfClientTest",
       "net.voxelindustry.voidheart.gametest.HoardBagClientTest",
       "net.voxelindustry.voidheart.gametest.OfficiantClientTest",
       "net.voxelindustry.voidheart.gametest.OfficiantAthanorClientTest",

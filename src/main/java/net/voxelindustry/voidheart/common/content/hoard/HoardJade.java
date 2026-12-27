@@ -5,6 +5,9 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.voxelindustry.voidheart.common.content.hoard.shelf.HoardShelfBlock;
+import net.voxelindustry.voidheart.common.content.hoard.shelf.HoardShelfTile;
+import net.voxelindustry.voidheart.common.content.hoard.shelf.ShelfLayout;
 import net.voxelindustry.voidheart.common.content.essence.EssenceType;
 import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.IBlockComponentProvider;
@@ -34,6 +37,7 @@ public final class HoardJade
         registration.registerBlockDataProvider(new AspectFoldServer(), AspectFoldTile.class);
         registration.registerBlockDataProvider(new FoldServer(), FoldTile.class);
         registration.registerBlockDataProvider(new CofferServer(), HoardCofferTile.class);
+        registration.registerBlockDataProvider(new ShelfServer(), HoardShelfTile.class);
     }
 
     /**
@@ -50,6 +54,61 @@ public final class HoardJade
         registration.registerBlockComponent(new AspectFoldClient(), AspectFoldBlock.class);
         registration.registerBlockComponent(new FoldClient(), FoldBlock.class);
         registration.registerBlockComponent(new CofferClient(), HoardCofferBlock.class);
+        registration.registerBlockComponent(new ShelfClient(), HoardShelfBlock.class);
+    }
+
+    private static final Identifier SHELF_UID = Identifier.fromNamespaceAndPath(MODID, "hoard_shelf");
+
+    /**
+     * Whose hoard a shelf shows, and how many it holds of what stands at each place.
+     */
+    private static final class ShelfServer implements IServerDataProvider<BlockAccessor>
+    {
+        @Override
+        public void appendServerData(CompoundTag tag, BlockAccessor accessor)
+        {
+            if (!(accessor.getBlockEntity() instanceof HoardShelfTile shelf) || shelf.getOwner() == null || accessor.getLevel().getServer() == null)
+                return;
+            net.voxelindustry.voidheart.common.util.ProfileUtil.cachedName(accessor.getLevel().getServer(), shelf.getOwner())
+                    .ifPresent(name -> tag.putString("owner", name));
+            var hoard = shelf.hoard();
+            if (hoard == null)
+                return;
+            var counts = new long[ShelfLayout.PLACES];
+            for (int place = 0; place < counts.length; place++)
+                counts[place] = shelf.shown(place) == null ? 0 : hoard.count(shelf.shown(place));
+            tag.putLongArray("counts", counts);
+        }
+
+        @Override
+        public Identifier getUid()
+        {
+            return SHELF_UID;
+        }
+    }
+
+    private static final class ShelfClient implements IBlockComponentProvider
+    {
+        @Override
+        public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config)
+        {
+            if (!(accessor.getBlockEntity() instanceof HoardShelfTile shelf))
+                return;
+            var data = accessor.getServerData();
+            data.getString("owner").ifPresent(name -> tooltip.add(Component.translatable(MODID + ".jade.hoard_shelf.owner", name).withStyle(ChatFormatting.GRAY)));
+            widened(tooltip, shelf.getWidenedTo());
+            int place = HoardShelfBlock.placeAt(accessor.getBlockState(), accessor.getHitResult());
+            var counts = data.getLongArray("counts").orElse(new long[0]);
+            if (place == ShelfLayout.NONE || shelf.shown(place) == null || place >= counts.length)
+                return;
+            tooltip.add(Component.translatable(MODID + ".jade.hoard_shelf.stands", shelf.shown(place).toStack().getHoverName(), counts[place]));
+        }
+
+        @Override
+        public Identifier getUid()
+        {
+            return SHELF_UID;
+        }
     }
 
     private static final class FoldClient implements IBlockComponentProvider

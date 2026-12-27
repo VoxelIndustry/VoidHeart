@@ -39,6 +39,8 @@ public final class HoardDatagen
         CovenantLookModels.generate(generators, HoardContent.ASPECT_FOLD, ModelTemplates.CUBE_ALL,
                 suffix -> TextureMapping.cube(blockTexture("aspect_fold" + suffix)), suffix -> CovenantLookModels.all("aspect_fold", suffix), everySide);
 
+        net.voxelindustry.voidheart.common.content.hoard.shelf.ShelfModels.generate(generators);
+
         var topAndSides = java.util.EnumSet.complementOf(java.util.EnumSet.of(net.minecraft.core.Direction.DOWN));
         CovenantLookModels.generate(generators, HoardContent.HOARD_COFFER, ModelTemplates.CUBE_BOTTOM_TOP, suffix -> new TextureMapping()
                         .put(TextureSlot.SIDE, blockTexture("hoard_coffer_side" + suffix))
@@ -58,6 +60,10 @@ public final class HoardDatagen
         recipes.altar("fold", HoardContent.FOLD, net.minecraft.world.item.Items.BUNDLE,
                 VoidHeartItems.COVETOUS_COPPER_INGOT, VoidHeartItems.COVETOUS_COPPER_INGOT, VoidHeartItems.COVETOUS_COPPER_INGOT, VoidHeartItems.COVETOUS_COPPER_INGOT,
                 VoidHeartItems.VOID_PEARL, VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD, CrystalBundles.shard(CrystalKind.AZURIUM));
+        // A case for what is kept, opened onto the hoard as a Fold is
+        recipes.altar("hoard_shelf", HoardContent.HOARD_SHELF, Blocks.CHISELED_BOOKSHELF,
+                VoidHeartItems.COVETOUS_COPPER_INGOT, VoidHeartItems.COVETOUS_COPPER_INGOT, VoidHeartBlocks.VOIDSTONE_POLISHED, VoidHeartBlocks.VOIDSTONE_POLISHED,
+                VoidHeartItems.ENDER_SHARD, CrystalBundles.shard(CrystalKind.AZURIUM));
         // Essence is gluttony's, so the Fold is recast in Ravenous Gold
         recipes.altar("aspect_fold", HoardContent.ASPECT_FOLD, HoardContent.FOLD,
                 VoidHeartItems.RAVENOUS_GOLD_INGOT, VoidHeartItems.RAVENOUS_GOLD_INGOT, VoidHeartItems.RAVENOUS_GOLD_INGOT, VoidHeartItems.RAVENOUS_GOLD_INGOT,
@@ -77,5 +83,6 @@ public final class HoardDatagen
         loot.dropSelf(HoardContent.HOARD_COFFER);
         loot.dropSelf(HoardContent.FOLD);
         loot.dropSelf(HoardContent.ASPECT_FOLD);
+        loot.dropSelf(HoardContent.HOARD_SHELF);
     }
 }

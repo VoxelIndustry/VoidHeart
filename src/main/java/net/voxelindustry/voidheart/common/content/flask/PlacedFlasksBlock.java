@@ -22,6 +22,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.voxelindustry.voidheart.common.content.hoard.HoardContent;
+import net.voxelindustry.voidheart.common.content.hoard.shelf.HoardShelfBlock;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
 
@@ -46,6 +48,18 @@ public class PlacedFlasksBlock extends Block implements EntityBlock
         var stack = player.getItemInHand(hand);
         if (player.isSpectator() || !player.isSecondaryUseActive() || !stack.is(VoidHeartTags.PLACEABLE_FLASKS))
             return InteractionResult.PASS;
+
+        // Set down on a Hoard Shelf, it goes in the hoard
+        var aimed = world.getBlockState(hit.getBlockPos());
+        if (aimed.is(HoardContent.HOARD_SHELF))
+        {
+            var set = HoardShelfBlock.setDown(stack, aimed, world, player, hit);
+            if (set != InteractionResult.PASS)
+                return set;
+            // On the wood of its front it opens the shelf's screen, as a plain use does, rather than falling through to drinking the flask
+            if (hit.getDirection() == aimed.getValue(HoardShelfBlock.FACING))
+                return aimed.useWithoutItem(world, player, hit);
+        }
 
         var pos = hit.getBlockPos();
         if (!(world.getBlockState(pos).is(VoidHeartBlocks.PLACED_FLASKS) && world.getBlockEntity(pos) instanceof PlacedFlasksTile tile && !tile.isFull()))

@@ -334,6 +334,7 @@ public class VoidHeartClient implements ClientModInitializer
                 net.voxelindustry.voidheart.client.render.glassed.SandfallOverlay::extract);
         BlockEntityRenderers.register(VoidHeartTiles.ATHANOR, AthanorRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.PLACED_FLASKS, PlacedFlasksRender::new);
+        BlockEntityRenderers.register(HoardContent.HOARD_SHELF_TILE, net.voxelindustry.voidheart.client.render.HoardShelfRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.CRUCIBLE, ctx -> new FloatingItemRender<CrucibleTile>(ctx, CrucibleTile::getStack, 0.8));
         BlockEntityRenderers.register(VoidHeartTiles.VOID_HEART, VoidHeartRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.EXPERIENCE_SKULL, ExperienceSkullRender::new);
@@ -360,6 +361,8 @@ public class VoidHeartClient implements ClientModInitializer
         MenuScreens.register(net.voxelindustry.voidheart.common.content.abomination.AbominationContent.AMALGAMATION_ORGAN_MENU, net.voxelindustry.voidheart.client.screen.AmalgamationOrganScreen::new);
         ClientPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.star.nursery.StarPayloads.Told.TYPE,
                 (payload, context) -> net.voxelindustry.voidheart.client.screen.StarScreen.receive(payload));
+        ClientPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.hoard.shelf.ShelfPayloads.Told.TYPE,
+                (payload, context) -> net.voxelindustry.voidheart.client.screen.ShelfScreen.receive(payload));
         ClientPlayNetworking.registerGlobalReceiver(ArmillaryPayloads.View.TYPE, (payload, context) -> ArmillaryScreen.receive(payload));
         ClientPlayNetworking.registerGlobalReceiver(ArmillaryPayloads.Opened.TYPE, (payload, context) -> net.voxelindustry.voidheart.client.screen.ArmillaryToast.show(payload));
         ClientPlayNetworking.registerGlobalReceiver(ArmillaryPayloads.Tremor.TYPE, (payload, context) -> ArmillaryTremor.receive(payload));
