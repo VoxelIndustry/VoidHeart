@@ -1,0 +1,7 @@
+{
+  "parent": "voidheart:block/template_scorpion_dock_lit",
+  "textures": {
+    "glow": "voidheart:block/scorpion_dock_glow_2",
+    "top": "voidheart:block/scorpion_dock_2"
+  }
+}

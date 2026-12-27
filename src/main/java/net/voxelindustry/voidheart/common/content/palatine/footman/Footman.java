@@ -452,7 +452,7 @@ public class Footman extends VoidMonster
     boolean reaches(LivingEntity foe, double leeway)
     {
         double across = Math.hypot(foe.getX() - getX(), foe.getZ() - getZ()) - foe.getBbWidth() / 2;
-        return across <= REACH + leeway && Math.abs(foe.getY() - getY()) <= REACH_UP && getSensing().hasLineOfSight(foe);
+        return across <= REACH + leeway && Math.abs(foe.getRootVehicle().getY() - getY()) <= REACH_UP && getSensing().hasLineOfSight(foe);
     }
 
     void raise(LivingEntity foe)

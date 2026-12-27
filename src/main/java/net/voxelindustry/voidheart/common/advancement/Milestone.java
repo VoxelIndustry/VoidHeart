@@ -58,6 +58,7 @@ public enum Milestone implements StringRepresentable
     PILGRIM_RELIC,
     ABYSS_WELL,
     PALATINE_RELIQUARY,
+    PALATINE_SCORPION,
     PALATINE_PYLON,
     PALATINE_SENESCHAL,
     PALATINE_FORGE,

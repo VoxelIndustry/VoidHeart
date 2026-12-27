@@ -1,0 +1,30 @@
+{
+  "parent": "voidheart:palatine",
+  "criteria": {
+    "palatine_scorpion": {
+      "conditions": {
+        "milestone": "palatine_scorpion"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.palatine_scorpion.description"
+    },
+    "frame": "goal",
+    "hidden": true,
+    "icon": {
+      "id": "voidheart:folded_scorpion"
+    },
+    "title": {
+      "translate": "advancements.voidheart.palatine_scorpion.title"
+    }
+  },
+  "requirements": [
+    [
+      "palatine_scorpion"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

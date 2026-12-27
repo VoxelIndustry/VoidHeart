@@ -386,6 +386,18 @@ public final class WorksCatalogue
         return new WorksRecipe.Ingredient<>(options, Math.max(1, wanted.getCount()));
     }
 
+    /**
+     * What a pillar may hold for a rite, whichever of several things will do ({@link AltarIngredients#choices}).
+     */
+    private WorksRecipe.Ingredient<ItemVariant> asPillarTakes(ItemStack wanted, Map<Item, List<ItemVariant>> heldByItem)
+    {
+        var choices = AltarIngredients.choices(wanted);
+        if (choices.size() == 1)
+            return asAltarTakes(wanted, heldByItem);
+        return new WorksRecipe.Ingredient<>(choices.stream().flatMap(choice -> asAltarTakes(choice, heldByItem).options().stream()).distinct().toList(),
+                Math.max(1, wanted.getCount()));
+    }
+
     private void addAltar(MinecraftServer server, UUID owner, Map<ItemVariant, Long> hoard)
     {
         var category = VoidHeartRecipes.ALTAR_CATEGORY;
@@ -402,7 +414,7 @@ public final class WorksCatalogue
             var inputs = recipe.getRecipeInputs(ItemStack.class);
             var pillars = new ArrayList<WorksRecipe.Ingredient<ItemVariant>>();
             for (int index = 1; index < inputs.size(); index++)
-                pillars.add(asAltarTakes(inputs.get(index).getRaw(), heldByItem));
+                pillars.add(asPillarTakes(inputs.get(index).getRaw(), heldByItem));
             var essence = new LinkedHashMap<String, Integer>();
             recipe.getAspects().forEach((aspect, amount) -> essence.put(aspect.identifier().toString(), amount));
 

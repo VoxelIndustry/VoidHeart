@@ -58,6 +58,7 @@ public final class EnergyDatagen
         DeepSiphonDatagen.blockModels(generators);
         TwinVentricleDatagen.blockModels(generators);
         VoidArmorDatagen.blockModels(generators);
+        net.voxelindustry.voidheart.common.content.scorpion.ScorpionDatagen.blockModels(generators);
         GnawerDatagen.blockModels(generators);
         net.voxelindustry.voidheart.common.content.underway.convoy.pylon.PylonDatagen.blockModels(generators);
         net.voxelindustry.voidheart.common.energy.fold.FoldDatagen.blockModels(generators);
@@ -85,6 +86,7 @@ public final class EnergyDatagen
         DeepSiphonDatagen.itemModels(generators);
         TwinVentricleDatagen.itemModels(generators);
         VoidArmorDatagen.itemModels(generators);
+        net.voxelindustry.voidheart.common.content.scorpion.ScorpionDatagen.itemModels(generators);
         WorksDatagen.itemModels(generators);
         TrawlerDatagen.itemModels(generators);
         net.voxelindustry.voidheart.common.content.creation.CreationDatagen.itemModels(generators);
@@ -140,6 +142,7 @@ public final class EnergyDatagen
         DeepSiphonDatagen.loot(loot);
         TwinVentricleDatagen.loot(loot);
         VoidArmorDatagen.loot(loot);
+        net.voxelindustry.voidheart.common.content.scorpion.ScorpionDatagen.loot(loot);
         GnawerDatagen.loot(loot);
         net.voxelindustry.voidheart.common.content.underway.convoy.pylon.PylonDatagen.loot(loot);
         net.voxelindustry.voidheart.common.energy.fold.FoldDatagen.loot(loot);
