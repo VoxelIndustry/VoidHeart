@@ -145,11 +145,12 @@ public class ShoresMarkClientTest implements FabricClientGameTest
                             continue;
                         stacks++;
                         blood |= stack.is(VoidHeartItems.BLACK_BLOOD);
-                        crystal |= stack.is(VoidHeartItems.AZURIUM_SHARD) || stack.is(VoidHeartItems.RUBRUM_SHARD) || stack.is(VoidHeartItems.MEMORIAM_SHARD);
+                        crystal |= stack.is(VoidHeartItems.AZURIUM_SHARD) || stack.is(VoidHeartItems.RUBRUM_SHARD) || stack.is(VoidHeartItems.MEMORIAM_SHARD)
+                                || stack.is(VoidHeartItems.VOID_PEARL);
                     }
                     expect(stacks >= 2, "The Weeper's urn should hold crystal and black blood, not " + stacks + " stacks");
                     expect(blood, "The Weeper's urn should hold its pilgrim's black blood");
-                    expect(crystal, "The Weeper's urn should hold azurium, rubrum or memoriam shards");
+                    expect(crystal, "The Weeper's urn should hold azurium, rubrum or memoriam shards, or void pearls");
                     player.closeContainer();
                 });
                 server.runCommand("gamemode spectator @a");
