@@ -48,6 +48,7 @@ import net.voxelindustry.voidheart.common.content.palatine.wreck.WreckContent;
 import net.voxelindustry.voidheart.common.content.portalframe.PortalLinkCriterion;
 import net.voxelindustry.voidheart.common.content.research.BoundlessContent;
 import net.voxelindustry.voidheart.common.content.rune.RuneContent;
+import net.voxelindustry.voidheart.common.content.scorpion.ScorpionContent;
 import net.voxelindustry.voidheart.common.content.secondheart.ventricle.TwinVentricleContent;
 import net.voxelindustry.voidheart.common.content.shores.ShoresContent;
 import net.voxelindustry.voidheart.common.content.shores.tomb.PaleSarcophagusTile;
@@ -304,6 +305,7 @@ public class AdvancementsProvider extends FabricAdvancementProvider
         var well = hidden(precentor, "abyss_well", WellContent.WELL_HEART, GOAL, reached(Milestone.ABYSS_WELL));
         var halls = hidden(well, "palatine", PalatineContent.LIGHT, GOAL, ChangeDimensionTrigger.TriggerInstance.changedDimensionTo(VoidPalatine.WORLD_KEY));
         hidden(halls, "palatine_reliquary", PalatineContent.SOCKET, TASK, reached(Milestone.PALATINE_RELIQUARY));
+        hidden(halls, "palatine_scorpion", ScorpionContent.FOLDED_SCORPION, GOAL, reached(Milestone.PALATINE_SCORPION));
         hidden(halls, "palatine_pylon", WreckContent.DISRUPTION_CORE, TASK, reached(Milestone.PALATINE_PYLON));
         var keeper = discoveries(halls, "palatine_keeper", item("pallbearer_spawn_egg"), GOAL, true, AdvancementRequirements.Strategy.OR, KEEPERS);
         var masks = new LinkedHashMap<String, Criterion<?>>();

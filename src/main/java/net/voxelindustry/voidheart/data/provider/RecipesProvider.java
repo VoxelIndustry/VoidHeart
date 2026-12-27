@@ -51,6 +51,7 @@ import net.voxelindustry.voidheart.common.recipe.ShatterForgeRecipe;
 import net.voxelindustry.voidheart.common.content.shatterforge.ForgeOverclock;
 import net.voxelindustry.voidheart.common.content.rune.RuneContent;
 import net.voxelindustry.voidheart.common.content.saltpits.SaltPitsContent;
+import net.voxelindustry.voidheart.common.content.scorpion.ScorpionContent;
 import net.voxelindustry.voidheart.common.content.theatre.TheatreContent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.content.allicium.AlliciumContent;
@@ -369,6 +370,7 @@ public class RecipesProvider extends FabricRecipeProvider
             shieldingApparatus();
             voidArmor();
             chthonianArmor();
+            kernacianScorpion();
             sinInfusion();
             offerAltarRecipe("armillary_core", VoidHeartBlocks.ARMILLARY_CORE, Items.COMPASS,
                     VoidHeartItems.RAVENOUS_GOLD_INGOT, VoidHeartItems.RAVENOUS_GOLD_INGOT, VoidHeartItems.RAVENOUS_GOLD_INGOT,
@@ -1023,6 +1025,26 @@ public class RecipesProvider extends FabricRecipeProvider
                 offerTierRecipe("firmament_" + type.getName(), firmament, chthonian, VoidHeartItems.VICIOUS_ORICHALCUM_INGOT, VoidHeartItems.PILGRIM_CLOTH,
                         VoidHeartItems.PILGRIM_CLOTH, VoidHeartItems.BLACK_BLOOD);
             }
+        }
+
+        /**
+         * The Kernacian Scorpion, raised folded from a chassis forged whole, and the dock it stands on. The Core lies on a pillar, taken or made: both kinds
+         * are already the catalysts of a Void Armor.
+         */
+        private void kernacianScorpion()
+        {
+            offerShatterForgeRecipe("scorpion_chassis", List.of(VoidHeartItems.ASCENDED_ORICHALCUM_INGOT, VoidHeartItems.ASCENDED_ORICHALCUM_INGOT,
+                            VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.VOID_HARDENED_PLATE),
+                    ScorpionContent.SCORPION_CHASSIS, 1, 400, 9, 12000, Map.of(EssenceRegistry.FIERY, 6, EssenceRegistry.STILLNESS, 6, EssenceRegistry.VOID, 4));
+            // Superfluid to weigh nothing on a wall, a cell for its store, allicium and pistons to move eight legs, and somewhere to sit
+            var ingredients = new ItemStackRecipeIngredient[]{new ItemStackRecipeIngredient(TesseractItem.full(), true), ingredient(VoidHeartItems.KERNACIAN_CORE),
+                    ingredient(RubrumContent.LARGE_RUBRUM_CELL), ingredient(AlliciumContent.ALLICIUM_SHARD), ingredient(AlliciumContent.ALLICIUM_SHARD),
+                    ingredient(Items.PISTON), ingredient(Items.PISTON), ingredient(Items.SADDLE)};
+            saveAltarRecipe(new AltarRecipe(altarRecipeId("folded_scorpion"), ingredient(ScorpionContent.FOLDED_SCORPION), ingredient(ScorpionContent.SCORPION_CHASSIS),
+                    ALTAR_TIME, ingredients), ScorpionContent.SCORPION_CHASSIS);
+            offerAltarRecipe("scorpion_dock", ScorpionContent.DOCK, Items.HEAVY_WEIGHTED_PRESSURE_PLATE,
+                    VoidHeartBlocks.VOIDSTONE_POLISHED, VoidHeartBlocks.VOIDSTONE_POLISHED, VoidHeartBlocks.VOIDSTONE_POLISHED, VoidHeartBlocks.VOIDSTONE_POLISHED,
+                    VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.AZURIUM_SHARD, VoidHeartItems.AZURIUM_SHARD);
         }
 
         /**

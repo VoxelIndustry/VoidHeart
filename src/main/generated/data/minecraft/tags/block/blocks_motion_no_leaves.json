@@ -154,13 +154,16 @@
     "voidheart:daedalus_cage",
     "voidheart:daedalus_table",
     "voidheart:daedalus_cabinet",
+    "voidheart:daedalus_barrel",
     "voidheart:daedalus_trunk",
+    "voidheart:daedalus_planter",
     "voidheart:daedalus_statue",
     "voidheart:daedalus_console",
     "voidheart:daedalus_coil",
     "voidheart:daedalus_condenser",
     "voidheart:daedalus_flywheel",
     "voidheart:daedalus_piston",
+    "voidheart:daedalus_automaton",
     "voidheart:daedalus_lantern",
     "voidheart:daedalus_sarcophagus",
     "voidheart:daedalus_sarcophagus_foot",
@@ -566,6 +569,7 @@
     "voidheart:ember_mycelium",
     "voidheart:graving_table",
     "voidheart:void_armor_base",
+    "voidheart:scorpion_dock",
     "voidheart:hoard_coffer",
     "voidheart:fold",
     "voidheart:aspect_fold",
@@ -675,6 +679,7 @@
     "voidheart:contravoid_cannon",
     "voidheart:contravoid_cannon_frame",
     "voidheart:belly_lining",
+    "voidheart:build_projector",
     "voidheart:coalescing_plinth"
   ]
 }

@@ -25,6 +25,7 @@ import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.daedalus.KnittingWalls;
 import net.voxelindustry.voidheart.common.content.mob.WraithStain;
 import net.voxelindustry.voidheart.common.content.palatine.mask.KeeperMask;
+import net.voxelindustry.voidheart.common.content.scorpion.KernacianScorpion;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds.MobSounds;
 import org.jspecify.annotations.Nullable;
@@ -695,14 +696,15 @@ public class Handmaiden extends PalatineKeeper
             owes = true;
             var closed = seat.place(at);
             var caught = level.getEntitiesOfClass(Player.class, AABB.ofSize(closed, CLOSE_WIDE * 2, CLOSE_HIGH * 2, CLOSE_WIDE * 2), this::isFoe).stream()
-                    .filter(player -> HandmaidenArms.closes(closed, middle(player)) && !HandmaidenHold.isHeld(player)).min(Comparator.comparingDouble(player -> middle(player).distanceTo(closed))).orElse(null);
+                    .filter(player -> HandmaidenArms.closes(closed, middle(player)) && !HandmaidenHold.isHeld(HandmaidenHold.taken(player))).min(Comparator.comparingDouble(player -> middle(player).distanceTo(closed))).orElse(null);
             if (caught == null || saltNear(level, caught.position(), 1))
             {
                 sound(VoidHeartSounds.HANDMAIDEN_MISS, closed, 2);
                 return;
             }
-            entityData.set(DATA_HELD, caught.getId());
-            HandmaidenHold.hold(caught, this);
+            var held = HandmaidenHold.taken(caught);
+            entityData.set(DATA_HELD, held.getId());
+            HandmaidenHold.hold(held, this);
             gripped = 0;
             sound(VoidHeartSounds.HANDMAIDEN_SEIZE, closed, 2);
             setPhase(Phase.HOLD);
@@ -714,20 +716,21 @@ public class Handmaiden extends PalatineKeeper
     private void hold(ServerLevel level)
     {
         var held = held();
-        if (held == null || !isFoe(held) || held.position().distanceTo(grip()) > SLIP)
+        if (held == null || !isFoe(held) || held instanceof KernacianScorpion scorpion && !scorpion.isVehicle() || held.position().distanceTo(grip()) > SLIP)
         {
             sink();
             return;
         }
         var at = seat().local(middle(held));
+        double wide = held.getBbWidth() / 2, high = held.getBbHeight() / 2;
         for (int hand = 0; hand < HANDS; hand++)
         {
             int side = HandmaidenArms.side(hand);
             // The middle pair has them, the upper bears down over them and the lower draws the stone in
             var to = switch (HandmaidenArms.row(hand))
             {
-                case 0 -> at.add(side * 1.3, 1.5, 0.7);
-                case 1 -> at.add(side * 1.1, -0.1, 0.3);
+                case 0 -> at.add(side * (wide + 1), high + 0.6, 0.7);
+                case 1 -> at.add(side * (wide + 0.8), -0.1, 0.3);
                 default -> rests[hand].scale(1 - 0.4 * phaseTicks / HOLD_TICKS);
             };
             hands[hand] = HandmaidenArms.toward(hands[hand], to, HOME_SPEED);
@@ -797,8 +800,8 @@ public class Handmaiden extends PalatineKeeper
         slap(level, seat, foe);
         boolean enough = taken >= RECOIL;
         boolean done = phaseTicks >= MEND_MOST || phaseTicks >= MEND_LEAST && holes(seat.middle(), REACH).isEmpty();
-        // Salt round its stain holds it out of the stone a while
-        if ((enough || done) && !(phaseTicks < MEND_MOST + PINNED_TICKS && salted(seat)))
+        // Salt round its stain, or a sting in it, holds it out of the stone a while
+        if ((enough || done) && !isPinned() && !(phaseTicks < MEND_MOST + PINNED_TICKS && salted(seat)))
         {
             if (enough)
                 sound(VoidHeartSounds.HANDMAIDEN_RECOIL, seat.middle(), 3);

@@ -6,8 +6,10 @@ import net.voxelindustry.voidheart.common.content.crystal.CrystalHabit;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeContent;
 import net.voxelindustry.voidheart.common.recipe.AltarRecipe;
 import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
+import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.common.setup.VoidHeartRecipes;
 
+import java.util.List;
 import java.util.stream.Stream;
 
 /**
@@ -29,9 +31,20 @@ public final class AltarIngredients
     {
         if (ItemStack.isSameItemSameComponents(laid, wanted))
             return true;
+        // A Core made at the altar serves wherever one taken from a Dragoon is asked for
+        if (wanted.is(VoidHeartItems.KERNACIAN_CORE) && laid.is(VoidHeartItems.SYNTHETIC_KERNACIAN_CORE))
+            return true;
         if (laid.isEmpty() || wanted.isEmpty() || !ItemStack.isSameItem(laid, wanted))
             return false;
         return ItemStack.isSameItemSameComponents(withoutGrowthMarks(laid, wanted), wanted);
+    }
+
+    /**
+     * What a pillar may hold for a rite that waits on this, what it names first.
+     */
+    public static List<ItemStack> choices(ItemStack wanted)
+    {
+        return wanted.is(VoidHeartItems.KERNACIAN_CORE) ? List.of(wanted, new ItemStack(VoidHeartItems.SYNTHETIC_KERNACIAN_CORE, wanted.getCount())) : List.of(wanted);
     }
 
     /**

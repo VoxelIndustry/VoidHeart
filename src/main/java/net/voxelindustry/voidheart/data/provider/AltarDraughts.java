@@ -26,6 +26,9 @@ final class AltarDraughts
         fiery(6_000, "void_armor", "void_armor_from_synthetic_core");
         // A Core is lit to move a body as the frame built round it is
         fiery(4_000, "synthetic_kernacian_core");
+        // Twice the body, eight legs of it
+        fiery(8_000, "folded_scorpion");
+        fiery(2_000, "scorpion_dock");
         fiery(1_500, "armor_battery_cell");
         fiery(3_000, "armor_exoskeleton_power", "armor_arc_conductor");
         // A blaze's fire has to come from somewhere when no blaze gives it

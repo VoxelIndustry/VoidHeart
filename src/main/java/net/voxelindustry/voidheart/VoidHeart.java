@@ -267,6 +267,7 @@ public class VoidHeart implements ModInitializer
         Litanies.register();
         KleinStarLitany.register();
         VoidArmorContent.register();
+        net.voxelindustry.voidheart.common.content.scorpion.ScorpionContent.register();
         HoardContent.register();
         AtelierContent.register();
         net.voxelindustry.voidheart.common.content.trawler.TrawlerContent.register();

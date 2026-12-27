@@ -376,13 +376,29 @@ public final class WorksCatalogue
      */
     private WorksRecipe.Ingredient<ItemVariant> asAltarTakes(ItemStack wanted, Map<Item, List<ItemVariant>> heldByItem)
     {
+        return asAltarTakes(wanted, List.of(wanted), heldByItem);
+    }
+
+    /**
+     * What a pillar may hold for a rite, whichever of several things will do ({@link AltarIngredients#choices}).
+     */
+    private WorksRecipe.Ingredient<ItemVariant> asPillarTakes(ItemStack wanted, Map<Item, List<ItemVariant>> heldByItem)
+    {
+        return asAltarTakes(wanted, AltarIngredients.choices(wanted), heldByItem);
+    }
+
+    private WorksRecipe.Ingredient<ItemVariant> asAltarTakes(ItemStack wanted, List<ItemStack> choices, Map<Item, List<ItemVariant>> heldByItem)
+    {
         if (GlebeSapItem.anyServes(wanted))
             return asBrewTakes(wanted);
         var options = new ArrayList<ItemVariant>();
-        options.add(ItemVariant.of(wanted));
-        for (var held : heldByItem.getOrDefault(wanted.getItem(), List.of()))
-            if (!options.contains(held) && AltarIngredients.accepts(held.toStack(), wanted))
-                options.add(held);
+        for (var choice : choices)
+        {
+            options.add(ItemVariant.of(choice));
+            for (var held : heldByItem.getOrDefault(choice.getItem(), List.of()))
+                if (!options.contains(held) && AltarIngredients.accepts(held.toStack(), wanted))
+                    options.add(held);
+        }
         return new WorksRecipe.Ingredient<>(options, Math.max(1, wanted.getCount()));
     }
 
@@ -402,7 +418,7 @@ public final class WorksCatalogue
             var inputs = recipe.getRecipeInputs(ItemStack.class);
             var pillars = new ArrayList<WorksRecipe.Ingredient<ItemVariant>>();
             for (int index = 1; index < inputs.size(); index++)
-                pillars.add(asAltarTakes(inputs.get(index).getRaw(), heldByItem));
+                pillars.add(asPillarTakes(inputs.get(index).getRaw(), heldByItem));
             var essence = new LinkedHashMap<String, Integer>();
             recipe.getAspects().forEach((aspect, amount) -> essence.put(aspect.identifier().toString(), amount));
 

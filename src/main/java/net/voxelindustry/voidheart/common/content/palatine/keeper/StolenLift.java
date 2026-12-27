@@ -6,6 +6,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.voxelindustry.voidheart.common.content.abomination.Abomination;
+import net.voxelindustry.voidheart.common.content.scorpion.KernacianScorpion;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEffects;
 
 /**
@@ -75,8 +76,8 @@ public final class StolenLift
             // What it lost under another rider is still gone
             int carried = carried(taken, taken(mount));
             weigh(mount, carried);
-            // An abomination folds its wings and falls with its rider; anything else that flies on its own shakes them off
-            if (carried >= THIRDS && !(mount instanceof Abomination))
+            // An abomination folds its wings and falls with its rider, as a scorpion does; anything else that flies on its own shakes them off
+            if (carried >= THIRDS && !fallsWithRider(mount))
                 player.stopRiding();
         }
         if (taken >= THIRDS)
@@ -120,6 +121,11 @@ public final class StolenLift
         player.onUpdateAbilities();
     }
 
+    private static boolean fallsWithRider(LivingEntity mount)
+    {
+        return mount instanceof Abomination || mount instanceof KernacianScorpion;
+    }
+
     /** Keeps a player whose lift is gone from taking off again, on another's wings either. */
     static void hold(ServerPlayer player)
     {
@@ -131,7 +137,7 @@ public final class StolenLift
         ground(player);
         if (!(player.getVehicle() instanceof LivingEntity mount) || dropped(mount) || !mount.isFlyingVehicle() || mount.onGround())
             return;
-        if (mount instanceof Abomination)
+        if (fallsWithRider(mount))
             weigh(mount, THIRDS, player.getEffect(VoidHeartEffects.STOLEN_LIFT).getDuration());
         else
             player.stopRiding();

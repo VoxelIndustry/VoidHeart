@@ -55,6 +55,8 @@ public final class VergerBalance
     public static final double BAR_WRAP    = 30;
     public static final int    CROSS_REST  = 100;
     public static final double BAR_HEIGHT  = 5;
+    /** How long its body is held where it lies stretched, once taken hold of. */
+    public static final int    SEIZED_TICKS = 40;
     public static final float  SWEEP_DAMAGE = 12;
     public static final float  TOUCH_DAMAGE = 5;
     public static final int    TOUCH_TICKS  = 15;

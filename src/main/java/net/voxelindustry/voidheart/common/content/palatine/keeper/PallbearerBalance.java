@@ -62,6 +62,8 @@ public final class PallbearerBalance
     public static final float MASK_SHARE  = 1.5F;
     public static final float KNEEL_MASK_SHARE = 2.5F;
     public static final int   KNEEL_TICKS = 160;
+    /** How long a leg taken hold of is held. Unable to give, it takes blows whole, in its own strength as in the body's. */
+    public static final int   SEIZED_TICKS = 60;
 
     // Its way through stone: how long it finds no way to a noise before it sinks, the sinking and the rising, and the rest between two
     public static final int    BLOCKED_TICKS = 50;

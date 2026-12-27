@@ -13,6 +13,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.voxelindustry.voidheart.common.content.altar.AltarIngredients;
 import net.voxelindustry.voidheart.common.content.essence.EssenceType;
 import net.voxelindustry.voidheart.common.recipe.AltarRecipe;
 
@@ -67,7 +68,7 @@ public class AltarRecipeDisplay extends BasicDisplay
     }
 
     /**
-     * The catalyst cycles through every item it takes, the pillar ingredients are fixed.
+     * The catalyst cycles through every item it takes, and so does a pillar that more than one will do for.
      */
     private static List<EntryIngredient> inputsOf(AltarRecipe recipe)
     {
@@ -75,7 +76,7 @@ public class AltarRecipeDisplay extends BasicDisplay
         inputs.add(EntryIngredients.ofItemStacks(recipe.catalystChoices()));
         var ingredients = recipe.getRecipeInputs(ItemStack.class);
         for (int index = 1; index < ingredients.size(); index++)
-            inputs.add(EntryIngredients.of(ingredients.get(index).getRaw()));
+            inputs.add(EntryIngredients.ofItemStacks(AltarIngredients.choices(ingredients.get(index).getRaw())));
         return inputs;
     }
 

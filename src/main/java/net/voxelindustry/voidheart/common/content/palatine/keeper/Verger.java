@@ -722,6 +722,9 @@ public class Verger extends PalatineKeeper
     private void cross()
     {
         out = 0;
+        // Taken hold of on its way over, it gets no further
+        if (isSeized())
+            return;
         if (phaseTicks == 1)
             sound(VoidHeartSounds.VERGER_CROSS, joint(MASK), 5);
         go(over ? PULL_SPEED : CROSS_SPEED);
@@ -737,12 +740,15 @@ public class Verger extends PalatineKeeper
     private void bar(ServerLevel level)
     {
         var target = getTarget();
-        if (joined < BAR_WRAP + 1 && barLeft-- > 0 && target != null)
+        // Held, it strikes on from the second pier, and what is left of its lying there waits
+        if (joined < BAR_WRAP + 1 && target != null && (isSeized() || barLeft-- > 0))
         {
             if (strikeRest == 0)
                 rearOver(level, target);
             return;
         }
+        if (isSeized())
+            return;
         go(PULL_SPEED);
         if (joined < LENGTH + 2 || next == null)
             return;
@@ -762,7 +768,7 @@ public class Verger extends PalatineKeeper
     /** Begins to sink, to rise again round the pier nearest a place, if it has rested since the last time and no salt holds it. */
     public boolean sinkToward(Vec3 place)
     {
-        if (sinkRest > 0 || pier == null || next != null || isAway() || !(level() instanceof ServerLevel level) || saltNear(level, position(), SALT_REACH + (int) COIL))
+        if (sinkRest > 0 || isPinned() || pier == null || next != null || isAway() || !(level() instanceof ServerLevel level) || saltNear(level, position(), SALT_REACH + (int) COIL))
             return false;
         Pier best = null;
         int grid = Palatine.DECK_PIER_GRID;
@@ -801,6 +807,21 @@ public class Verger extends PalatineKeeper
     }
 
     // Blows
+
+    /** Its body can be taken hold of where it is off its piers, its plates gaping. */
+    @Override
+    protected int holdable(int slot)
+    {
+        if (slot == MASK || next == null || phase() != Phase.CROSS && phase() != Phase.BAR && phase() != Phase.STRIKE || phase() == Phase.STRIKE && slot <= holding)
+            return 0;
+        return gape(joints[slot][0], joints[slot][2]) > 0.5 ? SEIZED_TICKS : 0;
+    }
+
+    @Override
+    protected void roused(LivingEntity by)
+    {
+        setOn(by);
+    }
 
     @Override
     public boolean hurtServer(ServerLevel level, DamageSource source, float damage)
