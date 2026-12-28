@@ -144,6 +144,7 @@
       "net.voxelindustry.voidheart.gametest.RuneStaffClientTest",
       "net.voxelindustry.voidheart.gametest.GearRuneClientTest",
       "net.voxelindustry.voidheart.gametest.PetArmorRuneClientTest",
+      "net.voxelindustry.voidheart.gametest.PetMarkClientTest",
       "net.voxelindustry.voidheart.gametest.GravenMarkClientTest",
       "net.voxelindustry.voidheart.gametest.GravenHideClientTest",
       "net.voxelindustry.voidheart.gametest.RunePedestalClientTest",

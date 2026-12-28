@@ -85,6 +85,21 @@ class PlayerKnowledgeTest
     }
 
     @Test
+    void setAttunement_givenLowerLevel_thenLowersIt_whereAttuneDoesNot()
+    {
+        var fresh = new PlayerKnowledge();
+        fresh.attune(4);
+
+        assertThat(fresh.attune(2)).isFalse();
+        assertThat(fresh.getAttunement()).isEqualTo(4);
+
+        fresh.setAttunement(2);
+        assertThat(fresh.getAttunement()).isEqualTo(2);
+        fresh.setAttunement(0);
+        assertThat(fresh.getAttunement()).isZero();
+    }
+
+    @Test
     void codec_givenStartingInsightSpent_thenDoesNotComeBack()
     {
         var fresh = new PlayerKnowledge();

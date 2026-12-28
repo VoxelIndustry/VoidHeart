@@ -147,7 +147,7 @@ public final class GravenHide
         }
         var rune = GravenMarkItem.rune(stack);
         var roster = AbominationRoster.get(server);
-        int held = roster.hideWeightOf(maker) + MarkRules.weight(GravenMarks.marks(makerPlayer));
+        int held = GravenMarks.hideWeight(server, maker) + MarkRules.weight(GravenMarks.marks(makerPlayer));
         var refusal = HideRules.refusal(rune, roster.marksOf(body.getUUID()), body.design().size(), held, VoidGrafts.attunementOf(server, maker));
         if (refusal == null && !roster.engrave(maker, body.design().size(), body.getUUID(), rune))
             refusal = HideRules.Refusal.UNREAD;
@@ -261,7 +261,7 @@ public final class GravenHide
         var maker = body.makerId() == null ? null : level.getServer().getPlayerList().getPlayer(body.makerId());
         // As the maker's own marks do, a hide's fall silent once the maker no longer bears them all, as when attunement was taken back
         if (body.makerId() != null && !MarkRules.borne(maker == null ? List.of() : GravenMarks.marks(maker),
-                AbominationRoster.get(level.getServer()).hideWeightOf(body.makerId()), VoidGrafts.attunementOf(level.getServer(), body.makerId())))
+                GravenMarks.hideWeight(level.getServer(), body.makerId()), VoidGrafts.attunementOf(level.getServer(), body.makerId())))
             return false;
         body.setHealth(body.getHealth() - HideRules.price(mark));
         var center = body.getBoundingBox().getCenter();

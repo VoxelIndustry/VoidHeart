@@ -361,6 +361,7 @@ public class VoidHeart implements ModInitializer
         ServerPlayerEvents.LEAVE.register(SinCombat::onLeave);
         GearRunes.register();
         PetArmorRunes.register();
+        net.voxelindustry.voidheart.common.content.rune.mark.PetMarks.register();
 
         Corruption.register();
         VoidExposure.register();

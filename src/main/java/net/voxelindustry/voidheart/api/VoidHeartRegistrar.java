@@ -12,6 +12,8 @@ import net.voxelindustry.voidheart.api.rune.LitanyCast;
 import net.voxelindustry.voidheart.api.rune.RuneEffect;
 import net.voxelindustry.voidheart.api.rune.RuneEffectHandler;
 import net.minecraft.resources.Identifier;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.EntityType;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
@@ -70,6 +72,27 @@ public interface VoidHeartRegistrar
      * @throws IllegalArgumentException when a cast is already registered for it
      */
     Identifier litanyCast(String path, LitanyCast cast);
+
+    /**
+     * Makes the litany {@code <addonId>:<path>} a graven one: it answers only from a Graven Mark, in a player's flesh or a tamed creature's, and does nothing
+     * there on its own. The mark never answers its trigger, and {@link net.voxelindustry.voidheart.api.rune.RuneAccess#carriesLitany} tells the addon who
+     * carries it, so the addon gives it what it does. A staff of its arrangement refuses to cast it. Its arrangement and text are as a cast litany's, see
+     * {@link LitanyCast}, the Graving Table foretelling it on a body's slate.
+     *
+     * @return its id
+     * @throws IllegalArgumentException when a cast is already registered for it
+     */
+    Identifier gravenLitany(String path);
+
+    /**
+     * Lets tamed creatures of these types eat Graven Marks: their owner feeds them one once they have finished {@code research}. A creature carries one mark,
+     * which answers Wound, Brink and Fall from it as its owner's own marks do from them, paid in its owner's hunger while they are online; its weight is held
+     * back from the owner's tolerance wherever the creature is, and salt scours it away. Abominations keep their own hides and never take one this way.
+     * Several addons may each open creatures to their own research; any of them lets an owner grave.
+     *
+     * @param creatures the entity types, as a tag since an addon's own may not be registered yet
+     */
+    void markBearers(TagKey<EntityType<?>> creatures, Identifier research);
 
     /**
      * Registers an abomination part under the addon's own namespace. VoidHeart holds at most 64 parts, its own sixteen included. Give it a look with

@@ -2104,9 +2104,10 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     {
     }
 
+    /** Staves cast litanies, and a body's slate answers as a graven one. */
     private static boolean castsLitanies(RuneCarrier carrier)
     {
-        return carrier == RuneCarrier.STAFF || carrier == RuneCarrier.ASSAULT_STAFF;
+        return carrier == RuneCarrier.STAFF || carrier == RuneCarrier.ASSAULT_STAFF || carrier == RuneCarrier.BODY;
     }
 
     /** The litany a staff's rune answers as for this player, as the server told which they know, or null: a staff casts it in place of its glyphs. */

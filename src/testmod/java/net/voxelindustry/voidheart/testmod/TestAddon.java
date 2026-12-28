@@ -8,7 +8,10 @@ import net.voxelindustry.voidheart.api.VoidHeartRegistrar;
 import net.voxelindustry.voidheart.api.essence.Essence;
 import net.voxelindustry.voidheart.api.essence.EssenceDefinition;
 import net.voxelindustry.voidheart.api.essence.EssenceIcon;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -65,7 +68,8 @@ import java.util.List;
  * holder blows it, at the nearest monster around them.
  * <p>
  * Its litany, the Tidal Call, is Brine and a Harpoon touching, taught by Tide Lore: a staff of it lets its caster breathe under water a while, and won't
- * answer one standing in fire.
+ * answer one standing in fire. Its graven litany, the Brine Bond, is Brine, a Touch and Still, also taught by Tide Lore: a creature whose Graven Mark it
+ * is breathes under water while near a player. Tide Lore also lets the owners of wolves and horses, the graven_pets tag, grave marks into them.
  * <p>
  * Its abomination part, the Barnacle Crust, taught by Crust Lore and paid for with prismarine crystals: a crust of barnacles that gives the body more health
  * and armor and slows it, crusts over whatever it strikes and slows it, and wets the body's fire out. Its look, plates of crust down the back and over the
@@ -95,6 +99,7 @@ public class TestAddon implements VoidHeartAddon
     public static Identifier soundGlyph;
     public static Identifier conch;
     public static Identifier tidalCall;
+    public static Identifier brineBond;
     public static Identifier barnacleCrust;
     public static Identifier coral;
     public static Identifier brackish;
@@ -113,6 +118,10 @@ public class TestAddon implements VoidHeartAddon
     /** What has brought Brackish to a creature so far, and how often a ripe cell of Pearl Dew was tended, for the game tests to read. */
     public static final java.util.Set<TemperContact.Source> BRACKISH_FROM = java.util.concurrent.ConcurrentHashMap.newKeySet();
     public static final java.util.concurrent.atomic.AtomicInteger DEW_TENDED = new java.util.concurrent.atomic.AtomicInteger();
+
+    /** How often the Brine Bond is renewed on the creatures carrying it, and how far from a player they are looked for. */
+    public static final int    BOND_PERIOD = 20;
+    public static final double BOND_REACH  = 16;
 
     /** How far a conch is heard, and the rest between blowing it. */
     public static final double CONCH_REACH = 12;
@@ -161,6 +170,9 @@ public class TestAddon implements VoidHeartAddon
                 TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(MOD_ID, "brackish_mutagens")), 0x3FA7A0, new Brackish()));
         pearlDew = registrar.glebeYield("pearl_dew", new YieldDefinition(2, tideLore,
                 TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(MOD_ID, "pearl_dew_mutagens")), 0xCFE8E4, new PearlDew()));
+        registrar.markBearers(TagKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MOD_ID, "graven_pets")), tideLore);
+        brineBond = registrar.gravenLitany("brine_bond");
+        ServerTickEvents.END_SERVER_TICK.register(TestAddon::keepBound);
         UseItemCallback.EVENT.register((player, level, hand) ->
         {
             var stack = player.getItemInHand(hand);
@@ -171,6 +183,17 @@ public class TestAddon implements VoidHeartAddon
             blow(holder, stack);
             return InteractionResult.SUCCESS;
         });
+    }
+
+    /** Once a second, each creature near a player whose mark is the Brine Bond breathes under water. */
+    private static void keepBound(net.minecraft.server.MinecraftServer server)
+    {
+        if (server.getTickCount() % BOND_PERIOD != 0)
+            return;
+        for (var player : server.getPlayerList().getPlayers())
+            for (var creature : player.level().getEntitiesOfClass(LivingEntity.class, new AABB(player.blockPosition()).inflate(BOND_REACH),
+                    creature -> VoidHeartApi.runes().carriesLitany(creature, brineBond)))
+                creature.addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING, BOND_PERIOD * 2, 0, true, false));
     }
 
     /**

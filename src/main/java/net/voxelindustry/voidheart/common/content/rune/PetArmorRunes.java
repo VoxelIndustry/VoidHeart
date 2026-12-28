@@ -9,6 +9,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.item.ItemStack;
+import net.voxelindustry.voidheart.common.content.rune.mark.PetMarks;
 import org.jspecify.annotations.Nullable;
 
 import java.util.IdentityHashMap;
@@ -18,7 +19,7 @@ import java.util.WeakHashMap;
 /**
  * Armor runes on a tamed creature: a rune set in the armor a player's pet or mount wears answers Wound, Brink and Fall from the creature, as a player's
  * armor does from them, through {@link CreatureRunes}. Its owner bears its weight and its foulness, so it answers only while they are online, and the
- * armor's charge pays for each answer.
+ * armor's charge pays for each answer. The hits it watches are also told to the creature's Graven Mark, see {@link PetMarks}.
  */
 public final class PetArmorRunes
 {
@@ -49,7 +50,7 @@ public final class PetArmorRunes
 
     private static boolean beforeDamage(LivingEntity entity, DamageSource source, float amount)
     {
-        if (runedArmor(entity) == null)
+        if (runedArmor(entity) == null && !PetMarks.marked(entity))
             return true;
         var hits = HITS.computeIfAbsent(entity, key -> new Hits());
         long now = entity.level().getGameTime();
@@ -67,7 +68,8 @@ public final class PetArmorRunes
         if (blocked || damage <= 0 || GearRunes.acting() || !entity.isAlive() || !(entity.level() instanceof ServerLevel level))
             return;
         var piece = runedArmor(entity);
-        if (piece == null)
+        boolean marked = PetMarks.marked(entity);
+        if (piece == null && !marked)
             return;
         var hits = HITS.get(entity);
         var recorded = hits == null ? null : hits.healthBefore.remove(source);
@@ -76,7 +78,11 @@ public final class PetArmorRunes
         // A fall answers no Wound, but a drop below the brink is one whatever dealt it, as a player's armor has it
         boolean fall = source.is(DamageTypeTags.IS_FALL);
         var attacker = !fall && source.getEntity() instanceof LivingEntity living && living != entity && living.isAlive() ? living : null;
-        answer(level, entity, piece, attacker, false, GearTriggers.crossesBrink(before, after, entity.getMaxHealth()));
+        boolean brink = GearTriggers.crossesBrink(before, after, entity.getMaxHealth());
+        if (piece != null)
+            answer(level, entity, piece, attacker, false, brink);
+        if (marked)
+            PetMarks.hurt(level, entity, attacker, brink);
     }
 
     /**

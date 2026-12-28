@@ -69,11 +69,20 @@ public final class HideRules
      */
     public static @Nullable Refusal refusal(Rune rune, List<Rune> carried, FrameSize size, int makerHeld, int makerAttunement)
     {
+        return refusal(rune, carried, room(size), makerHeld, makerAttunement);
+    }
+
+    /**
+     * As {@link #refusal(Rune, List, FrameSize, int, int)}, for any creature that carries at most {@code room} marks, such as a tamed pet, whose owner
+     * bears them as a maker does.
+     */
+    public static @Nullable Refusal refusal(Rune rune, List<Rune> carried, int room, int makerHeld, int makerAttunement)
+    {
         if (!MarkRules.reads(rune))
             return Refusal.UNREAD;
         if (rune.single(GlyphRole.TRIGGER).orElse(null) == Glyph.HEARTBREAK)
             return Refusal.HEARTLESS;
-        if (carried.size() >= room(size))
+        if (carried.size() >= room)
             return Refusal.NO_ROOM;
         if (makerHeld + rune.weight() > Strain.tolerance(makerAttunement))
             return Refusal.TOO_HEAVY;

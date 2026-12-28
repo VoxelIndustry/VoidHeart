@@ -28,6 +28,12 @@ public interface RuneAccess
     /** Whether a player knows a litany, taught by a research they finished, so that a staff of its arrangement answers as it for them. */
     boolean knowsLitany(Player player, Identifier litany);
 
+    /**
+     * Whether a Graven Mark in the creature's flesh answers as this graven litany: a player's own mark, or a tamed creature's that its owner bears. Whoever
+     * bears it must know the litany, be online and still bear every mark they hold. Only the server knows; on a client it is always false.
+     */
+    boolean carriesLitany(LivingEntity creature, Identifier litany);
+
     /** How much of its element the item holds now. */
     int charge(ItemStack stack);
 
