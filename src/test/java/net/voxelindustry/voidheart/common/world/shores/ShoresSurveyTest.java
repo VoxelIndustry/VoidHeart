@@ -7,9 +7,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class ShoresSurveyTest
 {
-    private static final long[] SEEDS = { 1, 42, 1234567, -987654321L, 77, 2026 };
-    /** The most two marks stand apart where at most two between them found no room. */
-    private static final double LONGEST_GAP = 3 * ShoresSurvey.STATION / (double) (ShoresSurvey.STAKES + 1) + 2 * ShoresSurvey.NUDGE + 2;
+    /** A wreck lies across the first route drawn on 42 and 1040. */
+    private static final long[] SEEDS = { 1, 42, 1040, 1234567, -987654321L, 77, 2026 };
 
     @Test
     void theSurveyRunsFromTheLandingToTheCamp()
@@ -44,7 +43,7 @@ class ShoresSurveyTest
                 {
                     var before = marks.get(index - 1);
                     assertThat(Math.hypot(mark.x() - before.x(), mark.z() - before.z())).as("%s: the way on from %d %d", as, before.x(), before.z())
-                            .isLessThanOrEqualTo(LONGEST_GAP);
+                            .isLessThanOrEqualTo(ShoresSurvey.LONGEST_GAP);
                 }
             }
             assertThat(cairns).as(as).isGreaterThanOrEqualTo(survey.stations().size() * 3 / 4);
