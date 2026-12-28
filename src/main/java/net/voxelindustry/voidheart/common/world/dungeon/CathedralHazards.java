@@ -250,7 +250,8 @@ final class CathedralHazards
                     continue;
                 if (!grid.material(x, y, z).isOpen() || !grid.material(x, y + 1, z).isOpen() || safe.test(x, y, z) || safe.test(x, y + 1, z))
                     continue;
-                if (!FoundryHazards.isPlainFloor(grid.material(x, y - 1, z)) || !clearOfMobs(x, y, y + 1, z) || !clearOfRacks(x, y, z))
+                if (!FoundryHazards.isPlainFloor(grid.material(x, y - 1, z)) || !clearOfMobs(x, y, y + 1, z) || !clearOfRacks(x, y, z)
+                    || isBeforeLancet(x, y, z) || isBeforeLancet(x, y + 1, z))
                     continue;
                 grid.set(x, y, z, VOTIVE_RACK);
                 racks.add(new int[] { x, y, z });
@@ -263,6 +264,16 @@ final class CathedralHazards
     private boolean clearOfRacks(int x, int y, int z)
     {
         return racks.stream().noneMatch(other -> Math.abs(other[0] - x) < 3 && Math.abs(other[2] - z) < 3 && Math.abs(other[1] - y) < 3);
+    }
+
+    /** Whether this is the cell a broken lancet lets its light in through. */
+    private boolean isBeforeLancet(int x, int y, int z)
+    {
+        return lancets.stream().anyMatch(lancet ->
+        {
+            var into = Direction.values()[lancet[3]];
+            return lancet[0] + into.getStepX() == x && lancet[1] == y && lancet[2] + into.getStepZ() == z;
+        });
     }
 
     // Shared ----------------------------------------------------------------------------------------------------------------------------

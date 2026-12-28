@@ -388,7 +388,7 @@ public final class GeodeRooms
         for (int u = 2; u < length - 1; u++)
         {
             for (int v = 2; v < breadth - 1; v++)
-                c.setUV(u, 0, v, RUNNER);
+                c.setUV(u, 1, v, RUNNER);
         }
         for (int u = 2; u < length - 1; u += 3)
         {
@@ -428,7 +428,7 @@ public final class GeodeRooms
                         boolean face = distance > (radius - 1) * (radius - 1);
                         if (!lining && !face)
                             c.set(x, y, z, GEODE_RIND);
-                        else if (lining && face && y > 0 && c.get(x, y, z).isOpen() && c.random.nextInt(3) == 0)
+                        else if (lining && face && y > 0 && (c.get(x, y, z).isOpen() || c.get(x, y, z) == RUNNER) && c.random.nextInt(3) == 0)
                         {
                             // Facing away from the corner, along whichever way the cell lies furthest from it
                             var facing = Math.abs(dy) > Math.max(Math.abs(dx), Math.abs(dz)) ? (dy < 0 ? Direction.DOWN : Direction.UP)
