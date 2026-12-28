@@ -75,6 +75,12 @@ public class StainedGlassBlock extends HorizontalDirectionalBlock implements Ent
         return facing.getCounterClockWise();
     }
 
+    /** Whether a side of a window's block is one of its edges to the left and right, which a wall joins, rather than its front or back. */
+    public static boolean joinsWall(BlockState state, Direction side)
+    {
+        return side.getAxis().isHorizontal() && side.getAxis() != state.getValue(FACING).getAxis();
+    }
+
     /** The window's lower left block. */
     public BlockPos corner(BlockPos pos, BlockState state)
     {
@@ -110,7 +116,8 @@ public class StainedGlassBlock extends HorizontalDirectionalBlock implements Ent
         return state;
     }
 
-    private BlockPos at(BlockPos corner, Direction right, int index)
+    /** Where a tile of a window lies from its lower left block. */
+    public BlockPos at(BlockPos corner, Direction right, int index)
     {
         return corner.relative(right, glass.column(index)).above(glass.row(index));
     }
