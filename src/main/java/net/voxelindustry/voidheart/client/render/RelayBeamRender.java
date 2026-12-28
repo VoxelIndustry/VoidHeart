@@ -8,6 +8,8 @@ import net.voxelindustry.voidheart.common.content.essence.RelayNetwork;
 import net.voxelindustry.voidheart.common.content.essence.StrandSegments;
 import org.jspecify.annotations.Nullable;
 
+import java.util.List;
+
 /**
  * Straight beam carrying essence along a relay link: a bright thread in a soft glow, with a pulse of essence leaving
  * the source each time the network routes and reaching the target as the next route starts, so pulses run on
@@ -65,8 +67,12 @@ public final class RelayBeamRender
     /** Sideways sway of each thread, in blocks, and how fast it rolls. */
     private static final float THREAD_SWAY      = 0.035F;
     private static final float THREAD_SWAY_RATE = 0.07F;
+    /** Share of its width a pulse keeps at the split, where the threads turn away sharply and its full width would fan out into a star. */
+    private static final float SPLIT_PULSE      = 0.25F;
+    /** How far before the split, in blocks, a pulse starts to narrow. */
+    private static final float SPLIT_GATHER     = 0.6F;
     /** Share of a route the pulse takes to run down the threads after reaching the split. */
-    private static final float THREAD_PULSE     = 0.3F;
+    static final float         THREAD_PULSE     = 0.3F;
     private static final float THREAD_PULSE_LENGTH = 0.14F;
 
     /**
@@ -92,17 +98,28 @@ public final class RelayBeamRender
      * @param threads how many threads the beam splits into
      * @param seed    picks where around the body the threads come in
      * @param face    when not null, the threads land spread over this face, the beam's target being its middle, rather than sinking into a round body
+     * @param landings when not null, where each thread lands, from the beam's target, rather than spread round the face
      */
-    public record Intake(float reach, int threads, long seed, @Nullable Face face)
+    public record Intake(float reach, int threads, long seed, @Nullable Face face, @Nullable List<Vec3> landings)
     {
         public Intake(float reach, int threads, long seed)
         {
-            this(reach, threads, seed, null);
+            this(reach, threads, seed, null, null);
         }
 
         public static Intake onFace(Face face, int threads, long seed)
         {
-            return new Intake(0, threads, seed, face);
+            return new Intake(0, threads, seed, face, null);
+        }
+
+        /**
+         * Threads landing each on a point of its own of something lying flat, such as a crack.
+         *
+         * @param landings from the beam's target
+         */
+        public static Intake onPoints(Vec3 normal, List<Vec3> landings, long seed)
+        {
+            return new Intake(0, landings.size(), seed, new Face(normal, Vec3.ZERO, Vec3.ZERO), landings);
         }
     }
 
@@ -133,7 +150,7 @@ public final class RelayBeamRender
         var intake = beam.intake();
         if (intake == null)
         {
-            trunk(pose, buffer, beam.color(), beam.source(), beam.target(), tail, head, true, formed ? pulse : -1, time);
+            trunk(pose, buffer, beam.color(), beam.source(), beam.target(), tail, head, true, formed ? pulse : -1, 0, time);
             return;
         }
 
@@ -166,7 +183,8 @@ public final class RelayBeamRender
         }
         else
         {
-            trunkLength = Math.max(Math.min(SHORTEST_TRUNK, distance), distance - intake.reach() - SPLIT_AWAY);
+            // At most half the way, so a sender standing right against the body still has threads
+            trunkLength = Math.max(Math.min(SHORTEST_TRUNK, distance / 2), distance - intake.reach() - SPLIT_AWAY);
             split = beam.source().add(direction.scale(trunkLength));
             threadLength = distance - trunkLength;
         }
@@ -178,13 +196,21 @@ public final class RelayBeamRender
         var threadFrom = Mth.clamp((tail - trunkShare) / (1 - trunkShare), 0F, 1F);
         var threadTo = Mth.clamp((head - trunkShare) / (1 - trunkShare), 0F, 1F);
 
+        // Pulses run the threads' own curves, which bend out well past the straight way to the target, most of all when the sender stands close
+        var curves = new Vec3[intake.threads()][];
+        var threadRun = 0F;
+        for (var i = 0; i < curves.length; i++)
+        {
+            curves[i] = threadCurve(split, direction, beam.target(), intake, i, time);
+            threadRun = Math.max(threadRun, curveLength(curves[i]));
+        }
+
         if (trunkFrom < trunkTo)
-            trunk(pose, buffer, beam.color(), beam.source(), split, trunkFrom, trunkTo, trunkTo < 1, formed ? pulse : -1, time);
+            trunk(pose, buffer, beam.color(), beam.source(), split, trunkFrom, trunkTo, trunkTo < 1, formed ? pulse : -1, threadRun, time);
         if (threadFrom < threadTo)
         {
-            var threadPulse = formed && pulse < THREAD_PULSE ? pulse / THREAD_PULSE : -1;
-            for (var i = 0; i < intake.threads(); i++)
-                thread(pose, buffer, beam.color(), split, direction, beam.target(), intake, i, threadFrom, threadTo, threadPulse, trunkLength, time);
+            for (var i = 0; i < curves.length; i++)
+                thread(pose, buffer, beam.color(), curves[i], direction, intake.threads(), i, threadFrom, threadTo, formed ? pulse : -1, trunkLength, threadRun, time);
         }
     }
 
@@ -199,11 +225,35 @@ public final class RelayBeamRender
     }
 
     /**
-     * @param taperEnd whether the end at the target narrows to nothing, rather than running on into the threads
-     * @param pulse    where along the beam the pulse is, or below 0 for none
+     * How far a point is swollen by the pulses passing it, 0 to 1: the one on its way down the beam, and the last one, run on into the threads. Measured
+     * by distance from the source through the split, so a pulse crosses it whole rather than being cut off where the beam ends.
+     *
+     * @param distance     of the point from the source, along the beam and then its thread
+     * @param pulse        share of a route since the last pulse left the source, or below 0 for none
+     * @param threadLength how far the longest of the beam's threads runs past the split, 0 for a beam without any
+     */
+    static float swell(float distance, float pulse, float trunkLength, float threadLength)
+    {
+        if (pulse < 0)
+            return 0;
+        var offset = (distance - pulse * trunkLength) / PULSE_LENGTH;
+        var swell = (float) Math.exp(-offset * offset);
+        if (threadLength > 0)
+        {
+            var down = pulse / THREAD_PULSE;
+            var past = (distance - trunkLength - down * threadLength) / Mth.lerp(Math.min(1, down), PULSE_LENGTH, THREAD_PULSE_LENGTH);
+            swell = Math.max(swell, (float) Math.exp(-past * past));
+        }
+        return swell;
+    }
+
+    /**
+     * @param taperEnd     whether the end at the target narrows to nothing, rather than running on into the threads
+     * @param pulse        share of a route since the last pulse left the source, or below 0 for none
+     * @param threadLength how far the longest of the beam's threads runs past its end, 0 for none
      */
     private static void trunk(PoseStack.Pose pose, VertexConsumer buffer, int color, Vec3 source, Vec3 target, float from, float to, boolean taperEnd,
-                              float pulse, float time)
+                              float pulse, float threadLength, float time)
     {
         var axis = target.subtract(source);
         var length = (float) axis.length();
@@ -219,16 +269,19 @@ public final class RelayBeamRender
             var point = source.add(axis.scale(u));
 
             // Only the travelling pulse shows while the beam is fully formed
-            var offset = (u - pulse) * length / PULSE_LENGTH;
-            var swell = pulse >= 0 ? (float) Math.exp(-offset * offset) : 0;
+            var swell = swell(u * length, pulse, length, threadLength);
 
             var distanceToEnd = taperEnd ? Math.min(u - from, to - u) * length : (u - from) * length;
             var taper = Mth.clamp(distanceToEnd / END_TAPER, 0F, 1F);
             var v = u * length - time * SCROLL;
 
-            var core = VoidBeamRender.crossedSection(point, axis, CORE_HALF_WIDTH * (1 + PULSE_SWELL * swell) * taper,
+            var gathered = threadLength > 0 ? Mth.clamp((1 - u) * length / SPLIT_GATHER, 0F, 1F) : 1;
+            gathered = gathered * gathered * (3 - 2 * gathered);
+            var widened = 1 + PULSE_SWELL * swell * Mth.lerp(gathered, SPLIT_PULSE, 1);
+
+            var core = VoidBeamRender.crossedSection(point, axis, CORE_HALF_WIDTH * widened * taper,
                     Math.min(1, CORE_ALPHA + PULSE_GLOW * swell) * taper, v);
-            var glow = VoidBeamRender.crossedSection(point, axis, GLOW_HALF_WIDTH * (1 + PULSE_SWELL * swell) * taper,
+            var glow = VoidBeamRender.crossedSection(point, axis, GLOW_HALF_WIDTH * widened * taper,
                     (GLOW_ALPHA + PULSE_GLOW * 0.5F * swell) * taper, v * 0.5F);
             if (previousCore != null)
             {
@@ -241,11 +294,10 @@ public final class RelayBeamRender
     }
 
     /**
-     * One thread from the split into the body: it keeps the beam's line a little, turns out to come at the body from the side of it, then runs
-     * straight in. A cubic curve through those four points, narrowing as it goes.
+     * The way of one thread from the split into the body: it keeps the beam's line a little, turns out to come at the body from the side of it, then
+     * runs straight in. The four points of a cubic curve.
      */
-    private static void thread(PoseStack.Pose pose, VertexConsumer buffer, int color, Vec3 split, Vec3 direction, Vec3 center, Intake intake, int index,
-                               float from, float to, float pulse, float vStart, float time)
+    private static Vec3[] threadCurve(Vec3 split, Vec3 direction, Vec3 center, Intake intake, int index, float time)
     {
         var side = direction.cross(Math.abs(direction.y) > 0.99 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0)).normalize();
         var other = direction.cross(side);
@@ -270,7 +322,8 @@ public final class RelayBeamRender
             p1 = split.add(direction.scale(THREAD_CARRY * 0.5));
             // Spread round the face's middle, each thread coming straight down onto it
             var radius = FACE_RING + FACE_RING_JITTER * (RavenousCollectorRender.PlasmaLoopLayer.noise(intake.seed(), index, 0, 2) * 2 - 1);
-            var landing = center.add(face.halfU().scale(radius * Mth.cos(around))).add(face.halfV().scale(radius * Mth.sin(around)));
+            var landing = intake.landings() != null ? center.add(intake.landings().get(index))
+                    : center.add(face.halfU().scale(radius * Mth.cos(around))).add(face.halfV().scale(radius * Mth.sin(around)));
             p2 = landing.add(face.normal().scale(FACE_APPROACH)).add(sway);
             p3 = landing.subtract(face.normal().scale(FACE_SINK));
         }
@@ -279,8 +332,25 @@ public final class RelayBeamRender
             p2 = center.add(inward.scale(intake.reach() + THREAD_APPROACH)).add(sway);
             p3 = center.add(inward.scale(intake.reach() * THREAD_SINK));
         }
+        return new Vec3[] { p0, p1, p2, p3 };
+    }
 
-        var length = (float) (p1.subtract(p0).length() + p2.subtract(p1).length() + p3.subtract(p2).length());
+    private static float curveLength(Vec3[] curve)
+    {
+        return (float) (curve[1].subtract(curve[0]).length() + curve[2].subtract(curve[1]).length() + curve[3].subtract(curve[2]).length());
+    }
+
+    /**
+     * One thread along its curve, narrowing as it goes.
+     *
+     * @param threads      how many lie together at the split
+     * @param threadLength how far the longest of them runs, by which their pulse is timed
+     */
+    private static void thread(PoseStack.Pose pose, VertexConsumer buffer, int color, Vec3[] curve, Vec3 direction, int threads, int index,
+                               float from, float to, float pulse, float trunkLength, float threadLength, float time)
+    {
+        Vec3 p0 = curve[0], p1 = curve[1], p2 = curve[2], p3 = curve[3];
+        var length = curveLength(curve);
         var steps = Math.max(2, Mth.ceil(THREAD_STEPS * (to - from)));
         float[][] previousCore = null;
         float[][] previousGlow = null;
@@ -305,8 +375,7 @@ public final class RelayBeamRender
             var tangent = threadTangent(p0, p1, p2, p3, u, direction);
             var bandSide = carrySide(carriedSides[Mth.clamp(Mth.floor(u * THREAD_STEPS), 0, THREAD_STEPS)], tangent);
 
-            var offset = (u - pulse) * length / THREAD_PULSE_LENGTH;
-            var swell = pulse >= 0 ? (float) Math.exp(-offset * offset) : 0;
+            var swell = swell(trunkLength + u * length, pulse, trunkLength, threadLength);
 
             // Ends only narrow where the thread is growing or fading, never where it leaves the beam or sinks into the body
             var taper = 1F;
@@ -321,10 +390,10 @@ public final class RelayBeamRender
             var along = u * length;
             var parted = Mth.clamp(along / THREAD_JOIN, 0F, 1F);
             parted = parted * parted * (3 - 2 * parted);
-            var width = Mth.lerp(parted, 1, Mth.lerp(u, THREAD_WIDTH, THREAD_TIP_WIDTH)) * (1 + PULSE_SWELL * swell) * taper;
-            var v = vStart + along - time * SCROLL + index * 0.37F * parted;
-            var coreAlpha = stacked(Math.min(1, CORE_ALPHA + PULSE_GLOW * swell), intake.threads(), parted) * taper;
-            var glowAlpha = stacked(GLOW_ALPHA + PULSE_GLOW * 0.5F * swell, intake.threads(), parted) * taper;
+            var width = Mth.lerp(parted, 1, Mth.lerp(u, THREAD_WIDTH, THREAD_TIP_WIDTH)) * (1 + PULSE_SWELL * swell * Mth.lerp(parted, SPLIT_PULSE, 1)) * taper;
+            var v = trunkLength + along - time * SCROLL + index * 0.37F * parted;
+            var coreAlpha = stacked(Math.min(1, CORE_ALPHA + PULSE_GLOW * swell), threads, parted) * taper;
+            var glowAlpha = stacked(GLOW_ALPHA + PULSE_GLOW * 0.5F * swell, threads, parted) * taper;
 
             var core = VoidBeamRender.crossedSection(point, tangent, bandSide, CORE_HALF_WIDTH * width, coreAlpha, v);
             var glow = VoidBeamRender.crossedSection(point, tangent, bandSide, GLOW_HALF_WIDTH * width, glowAlpha, v * 0.5F);

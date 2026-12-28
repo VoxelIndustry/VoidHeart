@@ -522,6 +522,7 @@
       "net.voxelindustry.voidheart.gametest.EnergyWave1ClientTest",
       "net.voxelindustry.voidheart.gametest.LeySpikeClientTest",
       "net.voxelindustry.voidheart.gametest.VoidFissureClientTest",
+      "net.voxelindustry.voidheart.gametest.FissureBeamsClientTest",
       "net.voxelindustry.voidheart.gametest.ContravoidReactorClientTest",
       "net.voxelindustry.voidheart.gametest.ReactorExitsClientTest",
       "net.voxelindustry.voidheart.gametest.ReactorAftermathClientTest",

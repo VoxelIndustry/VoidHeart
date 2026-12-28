@@ -16,7 +16,6 @@ import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
 import net.voxelindustry.voidheart.client.render.energy.GlowDraw;
 import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.energy.fissure.FissureAnimation;
-import net.voxelindustry.voidheart.common.energy.fissure.VoidFissureBalance;
 import net.voxelindustry.voidheart.common.energy.fissure.VoidFissureBlock;
 import net.voxelindustry.voidheart.common.energy.fissure.VoidFissureTile;
 import org.joml.Vector3f;
@@ -39,9 +38,12 @@ import static net.voxelindustry.voidheart.client.render.energy.fissure.FissureLo
  */
 public class VoidFissureRender implements BlockEntityRenderer<VoidFissureTile, VoidFissureRender.State>
 {
-    private static final float DEPTH_Y   = 0.02F;
+    static final float         DEPTH_Y   = 0.02F;
     private static final float LIGHT_Y   = 0.024F;
     private static final float EDGE_Y    = 0.028F;
+
+    /** Where everything dark of a fissure is drawn, its seep and scars too. */
+    static final int           ORDER_UNDER_LIGHT = -1;
 
     private static final float DEPTH_ALPHA       = 0.94F;
     private static final float INNER_ALPHA       = 0.8F;
@@ -100,7 +102,7 @@ public class VoidFissureRender implements BlockEntityRenderer<VoidFissureTile, V
         BlockEntityRenderer.super.extractRenderState(tile, state, partialTicks, cameraPosition, breakProgress);
 
         var blockState = tile.getBlockState();
-        state.axisX = !blockState.hasProperty(VoidFissureBlock.AXIS) || blockState.getValue(VoidFissureBlock.AXIS) == Direction.Axis.X;
+        state.axisX = VoidFissureBlock.axis(blockState) == Direction.Axis.X;
         state.wound = tile.isWound();
         state.confined = state.wound && tile.isConfined();
         state.seed = tile.seed();
@@ -110,24 +112,11 @@ public class VoidFissureRender implements BlockEntityRenderer<VoidFissureTile, V
         double time = GameClock.exact(now, partialTicks);
         state.time = GameClock.looping(now, partialTicks);
 
-        float tear = Mth.clamp((float) (time - tile.tornAt()) / 20F, 0, 1);
-        if (tile.tornAt() == Long.MIN_VALUE)
-            tear = 1;
-        tear = tear * tear * (3 - 2 * tear);
-        if (state.wound)
-        {
-            state.length = CrackShape.woundLength(state.confined) * tear;
-            state.half = CrackShape.woundHalf(state.confined) * tear;
-        }
-        else
-        {
-            float width = tile.width();
-            float from = tear < 1 ? width - 1 : width;
-            state.length = Mth.lerp(tear, CrackShape.fissureLength(from), CrackShape.fissureLength(width));
-            state.half = Mth.lerp(tear, CrackShape.fissureHalf(from), CrackShape.fissureHalf(width));
-        }
-        state.flare = 1 - tear;
-        state.closed = tile.isClosing() ? Mth.clamp((float) (time - tile.closingSince()) / (float) VoidFissureBalance.CLOSE_TICKS, 0, 1) : 0;
+        var extent = CrackExtent.of(tile, time);
+        state.length = extent.length();
+        state.half = extent.half();
+        state.flare = 1 - extent.tear();
+        state.closed = extent.closed();
         state.twitch = animation.twitch();
 
         if (animation.isSeeded())
@@ -160,7 +149,9 @@ public class VoidFissureRender implements BlockEntityRenderer<VoidFissureTile, V
         var shape = new CrackShape();
         shape.build(state.seed, state.length, state.half, state.wound, (joint, edge) -> state.jag[joint * 2 + edge], state.closed);
 
-        collector.submitCustomGeometry(poseStack, FissureRenderTypes.DARK, (pose, buffer) ->
+        // Drawn before everything else blended: in one order the game draws render types however they hash, a new way each launch, and the black would now
+        // and then cover the crack's own light and the beams reaching into it
+        collector.order(ORDER_UNDER_LIGHT).submitCustomGeometry(poseStack, FissureRenderTypes.DARK, (pose, buffer) ->
         {
             depths(pose, buffer, state, shape);
             if (state.wound)

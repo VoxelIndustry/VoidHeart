@@ -15,8 +15,13 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.model.RavenousCollectorModel;
+import net.voxelindustry.voidheart.client.render.energy.fissure.CrackFooting;
 import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.essence.RavenousCollectorTile;
+import net.voxelindustry.voidheart.common.energy.fissure.VoidFissureTile;
+import org.jspecify.annotations.Nullable;
+
+import java.util.List;
 
 public class RavenousCollectorRender extends GeoBlockRenderer<RavenousCollectorTile, BlockEntityRenderState>
 {
@@ -37,12 +42,17 @@ public class RavenousCollectorRender extends GeoBlockRenderer<RavenousCollectorT
 
         private static final int   STRANDS      = 6;
         private static final Vec3  CORE_CENTER  = new Vec3(0, 0.5, 0);
+        /** How far along a fissure's crack from its middle the strands are rooted at most. */
+        private static final float CRACK_REACH  = 0.8F;
+        /** How far under the ground they start, so their ends are hidden. */
+        private static final float CRACK_SINK   = 0.03F;
 
         /**
          * @param source harvested block's shape center, relative to the collector render origin
          * @param bounds harvested block's shape, relative to the collector render origin
+         * @param roots  where on a fissure's crack the strands are rooted, relative to the collector render origin, null for anything else
          */
-        public record Harvest(Vec3 source, AABB bounds, float growth, int color, long seed, float time)
+        public record Harvest(Vec3 source, AABB bounds, @Nullable List<Vec3> roots, float growth, int color, long seed, float time)
         {
         }
 
@@ -59,14 +69,22 @@ public class RavenousCollectorRender extends GeoBlockRenderer<RavenousCollectorT
             if (harvestPos == null || growth <= 0 || collector.storage().isUnattuned() || collector.getLevel() == null)
                 return;
 
-            // Rooted in what the source is physically, such as a fissure's crack lying on the floor, a fluid or a gone block filling its whole cell
+            // Rooted in what the source is physically, a fluid or a gone block filling its whole cell
             var shape = collector.getLevel().getBlockState(harvestPos).getShape(collector.getLevel(), harvestPos);
             var local = shape.isEmpty() ? new AABB(0, 0, 0, 1, 1, 1) : shape.bounds();
             var origin = collector.getBlockPos();
             var bounds = local.move(harvestPos.getX() - origin.getX() - 0.5, harvestPos.getY() - origin.getY(), harvestPos.getZ() - origin.getZ() - 0.5);
+            List<Vec3> roots = null;
+            if (collector.getLevel().getBlockEntity(harvestPos) instanceof VoidFissureTile fissure)
+            {
+                roots = CrackFooting.points(fissure, STRANDS, CRACK_REACH, partialTick).stream()
+                        .map(point -> point.add(harvestPos.getX() - origin.getX() - 0.5, harvestPos.getY() - origin.getY() - CRACK_SINK, harvestPos.getZ() - origin.getZ() - 0.5))
+                        .toList();
+            }
             renderState.addGeckolibData(HARVEST, new Harvest(
                     bounds.getCenter(),
                     bounds,
+                    roots,
                     growth,
                     VoidBeamRender.aspectColor(collector.storage().type()),
                     harvestPos.asLong(),
@@ -82,7 +100,7 @@ public class RavenousCollectorRender extends GeoBlockRenderer<RavenousCollectorT
 
             // Rooted on the harvested block surface facing the collector, converging inside the core
             var bundle = new EssenceStrandRender.Bundle(harvest.source(), CORE_CENTER, 0.45F, 0.32F, 0.08F, harvest.growth(), harvest.color(),
-                    harvest.seed(), STRANDS, harvest.bounds());
+                    harvest.seed(), STRANDS, harvest.bounds(), harvest.roots());
             collector.submitCustomGeometry(renderPassInfo.poseStack(), RenderTypes.beaconBeam(VoidBeamRender.VEIL_TEXTURE, true),
                     (pose, buffer) -> EssenceStrandRender.render(pose, buffer, bundle, harvest.time()));
         }

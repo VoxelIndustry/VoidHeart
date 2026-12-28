@@ -7,12 +7,16 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
+
 /**
  * Writhing strands carrying essence from a source into a target, ripples travelling along them toward the target.
  */
 public final class EssenceStrandRender
 {
-    private static final int STRAND_STEPS = 16;
+    private static final int    STRAND_STEPS = 16;
+    /** How far strands bow out of line, as a share of their length. */
+    private static final double BOW          = 0.18;
 
     /**
      * @param rootInset    distance from the source center to where the strands are rooted, toward the target
@@ -20,13 +24,14 @@ public final class EssenceStrandRender
      * @param targetSpread radius of the ring the strands converge on inside the target
      * @param growth       0 when retracted into the source, 1 when reaching the target
      * @param rootBounds   what the source is physically made of, the roots are kept inside it, null to leave them free
+     * @param roots        where on the ground each strand is rooted, rather than on the ring, the strands then rising out of it, null for the ring
      */
     public record Bundle(Vec3 source, Vec3 target, float rootInset, float rootSpread, float targetSpread, float growth, int color, long seed,
-                         int strands, @Nullable AABB rootBounds)
+                         int strands, @Nullable AABB rootBounds, @Nullable List<Vec3> roots)
     {
         public Bundle(Vec3 source, Vec3 target, float rootInset, float rootSpread, float targetSpread, float growth, int color, long seed, int strands)
         {
-            this(source, target, rootInset, rootSpread, targetSpread, growth, color, seed, strands, null);
+            this(source, target, rootInset, rootSpread, targetSpread, growth, color, seed, strands, null, null);
         }
     }
 
@@ -56,13 +61,19 @@ public final class EssenceStrandRender
         var bounds = bundle.rootBounds();
         if (bounds != null)
             anchor = new Vec3(Mth.clamp(anchor.x, bounds.minX, bounds.maxX), Mth.clamp(anchor.y, bounds.minY, bounds.maxY), Mth.clamp(anchor.z, bounds.minZ, bounds.maxZ));
+        var roots = bundle.roots();
+        if (roots != null)
+            anchor = roots.get(index);
         var target = bundle.target()
                 .add(side.scale(bundle.targetSpread() * Mth.cos(rootAngle)))
                 .add(other.scale(bundle.targetSpread() * Mth.sin(rootAngle)));
 
         // Writhing: each strand bows sideways and its bow slowly rolls around the axis
         var bowAngle = rootAngle + time * (0.05F + 0.03F * RavenousCollectorRender.PlasmaLoopLayer.noise(bundle.seed(), index, 0, 1));
-        var bow = side.scale(Mth.cos(bowAngle)).add(other.scale(Mth.sin(bowAngle))).scale(0.18 * length * (0.6 + 0.4 * Mth.sin(time * 0.13F + index)));
+        var bow = side.scale(Mth.cos(bowAngle)).add(other.scale(Mth.sin(bowAngle))).scale(BOW * length * (0.6 + 0.4 * Mth.sin(time * 0.13F + index)));
+        // Rooted on the ground a strand only bows up from it, or it would run under the ground and seem to end short of its root
+        if (roots != null)
+            bow = new Vec3(bow.x, (bow.y + BOW * length) / 2, bow.z);
         var control = anchor.add(target).scale(0.5).add(bow);
 
         var growth = bundle.growth();
