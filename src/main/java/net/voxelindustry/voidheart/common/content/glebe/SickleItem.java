@@ -1,6 +1,7 @@
 package net.voxelindustry.voidheart.common.content.glebe;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -16,7 +17,9 @@ import net.voxelindustry.voidheart.common.item.LoreItem;
 
 import java.util.SplittableRandom;
 
-/** Cuts a scion from wild growth, a void-touched weed or a dungeon's flora, from a hedge cross or from a glebe's cell, taking what it cut with it. */
+import static net.voxelindustry.voidheart.VoidHeart.MODID;
+
+/** Cuts a scion from wild growth, a void-touched weed or a dungeon's flora, from a hedge cross or from a glebe's ripe cell, taking what it cut with it. */
 public class SickleItem extends LoreItem
 {
     public SickleItem(Properties properties, String... loreKeys)
@@ -72,6 +75,12 @@ public class SickleItem extends LoreItem
             var planting = cell == null ? null : glebe.planting(cell.planting());
             if (planting == null)
                 return InteractionResult.FAIL;
+            if (!glebe.givesScion(pos.asLong()))
+            {
+                if (context.getPlayer() instanceof ServerPlayer player)
+                    player.sendOverlayMessage(Component.translatable(MODID + ".sickle.unripe"));
+                return InteractionResult.FAIL;
+            }
             genome = planting.genome();
             var founder = glebe.founder(planting.lineage());
             var shaped = planting.shaped();

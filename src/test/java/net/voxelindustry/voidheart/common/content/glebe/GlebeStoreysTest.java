@@ -118,7 +118,7 @@ class GlebeStoreysTest
         var random = new SplittableRandom(4);
         // The carpet fills the pond's bank and rests there, before the root has got anywhere
         var carpet = glebe.plant(strain(CARPET, WATER), at(POND, SURFACE, 1));
-        for (int step = 0; step < 900; step++)
+        for (int step = 0; step < 2700; step++)
             round(glebe, field, random);
         assertThat(furthest(root)).isEqualTo(POND + GlebeBalance.ROOT_CARRY);
         assertThat(furthest(carpet)).isEqualTo(POND + GlebeBalance.ROOT_CARRY);
@@ -306,16 +306,16 @@ class GlebeStoreysTest
             var field = byAPond(glebe, 20, 9);
             glebe.plant(strain(ROOT, WATER), at(POND, SOIL, 4));
             var random = new SplittableRandom(seed);
-            for (int step = 0; step < 300; step++)
+            for (int step = 0; step < 900; step++)
                 round(glebe, field, random);
             plant(glebe, strain(CANOPY, LIGHT, FRUIT), at(9, LEAVES, 4));
             plant(glebe, strain(CARPET, WATER, SAP), at(3, SURFACE, 4));
             plant(glebe, Genome.pure(STALK, SESSILE, LIGHT, FIXED), at(9, SURFACE, 2));
-            for (int step = 0; step < 150; step++)
+            for (int step = 0; step < 450; step++)
                 round(glebe, field, random);
             plant(glebe, strain(CREEPER, LIGHT, SYMBIONT), at(10, SURFACE, 2));
             plant(glebe, strain(CARPET, DARK, OVERGROWS), at(9, SURFACE, 6));
-            for (int step = 0; step < 1500; step++)
+            for (int step = 0; step < 4500; step++)
                 round(glebe, field, random);
             int looked = glebe.plantings().stream().mapToInt(Glebe.Planting::cost).sum();
             assertThat(looked).as("cells still looked at in garden " + seed + ": " + glebe.plantings().stream()

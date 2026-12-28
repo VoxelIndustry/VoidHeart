@@ -85,7 +85,7 @@ class GlebeGenesTest
             var glebe = new Glebe();
             var planting = glebe.plant(Genome.pure(CARPET, RHIZOME, LIGHT, NOTHING, INERT, YIELDS, FIXED), at(0, 1));
             var random = new SplittableRandom(seed);
-            for (int step = 0; step < 800 && reach(planting) < 20; step++)
+            for (int step = 0; step < 2400 && reach(planting) < 20; step++)
                 round(glebe, field, random);
             if (reach(planting) < 20)
                 continue;

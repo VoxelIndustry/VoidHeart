@@ -141,7 +141,7 @@ public class GlebeTiesClientTest implements FabricClientGameTest
 
         plant(server, Genome.pure(Allele.CARPET, Allele.RUNNER, Allele.SEEP, Allele.NOTHING, Allele.INERT, Allele.YIELDS, Allele.FIXED), FISSURE.east(2));
         context.waitTicks(2);
-        server.runCommand("voidheart glebe grow " + GlebeBalance.RIPE_STEPS * 6);
+        server.runCommand("voidheart glebe grow " + GlebeBalance.RIPE_STEPS * 18);
         context.waitTicks(5);
         int ripe = server.computeOnServer(minecraft -> GlebeState.ripeCellsFedOn(minecraft.overworld(), Allele.SEEP, FISSURE,
                 fissure(minecraft).seepRadius(minecraft.overworld().getGameTime())));
@@ -259,7 +259,7 @@ public class GlebeTiesClientTest implements FabricClientGameTest
         context.waitTicks(5);
         plant(server, Genome.pure(Allele.CARPET, Allele.SESSILE, Allele.LIGHT, Allele.FRUIT, Allele.INERT, Allele.YIELDS, Allele.FIXED), FRUIT);
         context.waitTicks(2);
-        server.runCommand("voidheart glebe grow " + GlebeBalance.RIPE_STEPS * 4);
+        server.runCommand("voidheart glebe grow " + GlebeBalance.RIPE_STEPS * 12);
         context.waitTicks(5);
         expect(server.computeOnServer(minecraft -> !reapedNear(minecraft, FRUIT)) && stage(server, FRUIT) == 2,
                 "the Fruit clump never all ripened, stage " + stage(server, FRUIT));

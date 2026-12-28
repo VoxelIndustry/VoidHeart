@@ -172,7 +172,7 @@ public class GlebeHarmoniesLookClientTest implements FabricClientGameTest
                 var at = new BlockPos(15 + 10 * i, y, 0);
                 expect(state.holds(level, at, habits[i], player(minecraft).getUUID()), "nothing holds a " + habits[i] + " at " + at);
                 int id = state.plant(level, genome, at, player(minecraft).getUUID()).id();
-                state.grow(level, 160);
+                state.grow(level, 480);
                 expect(state.glebe().ripe(id).length == 1, "a " + habits[i] + " clump raised " + state.glebe().ripe(id).length + " blooms");
             }
         });

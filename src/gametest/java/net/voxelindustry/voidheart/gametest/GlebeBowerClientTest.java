@@ -522,7 +522,7 @@ public class GlebeBowerClientTest implements FabricClientGameTest
         // Grown out, so nothing but the bower draws
         for (int more = 0; more < 6; more++)
         {
-            server.runOnServer(minecraft -> GlebeState.get(minecraft.overworld()).grow(minecraft.overworld(), 200));
+            server.runOnServer(minecraft -> GlebeState.get(minecraft.overworld()).grow(minecraft.overworld(), 600));
             context.waitTicks(2);
         }
         lieDown(context, server, VOID);

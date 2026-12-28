@@ -52,9 +52,9 @@ class GlebePreview
     void drawPaces() throws IOException
     {
         var light = scene(48, 48, glebe -> glebe.plant(GlebeTest.STEADY, at(24, 24)));
-        draw("paces-light", light, new int[] { 0, 30, 75, 150, 300 }, 1);
+        draw("paces-light", light, new int[] { 0, 90, 225, 450, 900 }, 1);
         var heavy = scene(48, 48, glebe -> glebe.plant(GlebeTest.HEAVY_STRAIN, at(24, 24)));
-        draw("paces-heavy", heavy, new int[] { 0, 75, 150, 300, 600 }, 1);
+        draw("paces-heavy", heavy, new int[] { 0, 225, 450, 900, 1800 }, 1);
     }
 
     @Test

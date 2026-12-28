@@ -250,7 +250,7 @@ public class GlebeBowerLookClientTest implements FabricClientGameTest
             state.setTrellis(trellis, owner);
             state.plant(level, strain(Allele.CANOPY, Allele.LIGHT, Allele.NOTHING, Allele.SNARING), trellis.offset(-4, 2, 0), owner);
             state.plant(level, strain(Allele.CARPET, Allele.DARK, Allele.NOTHING, Allele.INERT), trellis.offset(-3, 0, 1), owner);
-            state.grow(level, 200);
+            state.grow(level, 600);
         });
         lacks(context, server, trellis, "stalks", "glebe-bower-jade-lacks-stalks");
         server.runOnServer(minecraft ->
@@ -263,7 +263,7 @@ public class GlebeBowerLookClientTest implements FabricClientGameTest
                 level.setBlockAndUpdate(at, Blocks.AIR.defaultBlockState());
                 state.plant(level, strain(Allele.STALK, Allele.LIGHT, Allele.FRUIT, Allele.INERT), at, player(minecraft).getUUID());
             }
-            state.grow(level, 200);
+            state.grow(level, 600);
         });
         lacks(context, server, trellis, "match", "glebe-bower-jade-lacks-match");
 

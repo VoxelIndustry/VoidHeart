@@ -123,7 +123,7 @@ public class GlebeHarmoniesClientTest implements FabricClientGameTest
     private static void lanternLures(ClientGameTestContext context, TestServerContext server)
     {
         freezeTime(server, "noon");
-        raise(context, server, strain(Allele.CARPET, Allele.RUNNER, Allele.GLOW, Allele.HUNGRY), LANTERN, 2, 80);
+        raise(context, server, strain(Allele.CARPET, Allele.RUNNER, Allele.GLOW, Allele.HUNGRY), LANTERN, 2, 240);
         freezeTime(server, "midnight");
         server.runOnServer(minecraft -> spawn(minecraft, EntityTypes.HUSK, -16.5, CELL, 0.5));
         waitFor(context, server, 400, () -> "the husk never came to the light, " + at(server), minecraft ->
@@ -142,7 +142,7 @@ public class GlebeHarmoniesClientTest implements FabricClientGameTest
     private static void vesperLulls(ClientGameTestContext context, TestServerContext server)
     {
         freezeTime(server, "noon");
-        raise(context, server, strain(Allele.CARPET, Allele.RUNNER, Allele.GLOW, Allele.SOPORIFIC), VESPER, 1, 80);
+        raise(context, server, strain(Allele.CARPET, Allele.RUNNER, Allele.GLOW, Allele.SOPORIFIC), VESPER, 1, 240);
         freezeTime(server, "midnight");
         server.runOnServer(minecraft -> still(minecraft, VESPER.getX() + 6.5, VESPER.getZ() + 0.5));
         waitFor(context, server, 100, "a husk six blocks from the lamp in its light never grew drowsy", minecraft ->
@@ -180,7 +180,7 @@ public class GlebeHarmoniesClientTest implements FabricClientGameTest
     private static void windCarries(ClientGameTestContext context, TestServerContext server)
     {
         freezeTime(server, "noon");
-        raise(context, server, strain(Allele.CARPET, Allele.SPORE, Allele.NOTHING, Allele.SNARING), WIND, 1, 120);
+        raise(context, server, strain(Allele.CARPET, Allele.SPORE, Allele.NOTHING, Allele.SNARING), WIND, 1, 360);
         // One in the open three blocks past the edge, one as far on the other side behind a wall, one out of its reach
         server.runCommand("fill 47 " + CELL + " -3 47 " + (CELL + 3) + " 3 stone");
         server.runOnServer(minecraft ->
@@ -199,7 +199,7 @@ public class GlebeHarmoniesClientTest implements FabricClientGameTest
         server.runCommand("kill @e[type=husk]");
 
         // A root's comes up through the ground over it
-        raise(context, server, strain(Allele.ROOT, Allele.SPORE, Allele.NOTHING, Allele.SNARING), BURIED, 1, 120);
+        raise(context, server, strain(Allele.ROOT, Allele.SPORE, Allele.NOTHING, Allele.SNARING), BURIED, 1, 360);
         server.runOnServer(minecraft -> still(minecraft, BURIED.getX() + 4.5, 0.5).addTag("buried"));
         waitFor(context, server, 100, "a root's wind never slowed a husk three blocks off", minecraft -> slowed(minecraft, "buried"));
         server.runCommand("kill @e[type=husk]");
@@ -212,12 +212,12 @@ public class GlebeHarmoniesClientTest implements FabricClientGameTest
 
     private static void trunkGathers(ClientGameTestContext context, TestServerContext server)
     {
-        raise(context, server, strain(Allele.CANOPY, Allele.RUNNER, Allele.FRUIT, Allele.INERT), ORCHARD, 3, 200);
+        raise(context, server, strain(Allele.CANOPY, Allele.RUNNER, Allele.FRUIT, Allele.INERT), ORCHARD, 3, 600);
         var trunk = ORCHARD.below(2);
         grow(server, 40);
         int early = held(server, trunk);
         expect(early > 0, "nothing gathered in the canopy's trunk");
-        grow(server, 1000);
+        grow(server, 3000);
         context.waitTicks(3);
         expect(held(server, trunk) == GlebeBalance.LARDER_HOLDS, "the trunk filled to " + held(server, trunk));
         expect(server.computeOnServer(minecraft -> minecraft.overworld().getBlockState(ORCHARD.below()).getValue(GlebeTrunkBlock.SWOLLEN)), "a full trunk isn't swollen");
@@ -246,7 +246,7 @@ public class GlebeHarmoniesClientTest implements FabricClientGameTest
 
         // A hopper dug in under it
         server.runCommand("setblock 70 " + GROUND + " 0 hopper");
-        grow(server, 100);
+        grow(server, 300);
         waitFor(context, server, 200, "the hopper took nothing out of the trunk", minecraft -> count(minecraft, trunk.below(), GlebeContent.GLEBE_FRUIT) >= 3);
         // Taken by the hopper within one tick, or the canopy may drop more in meanwhile
         server.runOnServer(minecraft ->
@@ -261,7 +261,7 @@ public class GlebeHarmoniesClientTest implements FabricClientGameTest
         });
         server.runCommand("setblock 70 " + GROUND + " 0 grass_block");
 
-        grow(server, 1000);
+        grow(server, 3000);
         context.waitTicks(5);
         context.takeScreenshot("glebe-harmony-trunk-swollen");
 
@@ -273,9 +273,9 @@ public class GlebeHarmoniesClientTest implements FabricClientGameTest
         server.runCommand("kill @e[type=item]");
 
         // Sap comes out into bottles alone
-        raise(context, server, strain(Allele.CANOPY, Allele.RUNNER, Allele.SAP, Allele.THORNED), STILL, 3, 200);
+        raise(context, server, strain(Allele.CANOPY, Allele.RUNNER, Allele.SAP, Allele.THORNED), STILL, 3, 600);
         var still = STILL.below(2);
-        grow(server, 1000);
+        grow(server, 3000);
         server.runCommand("setblock 85 " + GROUND + " 0 hopper");
         server.runCommand("setblock 84 " + CELL + " 0 hopper[facing=east]{Items:[{Slot:0b,id:\"minecraft:glass_bottle\",count:5}]}");
         waitFor(context, server, 400, "the hoppers never drew five bottles of sap", minecraft -> count(minecraft, still.below(), GlebeContent.GLEBE_SAP) == 5);
@@ -292,7 +292,7 @@ public class GlebeHarmoniesClientTest implements FabricClientGameTest
 
     private static void rootsBringSapHome(ClientGameTestContext context, TestServerContext server)
     {
-        raise(context, server, strain(Allele.CARPET, Allele.RHIZOME, Allele.SAP, Allele.INERT), TAP, 3, 200);
+        raise(context, server, strain(Allele.CARPET, Allele.RHIZOME, Allele.SAP, Allele.INERT), TAP, 3, 600);
         int ripe = ripe(server, TAP);
         expect(ripe > 8, "only " + ripe + " cells ripened round the tap");
         jade(context, server, TAP, TAP.getX() + 0.5, CELL + 0.2, -1.4, "tap", "glebe-harmony-jade-tap");
@@ -331,7 +331,7 @@ public class GlebeHarmoniesClientTest implements FabricClientGameTest
     private static void clumpBlooms(ClientGameTestContext context, TestServerContext server)
     {
         server.runCommand("setblock 117 " + CELL + " 0 voidheart:ravenous_storage");
-        raise(context, server, strain(Allele.CARPET, Allele.SESSILE, Allele.ESSENCE, Allele.INERT), BLOOM, 1, 120);
+        raise(context, server, strain(Allele.CARPET, Allele.SESSILE, Allele.ESSENCE, Allele.INERT), BLOOM, 1, 360);
         // Now and then a cell of the clump is still a sprout by then, which pours nothing
         server.runOnServer(minecraft ->
         {

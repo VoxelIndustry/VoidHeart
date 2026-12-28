@@ -92,7 +92,7 @@ public class GlebeArmedClientTest implements FabricClientGameTest
                 plant(server, Allele.CARPET, Allele.THORNED, GREAT);
                 plant(server, Allele.STALK, Allele.THORNED, STALK);
                 expect(plantings(server) == 9, "only " + plantings(server) + " of nine strains took");
-                server.runCommand("voidheart glebe grow 160");
+                server.runCommand("voidheart glebe grow 480");
                 context.waitTicks(5);
                 for (var pos : List.of(THORNED, INERT, SNARING, SOPORIFIC, HUNGRY, NOURISHING, KILLING))
                     expect(ripe(server, pos), "no head ripened at " + pos);
