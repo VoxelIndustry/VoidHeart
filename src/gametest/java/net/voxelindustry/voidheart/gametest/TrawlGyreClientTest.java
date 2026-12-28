@@ -6,8 +6,15 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.minecraft.client.CameraType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.mob.EyeMaw;
 import net.voxelindustry.voidheart.common.content.trawler.visitation.Gyre;
 import net.voxelindustry.voidheart.common.content.trawler.visitation.GyreBrood;
@@ -28,11 +35,13 @@ import static net.voxelindustry.voidheart.gametest.TrawlVisitKit.*;
 /**
  * The brood's visitation at an anchor set in a cathedral bubble: it comes with the wave nearest half the charge, its Gyre and a flock of three maws
  * for one defender, all going for the anchor, with the power's line; the Gyre's thread on a follower shows and snaps at a blow; let go, it buds a maw
- * of its brood; it flares at a player under it; and slain, its brood withers and the player who fought it gets an Epiphany.
+ * of its brood; it flares at a player under it, and at a pet of theirs alone; and slain, its brood withers and the player who fought it gets an Epiphany.
  */
 public class TrawlGyreClientTest implements FabricClientGameTest
 {
     private static @Nullable DungeonAddress bubble;
+    private static @Nullable UUID pet;
+    private static double gyreSpeed;
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -58,6 +67,7 @@ public class TrawlGyreClientTest implements FabricClientGameTest
                 checkLook(context, server);
                 checkBrood(context, server);
                 checkFlare(context, server);
+                checkFlareOnPet(context, server);
                 checkSlaying(context, server);
             }
             finally
@@ -192,6 +202,48 @@ public class TrawlGyreClientTest implements FabricClientGameTest
                 minecraft -> player(minecraft).position().multiply(1, 0, 1).distanceTo(stood.multiply(1, 0, 1)) > 1.5);
         server.runCommand("gamemode creative @a");
         server.runOnServer(minecraft -> player(minecraft).setHealth(player(minecraft).getMaxHealth()));
+    }
+
+    /** A wolf of the player's under it, the player in creative, draws its flare alone and is struck and thrown by it. */
+    private static void checkFlareOnPet(ClientGameTestContext context, TestServerContext server)
+    {
+        var stood = server.computeOnServer(minecraft ->
+        {
+            var level = VoidDungeons.level(minecraft);
+            var gyre = gyre(minecraft);
+            var stage = stage(minecraft, bubble);
+            gyre.snapTo(stage.getX() + 0.5, stage.getY() + Gyre.HOVER, stage.getZ() + 0.5, 180, 0);
+            // Held over the wolf, as it would drift back out to its ring round the anchor
+            gyreSpeed = gyre.getAttribute(Attributes.MOVEMENT_SPEED).getBaseValue();
+            gyre.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+            gyre.setDeltaMovement(Vec3.ZERO);
+            var wolf = EntityTypes.WOLF.create(level, EntitySpawnReason.COMMAND);
+            wolf.snapTo(stage.getX() + 1.2, stage.getY(), stage.getZ() + 0.5, 0, 0);
+            wolf.tame(player(minecraft));
+            wolf.setOrderedToSit(true);
+            // Kept from walking off, though a push still moves it
+            wolf.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+            wolf.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, -1, 2));
+            level.addFreshEntity(wolf);
+            pet = wolf.getUUID();
+            return wolf.position();
+        });
+        server.runCommand("execute in " + DUNGEONS + " run tp @a " + server.computeOnServer(minecraft ->
+        {
+            var stage = stage(minecraft, bubble);
+            return (stage.getX() + 8.5) + " " + stage.getY() + " " + (stage.getZ() + 0.5);
+        }));
+        waitFor(context, server, 120, "the Gyre's flare should strike the wolf under it", minecraft ->
+                VoidDungeons.level(minecraft).getEntity(pet) instanceof Wolf wolf && wolf.getLastDamageSource() != null
+                && wolf.getLastDamageSource().getEntity() == gyre(minecraft));
+        waitFor(context, server, 40, () -> "the Gyre's flare should throw the wolf out from under it, from " + stood, minecraft ->
+                VoidDungeons.level(minecraft).getEntity(pet) instanceof Wolf wolf && wolf.position().multiply(1, 0, 1).distanceTo(stood.multiply(1, 0, 1)) > 1.5);
+        server.runOnServer(minecraft ->
+        {
+            if (VoidDungeons.level(minecraft).getEntity(pet) instanceof Wolf wolf)
+                wolf.discard();
+            gyre(minecraft).getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(gyreSpeed);
+        });
     }
 
     /** Slain by the player, its brood withers with it and the player is given an Epiphany. */

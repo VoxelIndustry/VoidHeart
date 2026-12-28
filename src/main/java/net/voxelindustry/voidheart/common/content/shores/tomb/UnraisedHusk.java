@@ -247,6 +247,7 @@ public class UnraisedHusk extends VoidMonster
         });
         goalSelector.addGoal(4, new GoHomeGoal());
         targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, false, (target, level) -> inBounds(target.position(), SIGHT)));
+        addCreatureTargets(false, target -> inBounds(target.position(), SIGHT));
     }
 
     /** Whether it is free to walk and strike: risen, and neither casting nor in the walls. */

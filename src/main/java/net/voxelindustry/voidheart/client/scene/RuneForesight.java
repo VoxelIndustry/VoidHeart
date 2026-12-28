@@ -23,6 +23,7 @@ import net.voxelindustry.voidheart.common.content.rune.BileLitany;
 import net.voxelindustry.voidheart.common.content.rune.DragoonBeamLitany;
 import net.voxelindustry.voidheart.common.content.rune.FuneraryFlameLitany;
 import net.voxelindustry.voidheart.common.content.rune.GlyphRole;
+import net.voxelindustry.voidheart.common.content.rune.Litanies;
 import net.voxelindustry.voidheart.common.content.rune.Rune;
 import net.voxelindustry.voidheart.common.content.rune.RuneCarrier;
 import net.voxelindustry.voidheart.common.content.rune.RuneCasting;
@@ -228,9 +229,9 @@ public final class RuneForesight
             builder.spell(0, new Moment(0, FILM_TICKS), Shape.SEAL, SEAL.add(0, 0.01, 0), new Vec3(0, 1, 0), 0, RuneCasting.rgb(element),
                     RuneCasting.character(element));
 
-        if (cast == null)
+        if (cast == null || litany != null && Litanies.isGraven(litany))
         {
-            // Not a rune yet: the stage waits, with nothing to wake
+            // Not a rune yet, or a graven litany, which never answers its trigger: the stage waits, with nothing to wake
             figures.add(new Figure(EntityTypes.ZOMBIE, new Vec3(6, 0, 2.5), USER, false, false));
             return finish(builder, figures);
         }

@@ -39,6 +39,8 @@ public final class DungeonBalance
     /** Reinforcements only take shape this far from every player, and out of their sight. */
     public static final double REINFORCEMENT_CLEARANCE = 16;
     public static final double REINFORCEMENT_SIGHT = 48;
+    /** The part of a wave a pet that fights brings the first time it comes into a dungeon or district not yet cleared: a Small made creature's. */
+    public static final double PET_WAVE_SHARE = 0.02;
 
     /** Fragments of the Daedalus carving each dungeon holds in its chests, by size from small to large. */
     public static final int[] CARVING_FRAGMENTS = { 1, 2, 4 };

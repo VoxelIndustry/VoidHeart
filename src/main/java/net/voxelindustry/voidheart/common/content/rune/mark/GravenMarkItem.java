@@ -15,6 +15,7 @@ import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
+import net.voxelindustry.voidheart.common.content.rune.Litanies;
 import net.voxelindustry.voidheart.common.content.rune.Rune;
 import net.voxelindustry.voidheart.common.content.rune.RuneCarrier;
 import net.voxelindustry.voidheart.common.content.rune.RuneText;
@@ -51,6 +52,9 @@ public class GravenMarkItem extends Item
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flag)
     {
         RuneText.tooltip(rune(stack), RuneCarrier.BODY, tooltip);
+        var litany = Litanies.shownName(rune(stack), RuneCarrier.BODY);
+        if (litany != null)
+            tooltip.accept(Component.translatable(MODID + ".rune.litany", litany).withStyle(ChatFormatting.GOLD));
         tooltip.accept(Component.translatable(MODID + ".graven_mark.lore").withStyle(ChatFormatting.DARK_PURPLE));
     }
 

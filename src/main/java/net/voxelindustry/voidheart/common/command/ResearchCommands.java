@@ -12,6 +12,7 @@ import net.minecraft.network.chat.Component;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.content.research.KnowledgeState;
 import net.voxelindustry.voidheart.common.content.research.PlayerKnowledge;
+import net.voxelindustry.voidheart.common.content.research.Strain;
 
 import java.util.function.Consumer;
 
@@ -28,6 +29,8 @@ public class ResearchCommands
         builder.then(literal("research")
                 .then(literal("knowledge").then(argument("amount", DoubleArgumentType.doubleArg())
                         .executes(context -> apply(context, data -> data.addKnowledge(DoubleArgumentType.getDouble(context, "amount"))))))
+                .then(literal("attune").then(argument("attunement", IntegerArgumentType.integer(0, Strain.MAX_ATTUNEMENT))
+                        .executes(context -> attune(context, IntegerArgumentType.getInteger(context, "attunement")))))
                 .then(literal("insights").then(argument("amount", IntegerArgumentType.integer())
                         .executes(context -> apply(context, data -> data.addInsights(IntegerArgumentType.getInteger(context, "amount"))))))
                 .then(literal("grant")
@@ -47,6 +50,23 @@ public class ResearchCommands
                                 .executes(context -> apply(context, data -> data.holdBreakthroughs(IdentifierArgument.getId(context, "constellation"),
                                         IntegerArgumentType.getInteger(context, "breakthroughs"))))))))
                 .then(literal("discoveries").then(literal("forget").executes(context -> apply(context, PlayerKnowledge::forgetDiscoveries)))));
+    }
+
+    /** Sets the player's attunement, lower as well as higher, and tells the new level. */
+    private static int attune(CommandContext<CommandSourceStack> context, int level) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var server = context.getSource().getServer();
+        var data = Knowledge.of(server, player.getUUID());
+
+        data.setAttunement(level);
+        KnowledgeState.get(server).setDirty();
+        Knowledge.sendSnapshot(player);
+
+        int attunement = data.getAttunement();
+        context.getSource().sendSuccess(() -> Component.translatable("voidheart.research.attuned", player.getDisplayName(), attunement,
+                Strain.tolerance(attunement)), true);
+        return attunement;
     }
 
     private static int apply(CommandContext<CommandSourceStack> context, Consumer<PlayerKnowledge> change) throws CommandSyntaxException

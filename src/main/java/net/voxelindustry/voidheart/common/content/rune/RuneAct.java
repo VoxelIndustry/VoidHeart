@@ -77,6 +77,15 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
     }
 
     /**
+     * An armor piece answering from the tamed creature wearing it: the creature lets it go, as gear does, the piece takes back what Wrung and Suffering pour,
+     * and allies and foes are judged as its owner would.
+     */
+    public static RuneAct worn(ServerLevel level, RuneEffects.Cast cast, LivingEntity creature, ItemStack piece, UUID owner)
+    {
+        return new RuneAct(level, cast, creature, piece, RuneColour.PLAIN, RuneTempering.of(cast, VoidGrafts.isVoid(level.dimension())), owner, null, true);
+    }
+
+    /**
      * A rune laid in the world, acting with no caster at hand for the one who laid it.
      */
     public static RuneAct laid(ServerLevel level, RuneEffects.Cast cast, UUID owner, IntConsumer refill)

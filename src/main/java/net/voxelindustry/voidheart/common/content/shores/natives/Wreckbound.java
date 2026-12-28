@@ -142,6 +142,7 @@ public class Wreckbound extends VoidMonster
         targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, true, (target, level) -> inBounds(target.position(), SIGHT)));
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Mob.class, true,
                 (target, level) -> target instanceof ArmyMob && inBounds(target.position(), SIGHT)));
+        addCreatureTargets(true, target -> inBounds(target.position(), SIGHT));
     }
 
     @Override

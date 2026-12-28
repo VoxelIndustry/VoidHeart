@@ -609,7 +609,7 @@ public class VoidEyeBehaviourClientTest implements FabricClientGameTest
         var level = minecraft.overworld();
         var shooter = VoidHeartEntities.ARCANE_EYE.create(level, EntitySpawnReason.COMMAND);
         shooter.setPos(from.x, from.y, from.z);
-        level.addFreshEntity(new ArcaneBolt(level, shooter, from, direction, ArcaneEye.BOLT_DAMAGE));
+        level.addFreshEntity(new ArcaneBolt(level, shooter, null, from, direction, ArcaneEye.BOLT_DAMAGE));
     }
 
     private static void prepareSavedState(ClientGameTestContext context, TestServerContext server)

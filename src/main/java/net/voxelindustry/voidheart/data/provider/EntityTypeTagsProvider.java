@@ -111,6 +111,8 @@ public class EntityTypeTagsProvider extends FabricTagsProvider.EntityTypeTagsPro
                 EntityTypes.PANDA, EntityTypes.STRIDER, EntityTypes.TURTLE, EntityTypes.SQUID, EntityTypes.GLOW_SQUID, EntityTypes.COD,
                 EntityTypes.SALMON, EntityTypes.PUFFERFISH, EntityTypes.TROPICAL_FISH);
 
+        // A pet that fights brings its share of a wave into a dungeon or district
+        tag(VoidHeartTags.PETS_BRING_WAVES, EntityTypes.WOLF);
         // A Contravoid field sickens monsters, but no boss, warden, head mob or head unit, pilgrim or player's creature, so it never stands in for a fight
         tag(VoidHeartTags.RESISTS_VOID_SICKNESS, ARMORED_CONVOY, STOKER, MARSHAL, GUNLAYER, TREANT, CANTOR, FOREMAN, SENESCHAL, UNDERTOW, CAP_MOTHER, COLONY_BELL,
                 AUROCHS, SANDCLAD, PENITENT, PEACOCK, UNDERSTUDY, LAMMERGEIER, WEEPER, FERRYMAN, LAMPLIGHTER, TALLYMAN, ALMONER, THURIFER, PRECENTOR, GLUTTON, GYRE, VOTARY, USHER,

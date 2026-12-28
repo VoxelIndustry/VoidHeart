@@ -17,13 +17,15 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.voxelindustry.voidheart.common.content.abomination.Abomination;
 import net.voxelindustry.voidheart.common.content.mob.VoidMonster;
 import org.jspecify.annotations.Nullable;
 
+import java.util.function.Predicate;
+
 /**
  * An engine of a keep's walls: built where its post stands, it never moves, turns only on its pivot and lays on whoever it can reach from there, players or
- * the creatures they made, flying ones included. Its keep builds it again a while after it is wrecked, as it mans a fallen post ({@link KeepGarrisons}).
+ * the creatures they made, flying ones included, and with none of those in reach their pets. Its keep builds it again a while after it is wrecked, as it
+ * mans a fallen post ({@link KeepGarrisons}).
  */
 public abstract class KeepEngine extends VoidMonster
 {
@@ -115,21 +117,27 @@ public abstract class KeepEngine extends VoidMonster
         var target = getTarget();
         if (target != null && !canLayOn(level, target))
             setTarget(null);
-        if (getTarget() == null && tickCount % LOOK_EVERY == 0)
-            setTarget(nearestFoe(level));
+        if ((getTarget() == null || huntsPetForWantOfPlayer()) && tickCount % LOOK_EVERY == 0)
+        {
+            var foe = nearestFoe(level, living -> isFoe(living) && !isPet(living));
+            if (foe == null && getTarget() == null)
+                foe = nearestFoe(level, this::isFoe);
+            if (foe != null || getTarget() == null)
+                setTarget(foe);
+        }
         work(level, getTarget());
     }
 
     /** Its laying and shooting this tick, on its foe, or at rest without one. */
     protected abstract void work(ServerLevel level, @Nullable LivingEntity target);
 
-    /** The nearest player or made creature it can lay on. */
-    protected @Nullable LivingEntity nearestFoe(ServerLevel level)
+    /** The nearest foe it can lay on: a player or made creature, or with none of those, a pet. */
+    protected @Nullable LivingEntity nearestFoe(ServerLevel level, Predicate<LivingEntity> foe)
     {
         var from = position().add(0, pivotHeight(), 0);
         LivingEntity best = null;
         double nearest = Double.MAX_VALUE;
-        for (var living : level.getEntitiesOfClass(LivingEntity.class, new AABB(from, from).inflate(range()), this::isFoe))
+        for (var living : level.getEntitiesOfClass(LivingEntity.class, new AABB(from, from).inflate(range()), foe))
         {
             double distance = living.distanceToSqr(from);
             if (distance < nearest && canLayOn(level, living))
@@ -141,13 +149,14 @@ public abstract class KeepEngine extends VoidMonster
         return best;
     }
 
+    /** A player, or a creature of theirs, made or tamed: the pets only laid on with nobody else in its arc. */
     protected boolean isFoe(LivingEntity living)
     {
         if (!living.isAlive())
             return false;
         if (living instanceof Player player)
             return !player.isCreative() && !player.isSpectator();
-        return living instanceof Abomination;
+        return isPlayersCreature(living);
     }
 
     /** Whether it reaches someone within its arc with nothing between. */

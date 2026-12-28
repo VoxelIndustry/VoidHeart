@@ -218,15 +218,18 @@ public class Treant extends VoidMonster
         }
 
         var area = new AABB(position(), position()).inflate(TreantMoves.SWEEP_RANGE, getBbHeight(), TreantMoves.SWEEP_RANGE);
-        for (var player : level.getEntitiesOfClass(Player.class, area, EntitySelector.NO_CREATIVE_OR_SPECTATOR))
+        // Players and whatever else it fights, as a pet
+        var target = getTarget();
+        for (var struck : level.getEntitiesOfClass(LivingEntity.class, area,
+                living -> (living instanceof Player || living == target) && EntitySelector.NO_CREATIVE_OR_SPECTATOR.test(living)))
         {
-            if (TreantMoves.inSweep(getX(), getZ(), getYRot(), player.getX(), player.getZ()) && hasLineOfSight(player) && player.hurtServer(level, damageSources().mobAttack(this), SWEEP_DAMAGE))
+            if (TreantMoves.inSweep(getX(), getZ(), getYRot(), struck.getX(), struck.getZ()) && hasLineOfSight(struck) && struck.hurtServer(level, damageSources().mobAttack(this), SWEEP_DAMAGE))
             {
-                player.knockback(SWEEP_POWER, getX() - player.getX(), getZ() - player.getZ(), damageSources().mobAttack(this), SWEEP_DAMAGE);
+                struck.knockback(SWEEP_POWER, getX() - struck.getX(), getZ() - struck.getZ(), damageSources().mobAttack(this), SWEEP_DAMAGE);
                 // A frame's inertial anchor holds against the lift as against the knockback
-                if (!InertialAnchor.holds(player))
-                    player.push(0, SWEEP_LIFT, 0);
-                player.needsSync = true;
+                if (!InertialAnchor.holds(struck))
+                    struck.push(0, SWEEP_LIFT, 0);
+                struck.needsSync = true;
             }
         }
     }

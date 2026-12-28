@@ -17,6 +17,8 @@ import net.voxelindustry.voidheart.api.rune.GlyphDefinition;
 import net.voxelindustry.voidheart.api.rune.LitanyCast;
 import net.voxelindustry.voidheart.api.rune.RuneAccess;
 import net.voxelindustry.voidheart.api.rune.RuneEffectHandler;
+import net.voxelindustry.voidheart.common.content.abomination.Abomination;
+import net.voxelindustry.voidheart.common.content.abomination.graven.GravenHide;
 import net.voxelindustry.voidheart.common.content.blight.BlessedContraptionItem;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
@@ -26,6 +28,8 @@ import net.voxelindustry.voidheart.common.content.rune.RuneEffects;
 import net.voxelindustry.voidheart.common.content.rune.RuneHolders;
 import net.voxelindustry.voidheart.common.content.rune.RuneTriggers;
 import net.voxelindustry.voidheart.common.content.rune.SlateSize;
+import net.voxelindustry.voidheart.common.content.rune.mark.GravenMarks;
+import net.voxelindustry.voidheart.common.content.rune.mark.PetMarks;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
@@ -105,6 +109,22 @@ public final class Addons
         }
 
         @Override
+        public Identifier gravenLitany(String path)
+        {
+            var id = Identifier.fromNamespaceAndPath(addonId, path);
+            if (net.voxelindustry.voidheart.common.content.rune.Litanies.castOf(id) != null)
+                throw new IllegalArgumentException("A cast is already registered for the litany " + id);
+            net.voxelindustry.voidheart.common.content.rune.Litanies.graven(id);
+            return id;
+        }
+
+        @Override
+        public void markBearers(net.minecraft.tags.TagKey<net.minecraft.world.entity.EntityType<?>> creatures, Identifier research)
+        {
+            PetMarks.bearers(creatures, research);
+        }
+
+        @Override
         public Identifier abominationPart(String path, net.voxelindustry.voidheart.api.abomination.PartDefinition definition)
         {
             var id = Identifier.fromNamespaceAndPath(addonId, path);
@@ -176,6 +196,18 @@ public final class Addons
         public boolean knowsLitany(net.minecraft.world.entity.player.Player player, Identifier litany)
         {
             return net.voxelindustry.voidheart.common.content.rune.Litanies.knows(player, litany);
+        }
+
+        @Override
+        public boolean carriesLitany(LivingEntity creature, Identifier litany)
+        {
+            if (!(creature.level() instanceof net.minecraft.server.level.ServerLevel level))
+                return false;
+            if (creature instanceof ServerPlayer player)
+                return GravenMarks.carriesLitany(level.getServer(), player.getUUID(), GravenMarks.marks(player), litany);
+            if (creature instanceof Abomination body)
+                return GravenHide.carriesLitany(body, litany);
+            return PetMarks.carriesLitany(creature, litany);
         }
 
         @Override
