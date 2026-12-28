@@ -51,7 +51,7 @@ public class GlebePerformanceClientTest implements FabricClientGameTest
     private static final int LAYERED       = 34;
     private static final int LAYERED_STEPS = 6000;
 
-    private static final int STOREYED_STEPS = 2000;
+    private static final int STOREYED_STEPS = 6000;
 
     private static final int BOWERS_ACROSS  = 3;
     private static final int BOWERS_SPACING = 20;

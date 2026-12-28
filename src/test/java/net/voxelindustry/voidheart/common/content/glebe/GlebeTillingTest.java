@@ -51,7 +51,7 @@ class GlebeTillingTest
         glebe.plant(GlebeTest.OVERGROWER, at(15, 0));
         var random = new SplittableRandom(5);
         boolean lost = false;
-        for (int step = 0; step < 400 && !lost; step++)
+        for (int step = 0; step < 1200 && !lost; step++)
         {
             GlebeTest.round(glebe, field, random);
             lost = glebe.tilled().stream().anyMatch(tilled -> tilled.lineage() == weak.lineage() && tilled.tilling() == Glebe.Tilling.LOST);

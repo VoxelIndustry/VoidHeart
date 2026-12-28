@@ -9,6 +9,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
+import net.voxelindustry.voidheart.common.content.glebe.Glebe;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeContent;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeState;
@@ -59,10 +60,10 @@ public class GlebeClientTest implements FabricClientGameTest
                 expect(server.computeOnServer(minecraft -> GlebeContent.isCell(minecraft.overworld().getBlockState(seed.above()))), "the scion planted no cell");
                 expect(server.computeOnServer(minecraft -> GlebeState.get(minecraft.overworld()).glebe().plantings().size()) == 1, "the scion founded no planting");
 
-                server.runCommand("voidheart glebe grow 200");
+                server.runCommand("voidheart glebe grow 600");
                 context.waitTicks(5);
                 int grown = cells(server);
-                expect(grown > 60, "the glebe grew only " + grown + " cells in 200 steps");
+                expect(grown > 60, "the glebe grew only " + grown + " cells in 600 steps");
                 expect(server.computeOnServer(minecraft -> scan(minecraft, (pos, isCell) -> isCell && pos.getX() >= SALT_X)) == 0, "the glebe crossed the salt line");
                 expect(server.computeOnServer(GlebeClientTest::onPlanks) == 0, "the glebe grew over planks with no Trellis");
                 expect(server.computeOnServer(minecraft -> scan(minecraft, (pos, isCell) -> isCell
@@ -87,7 +88,7 @@ public class GlebeClientTest implements FabricClientGameTest
                 context.waitTicks(2);
                 expect(server.computeOnServer(minecraft -> minecraft.overworld().getBlockState(trellisGround.above()).is(GlebeContent.TRELLIS)), "no Trellis was set");
                 expect(server.computeOnServer(minecraft -> GlebeState.get(minecraft.overworld()).glebe().plantings().size()) == 2, "the second scion founded no planting");
-                server.runCommand("voidheart glebe grow 150");
+                server.runCommand("voidheart glebe grow 450");
                 context.waitTicks(5);
                 int onPlanks = server.computeOnServer(GlebeClientTest::onPlanks);
                 expect(onPlanks > 0, "the glebe never took the planks by its planter's Trellis");
@@ -101,7 +102,23 @@ public class GlebeClientTest implements FabricClientGameTest
                 expect(server.computeOnServer(minecraft -> GlebeState.get(minecraft.overworld()).glebe().cell(cell.asLong()) == null
                         && !GlebeContent.isCell(minecraft.overworld().getBlockState(cell))), "a cell outlived its ground");
 
-                // The sickle cuts a scion from a cell and from a weed
+                // The sickle leaves a sprout be
+                var sprout = new BlockPos(20, CELL, -16);
+                server.runCommand("setblock 20 " + GROUND + " -16 grass_block");
+                server.runOnServer(minecraft ->
+                {
+                    var player = player(minecraft);
+                    player.setItemInHand(InteractionHand.MAIN_HAND, ScionItem.of(WildStock.PLAIN));
+                    useOn(player, sprout.below());
+                    player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(GlebeContent.SICKLE));
+                    useOn(player, sprout);
+                });
+                context.waitTicks(2);
+                expect(server.computeOnServer(minecraft -> GlebeState.get(minecraft.overworld()).glebe().cell(sprout.asLong()) != null), "the sickle took a sprout");
+                expect(server.computeOnServer(minecraft -> scions(minecraft, sprout)) == 0, "the sickle gave a scion from a sprout");
+                server.runCommand("setblock 20 " + GROUND + " -16 air");
+
+                // It cuts a scion from a ripe cell and from a weed
                 var cut = server.computeOnServer(GlebeClientTest::anyCell);
                 var weed = new BlockPos(4, CELL, -12);
                 server.runCommand("setblock " + weed.getX() + " " + weed.getY() + " " + weed.getZ() + " voidheart:void_weed");
@@ -175,11 +192,11 @@ public class GlebeClientTest implements FabricClientGameTest
             for (long cell : planting.cells())
             {
                 var pos = BlockPos.of(cell);
-                if (pos.getX() > 0)
+                if (pos.getX() > 0 && glebe.cell(cell).stage() == Glebe.Stage.RIPE)
                     return pos;
             }
         }
-        throw new AssertionError("no cell east of the seed");
+        throw new AssertionError("no ripe cell east of the seed");
     }
 
     private static int scions(MinecraftServer minecraft, BlockPos pos)

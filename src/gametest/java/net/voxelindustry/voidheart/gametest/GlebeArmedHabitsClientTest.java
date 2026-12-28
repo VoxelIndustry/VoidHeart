@@ -71,7 +71,7 @@ public class GlebeArmedHabitsClientTest implements FabricClientGameTest
                 plant(server, Allele.ROOT, Allele.NOURISHING, NOURISHING, true);
                 plant(server, Allele.ROOT, Allele.THORNED, GREAT, true);
                 plant(server, Allele.ROOT, Allele.THORNED, STRANGERS, false);
-                server.runCommand("voidheart glebe grow 160");
+                server.runCommand("voidheart glebe grow 480");
                 context.waitTicks(5);
                 for (var pos : SITES)
                     expect(heads(server, pos) == 1, heads(server, pos) + " heads rather than one at " + pos);

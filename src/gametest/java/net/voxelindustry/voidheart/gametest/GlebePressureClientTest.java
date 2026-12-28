@@ -108,7 +108,7 @@ public class GlebePressureClientTest implements FabricClientGameTest
         server.runCommand("fill 0 " + GROUND + " " + -SHORE_HALF + " " + (SHORE_LENGTH - 1) + " " + GROUND + " " + SHORE_HALF + " grass_block");
         server.runCommand("fill -1 " + GROUND + " " + -SHORE_HALF + " -1 " + GROUND + " " + SHORE_HALF + " water");
         plant(server, new BlockPos(8, CELL, 0), Allele.FRUIT, Allele.HOLDS, Allele.FIXED);
-        server.runCommand("voidheart glebe grow 500");
+        server.runCommand("voidheart glebe grow 1500");
         var wet = new BlockPos(1, CELL, 0);
         var dry = new BlockPos(10, CELL, 0);
         expect(asked(server, wet).isEmpty(), "a place asked something of a strain whose planter hasn't studied Sport: " + asked(server, wet));
@@ -124,7 +124,7 @@ public class GlebePressureClientTest implements FabricClientGameTest
         expect(oddBlock(server, wet), "the first cell of a sport doesn't stand out");
         shots(context, server, "shore-sprung", wet, new int[] { 4, 9 });
         int steps = 0;
-        while (!strayed(server).isEmpty() && steps < 400)
+        while (!strayed(server).isEmpty() && steps < 1200)
         {
             server.runCommand("voidheart glebe grow 20");
             context.waitTicks(1);
@@ -132,7 +132,7 @@ public class GlebePressureClientTest implements FabricClientGameTest
         }
         System.out.println("[Pressure] the shore's sport held its ground after " + steps + " steps more");
         expect(strayed(server).isEmpty(), "these cells of the shore aren't the strain their ground shapes: " + strayed(server));
-        server.runCommand("voidheart glebe grow 400");
+        server.runCommand("voidheart glebe grow 1200");
         context.waitTicks(5);
         expect(strayed(server).isEmpty(), "once settled, these cells of the shore changed strain again: " + strayed(server));
         expect(oddBlock(server, wet) && odds(server, 0, SHORE_LENGTH) == 1, "the shore's sport stands out at " + odds(server, 0, SHORE_LENGTH) + " cells");
@@ -166,7 +166,7 @@ public class GlebePressureClientTest implements FabricClientGameTest
             patch(server, x, 2);
             plant(server, new BlockPos(x, CELL, 0), Allele.HOLDS, Allele.FIXED);
         }
-        server.runCommand("voidheart glebe grow 300");
+        server.runCommand("voidheart glebe grow 900");
 
         var trodden = new BlockPos(TREAD_X, CELL, 0);
         tpFlying(server, TREAD_X + 0.5, CELL + 6, -9.5);
@@ -213,7 +213,7 @@ public class GlebePressureClientTest implements FabricClientGameTest
         {
             cut(server, cut);
             // A neighbour grows back into the cut cell by chance, so how long that takes varies
-            for (int steps = 0; stage(server, cut) != Glebe.Stage.RIPE && steps < 600; steps += 20)
+            for (int steps = 0; stage(server, cut) != Glebe.Stage.RIPE && steps < 1800; steps += 20)
                 server.runCommand("voidheart glebe grow 20");
             expect(stage(server, cut) == Glebe.Stage.RIPE, "cut " + time + " times, the cell didn't ripen again");
             context.waitTicks(3);
@@ -227,7 +227,7 @@ public class GlebePressureClientTest implements FabricClientGameTest
         context.waitTicks(2);
         expect(asked(server, walled).equals(List.of(Pressure.WALL)), "against a wall the place asked for " + asked(server, walled));
         sport(server, walled, Pressure.WALL);
-        server.runCommand("voidheart glebe grow 250");
+        server.runCommand("voidheart glebe grow 750");
         context.waitTicks(5);
         int climbing = server.computeOnServer(minecraft -> (int) BlockPos.betweenClosedStream(WALL_X - 2, CELL, -2, WALL_X + 2, CELL + 2, 2)
                 .filter(pos -> minecraft.overworld().getBlockState(pos).is(GlebeContent.GLEBE_CREEPER)).count());
@@ -248,7 +248,7 @@ public class GlebePressureClientTest implements FabricClientGameTest
         // Its last column is past the water's reach, so the strain the sport comes of stays
         server.runCommand("setblock " + (SMALL.getX() - WET) + " " + GROUND + " " + SMALL.getZ() + " water");
         plant(server, SMALL, Allele.GLOW, Allele.HOLDS, Allele.WILD);
-        server.runCommand("voidheart glebe grow 200");
+        server.runCommand("voidheart glebe grow 600");
         context.waitTicks(5);
         expect(server.computeOnServer(minecraft -> planting(minecraft, SMALL).size()) == 6, "the small patch isn't covered");
         hideGui(context, false);
@@ -300,7 +300,7 @@ public class GlebePressureClientTest implements FabricClientGameTest
         plant(server, new BlockPos(CEILING_X, CELL + 3, 0), Allele.CREEPER, Allele.FRUIT, Allele.HOLDS, Allele.FIXED);
         plant(server, new BlockPos(CANOPY_X, CELL + 2, 0), Allele.CANOPY, Allele.FRUIT, Allele.HOLDS, Allele.FIXED);
         plant(server, new BlockPos(ROOT_X, GROUND, 0), Allele.ROOT, Allele.GLOW, Allele.HOLDS, Allele.FIXED);
-        server.runCommand("voidheart glebe grow 400");
+        server.runCommand("voidheart glebe grow 1200");
         context.waitTicks(5);
 
         var carpet = shoot(context, server, CARPET_X, new BlockPos(CARPET_X, CELL, 0));

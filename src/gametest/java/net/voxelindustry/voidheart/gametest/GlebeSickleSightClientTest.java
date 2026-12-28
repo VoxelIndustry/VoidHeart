@@ -78,11 +78,11 @@ public class GlebeSickleSightClientTest implements FabricClientGameTest
             state.plant(level, Genome.pure(Allele.LIGHT, Allele.FRUIT, Allele.HOLDS, Allele.FIXED), new BlockPos(4, CELL, 0), OTHER);
         });
         int grown = 0;
-        while (sports(server) < 3 && grown < 6000)
+        while (sports(server) < 3 && grown < 18000)
         {
-            server.runCommand("voidheart glebe grow 100");
+            server.runCommand("voidheart glebe grow 300");
             context.waitTicks(1);
-            grown += 100;
+            grown += 300;
         }
         System.out.println("[SickleSight] " + sports(server) + " cells of sports after " + grown + " steps");
         expect(sports(server) > 0, "no sport came up in " + grown + " steps");
@@ -155,7 +155,7 @@ public class GlebeSickleSightClientTest implements FabricClientGameTest
             state.plant(level, of(Allele.CREEPER, Allele.RUNNER), new BlockPos(CREEPER_X - 1, CELL + 1, 0), owner);
             state.plant(level, of(Allele.ROOT, Allele.RHIZOME), new BlockPos(ROOT_X, GROUND, 0), owner);
         });
-        server.runCommand("voidheart glebe grow 200");
+        server.runCommand("voidheart glebe grow 600");
         context.waitTicks(5);
         // A sport of another temper partway up a stalk
         var up = server.computeOnServer(minecraft ->

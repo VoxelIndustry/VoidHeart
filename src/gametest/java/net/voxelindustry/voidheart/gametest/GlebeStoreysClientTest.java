@@ -111,7 +111,7 @@ public class GlebeStoreysClientTest implements FabricClientGameTest
         expect(age(server, INLAND) == 0, "the carpet grew inland to age " + age(server, INLAND) + " before any root came");
 
         plant(server, strain(Allele.ROOT, Allele.RUNNER, Allele.WATER, Allele.NOTHING), ROOT);
-        grow(server, 500);
+        grow(server, 1500);
         context.waitTicks(5);
         int inland = age(server, INLAND);
         expect(inland == GlebeBalance.RIPE_STEPS, "the carpet over the root is only of age " + inland);
@@ -134,9 +134,9 @@ public class GlebeStoreysClientTest implements FabricClientGameTest
         server.runCommand("setblock " + CHANNEL_X + " " + GROUND + " -5 water");
         context.waitTicks(5);
         plant(server, strain(Allele.ROOT, Allele.RUNNER, Allele.WATER, Allele.NOTHING), new BlockPos(CHANNEL_X + 1, GROUND, -5));
-        for (int grown = 0; grown < 4000 && !server.computeOnServer(minecraft -> minecraft.overworld().getBlockState(treetop.atY(GROUND)).is(GlebeContent.GLEBE_ROOT)); grown += 100)
+        for (int grown = 0; grown < 12000 && !server.computeOnServer(minecraft -> minecraft.overworld().getBlockState(treetop.atY(GROUND)).is(GlebeContent.GLEBE_ROOT)); grown += 300)
         {
-            grow(server, 100);
+            grow(server, 300);
             context.waitTicks(2);
         }
         expect(server.computeOnServer(minecraft -> minecraft.overworld().getBlockState(treetop.atY(GROUND)).is(GlebeContent.GLEBE_ROOT)), "the root never came under the canopy's place");
@@ -165,7 +165,7 @@ public class GlebeStoreysClientTest implements FabricClientGameTest
         plant(server, strain(Allele.CARPET, Allele.RUNNER, Allele.DARK, Allele.GLOW), BRIGHT);
         grow(server, 6);
         expect(age(server, SHADED) == 0, "the Dark carpet grew before the canopy stood over it");
-        grow(server, 200);
+        grow(server, 600);
         context.waitTicks(5);
         expect(age(server, SHADED) == GlebeBalance.RIPE_STEPS, "the Dark carpet under the canopy is only of age " + age(server, SHADED));
         expect(lender(server, SHADED) == GlebeStoreys.Lender.CANOPY, "the shaded carpet is fed by " + lender(server, SHADED) + ", not the canopy over it");
@@ -204,7 +204,7 @@ public class GlebeStoreysClientTest implements FabricClientGameTest
                 "a creeper scion didn't take on a stalk's side, but left " + server.computeOnServer(minecraft -> minecraft.overworld().getBlockState(set)));
         // How fast it climbs is chance's
         for (int more = 0; more < 8 && cells(server, Allele.CREEPER) < 9; more++)
-            grow(server, 120);
+            grow(server, 360);
         context.waitTicks(5);
         int climbing = cells(server, Allele.CREEPER);
         expect(climbing >= 9, "the creeper grew only " + climbing + " cells on the stalks");
@@ -222,9 +222,9 @@ public class GlebeStoreysClientTest implements FabricClientGameTest
         server.runCommand("setblock 97 " + GROUND + " 10 grass_block");
         context.waitTicks(2);
         plant(server, strain(Allele.STALK, Allele.RUNNER, Allele.LIGHT, Allele.NOTHING), lone);
-        grow(server, 400);
+        grow(server, 1200);
         plant(server, strain(Allele.CREEPER, Allele.RUNNER, Allele.LIGHT, Allele.NOTHING), lone.west());
-        grow(server, 500);
+        grow(server, 1500);
         context.waitTicks(5);
         int wound = server.computeOnServer(minecraft ->
         {
@@ -347,7 +347,7 @@ public class GlebeStoreysClientTest implements FabricClientGameTest
         server.runCommand("fill " + (edge - 3) + " " + GROUND + " 40 " + (edge + 8) + " " + GROUND + " 40 grass_block");
         context.waitTicks(5);
         plant(server, strain(Allele.ROOT, Allele.RUNNER, Allele.VOID, Allele.NOTHING), new BlockPos(edge - 2, GROUND, 40));
-        grow(server, 700);
+        grow(server, 2100);
         var carpet = new BlockPos(past, CELL, 40);
         expect(server.computeOnServer(minecraft -> minecraft.overworld().getBlockState(carpet.below()).is(GlebeContent.GLEBE_ROOT)),
                 "the root never grew " + (past - edge) + " blocks out of the field");

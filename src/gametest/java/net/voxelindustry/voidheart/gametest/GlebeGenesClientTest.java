@@ -86,7 +86,7 @@ public class GlebeGenesClientTest implements FabricClientGameTest
                 int before = server.computeOnServer(minecraft -> minecraft.overworld().getBrightness(LightLayer.BLOCK, shaded));
                 expect(before >= 12, "the lamp lit the shade cell's block only to " + before);
 
-                server.runCommand("voidheart glebe grow 200");
+                server.runCommand("voidheart glebe grow 600");
                 context.waitTicks(10);
                 expect(server.computeOnServer(minecraft -> minecraft.overworld().getBlockState(shaded).is(GlebeContent.GLEBE_CARPET)
                                                            && minecraft.overworld().getBlockState(shaded).getValue(

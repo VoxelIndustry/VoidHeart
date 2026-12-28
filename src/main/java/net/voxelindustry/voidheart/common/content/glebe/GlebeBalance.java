@@ -13,12 +13,12 @@ public final class GlebeBalance
     /** Weight past {@link #LIGHT_WEIGHT} that halves reach. */
     public static final double HALVING_WEIGHT = 4;
     /** Weight past {@link #LIGHT_WEIGHT} that halves pace, slower than reach so a heavy strain fills its smaller ground in about twice a light one's time. */
-    public static final double PACE_HALVING_WEIGHT = 5;
+    public static final double PACE_HALVING_WEIGHT = 4.5;
     /** The fewest cells any lineage holds. */
     public static final int    LEAST_REACH    = 16;
 
-    /** Odds per step that a fed cell with every side open spreads, at full vigour. */
-    public static final double SPREAD_ODDS = 0.125;
+    /** Odds per step that a fed cell past sprouting with every side open spreads, at full vigour. */
+    public static final double SPREAD_ODDS = 0.055;
     /** The share of those odds a spore or rhizome cell spreads at, its own sides open or not, since it lands further off. */
     public static final double JUMP_SHARE  = 0.5;
     /** Fed steps a cell takes to grow out of a sprout. */
