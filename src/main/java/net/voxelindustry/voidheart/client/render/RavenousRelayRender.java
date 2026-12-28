@@ -13,6 +13,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.render.energy.fissure.CrackFooting;
 import net.voxelindustry.voidheart.client.render.energy.pearl.HangingPearlRender;
 import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.altar.VoidAltarTile;
@@ -24,6 +25,7 @@ import net.voxelindustry.voidheart.common.content.essence.StrandSegments;
 import net.voxelindustry.voidheart.common.content.rune.GravingTableTile;
 import net.voxelindustry.voidheart.common.content.rune.RunePedestalBlock;
 import net.voxelindustry.voidheart.common.content.rune.RunePedestalTile;
+import net.voxelindustry.voidheart.common.energy.fissure.VoidFissureTile;
 import net.voxelindustry.voidheart.common.energy.pearl.HangingPearlTile;
 import org.jspecify.annotations.Nullable;
 
@@ -60,6 +62,8 @@ public class RavenousRelayRender implements BlockEntityRenderer<RavenousRelayTil
     private static final int    FACE_THREADS     = 4;
     private static final double FACE_MARGIN      = 0.8;
     private static final double CRADLE_HALF      = 0.25;
+    /** How far along a fissure's crack from its middle threads land at most. */
+    private static final float  CRACK_REACH      = 0.45F;
 
     public static class State extends BlockEntityRenderState
     {
@@ -104,7 +108,7 @@ public class RavenousRelayRender implements BlockEntityRenderer<RavenousRelayTil
         relay.getOutgoingStrands(partialTicks).forEach((target, link) ->
         {
             for (var segment : link.segments())
-                state.beams.add(toward(level, origin, RELAY_INSET, target, segment, color));
+                state.beams.add(toward(level, origin, RELAY_INSET, target, segment, color, partialTicks));
         });
 
         state.severed.clear();
@@ -121,7 +125,8 @@ public class RavenousRelayRender implements BlockEntityRenderer<RavenousRelayTil
      *
      * @param originInset how far from the sender's center the beam leaves it
      */
-    public static RelayBeamRender.Beam toward(Level level, BlockPos origin, float originInset, BlockPos target, StrandSegments.Segment segment, int color)
+    public static RelayBeamRender.Beam toward(Level level, BlockPos origin, float originInset, BlockPos target, StrandSegments.Segment segment, int color,
+                                              float partialTicks)
     {
         var entity = level.getBlockEntity(target);
         if (entity instanceof HangingPearlTile pearl)
@@ -143,6 +148,8 @@ public class RavenousRelayRender implements BlockEntityRenderer<RavenousRelayTil
             return ontoFace(origin, originInset, floor,
                     new RelayBeamRender.Face(new Vec3(0, 1, 0), new Vec3(CRADLE_HALF, 0, 0), new Vec3(0, 0, CRADLE_HALF)), target, segment, color);
         }
+        if (entity instanceof VoidFissureTile fissure)
+            return intoCrack(fissure, origin, originInset, segment, color, partialTicks);
         // Relays and collectors take it into their core
         if (entity instanceof RavenousRelayTile || entity instanceof RavenousCollectorTile)
             return beam(CENTER, originInset, relative(target, origin), inset(level, target), segment, color);
@@ -215,6 +222,23 @@ public class RavenousRelayRender implements BlockEntityRenderer<RavenousRelayTil
         var source = CENTER.add(faceCenter.subtract(CENTER).normalize().scale(originInset));
         return new RelayBeamRender.Beam(source, faceCenter, segment, color,
                 RelayBeamRender.Intake.onFace(face, FACE_THREADS, target.asLong() ^ origin.asLong()));
+    }
+
+    /**
+     * A fissure or wound takes its Contravoid along its crack, the threads coming down onto it from over it wherever the sender stands.
+     */
+    private static RelayBeamRender.Beam intoCrack(VoidFissureTile fissure, BlockPos origin, float originInset, StrandSegments.Segment segment, int color,
+                                                  float partialTicks)
+    {
+        var pos = fissure.getBlockPos();
+        var corner = new Vec3(pos.getX() - origin.getX(), pos.getY() - origin.getY(), pos.getZ() - origin.getZ());
+        var points = CrackFooting.points(fissure, FACE_THREADS, CRACK_REACH, partialTicks);
+        var middle = points.getFirst().add(points.getLast()).scale(0.5);
+        var landings = points.stream().map(point -> point.subtract(middle)).toList();
+        var center = corner.add(middle);
+        var source = CENTER.add(center.subtract(CENTER).normalize().scale(originInset));
+        return new RelayBeamRender.Beam(source, center, segment, color,
+                RelayBeamRender.Intake.onPoints(new Vec3(0, 1, 0), landings, pos.asLong() ^ origin.asLong()));
     }
 
     /**

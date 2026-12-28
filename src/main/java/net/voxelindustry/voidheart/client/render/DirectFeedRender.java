@@ -131,7 +131,7 @@ public final class DirectFeedRender
             for (var segment : strand.segments.segments(partialTicks))
             {
                 var local = RavenousRelayRender.toward(level, source, RavenousRelayRender.inset(level, source), key.target(), segment,
-                        VoidBeamRender.aspectColor(strand.aspect));
+                        VoidBeamRender.aspectColor(strand.aspect), partialTicks);
                 beams.add(new RelayBeamRender.Beam(local.source().add(offset), local.target().add(offset), local.tail(), local.head(), local.live(),
                         local.color(), local.intake()));
             }
