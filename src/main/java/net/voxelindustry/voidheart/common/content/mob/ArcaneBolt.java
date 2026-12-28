@@ -12,7 +12,6 @@ import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
@@ -22,6 +21,8 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
+
+import org.jspecify.annotations.Nullable;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
@@ -37,6 +38,8 @@ public class ArcaneBolt extends Projectile
     private static final DustParticleOptions TRAIL = new DustParticleOptions(0x39E05A, 0.8F);
 
     private float damage;
+    /** Whoever it was sent at, which it strikes even once its owner has turned to another. */
+    private @Nullable LivingEntity target;
 
     public ArcaneBolt(EntityType<? extends ArcaneBolt> type, Level level)
     {
@@ -44,10 +47,11 @@ public class ArcaneBolt extends Projectile
         setNoGravity(true);
     }
 
-    public ArcaneBolt(Level level, LivingEntity owner, Vec3 from, Vec3 direction, float damage)
+    public ArcaneBolt(Level level, LivingEntity owner, @Nullable LivingEntity target, Vec3 from, Vec3 direction, float damage)
     {
         this(VoidHeartEntities.ARCANE_BOLT, level);
         setOwner(owner);
+        this.target = target;
         this.damage = damage;
         setPos(from.x, from.y - getBbHeight() / 2, from.z);
         setDeltaMovement(direction.scale(SPEED));
@@ -87,7 +91,7 @@ public class ArcaneBolt extends Projectile
     @Override
     protected boolean canHitEntity(Entity entity)
     {
-        return super.canHitEntity(entity) && (entity instanceof Player || getOwner() instanceof Mob shooter && entity == shooter.getTarget());
+        return super.canHitEntity(entity) && (entity instanceof Player || entity == target);
     }
 
     @Override

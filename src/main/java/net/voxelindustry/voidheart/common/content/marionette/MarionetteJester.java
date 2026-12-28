@@ -231,7 +231,7 @@ public class MarionetteJester extends Marionette
             return;
         swingForAttack(random.nextBoolean() ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND);
         var from = new Vec3(getX(), getY() + 1.1, getZ());
-        var knife = new MarionetteKnife(level, this, from);
+        var knife = new MarionetteKnife(level, this, target, from);
         double dx = target.getX() - from.x;
         double dz = target.getZ() - from.z;
         double dy = target.getY(0.5) - from.y;

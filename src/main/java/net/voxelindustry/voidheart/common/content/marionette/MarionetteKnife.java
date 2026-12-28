@@ -9,7 +9,6 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
@@ -21,6 +20,8 @@ import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * A painted knife a Jester throws from high on its strings. It drops a little as it flies, tumbles end over end, and is gone once it strikes anything.
  */
@@ -29,15 +30,19 @@ public class MarionetteKnife extends Projectile
     private static final int MAX_TICKS = 60;
     private static final ItemParticleOption SHARDS = new ItemParticleOption(ParticleTypes.ITEM, Items.IRON_NUGGET);
 
+    /** Whoever it was sent at, which it strikes even once its owner has turned to another. */
+    private @Nullable LivingEntity target;
+
     public MarionetteKnife(EntityType<? extends MarionetteKnife> type, Level level)
     {
         super(type, level);
     }
 
-    public MarionetteKnife(Level level, LivingEntity thrower, Vec3 from)
+    public MarionetteKnife(Level level, LivingEntity thrower, LivingEntity target, Vec3 from)
     {
         this(VoidHeartEntities.MARIONETTE_KNIFE, level);
         setOwner(thrower);
+        this.target = target;
         setPos(from.x, from.y - getBbHeight() / 2, from.z);
     }
 
@@ -79,7 +84,7 @@ public class MarionetteKnife extends Projectile
     @Override
     protected boolean canHitEntity(Entity entity)
     {
-        return super.canHitEntity(entity) && (entity instanceof Player || getOwner() instanceof Mob thrower && entity == thrower.getTarget());
+        return super.canHitEntity(entity) && (entity instanceof Player || entity == target);
     }
 
     @Override

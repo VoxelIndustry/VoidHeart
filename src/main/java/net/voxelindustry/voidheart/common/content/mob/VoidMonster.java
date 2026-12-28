@@ -31,6 +31,7 @@ import net.voxelindustry.voidheart.common.energy.ley.LeyStoneBalance;
 import net.voxelindustry.voidheart.common.energy.ley.LeyWards;
 import net.voxelindustry.voidheart.common.content.shores.transport.TransportWard;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
@@ -253,7 +254,7 @@ public abstract class VoidMonster extends Monster
             if ((tickCount + getId()) % WARD_CHECK_TICKS == 0 && !isResting() && !isDormant())
                 leaveWard();
             if ((tickCount + getId()) % REST_CHECK_TICKS == 0)
-                resting = restsUnwatched() && level().getNearestPlayer(this, restRange()) == null;
+                resting = restsUnwatched() && level().getNearestPlayer(this, restRange()) == null && !petToHunt();
             if (isResting())
                 return;
         }
@@ -268,6 +269,14 @@ public abstract class VoidMonster extends Monster
     public boolean isResting()
     {
         return resting && getTarget() == null && hurtTime == 0 && !isDeadOrDying() && !isOnFire() && (onGround() || isNoGravity() || isHeldInPlace());
+    }
+
+    /** Whether a pet it would hunt is in its reach, however far off its owner is. */
+    private boolean petToHunt()
+    {
+        return targetSelector.getAvailableGoals().stream().anyMatch(wrapped -> wrapped.getGoal() instanceof PetTargetGoal)
+               && level().hasEntities(EntityTypeTest.forClass(Animal.class), getBoundingBox().inflate(getAttributeValue(Attributes.FOLLOW_RANGE)),
+                pet -> isPet(pet) && canAttack(pet));
     }
 
     /**

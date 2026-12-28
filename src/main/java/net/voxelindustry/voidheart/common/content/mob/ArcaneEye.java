@@ -183,7 +183,7 @@ public class ArcaneEye extends FloatingEye
         var center = getBoundingBox().getCenter();
         var aim = target.getBoundingBox().getCenter().subtract(center).normalize();
         var muzzle = center.add(aim.scale(getBbWidth() / 2 + 0.2));
-        level.addFreshEntity(new ArcaneBolt(level, this, muzzle, aim, BOLT_DAMAGE));
+        level.addFreshEntity(new ArcaneBolt(level, this, target, muzzle, aim, BOLT_DAMAGE));
         playSound(VoidHeartSounds.ARCANE_EYE_FIRE, 1, 1);
     }
 
