@@ -592,6 +592,7 @@ public class VoidHeartClient implements ClientModInitializer
                 (ResourceManagerReloadListener) resources -> MosaicStare.reloaded());
         LevelRenderEvents.AFTER_BLOCK_OUTLINE_EXTRACTION.register(KnowledgeColumnOutline::afterExtraction);
         LevelRenderEvents.COLLECT_SUBMITS.register(net.voxelindustry.voidheart.client.render.KnowledgeColumnGhost::collectSubmits);
+        LevelRenderEvents.COLLECT_SUBMITS.register(net.voxelindustry.voidheart.client.render.stainedglass.StainedGlassGhost::collectSubmits);
         BlockEntityRenderers.register(VoidHeartTiles.RAVENOUS_RELAY, RavenousRelayRender::new);
         net.voxelindustry.voidheart.client.render.DirectFeedRender.register();
         BlockEntityRenderers.register(VoidHeartTiles.RAVENOUS_STORAGE, RavenousStorageRender::new);

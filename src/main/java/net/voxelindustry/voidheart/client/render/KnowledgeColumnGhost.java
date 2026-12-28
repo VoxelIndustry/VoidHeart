@@ -15,14 +15,11 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.state.pattern.BlockInWorld;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.voxelindustry.voidheart.common.content.research.KnowledgeColumnBlock;
 import net.voxelindustry.voidheart.common.content.research.KnowledgeMath;
-import net.voxelindustry.voidheart.mixin.client.BlockItemPlacementInvoker;
 import org.jspecify.annotations.Nullable;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
@@ -61,52 +58,21 @@ public final class KnowledgeColumnGhost
      */
     public static @Nullable Placement predict(Player player, Level level, InteractionHand hand, BlockHitResult hit)
     {
-        var stack = player.getItemInHand(hand);
-        if (!isColumn(stack) || takesClick(player, level, hit.getBlockPos()))
+        if (!isColumn(player.getItemInHand(hand)))
             return null;
-        if (!player.mayBuild() && !stack.canPlaceOnBlockInAdventureMode(new BlockInWorld(level, hit.getBlockPos(), false)))
-            return null;
-
-        var item = (BlockItem) stack.getItem();
-        var context = item.updatePlacementContext(new BlockPlaceContext(player, hand, stack, hit));
-        if (context == null || !context.canPlace())
-            return null;
-        var invoker = (BlockItemPlacementInvoker) item;
-        var state = invoker.voidheart$getPlacementState(context);
-        if (state == null || !invoker.voidheart$canPlace(context, state))
+        var placed = PlacementPrediction.of(player, level, hand, hit);
+        if (placed == null)
             return null;
 
-        var pos = context.getClickedPos().immutable();
+        var pos = placed.pos();
         var existing = level.getBlockState(pos);
-        int added = KnowledgeColumnBlock.maskOf(state) & ~(existing.getBlock() instanceof KnowledgeColumnBlock ? KnowledgeColumnBlock.maskOf(existing) : 0);
+        int added = KnowledgeColumnBlock.maskOf(placed.state()) & ~(existing.getBlock() instanceof KnowledgeColumnBlock ? KnowledgeColumnBlock.maskOf(existing) : 0);
         return added == 0 ? null : new Placement(pos, Integer.numberOfTrailingZeros(added));
-    }
-
-    /**
-     * Whether the block aimed at takes the click before the column could be placed, as a repository, a chest or a crafting table do. Unless the
-     * player sneaks, the block is asked first, and asking it here could change it, so blocks with an entity or a menu are taken to answer.
-     */
-    private static boolean takesClick(Player player, Level level, BlockPos pos)
-    {
-        if (player.isSecondaryUseActive())
-            return false;
-        var state = level.getBlockState(pos);
-        return !(state.getBlock() instanceof KnowledgeColumnBlock) && (state.hasBlockEntity() || state.getMenuProvider(level, pos) != null);
     }
 
     private static boolean isColumn(ItemStack stack)
     {
         return stack.getItem() instanceof BlockItem item && item.getBlock() instanceof KnowledgeColumnBlock;
-    }
-
-    /** The hand a click would place a column from: the main one, or the other while the main one is empty. */
-    private static @Nullable InteractionHand columnHand(Player player)
-    {
-        if (isColumn(player.getMainHandItem()))
-            return InteractionHand.MAIN_HAND;
-        if (player.getMainHandItem().isEmpty() && isColumn(player.getOffhandItem()))
-            return InteractionHand.OFF_HAND;
-        return null;
     }
 
     public static void collectSubmits(LevelRenderContext context)
@@ -117,7 +83,7 @@ public final class KnowledgeColumnGhost
         if (player == null || level == null || player.isSpectator() || !(minecraft.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK)
             return;
 
-        var hand = columnHand(player);
+        var hand = PlacementPrediction.hand(player, KnowledgeColumnGhost::isColumn);
         var placement = hand == null ? null : predict(player, level, hand, hit);
         if (placement == null)
             return;

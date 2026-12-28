@@ -46,26 +46,60 @@ class GlebeTest
     }
 
     @Test
-    void aLightStrainFillsItsReachInAboutTwentyMinutes()
+    void aLightStrainFillsItsReachInAboutAnHour()
     {
         assertThat(LIGHT_STRAIN.reach()).isEqualTo(256);
         int total = 0;
         for (long seed = 0; seed < 8; seed++)
             total += stepsToFill(LIGHT_STRAIN, seed);
-        // 20 minutes is 150 steps of 8 seconds.
-        assertThat(total / 8).isBetween(120, 180);
+        // An hour is 450 steps of 8 seconds.
+        assertThat(total / 8).isBetween(380, 540);
     }
 
     @Test
-    void aHeavyStrainFillsASmallerReachInAboutFortyMinutes()
+    void aHeavyStrainFillsASmallerReachInAboutTwoHours()
     {
         assertThat(HEAVY_STRAIN.weight()).isEqualTo(16);
         assertThat(HEAVY_STRAIN.reach()).isEqualTo(32);
         int total = 0;
         for (long seed = 0; seed < 8; seed++)
             total += stepsToFill(HEAVY_STRAIN, seed);
-        // 40 minutes is 300 steps of 8 seconds.
-        assertThat(total / 8).isBetween(240, 360);
+        // Two hours is 900 steps of 8 seconds.
+        assertThat(total / 8).isBetween(740, 1060);
+    }
+
+    /** A sprout holds its ground without spreading, and gives no scion until it is ripe. */
+    @Test
+    void aSproutNeitherSpreadsNorGivesAScion()
+    {
+        for (long seed = 0; seed < 50; seed++)
+        {
+            var field = new GlebeField(16, 16);
+            var glebe = new Glebe();
+            var planting = glebe.plant(STEADY, at(8, 8));
+            var random = new SplittableRandom(seed);
+            for (int step = 1; step < GlebeBalance.GROWN_STEPS; step++)
+                round(glebe, field, random);
+            assertThat(planting.size()).isEqualTo(1);
+            assertThat(glebe.givesScion(at(8, 8))).isFalse();
+            for (int step = GlebeBalance.GROWN_STEPS; step < GlebeBalance.RIPE_STEPS; step++)
+                round(glebe, field, random);
+            assertThat(glebe.givesScion(at(8, 8))).as("grown but not ripe").isFalse();
+            round(glebe, field, random);
+            assertThat(glebe.givesScion(at(8, 8))).as("ripe").isTrue();
+        }
+    }
+
+    /** One that sprang where its feed never reaches would otherwise stand there for good without ever giving its strain. */
+    @Test
+    void aSportsOddPlantGivesAScionUnripe()
+    {
+        var field = new GlebeField(16, 16);
+        var glebe = new Glebe();
+        var planting = glebe.plant(STEADY, at(8, 8));
+        glebe.sport(planting, at(8, 8), Pressure.WATER, field, new SplittableRandom(1), new java.util.ArrayList<>());
+        assertThat(glebe.cell(at(8, 8)).stage()).isEqualTo(Glebe.Stage.SPROUT);
+        assertThat(glebe.givesScion(at(8, 8))).isTrue();
     }
 
     @Test
@@ -207,8 +241,8 @@ class GlebeTest
     @Test
     void aHoldingStrainKeepsWhatItTook()
     {
-        var early = contest(HOLDING, OVERGROWER, 300, 7);
-        var late = contest(HOLDING, OVERGROWER, 1500, 7);
+        var early = contest(HOLDING, OVERGROWER, 900, 7);
+        var late = contest(HOLDING, OVERGROWER, 4500, 7);
         assertThat(early[0]).isGreaterThan(60);
         assertThat(late[0]).isEqualTo(early[0]);
     }
@@ -227,14 +261,14 @@ class GlebeTest
         var glebe = new Glebe();
         var holding = glebe.plant(HOLDING, at(2, 5));
         var random = new SplittableRandom(9);
-        for (int step = 0; step < 60; step++)
+        for (int step = 0; step < 180; step++)
             round(glebe, field, random);
         var flesh = glebe.plant(FLESH, at(19, 5), 400);
-        for (int step = 0; step < 300; step++)
+        for (int step = 0; step < 900; step++)
             round(glebe, field, random);
         int settled = glebe.lineage(holding.lineage()).count();
         assertThat(settled).isGreaterThan(40);
-        for (int step = 0; step < 1500; step++)
+        for (int step = 0; step < 4500; step++)
         {
             round(glebe, field, random);
             int held = glebe.lineage(holding.lineage()).count();

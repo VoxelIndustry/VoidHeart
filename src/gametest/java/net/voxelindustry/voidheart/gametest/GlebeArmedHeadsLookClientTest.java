@@ -177,6 +177,6 @@ public class GlebeArmedHeadsLookClientTest implements FabricClientGameTest
         }
         var genome = Genome.pure(scene.habit, Allele.SESSILE, Allele.LIGHT, Allele.ARMED, scene.temper, Allele.YIELDS, Allele.FIXED);
         server.runOnServer(minecraft -> GlebeState.get(minecraft.overworld()).plant(minecraft.overworld(), genome, cell, player(minecraft).getUUID()));
-        server.runCommand("voidheart glebe grow 160");
+        server.runCommand("voidheart glebe grow 480");
     }
 }

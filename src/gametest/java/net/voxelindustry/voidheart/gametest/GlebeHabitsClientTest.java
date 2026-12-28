@@ -83,7 +83,7 @@ public class GlebeHabitsClientTest implements FabricClientGameTest
                 expect(server.computeOnServer(minecraft -> minecraft.overworld().getBlockState(new BlockPos(ROOT_X, GROUND, 0)).is(GlebeContent.GLEBE_ROOT)),
                         "the root didn't take the soil it was set in");
 
-                server.runCommand("voidheart glebe grow 200");
+                server.runCommand("voidheart glebe grow 600");
                 context.waitTicks(5);
 
                 expect(server.computeOnServer(GlebeHabitsClientTest::mismatched) == 0, "a cell's block isn't its strain's habit");
@@ -194,10 +194,11 @@ public class GlebeHabitsClientTest implements FabricClientGameTest
     {
         for (var planting : GlebeState.get(minecraft.overworld()).glebe().plantings())
         {
-            if (planting.genome().expressed(Locus.HABIT) == habit)
-                return BlockPos.of(planting.cells()[0]);
+            long[] ripe = GlebeState.get(minecraft.overworld()).glebe().ripe(planting.id());
+            if (planting.genome().expressed(Locus.HABIT) == habit && ripe.length > 0)
+                return BlockPos.of(ripe[0]);
         }
-        throw new AssertionError("no " + habit + " cell");
+        throw new AssertionError("no ripe " + habit + " cell");
     }
 
     private static int mismatched(MinecraftServer minecraft)

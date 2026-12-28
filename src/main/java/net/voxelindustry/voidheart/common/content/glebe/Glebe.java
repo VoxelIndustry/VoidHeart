@@ -21,8 +21,8 @@ import java.util.random.RandomGenerator;
 /**
  * Every glebe of one level and the rules they grow by, pure so the preview and tests run them without a game.
  * <p>
- * A scion planted founds a planting and a lineage. A planting carries one genome; its cells ripen while fed and spread onto neighbouring ground, or jump to
- * it for spores and rhizomes, crowding slowing those with few open sides. Every planting of a lineage, its sports included, shares the reach of the scion
+ * A scion planted founds a planting and a lineage. A planting carries one genome; its cells ripen while fed and, past sprouting, spread onto neighbouring ground, or
+ * jump to it for spores and rhizomes, crowding slowing those with few open sides. Every planting of a lineage, its sports included, shares the reach of the scion
  * that founded it, so a lineage stops at that many cells and rests. Where two lineages meet, the attacker's rivalry against the defender's, less for a ripe
  * defender and more for one starving where the attacker would not, decides the odds of taking a cell, so young borders move and ripe ones settle. A
  * Drifting or Wild planting now and then throws a sport, a new planting of its lineage with one gene changed, which takes over the cells of its own
@@ -425,6 +425,13 @@ public final class Glebe
     public boolean odd(long position)
     {
         return odd.contains(position);
+    }
+
+    /** Whether a cell gives a scion: a ripe one, or a sport's odd plant at any age, which may stand where it is never fed or let ripen. */
+    public boolean givesScion(long position)
+    {
+        var cell = cells.get(position);
+        return cell != null && (cell.stage() == Stage.RIPE || odd(position));
     }
 
     public @Nullable Hedge hedgeAt(long position)
@@ -1020,7 +1027,7 @@ public final class Glebe
                     planting.active.remove(position);
                 continue;
             }
-            if (!fed || spread == Allele.BUD && cell.stage() != Stage.RIPE)
+            if (!fed || cell.stage() == Stage.SPROUT || spread == Allele.BUD && cell.stage() != Stage.RIPE)
                 continue;
             double share = jumps ? GlebeBalance.JUMP_SHARE : Math.min(1, (double) open.size() / sides.length);
             if (random.nextDouble() >= GlebeBalance.SPREAD_ODDS * pace * share)

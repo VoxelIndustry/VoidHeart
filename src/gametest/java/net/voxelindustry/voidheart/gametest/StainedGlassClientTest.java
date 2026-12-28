@@ -11,13 +11,19 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.WallBlock;
+import net.minecraft.world.level.block.state.properties.WallSide;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.render.PlacementPrediction;
+import net.voxelindustry.voidheart.client.render.stainedglass.StainedGlassGhost;
 import net.voxelindustry.voidheart.common.content.stainedglass.StainedGlass;
 import net.voxelindustry.voidheart.common.content.stainedglass.StainedGlassBlock;
 import net.voxelindustry.voidheart.common.content.stainedglass.StainedGlassContent;
@@ -51,6 +57,8 @@ public class StainedGlassClientTest implements FabricClientGameTest
             try
             {
                 setIn(context, server);
+                joined(context, server);
+                previewed(context, server);
                 gallery(context, server);
                 light(context, server);
                 inHand(context, server);
@@ -153,6 +161,89 @@ public class StainedGlassClientTest implements FabricClientGameTest
             var cut = level.recipeAccess().stonecutterRecipes().selectByInput(leaded.item()).entries().size();
             expect(cut == StainedGlass.ALL.size(), "Leaded glass should cut into every window, not " + cut);
         });
+    }
+
+    /** Walls join a window's left and right edges whichever is set first, never its front, and let go as it is taken out. */
+    private static void joined(ClientGameTestContext context, TestServerContext server)
+    {
+        clearArea(server, 0);
+        var glass = StainedGlass.WATCHER;
+        var walls = new BlockPos[] { new BlockPos(-2, Y + 1, 0), new BlockPos(2, Y + 1, 0) };
+        // Walls to the left first, those to the right once it stands
+        server.runCommand("fill -4 " + Y + " 0 -2 " + (Y + 2) + " 0 cobblestone_wall");
+        aimFrom(context, server, 0.5, Y, 5.5, 0.5, Y + 1.5, 0.5);
+        server.runOnServer(minecraft ->
+        {
+            place(minecraft, glass, new BlockPos(0, Y - 1, 0), Direction.UP);
+            expect(whole(minecraft, glass, new BlockPos(-1, Y, 0), Direction.SOUTH), "The window should stand beside the walls");
+        });
+        server.runCommand("fill 2 " + Y + " 0 4 " + (Y + 2) + " 0 voidheart:rime_stone_bricks_wall");
+        server.runCommand("setblock 0 " + Y + " 1 cobblestone_wall");
+        server.runOnServer(minecraft ->
+        {
+            expect(joins(minecraft, walls[0], Direction.EAST), "A wall set before the window should join its left edge");
+            expect(joins(minecraft, walls[1], Direction.WEST), "A wall set after the window should join its right edge");
+            expect(!joins(minecraft, new BlockPos(0, Y, 1), Direction.NORTH), "A wall should not join the window's front");
+        });
+        server.runCommand("setblock 0 " + Y + " 1 air");
+        context.waitTicks(5);
+        shot(context, "walls-joined");
+        aimFrom(context, server, -3.5, Y + 1, 3.5, -1, Y + 1.5, 0.5);
+        shot(context, "walls-joined-close");
+        server.runOnServer(minecraft ->
+        {
+            player(minecraft).gameMode.destroyBlock(new BlockPos(0, Y + 1, 0));
+            expect(!joins(minecraft, walls[0], Direction.EAST) && !joins(minecraft, walls[1], Direction.WEST), "The walls should let go of a window taken out");
+        });
+        clearArea(server, 0);
+    }
+
+    private static boolean joins(MinecraftServer minecraft, BlockPos pos, Direction side)
+    {
+        var state = minecraft.overworld().getBlockState(pos);
+        expect(state.getBlock() instanceof WallBlock, "A wall should stand at " + pos + ", not " + state);
+        return state.getValue(WallBlock.PROPERTY_BY_DIRECTION.get(side)) != WallSide.NONE;
+    }
+
+    /** The ghost of a held window stands where a click then sets it, and nowhere if it has no room. */
+    private static void previewed(ClientGameTestContext context, TestServerContext server)
+    {
+        clearArea(server, 0);
+        var glass = StainedGlass.HEART;
+        server.runCommand("fill -4 " + Y + " 0 4 " + (Y + 7) + " 0 voidheart:voidstone_polished");
+        server.runCommand("fill -2 " + (Y + 1) + " 0 2 " + (Y + 5) + " 0 air");
+        server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(StainedGlassContent.window(glass))));
+        aimFrom(context, server, 0.5, Y + 1, 4, 1.5, Y + 0.95, 0.5, 10);
+        shot(context, "preview");
+        var predicted = predicted(context);
+        expect(predicted != null, "A window aimed at its opening should be previewed");
+        rightClick(context);
+        server.runOnServer(minecraft ->
+        {
+            expect(minecraft.overworld().getBlockState(predicted.pos()) == predicted.state(), "The click should set the window where it was previewed");
+            expect(whole(minecraft, glass, new BlockPos(-2, Y + 1, 0), Direction.SOUTH), "The window should fill the opening it was previewed in");
+        });
+        shot(context, "preview-placed");
+
+        // In the open
+        clearArea(server, 0);
+        server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(StainedGlassContent.window(StainedGlass.WORLD_TREE))));
+        aimFrom(context, server, 0.5, Y + 1, 5, 0.5, Y, 0.9, 10);
+        expect(predicted(context) != null, "A window should be previewed in the open");
+        shot(context, "preview-open");
+
+        // Too low a roof
+        server.runCommand("fill -6 " + (Y + 4) + " -3 6 " + (Y + 4) + " 1 voidheart:voidstone_polished");
+        context.waitTicks(5);
+        expect(predicted(context) == null, "A window with no room should not be previewed");
+        shot(context, "preview-no-room");
+        clearArea(server, 0);
+    }
+
+    private static PlacementPrediction.Placed predicted(ClientGameTestContext context)
+    {
+        return context.computeOnClient(client -> client.hitResult instanceof BlockHitResult hit
+                ? StainedGlassGhost.predict(client.player, client.level, InteractionHand.MAIN_HAND, hit) : null);
     }
 
     /** Every window in one long wall, seen from its front and from behind by day, at dusk and at night with lamps behind it. */
@@ -284,6 +375,11 @@ public class StainedGlassClientTest implements FabricClientGameTest
         context.waitTicks(5);
         shot(context, "third-person");
         context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+        context.runOnClient(minecraft ->
+        {
+            var lines = new ItemStack(StainedGlassContent.window(StainedGlass.PALE_RIDER)).getTooltipLines(Item.TooltipContext.of(minecraft.level), minecraft.player, TooltipFlag.NORMAL);
+            expect(lines.stream().anyMatch(line -> line.getString().equals("4x5")), "The tooltip should give the size as 4x5, not " + lines);
+        });
         context.runOnClient(minecraft -> minecraft.gui.setScreen(new InventoryScreen(minecraft.player)));
         context.waitTicks(5);
         shot(context, "inventory");

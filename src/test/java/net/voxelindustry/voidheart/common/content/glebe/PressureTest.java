@@ -34,6 +34,17 @@ class PressureTest
         return BlockPos.getX(position) < SHORE;
     }
 
+    private static boolean beside(Glebe glebe, long position, Glebe.Planting planting)
+    {
+        for (var side : new int[][] { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } })
+        {
+            var cell = glebe.cell(BlockPos.offset(position, side[0], 0, side[1]));
+            if (cell != null && cell.planting() == planting.id())
+                return true;
+        }
+        return false;
+    }
+
     private static Glebe grown(Genome strain, GlebeField field, int steps, long seed)
     {
         var glebe = new Glebe();
@@ -54,7 +65,7 @@ class PressureTest
     void aPressedSportShowsWhatItsPlaceAsksForAndBreedsTrue()
     {
         var field = shore();
-        var glebe = grown(MOTHER, field, 200, 1);
+        var glebe = grown(MOTHER, field, 600, 1);
         assertThat(glebe.pressures(at(18, 20), field)).containsExactly(Pressure.WATER);
         assertThat(glebe.pressures(at(22, 20), field)).isEmpty();
         var sport = throwAt(glebe, at(18, 20), Pressure.WATER, field);
@@ -70,23 +81,23 @@ class PressureTest
         assertThat(glebe.isSport(glebe.founder(sport.lineage()))).isFalse();
     }
 
-    /** The sport takes every cell the water reaches and none past it, its mother keeps the rest, and the glebe comes to rest. */
+    /** The sport takes every cell the water reaches that it grows up to and none past it, its mother keeps the rest, and the glebe comes to rest. */
     @Test
     void aPressedSportTakesItsMothersCellsWhereThePlaceStillAsksAndNoFurther()
     {
         for (long seed = 0; seed < 6; seed++)
         {
             var field = shore();
-            var glebe = grown(MOTHER, field, 200, seed);
+            var glebe = grown(MOTHER, field, 600, seed);
             var mother = glebe.plantings().getFirst();
             var sport = throwAt(glebe, at(17, 20), Pressure.WATER, field);
             var random = new SplittableRandom(seed);
-            for (int step = 0; step < 400; step++)
+            for (int step = 0; step < 1200; step++)
                 round(glebe, field, random);
             for (long cell : sport.cells())
                 assertThat(wet(cell)).isTrue();
             for (long cell : mother.cells())
-                assertThat(wet(cell)).as("a wet cell left to the mother at " + BlockPos.of(cell)).isFalse();
+                assertThat(wet(cell) && beside(glebe, cell, sport)).as("a wet cell left to the mother beside her sport at " + BlockPos.of(cell)).isFalse();
             assertThat(sport.size()).isGreaterThan(40);
             assertThat(mother.size()).isGreaterThan(40);
             assertThat(glebe.cost(sport.id()) + glebe.cost(mother.id())).as("cells still looking once settled").isZero();
@@ -137,7 +148,7 @@ class PressureTest
     {
         var field = new GlebeField(40, 40);
         field.feed = (position, feed) -> feed == LIGHT || feed == WATER || feed == DARK;
-        var glebe = grown(MOTHER, field, 200, 2);
+        var glebe = grown(MOTHER, field, 600, 2);
         assertThat(glebe.pressures(at(20, 20), field)).containsExactly(Pressure.WATER, Pressure.DARK);
         throwAt(glebe, at(20, 20), Pressure.WATER, field);
         assertThat(glebe.pressures(at(20, 20), field)).isEmpty();
@@ -164,7 +175,7 @@ class PressureTest
         var field = new GlebeField(40, 40);
         field.marks = (position, pressure) -> pressure == Pressure.TREAD;
         field.feed = (position, feed) -> feed == LIGHT;
-        var glebe = grown(MOTHER, field, 200, 3);
+        var glebe = grown(MOTHER, field, 600, 3);
         throwAt(glebe, at(20, 20), Pressure.TREAD, field);
         var thorned = throwAt(glebe, at(20, 20), Pressure.TREAD, field);
         assertThat(thorned.shaped()).containsExactly(Pressure.TREAD, Pressure.TREAD);
@@ -192,7 +203,7 @@ class PressureTest
         var field = new GlebeField(40, 40);
         field.feed = (position, feed) -> feed == LIGHT;
         field.walls = position -> BlockPos.getX(position) == 18;
-        var glebe = grown(MOTHER, field, 200, 4);
+        var glebe = grown(MOTHER, field, 600, 4);
         assertThat(glebe.pressures(at(18, 20), field)).containsExactly(Pressure.WALL);
         assertThat(glebe.pressures(at(19, 20), field)).isEmpty();
         // One of chance that couldn't stand where it would spring is never thrown, and leaves no hole
@@ -205,7 +216,7 @@ class PressureTest
     void aSportThrownAgainJoinsTheOneStandingAndOnlyTheFirstOfAPatchIsOdd()
     {
         var field = shore();
-        var glebe = grown(MOTHER, field, 200, 5);
+        var glebe = grown(MOTHER, field, 600, 5);
         var first = throwAt(glebe, at(17, 20), Pressure.WATER, field);
         var beside = throwAt(glebe, at(17, 21), Pressure.WATER, field);
         var apart = throwAt(glebe, at(17, 25), Pressure.WATER, field);
@@ -222,7 +233,7 @@ class PressureTest
     void anOddPlantThatTurnsAgainBesideItsNewKindIsOddNoMore()
     {
         var field = shore();
-        var glebe = grown(MOTHER, field, 200, 5);
+        var glebe = grown(MOTHER, field, 600, 5);
         throwAt(glebe, at(17, 20), Pressure.WATER, field);
         throwAt(glebe, at(17, 21), Pressure.WATER, field);
         var turned = throwAt(glebe, at(17, 21), Pressure.RIVAL, field);
@@ -236,7 +247,7 @@ class PressureTest
     void aSportOfChanceKeepsWhatShapedItsMotherButGainsNothingByIt()
     {
         var field = shore();
-        var glebe = grown(MOTHER, field, 200, 6);
+        var glebe = grown(MOTHER, field, 600, 6);
         throwAt(glebe, at(17, 20), Pressure.WATER, field);
         for (int look = 0; look < 40; look++)
         {
@@ -270,7 +281,7 @@ class PressureTest
         assertThat(glebe.plantings()).hasSizeGreaterThan(1).allMatch(planting -> planting.shaped().isEmpty());
     }
 
-    /** A Wild strain by water gives a first water-fed sport within a sitting: half within 15 minutes, nearly all within 25. */
+    /** A Wild strain by water gives a first water-fed sport within a sitting: half within 20 minutes, nearly all within 35. */
     @Test
     void aWildStrainIsShapedWithinASitting()
     {
@@ -290,8 +301,8 @@ class PressureTest
             waits.add(step * GlebeBalance.STEP_TICKS / 1200);
         }
         waits.sort(null);
-        assertThat(waits.get(10)).as("minutes, half").isLessThanOrEqualTo(15);
-        assertThat(waits.get(19)).as("minutes, nearly all").isLessThanOrEqualTo(25);
+        assertThat(waits.get(10)).as("minutes, half").isLessThanOrEqualTo(20);
+        assertThat(waits.get(19)).as("minutes, nearly all").isLessThanOrEqualTo(35);
     }
 
     /** Left alone for some nine hours a Wild strain keeps to the layers of its place and a few odd plants, and bears more only as they are cut. */
@@ -322,7 +333,7 @@ class PressureTest
     void aSportStillCountsOnceTheCellItSprangAtIsGone()
     {
         var field = shore();
-        var glebe = grown(MOTHER, field, 200, 8);
+        var glebe = grown(MOTHER, field, 600, 8);
         int lineage = glebe.plantings().getFirst().lineage();
         int before = glebe.loneSports(lineage);
         var sport = throwAt(glebe, at(17, 20), Pressure.WATER, field);
@@ -340,7 +351,7 @@ class PressureTest
     void whatRipenedIsToldAsTheStrainItWasThoughAnotherTookTheCell()
     {
         var field = shore();
-        var glebe = grown(MOTHER, field, 200, 8);
+        var glebe = grown(MOTHER, field, 600, 8);
         var mother = glebe.planting(glebe.cell(at(17, 20)).planting());
         glebe.harvest(at(17, 20));
         glebe.tilled();
@@ -359,7 +370,7 @@ class PressureTest
     void aShapedStrainAndItsOddPlantAreSavedAndAnOlderSaveHasNeither()
     {
         var field = shore();
-        var glebe = grown(MOTHER, field, 200, 8);
+        var glebe = grown(MOTHER, field, 600, 8);
         var sport = throwAt(glebe, at(17, 20), Pressure.WATER, field);
         var saved = glebe.savedPlantings().stream().filter(planting -> planting.id() == sport.id()).findFirst().orElseThrow();
         var json = GlebeCodecs.PLANTING.encodeStart(JsonOps.INSTANCE, saved).getOrThrow();

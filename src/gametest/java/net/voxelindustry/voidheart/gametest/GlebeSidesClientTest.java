@@ -166,7 +166,7 @@ public class GlebeSidesClientTest implements FabricClientGameTest
             var self = player(minecraft).getUUID();
             expect(Covenants.get(minecraft).change(book -> book.eject(self, MATE)).done(), "the mate could not be sent away");
         });
-        server.runCommand("execute as @p run voidheart glebe grow 600");
+        server.runCommand("execute as @p run voidheart glebe grow 1800");
         context.waitTicks(2);
         int parted = held(server);
         expect(parted < shared - 5, "after parting the weaker strain still held " + parted + " cells of " + shared);
@@ -186,7 +186,7 @@ public class GlebeSidesClientTest implements FabricClientGameTest
             state.plant(level, WEAK, new BlockPos(-4, CELL, 0), player(minecraft).getUUID());
             state.plant(level, STRONG, new BlockPos(4, CELL, 0), MATE);
         });
-        server.runCommand("execute as @p run voidheart glebe grow 600");
+        server.runCommand("execute as @p run voidheart glebe grow 1800");
         context.waitTicks(2);
         return held(server);
     }
@@ -239,7 +239,7 @@ public class GlebeSidesClientTest implements FabricClientGameTest
             expect(minecraft.overworld().getBlockState(TRELLIS).is(GlebeContent.TRELLIS), "no Trellis was set");
             GlebeState.get(minecraft.overworld()).plant(minecraft.overworld(), WEAK, new BlockPos(3, CELL, 0), MATE);
         });
-        server.runCommand("execute as @p run voidheart glebe grow 200");
+        server.runCommand("execute as @p run voidheart glebe grow 600");
         context.waitTicks(2);
         int before = server.computeOnServer(minecraft -> cells(minecraft, MATE, true));
         expect(before == 0, "a mate's glebe took " + before + " planks by a Trellis kept for its setter");
@@ -266,7 +266,7 @@ public class GlebeSidesClientTest implements FabricClientGameTest
         context.waitTicks(5);
         context.takeScreenshot("glebe-trellis-widened");
 
-        server.runCommand("execute as @p run voidheart glebe grow 200");
+        server.runCommand("execute as @p run voidheart glebe grow 600");
         context.waitTicks(2);
         int after = server.computeOnServer(minecraft -> cells(minecraft, MATE, true));
         expect(after > 0, "a mate's glebe took no planks by a widened Trellis");

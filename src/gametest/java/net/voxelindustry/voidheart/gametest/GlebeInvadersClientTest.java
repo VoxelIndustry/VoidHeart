@@ -90,7 +90,7 @@ public class GlebeInvadersClientTest implements FabricClientGameTest
                 server.runCommand("setblock " + ASIDE.getX() + " " + CELL + " " + (ASIDE.getZ() + 1) + " grass_block");
                 server.runOnServer(minecraft -> GlebeState.get(minecraft.overworld()).plant(minecraft.overworld(),
                         Genome.pure(Allele.CREEPER, Allele.SESSILE, Allele.LIGHT, Allele.ARMED, Allele.THORNED, Allele.YIELDS, Allele.FIXED), ASIDE, player(minecraft).getUUID()));
-                server.runCommand("voidheart glebe grow 400");
+                server.runCommand("voidheart glebe grow 1200");
                 context.waitTicks(5);
                 hideGui(context, true);
 

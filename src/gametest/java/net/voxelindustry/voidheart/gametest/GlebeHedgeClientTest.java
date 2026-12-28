@@ -118,7 +118,7 @@ public class GlebeHedgeClientTest implements FabricClientGameTest
                 expect(cut.equals(List.of(standing.genome())), "the sickle cut " + cut + " from a cross of " + standing.genome());
                 expect(server.computeOnServer(minecraft -> minecraft.overworld().getBlockState(at).isAir() && hedges(minecraft).isEmpty()), "the cut hedge cross stayed");
                 server.runCommand("kill @e[type=item]");
-                server.runCommand("execute as @p run voidheart glebe grow 100");
+                server.runCommand("execute as @p run voidheart glebe grow 300");
                 context.waitTicks(2);
                 expect(server.computeOnServer(minecraft -> GlebeContent.isCell(minecraft.overworld().getBlockState(at))), "nothing grew back where it was cut");
 
@@ -147,7 +147,7 @@ public class GlebeHedgeClientTest implements FabricClientGameTest
                             && minecraft.overworld().getBlockState(up.above()).isAir()), "a hedge cross stands under a stalk or off the ground at " + up);
                     server.runCommand("setblock " + up.getX() + " " + up.getY() + " " + up.getZ() + " air");
                     expect(server.computeOnServer(minecraft -> hedges(minecraft).isEmpty()), "one taken by a command is still remembered");
-                    server.runCommand("execute as @p run voidheart glebe grow 60");
+                    server.runCommand("execute as @p run voidheart glebe grow 180");
                 }
 
                 bed(context, server, WATERED, false);
@@ -209,7 +209,7 @@ public class GlebeHedgeClientTest implements FabricClientGameTest
                 hideGui(context, false);
             }
             server.runCommand("setblock " + up.getX() + " " + up.getY() + " " + up.getZ() + " air");
-            server.runCommand("execute as @p run voidheart glebe grow 60");
+            server.runCommand("execute as @p run voidheart glebe grow 180");
         }
     }
 
@@ -232,7 +232,7 @@ public class GlebeHedgeClientTest implements FabricClientGameTest
             state.plant(level, LIT, new BlockPos(-4, CELL, 0), planter);
             state.plant(level, other, new BlockPos(4, CELL, 0), onePlanter ? planter : new java.util.UUID(1, 2));
         });
-        server.runCommand("execute as @p run voidheart glebe grow 400");
+        server.runCommand("execute as @p run voidheart glebe grow 1200");
         context.waitTicks(2);
     }
 
