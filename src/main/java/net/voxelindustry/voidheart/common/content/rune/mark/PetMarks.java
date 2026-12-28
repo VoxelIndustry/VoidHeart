@@ -140,16 +140,7 @@ public final class PetMarks
     public static boolean carriesLitany(LivingEntity entity, Identifier litany)
     {
         var owner = ownerOf(entity);
-        if (owner == null || !(entity.level() instanceof ServerLevel level))
-            return false;
-        var server = level.getServer();
-        var keeper = server.getPlayerList().getPlayer(owner);
-        if (keeper == null || !GravenMarks.bearsAll(keeper))
-            return false;
-        for (var mark : PetMarkRoster.get(server).marksOf(entity.getUUID(), owner))
-            if (litany.equals(Litanies.gravenAs(server, owner, mark)))
-                return true;
-        return false;
+        return owner != null && entity.level() instanceof ServerLevel level && GravenMarks.carriesLitany(level.getServer(), owner, marks(entity), litany);
     }
 
     // Graving and scouring --------------------------------------------------------------------------------------------

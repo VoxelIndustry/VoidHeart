@@ -90,6 +90,13 @@ public final class GravenMarks
         return MarkRules.borne(marks(player), hideWeight(player.level().getServer(), player.getUUID()), VoidGrafts.attunementOf(player));
     }
 
+    /** Whether one of these marks, borne by this player, answers as this graven litany for them, who must be online and still bear every mark they hold. */
+    public static boolean carriesLitany(MinecraftServer server, UUID bearer, List<Rune> marks, Identifier litany)
+    {
+        var player = marks.isEmpty() ? null : server.getPlayerList().getPlayer(bearer);
+        return player != null && bearsAll(player) && marks.stream().anyMatch(mark -> litany.equals(Litanies.gravenAs(server, bearer, mark)));
+    }
+
     /**
      * Takes the rune into the player's flesh as a mark, unless it can't be.
      *

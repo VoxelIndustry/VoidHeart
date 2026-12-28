@@ -74,9 +74,9 @@ public interface VoidHeartRegistrar
     Identifier litanyCast(String path, LitanyCast cast);
 
     /**
-     * Makes the litany {@code <addonId>:<path>} a graven one: it answers only from a Graven Mark, in a player's flesh or a tamed creature's, and does nothing
-     * there on its own. The mark never answers its trigger, and {@link net.voxelindustry.voidheart.api.rune.RuneAccess#carriesLitany} tells the addon who
-     * carries it, so the addon gives it what it does. A staff of its arrangement refuses to cast it. Its arrangement and text are as a cast litany's, see
+     * Makes the litany {@code <addonId>:<path>} a graven one: it answers only from a Graven Mark, in a player's flesh, a tamed creature's or an
+     * abomination's hide, and does nothing there on its own. The mark never answers its trigger, and
+     * {@link net.voxelindustry.voidheart.api.rune.RuneAccess#carriesLitany} tells the addon who carries it, so the addon gives it what it does. A staff of its arrangement refuses to cast it. Its arrangement and text are as a cast litany's, see
      * {@link LitanyCast}, the Graving Table foretelling it on a body's slate.
      *
      * @return its id

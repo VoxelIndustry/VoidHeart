@@ -29,8 +29,9 @@ public interface RuneAccess
     boolean knowsLitany(Player player, Identifier litany);
 
     /**
-     * Whether a Graven Mark in the creature's flesh answers as this graven litany: a player's own mark, or a tamed creature's that its owner bears. Whoever
-     * bears it must know the litany, be online and still bear every mark they hold. Only the server knows; on a client it is always false.
+     * Whether a Graven Mark in the creature's flesh answers as this graven litany: a player's own mark, a tamed creature's that its owner bears, or one in
+     * an abomination's hide that its maker bears. Whoever bears it must know the litany, be online and still bear every mark they hold. Only the server
+     * knows; on a client it is always false.
      */
     boolean carriesLitany(LivingEntity creature, Identifier litany);
 

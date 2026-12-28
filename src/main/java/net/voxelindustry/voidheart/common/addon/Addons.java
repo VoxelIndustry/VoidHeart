@@ -17,6 +17,8 @@ import net.voxelindustry.voidheart.api.rune.GlyphDefinition;
 import net.voxelindustry.voidheart.api.rune.LitanyCast;
 import net.voxelindustry.voidheart.api.rune.RuneAccess;
 import net.voxelindustry.voidheart.api.rune.RuneEffectHandler;
+import net.voxelindustry.voidheart.common.content.abomination.Abomination;
+import net.voxelindustry.voidheart.common.content.abomination.graven.GravenHide;
 import net.voxelindustry.voidheart.common.content.blight.BlessedContraptionItem;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
@@ -202,8 +204,9 @@ public final class Addons
             if (!(creature.level() instanceof net.minecraft.server.level.ServerLevel level))
                 return false;
             if (creature instanceof ServerPlayer player)
-                return GravenMarks.bearsAll(player) && GravenMarks.marks(player).stream()
-                        .anyMatch(mark -> litany.equals(net.voxelindustry.voidheart.common.content.rune.Litanies.gravenAs(level.getServer(), player.getUUID(), mark)));
+                return GravenMarks.carriesLitany(level.getServer(), player.getUUID(), GravenMarks.marks(player), litany);
+            if (creature instanceof Abomination body)
+                return GravenHide.carriesLitany(body, litany);
             return PetMarks.carriesLitany(creature, litany);
         }
 

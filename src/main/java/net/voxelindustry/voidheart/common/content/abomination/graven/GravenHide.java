@@ -27,6 +27,7 @@ import net.voxelindustry.voidheart.common.content.rune.GearRunes;
 import net.voxelindustry.voidheart.common.content.rune.GearTriggers;
 import net.voxelindustry.voidheart.common.content.rune.Glyph;
 import net.voxelindustry.voidheart.common.content.rune.GlyphRole;
+import net.voxelindustry.voidheart.common.content.rune.Litanies;
 import net.voxelindustry.voidheart.common.content.rune.Rune;
 import net.voxelindustry.voidheart.common.content.rune.RuneAct;
 import net.voxelindustry.voidheart.common.content.rune.RuneBalance;
@@ -102,6 +103,13 @@ public final class GravenHide
         if (!(body.level() instanceof ServerLevel level))
             return List.of();
         return AbominationRoster.get(level.getServer()).marksOf(body.getUUID());
+    }
+
+    /** Whether a mark in the creature's hide answers as this graven litany for its maker, who must be online and bear their marks. */
+    public static boolean carriesLitany(Abomination body, Identifier litany)
+    {
+        var maker = body.makerId();
+        return maker != null && body.level() instanceof ServerLevel level && GravenMarks.carriesLitany(level.getServer(), maker, marks(body), litany);
     }
 
     // Graving and scouring --------------------------------------------------------------------------------------------
@@ -250,10 +258,12 @@ public final class GravenHide
 
     /**
      * Pays an answer in the creature's own flesh, never below the floor. A Void mark answers only where the void reaches, and a Fouled one corrupts its maker
-     * when they are near enough to feel it.
+     * when they are near enough to feel it. A graven litany never answers.
      */
     private static boolean pay(ServerLevel level, Abomination body, Rune mark)
     {
+        if (body.makerId() != null && Litanies.gravenAs(level.getServer(), body.makerId(), mark) != null)
+            return false;
         if (mark.single(GlyphRole.ELEMENT).orElse(null) == Glyph.VOID && !RunePayment.voidReaches(level, body.blockPosition()))
             return false;
         if (!HideRules.affords(mark, body.getHealth(), body.getMaxHealth()))
