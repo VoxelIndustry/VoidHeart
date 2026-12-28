@@ -16,16 +16,29 @@ class RewardClaimsTest
     private final UUID cleo = UUID.randomUUID();
 
     @Test
-    void eachParticipantTakesTheirOwnShareOnce()
+    void eachParticipantTakesTheirOwnShareFirst()
     {
         var claims = RewardClaims.NONE.with(Set.of(ada, ben));
         assertThat(claims.check(ada)).isEqualTo(Outcome.GIVEN);
+        assertThat(claims.ownerOfNext(ada)).contains(ada);
+        assertThat(claims.ownerOfNext(ben)).contains(ben);
         claims = claims.claim(ada);
-        assertThat(claims.check(ada)).isEqualTo(Outcome.CLAIMED);
-        assertThat(claims.left()).as("ben still has his").isTrue();
-        assertThat(claims.check(ben)).isEqualTo(Outcome.GIVEN);
+        assertThat(claims.left()).as("ben's is still there").isTrue();
+        assertThat(claims.ownerOfNext(ben)).contains(ben);
         claims = claims.claim(ben);
         assertThat(claims.left()).isFalse();
+        assertThat(claims.check(ada)).isEqualTo(Outcome.CLAIMED);
+    }
+
+    @Test
+    void aParticipantCarriesAnAbsentMatesShareOnceTheirOwnIsTaken()
+    {
+        var claims = RewardClaims.NONE.with(Set.of(ada, ben)).claim(ada);
+        assertThat(claims.check(ada)).isEqualTo(Outcome.GIVEN);
+        assertThat(claims.ownerOfNext(ada)).contains(ben);
+        claims = claims.claim(ada);
+        assertThat(claims.claimed()).containsExactlyInAnyOrder(ada, ben);
+        assertThat(claims.check(ben)).isEqualTo(Outcome.CLAIMED);
     }
 
     @Test
@@ -51,8 +64,8 @@ class RewardClaimsTest
     {
         var claims = RewardClaims.NONE.with(Set.of(ada)).claim(ada).with(Set.of(ben));
         assertThat(claims.participants()).containsExactlyInAnyOrder(ada, ben);
-        assertThat(claims.check(ada)).isEqualTo(Outcome.CLAIMED);
-        assertThat(claims.check(ben)).isEqualTo(Outcome.GIVEN);
+        assertThat(claims.ownerOfNext(ada)).contains(ben);
+        assertThat(claims.ownerOfNext(ben)).contains(ben);
     }
 
     @Test

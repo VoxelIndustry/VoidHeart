@@ -6,7 +6,10 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
+import net.voxelindustry.voidheart.common.content.blight.BlessedContraptionItem;
+import net.voxelindustry.voidheart.common.content.blight.BlueprintOwner;
 import net.voxelindustry.voidheart.common.content.fight.RewardClaims;
+import net.voxelindustry.voidheart.common.content.fight.RewardPresses;
 import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
 import net.minecraft.sounds.SoundEvents;
@@ -33,6 +36,8 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
@@ -120,19 +125,25 @@ public class SarcophagusBlock extends Block implements EntityBlock
             return InteractionResult.SUCCESS;
         }
         var mausoleums = Mausoleums.state(server.getServer());
+        var before = mausoleums.get(index);
+        var owner = before == null ? Optional.<UUID>empty() : before.claims().ownerOfNext(player.getUUID());
+        if (RewardPresses.heldOver(player, owner))
+            return InteractionResult.SUCCESS;
         var outcome = mausoleums.claim(index, player.getUUID());
         var mausoleum = mausoleums.get(index);
-        share(server, body(pos, state), player, sarcophagus.getContents(), outcome, mausoleum != null && mausoleum.claims().left(), sarcophagus::lay);
+        share(server, body(pos, state), player, sarcophagus.getContents(), owner, outcome, mausoleum != null && mausoleum.claims().left(), sarcophagus::lay);
         return InteractionResult.SUCCESS;
     }
 
     /**
-     * Gives the player their own share if it is theirs to take: everyone who fought here takes one contraption. Each takes what they see lying
-     * there, and the next share is rolled into its place until the last is taken.
+     * Gives the player a share if one is theirs to take: everyone who fought here has one contraption in their name, their own taken first. Each
+     * takes what they see lying there, and the next share is rolled into its place until the last is taken.
      *
+     * @param owner whose name the share bears, if the fight is recorded
      * @param lay lays what shows there next, or empties it
      */
-    public static void share(ServerLevel level, BlockPos pos, Player player, ItemStack shown, RewardClaims.Outcome outcome, boolean anyLeft,
+    public static void share(ServerLevel level, BlockPos pos, Player player, ItemStack shown, Optional<UUID> owner,
+                             RewardClaims.Outcome outcome, boolean anyLeft,
                              java.util.function.Consumer<ItemStack> lay)
     {
         switch (outcome)
@@ -140,6 +151,7 @@ public class SarcophagusBlock extends Block implements EntityBlock
             case GIVEN ->
             {
                 var share = shown.copy();
+                owner.ifPresent(id -> BlessedContraptionItem.keptFor(share, BlueprintOwner.of(level.getServer(), id)));
                 lay.accept(anyLeft ? nextShare(level, shown) : ItemStack.EMPTY);
                 if (!player.getInventory().add(share))
                     Block.popResource(level, pos.above(), share);
