@@ -141,6 +141,7 @@ public class MalignantBoulder extends VoidMonster
         goalSelector.addGoal(1, new SlamGoal());
         goalSelector.addGoal(2, new HuntGoal());
         targetSelector.addGoal(1, new LockOnGoal());
+        addCreatureTargets(true);
     }
 
     @Override

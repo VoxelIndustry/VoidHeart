@@ -12,12 +12,17 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.ai.goal.target.TargetGoal;
+import net.minecraft.world.entity.ai.targeting.TargetingConditions;
+import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
@@ -37,8 +42,14 @@ import net.voxelindustry.voidheart.common.content.abomination.Abomination;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationBalance;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
 
+import org.jspecify.annotations.Nullable;
+
+import java.util.EnumSet;
+import java.util.function.Predicate;
+
 /**
- * What every mob of the void shares. They only ever fight players and the creatures that strike them, and never despawn, as a cleared dungeon must stay cleared.
+ * What every mob of the void shares. They fight players, the creatures that strike them and, with no player to fight, players' pets, and never despawn, as a
+ * cleared dungeon must stay cleared.
  * In Peaceful they lie dormant rather than being removed, and are back as they were when the difficulty rises again.
  * In the Daedalus they never leave their district, so a player on a bridge is out of their reach but for what they throw or fire.
  */
@@ -46,6 +57,8 @@ public abstract class VoidMonster extends Monster
 {
     public static final double NOTICE_RANGE = 24;
     public static final double THROUGH_WALLS_RANGE = 16;
+    /** Below every goal finding players or what it is made to hunt, so a pet is only ever hunted with nothing else to. */
+    private static final int PET_PRIORITY = 3;
 
     private static final EntityDataAccessor<Boolean> DATA_DORMANT = SynchedEntityData.defineId(VoidMonster.class, EntityDataSerializers.BOOLEAN);
 
@@ -89,6 +102,106 @@ public abstract class VoidMonster extends Monster
     protected void addPlayerTarget(boolean mustSee)
     {
         targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, mustSee));
+        addCreatureTargets(mustSee);
+    }
+
+    /**
+     * Beside a goal finding players at priority 1: it turns on a player's creature that strikes it, before anything else, and hunts their pets only while
+     * it has no target, so any player it finds takes it off them.
+     */
+    protected void addCreatureTargets(boolean mustSee)
+    {
+        addCreatureTargets(mustSee, target -> true);
+    }
+
+    /**
+     * As {@link #addCreatureTargets(boolean)}, hunting only the pets that stand where it would hunt a player. One already turning on whoever strikes it,
+     * as a troop does, only gains the hunt.
+     */
+    protected void addCreatureTargets(boolean mustSee, Predicate<LivingEntity> where)
+    {
+        if (targetSelector.getAvailableGoals().stream().noneMatch(wrapped -> wrapped.getGoal() instanceof HurtByTargetGoal))
+            targetSelector.addGoal(0, new StruckByCreatureGoal());
+        targetSelector.addGoal(PET_PRIORITY, new PetTargetGoal(mustSee, where));
+    }
+
+    /**
+     * A player's pet: an animal a player tamed, whoever it passed through, never one they made, which is fought only when it strikes. Pets are all
+     * animals, which also leaves out what a player sets down, a pot or a lure, and the void's own.
+     */
+    public static boolean isPet(LivingEntity entity)
+    {
+        return entity instanceof Animal && entity instanceof OwnableEntity owned && owned.getRootOwner() instanceof Player;
+    }
+
+    /** Whether it is a player's creature, made or tamed, that it turns on once struck by it. */
+    public static boolean isPlayersCreature(LivingEntity entity)
+    {
+        return entity instanceof Abomination || isPet(entity);
+    }
+
+    /** Whether it hunts a pet it went after for want of a player, not one that struck it, which the first player it finds takes it off. */
+    protected boolean huntsPetForWantOfPlayer()
+    {
+        var target = getTarget();
+        return target != null && isPet(target) && target != getLastHurtByMob();
+    }
+
+    /** The player a blow or a sighting stands for: a player themselves, or the owner of their pet. */
+    public static @Nullable Player playerBehind(@Nullable Entity entity)
+    {
+        if (entity instanceof Player player)
+            return player;
+        return entity instanceof LivingEntity living && isPet(living) && ((OwnableEntity) living).getRootOwner() instanceof Player owner ? owner : null;
+    }
+
+    /**
+     * Turns on a player's creature that struck it and keeps on it, which a goal finding players would otherwise take it off within the second.
+     */
+    protected final class StruckByCreatureGoal extends TargetGoal
+    {
+        private static final TargetingConditions STRUCK = TargetingConditions.forCombat().ignoreLineOfSight().ignoreInvisibilityTesting();
+        private static final int UNSEEN_MEMORY_TICKS = 300;
+
+        private int timestamp;
+
+        private StruckByCreatureGoal()
+        {
+            super(VoidMonster.this, true);
+            setFlags(EnumSet.of(Flag.TARGET));
+        }
+
+        @Override
+        public boolean canUse()
+        {
+            var by = getLastHurtByMob();
+            return by != null && getLastHurtByMobTimestamp() != timestamp && isPlayersCreature(by) && canAttack(by, STRUCK);
+        }
+
+        @Override
+        public void start()
+        {
+            targetMob = getLastHurtByMob();
+            timestamp = getLastHurtByMobTimestamp();
+            unseenMemoryTicks = UNSEEN_MEMORY_TICKS;
+            mob.setTarget(targetMob);
+            super.start();
+        }
+    }
+
+    /** Hunts a player's pet, only while it has no target at all, as one a player's blow gave it. */
+    protected final class PetTargetGoal extends NearestAttackableTargetGoal<Animal>
+    {
+        private PetTargetGoal(boolean mustSee, Predicate<LivingEntity> where)
+        {
+            super(VoidMonster.this, Animal.class, mustSee, (target, level) -> isPet(target) && where.test(target));
+        }
+
+        @Override
+        public boolean canUse()
+        {
+            return mob.getTarget() == null && super.canUse();
+        }
     }
 
     /**
@@ -309,12 +422,12 @@ public abstract class VoidMonster extends Monster
     {
         // A Fallen standing in a broken lancet's light is warded
         damage = net.voxelindustry.voidheart.common.content.cathedral.LightShafts.warded(level, this, damage);
-        if (source.getEntity() instanceof Abomination && getType().builtInRegistryHolder().is(VoidHeartTags.SHRUGS_OFF_CREATURES))
+        if (source.getEntity() instanceof LivingEntity creature && isPlayersCreature(creature) && getType().builtInRegistryHolder().is(VoidHeartTags.SHRUGS_OFF_CREATURES))
             damage *= (float) AbominationBalance.WARDEN_TAKEN;
         boolean hurt = super.hurtServer(level, source, damage);
         if (hurt && source.getEntity() instanceof Player player && !player.isCreative() && !player.isSpectator() && canAttack(player))
             setTarget(player);
-        else if (hurt && source.getEntity() instanceof Abomination creature && creature.isAlive() && !isDormant())
+        else if (hurt && source.getEntity() instanceof LivingEntity creature && isPlayersCreature(creature) && creature.isAlive() && !isDormant() && canAttack(creature))
             setTarget(creature);
         return hurt;
     }

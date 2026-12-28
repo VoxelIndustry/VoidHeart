@@ -11,6 +11,7 @@ import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -31,6 +32,7 @@ import net.voxelindustry.voidheart.common.content.mob.VoidMonster;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds.MobSounds;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Comparator;
 import java.util.EnumSet;
 
 /**
@@ -206,12 +208,16 @@ public class Skate extends VoidMonster
                 || hunted instanceof Player player && (player.isCreative() || player.isSpectator())))
             setTarget(null);
         // Mid-leap it keeps to whom it leapt at, so its landing never strikes another
-        if (getTarget() == null && !isLeaping() && (tickCount + getId()) % 10 == 0)
+        if ((getTarget() == null || huntsPetForWantOfPlayer()) && !isLeaping() && (tickCount + getId()) % 10 == 0)
         {
             var nearest = level.getNearestPlayer(getX(), getY(), getZ(), HUNT_RANGE, found -> found instanceof Player player && !player.isCreative()
                     && !player.isSpectator() && nearWater(player));
             if (nearest != null)
                 setTarget(nearest);
+            // With no player near the water, a pet there will do
+            else if (getTarget() == null)
+                level.getEntitiesOfClass(Animal.class, getBoundingBox().inflate(HUNT_RANGE), pet -> isPet(pet) && canAttack(pet) && nearWater(pet)).stream()
+                        .min(Comparator.comparingDouble(this::distanceToSqr)).ifPresent(this::setTarget);
         }
         // Back in the water, or down on the ground, its leap is over; landing on whoever it leapt at, it strikes them
         if (isLeaping())

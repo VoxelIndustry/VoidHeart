@@ -258,8 +258,8 @@ public class Undertow extends FloatingEye
             var offset = entity.position().add(0, entity.getBbHeight() / 2, 0).subtract(core);
             if (offset.length() >= UndertowBreath.THROW_REACH)
                 continue;
-            if (entity instanceof Player player && offset.length() <= UndertowBreath.THROW_HURT_REACH)
-                player.hurtServer(level, damageSources().mobAttack(this), THROW_DAMAGE);
+            if (entity instanceof LivingEntity living && (living instanceof Player || living == getTarget()) && offset.length() <= UndertowBreath.THROW_HURT_REACH)
+                living.hurtServer(level, damageSources().mobAttack(this), THROW_DAMAGE);
             entity.setDeltaMovement(UndertowBreath.thrown(entity.getDeltaMovement(), offset, entity.isShiftKeyDown(), getLookAngle()));
             entity.needsSync = true;
             entity.resetFallDistance();
@@ -278,8 +278,9 @@ public class Undertow extends FloatingEye
     /** Whoever touches its shards while they turn is cut by them. */
     private void touch(ServerLevel level)
     {
-        for (var player : level.getEntitiesOfClass(Player.class, getBoundingBox().inflate(0.15), this::canAttack))
-            doHurtTarget(level, player);
+        var target = getTarget();
+        for (var touched : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(0.15), living -> (living instanceof Player || living == target) && canAttack(living)))
+            doHurtTarget(level, touched);
     }
 
     /**

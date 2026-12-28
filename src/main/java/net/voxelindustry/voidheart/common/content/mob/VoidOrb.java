@@ -108,7 +108,7 @@ public class VoidOrb extends Projectile
     {
         if (!super.canHitEntity(entity))
             return false;
-        return deflected ? entity instanceof LivingEntity : entity instanceof Player;
+        return deflected ? entity instanceof LivingEntity : entity instanceof Player || entity == target;
     }
 
     @Override

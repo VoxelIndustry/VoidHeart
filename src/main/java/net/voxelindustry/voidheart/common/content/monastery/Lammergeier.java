@@ -17,6 +17,7 @@ import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -337,12 +338,15 @@ public class Lammergeier extends FloatingEye implements net.voxelindustry.voidhe
             lineUp(prey);
     }
 
-    /** The nearest player in sight below it standing in the open, the last one to strike it first. */
-    private @Nullable Player spotPrey(ServerLevel level)
+    /**
+     * The nearest player in sight below it standing in the open, the last to strike it first, player or player's creature; with no player there, the
+     * nearest pet.
+     */
+    private @Nullable LivingEntity spotPrey(ServerLevel level)
     {
-        if (getLastHurtByMob() instanceof Player striker && isPrey(striker))
+        if (getLastHurtByMob() instanceof LivingEntity striker && (striker instanceof Player || isPlayersCreature(striker)) && isPrey(striker))
             return striker;
-        Player best = null;
+        LivingEntity best = null;
         double nearest = Double.MAX_VALUE;
         for (var player : level.players())
         {
@@ -355,20 +359,32 @@ public class Lammergeier extends FloatingEye implements net.voxelindustry.voidhe
                 best = player;
             }
         }
+        if (best != null)
+            return best;
+        var below = getBoundingBox().inflate(LammergeierFlight.SIGHT, 0, LammergeierFlight.SIGHT).expandTowards(0, -LammergeierFlight.SIGHT_BELOW, 0);
+        for (var pet : level.getEntitiesOfClass(Animal.class, below, pet -> isPet(pet) && isPrey(pet)))
+        {
+            double distance = pet.distanceToSqr(this);
+            if (distance < nearest)
+            {
+                nearest = distance;
+                best = pet;
+            }
+        }
         return best;
     }
 
-    private boolean isPrey(Player player)
+    private boolean isPrey(LivingEntity prey)
     {
-        if (!player.isAlive() || player.isSpectator() || player.isCreative() || player.isPassenger() || !canAttack(player))
+        if (!prey.isAlive() || prey.isSpectator() || prey instanceof Player player && player.isCreative() || prey.isPassenger() || !canAttack(prey))
             return false;
-        double dy = getY() - player.getY();
-        if (dy <= 0 || dy > LammergeierFlight.SIGHT_BELOW || Math.hypot(getX() - player.getX(), getZ() - player.getZ()) > LammergeierFlight.SIGHT)
+        double dy = getY() - prey.getY();
+        if (dy <= 0 || dy > LammergeierFlight.SIGHT_BELOW || Math.hypot(getX() - prey.getX(), getZ() - prey.getZ()) > LammergeierFlight.SIGHT)
             return false;
-        if (!player.onGround() || !getSensing().hasLineOfSight(player))
+        if (!prey.onGround() || !getSensing().hasLineOfSight(prey))
             return false;
-        var start = LammergeierFlight.diveStart(player.position(), position(), BellYokeTile.gustOver(level(), player.position()));
-        return exposed(player, start);
+        var start = LammergeierFlight.diveStart(prey.position(), position(), BellYokeTile.gustOver(level(), prey.position()));
+        return exposed(prey, start);
     }
 
     private boolean exposed(LivingEntity prey, Vec3 from)

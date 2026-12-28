@@ -12,6 +12,7 @@ import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
@@ -86,7 +87,7 @@ public class ArcaneBolt extends Projectile
     @Override
     protected boolean canHitEntity(Entity entity)
     {
-        return super.canHitEntity(entity) && entity instanceof Player;
+        return super.canHitEntity(entity) && (entity instanceof Player || getOwner() instanceof Mob shooter && entity == shooter.getTarget());
     }
 
     @Override

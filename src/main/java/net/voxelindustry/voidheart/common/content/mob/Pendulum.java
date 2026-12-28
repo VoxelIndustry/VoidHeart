@@ -13,6 +13,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
@@ -322,14 +323,17 @@ public class Pendulum extends Automaton
 
     // ---- Its foe ----
 
-    /** Those in its atrium it could go after. */
-    private List<Player> foesInAtrium()
+    /** Those in its atrium it could go after: its players, or with none there, their pets. */
+    private List<? extends LivingEntity> foesInAtrium()
     {
         var atrium = new AABB(well.minX() - well.ring(), well.groundY() + 1, well.minZ() - well.ring(), well.maxX() + 1 + well.ring(), well.topAir() + 1,
                 well.maxZ() + 1 + well.ring());
         // Held to the same bounds as a foe it keeps, so one whose box only brushes the atrium is never picked
-        return level().getEntitiesOfClass(Player.class, atrium, player -> canAttack(player) && !player.isCreative() && !player.isSpectator()
-                                                                          && well.holds(player.getX(), player.getY(), player.getZ()));
+        var players = level().getEntitiesOfClass(Player.class, atrium, player -> canAttack(player) && !player.isCreative() && !player.isSpectator()
+                                                                                 && well.holds(player.getX(), player.getY(), player.getZ()));
+        if (!players.isEmpty())
+            return players;
+        return level().getEntitiesOfClass(Animal.class, atrium, pet -> isPet(pet) && canAttack(pet) && well.holds(pet.getX(), pet.getY(), pet.getZ()));
     }
 
     private boolean keepsTarget()
@@ -339,14 +343,21 @@ public class Pendulum extends Automaton
                                  && !(target instanceof Player player && (player.isCreative() || player.isSpectator()));
     }
 
-    /** Keeps after its foe while they stay in its atrium, and otherwise takes the nearest one there. */
+    /**
+     * Keeps after its foe while they stay in its atrium, and otherwise takes the nearest one there. A pet it went after for want of a player it leaves
+     * for the first player to come in, though not one that struck it.
+     */
     private void pickFoe()
     {
         if (!keepsTarget())
             setTarget(null);
-        if (getTarget() != null)
+        var target = getTarget();
+        if (target instanceof Player || target != null && target == getLastHurtByMob())
             return;
-        foesInAtrium().stream().min(Comparator.comparingDouble(this::distanceToSqr)).ifPresent(this::setTarget);
+        var foes = foesInAtrium();
+        if (target != null && (foes.isEmpty() || !(foes.getFirst() instanceof Player)))
+            return;
+        foes.stream().min(Comparator.comparingDouble(this::distanceToSqr)).ifPresent(foe -> setTarget(foe));
     }
 
     private PendulumSwing.@Nullable Foe foe()
