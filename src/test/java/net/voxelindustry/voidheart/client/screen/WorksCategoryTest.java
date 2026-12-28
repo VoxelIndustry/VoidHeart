@@ -46,6 +46,13 @@ class WorksCategoryTest
     }
 
     @Test
+    void aStainedGlassWindowIsDecorative_thoughItHasABlockEntity()
+    {
+        assertThat(WorksCategory.ofBlock(net.voxelindustry.voidheart.common.content.stainedglass.StainedGlassBlock.class)).isEqualTo(WorksCategory.DECORATIVE);
+        assertThat(WorksCategory.ofBlock(net.minecraft.world.level.block.ChestBlock.class)).isEqualTo(WorksCategory.MACHINES);
+    }
+
+    @Test
     void anEmptyKindTakesNoBandOnTheShelf()
     {
         var bands = HoardShelf.bands(new int[] { 3, -1, 10 }, 9);

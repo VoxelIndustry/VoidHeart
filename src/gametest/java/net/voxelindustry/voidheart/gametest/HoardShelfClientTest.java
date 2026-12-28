@@ -32,7 +32,7 @@ import net.voxelindustry.voidheart.common.energy.creative.CreativeEnergyContent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.common.world.VoidPocketState;
 
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.List;
 import java.util.UUID;
 
@@ -350,37 +350,91 @@ public class HoardShelfClientTest implements FabricClientGameTest
         expect(server.computeOnServer(minecraft -> shelf(minecraft).kept(2)) == null, "an oil the category takes was kept a place");
     }
 
-    /** Shelves following one category share its kinds out: none twice, one left goes to the next, and one set down by hand moves. */
+    /** At how many places a kind stands on some shelves. */
+    private static long standing(MinecraftServer minecraft, List<BlockPos> shelves, Item item)
+    {
+        long standing = 0;
+        for (var pos : shelves)
+            for (int place = 0; place < ShelfLayout.PLACES; place++)
+                if (of(item).equals(shelf(minecraft, pos).shown(place)))
+                    standing++;
+        return standing;
+    }
+
+    /**
+     * Shelves following one category show each item on its own, but none twice between them: a kind stands as often as it is held at most, one a removed
+     * shelf left goes to the next, the one taken goes from where it was taken, and those set down by hand stand side by side.
+     */
     private static void checkShared(ClientGameTestContext context, TestServerContext server)
     {
         var second = SHELF.above();
         var third = SHELF.above(2);
-        server.runOnServer(minecraft -> place(minecraft, second, Direction.NORTH).follow(ShelfCategory.OILS));
+        var all = List.of(SHELF, second, third);
+        server.runOnServer(minecraft ->
+        {
+            hoard(minecraft).extract(of(VoidHeartItems.SEARING_OIL), 100);
+            hoard(minecraft).insert(of(VoidHeartItems.SEARING_OIL), 1);
+            place(minecraft, second, Direction.NORTH).follow(ShelfCategory.OILS);
+        });
+        context.waitTicks(25);
+        server.runOnServer(minecraft -> place(minecraft, third, Direction.NORTH).follow(ShelfCategory.OILS));
         context.waitTicks(25);
         server.runOnServer(minecraft ->
         {
-            place(minecraft, third, Direction.NORTH).follow(ShelfCategory.OILS);
-            expect(of(VoidHeartItems.SEARING_OIL).equals(shelf(minecraft, second).shown(0)), "the second shelf shows " + shelf(minecraft, second).shown(0));
+            for (var pos : List.of(second, third))
+                for (int place = 0; place < ShelfLayout.PLACES; place++)
+                    expect(shelf(minecraft, pos).shown(place) != null, "place " + place + " at " + pos + " is empty with oils left to show");
+            expect(standing(minecraft, all, VoidHeartItems.CONCUSSIVE_OIL) > 1, "an oil held many times stands once");
+            expect(standing(minecraft, all, VoidHeartItems.SEARING_OIL) == 1, "the only searing oil stands " + standing(minecraft, all, VoidHeartItems.SEARING_OIL) + " times");
+            expect(standing(minecraft, List.of(second), VoidHeartItems.SEARING_OIL) == 1, "the only searing oil is not on the second shelf");
         });
-        context.waitTicks(25);
-        server.runOnServer(minecraft ->
-        {
-            for (int place = 0; place < ShelfLayout.PLACES; place++)
-                expect(shelf(minecraft, third).shown(place) == null, "the third shelf shows again " + shelf(minecraft, third).shown(place));
-            minecraft.overworld().removeBlock(second, false);
-        });
-        waitFor(context, server, 25, "an oil a removed shelf left was not taken up by the next",
-                minecraft -> of(VoidHeartItems.SEARING_OIL).equals(shelf(minecraft, third).shown(0)));
+        context.takeScreenshot("hoard-shelf-shared");
 
+        server.runOnServer(minecraft -> minecraft.overworld().removeBlock(second, false));
+        var left = List.of(SHELF, third);
+        waitFor(context, server, 25, "an oil a removed shelf left was not taken up by the next", minecraft -> standing(minecraft, left, VoidHeartItems.SEARING_OIL) == 1);
+
+        // With two left, two stand, and the one taken goes from where it stood
+        server.runOnServer(minecraft ->
+        {
+            var hoard = hoard(minecraft);
+            hoard.extract(of(VoidHeartItems.CONCUSSIVE_OIL), hoard.count(of(VoidHeartItems.CONCUSSIVE_OIL)) - 2);
+        });
+        waitFor(context, server, 40, "two oils left do not stand twice", minecraft -> standing(minecraft, left, VoidHeartItems.CONCUSSIVE_OIL) == 2);
         server.runOnServer(minecraft ->
         {
             expect(of(VoidHeartItems.CONCUSSIVE_OIL).equals(shelf(minecraft).shown(1)), "the first shelf shows " + shelf(minecraft).shown(1));
-            shelf(minecraft, third).put(player(minecraft), new ItemStack(VoidHeartItems.CONCUSSIVE_OIL), 2);
+            shelf(minecraft).take(player(minecraft), 1);
+            expect(!of(VoidHeartItems.CONCUSSIVE_OIL).equals(shelf(minecraft).shown(1)), "the oil taken still stands where it was");
+            expect(standing(minecraft, List.of(third), VoidHeartItems.CONCUSSIVE_OIL) == 1, "taking an oil took the other away");
         });
-        waitFor(context, server, 25, "an oil set down by hand did not move from the shelf filled with it", minecraft ->
-                of(VoidHeartItems.CONCUSSIVE_OIL).equals(shelf(minecraft, third).shown(2)) && shelf(minecraft).shown(1) == null);
-        server.runOnServer(minecraft -> minecraft.overworld().removeBlock(third, false));
-        waitFor(context, server, 25, "the first shelf did not take its oil back", minecraft -> of(VoidHeartItems.CONCUSSIVE_OIL).equals(shelf(minecraft).shown(1)));
+
+        // By hand, each set down stands where it was put
+        server.runOnServer(minecraft ->
+        {
+            var shelf = shelf(minecraft, third);
+            shelf.follow(ShelfCategory.BY_HAND);
+            for (int place = 1; place <= 3; place++)
+                shelf.put(player(minecraft), new ItemStack(VoidHeartItems.BLACK_BLOOD), place);
+            for (int place = 1; place <= 3; place++)
+                expect(of(VoidHeartItems.BLACK_BLOOD).equals(shelf.shown(place)), "the bottle set at " + place + " does not stand there: " + shelf.shown(place));
+            expect(shelf.shown(0) == null, "a bottle nobody set down stands on the shelf");
+
+            // Kept on both shelves, the one taken goes from the first rather than the other's
+            hoard(minecraft).extract(of(VoidHeartItems.STILLWATER), 100);
+            shelf(minecraft).put(player(minecraft), new ItemStack(VoidHeartItems.STILLWATER), 0);
+            shelf.put(player(minecraft), new ItemStack(VoidHeartItems.STILLWATER), 0);
+            shelf(minecraft).take(player(minecraft), 0);
+        });
+        context.waitTicks(25);
+        server.runOnServer(minecraft ->
+        {
+            expect(shelf(minecraft).shown(0) == null, "the flask taken still stands where it was");
+            expect(of(VoidHeartItems.STILLWATER).equals(shelf(minecraft, third).shown(0)), "taking a flask took the other shelf's away");
+            hoard(minecraft).insert(of(VoidHeartItems.STILLWATER), 5);
+            minecraft.overworld().removeBlock(third, false);
+        });
+        context.waitTicks(25);
     }
 
     /** Widened, it shows the covenant's hoard, but only what its placer knows of. */
@@ -426,13 +480,14 @@ public class HoardShelfClientTest implements FabricClientGameTest
             var common = PocketHoard.get(minecraft).ofCovenant(Covenants.of(minecraft, player(minecraft).getUUID()).orElseThrow().id());
             var shelf = (HoardShelfTile) minecraft.overworld().getBlockEntity(SHELF.east());
             expect(of(Items.GLASS_BOTTLE).equals(shelf.shown(0)), "the widened shelf shows " + shelf.shown(0));
-            expect(shelf.shown(1) == null, "the widened shelf gives away an oil its placer never learnt of: " + shelf.shown(1));
+            for (int place = 0; place < ShelfLayout.PLACES; place++)
+                expect(of(Items.GLASS_BOTTLE).equals(shelf.shown(place)), "with seven bottles and an oil its placer never learnt of, the widened shelf shows " + shelf.shown(place));
             shelf.take(player(minecraft), 0);
             expect(common.count(of(Items.GLASS_BOTTLE)) == 6, "taking did not come out of the covenant's hoard");
             common.insert(of(VoidHeartItems.BLACK_BLOOD), 2);
         });
-        waitFor(context, server, 40, "the widened shelf did not show what the covenant hoarded", minecraft ->
-                of(VoidHeartItems.BLACK_BLOOD).equals(((HoardShelfTile) minecraft.overworld().getBlockEntity(SHELF.east())).shown(1)));
+        // It takes the place of one of the bottles
+        waitFor(context, server, 40, "the widened shelf did not show what the covenant hoarded", minecraft -> standing(minecraft, List.of(SHELF.east()), VoidHeartItems.BLACK_BLOOD) == 1);
         context.waitTicks(20);
     }
 
@@ -442,7 +497,7 @@ public class HoardShelfClientTest implements FabricClientGameTest
         // One more unpowered by having no owner, one stacked over the first, and four back to back on a pillar
         server.runOnServer(minecraft ->
         {
-            // Kinds enough for all of them, as none is shown twice
+            // Items enough for all of them
             BuiltInRegistries.ITEM.stream().filter(item -> ShelfCategory.holds(of(item))).limit(40).forEach(item -> hoard(minecraft).insert(of(item), 1));
             place(minecraft, SHELF.above(), Direction.NORTH).follow(ShelfCategory.EVERYTHING);
             minecraft.overworld().setBlockAndUpdate(SHELF.west(), HoardContent.HOARD_SHELF.defaultBlockState());
@@ -454,17 +509,18 @@ public class HoardShelfClientTest implements FabricClientGameTest
         context.waitTicks(25);
         server.runOnServer(minecraft ->
         {
-            var seen = new HashSet<ItemVariant>();
+            var seen = new HashMap<ItemVariant, Long>();
             for (var shelf : List.of(shelf(minecraft), shelf(minecraft, SHELF.above())))
                 for (int place = 0; place < ShelfLayout.PLACES; place++)
-                    expect(shelf.shown(place) == null || seen.add(shelf.shown(place)), shelf.shown(place) + " stands twice");
+                    if (shelf.shown(place) != null)
+                        expect(seen.merge(shelf.shown(place), 1L, Long::sum) <= hoard(minecraft).count(shelf.shown(place)), shelf.shown(place) + " stands more often than it is held");
             for (var side : Direction.Plane.HORIZONTAL)
             {
                 var tile = (HoardShelfTile) minecraft.overworld().getBlockEntity(SHELF.offset(-8, 0, 0).relative(side));
                 for (int place = 0; place < ShelfLayout.PLACES; place++)
                 {
                     expect(tile.shown(place) != null, "the shelf facing " + side + " shows nothing at " + place);
-                    expect(seen.add(tile.shown(place)), tile.shown(place) + " stands twice, again on the shelf facing " + side);
+                    expect(seen.merge(tile.shown(place), 1L, Long::sum) <= hoard(minecraft).count(tile.shown(place)), tile.shown(place) + " stands more often than it is held, again on the shelf facing " + side);
                 }
             }
         });

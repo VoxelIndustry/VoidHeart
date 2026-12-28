@@ -4,6 +4,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.EntityBlock;
+import net.voxelindustry.voidheart.common.content.stainedglass.StainedGlassBlock;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -39,13 +40,21 @@ enum WorksCategory
     static WorksCategory of(ItemStack stack)
     {
         if (stack.getItem() instanceof BlockItem blockItem)
-            return blockItem.getBlock() instanceof EntityBlock ? MACHINES : behaves(blockItem.getBlock().getClass()) ? FUNCTIONAL : DECORATIVE;
+            return ofBlock(blockItem.getBlock().getClass());
         if (stack.has(DataComponents.CONSUMABLE) || stack.has(DataComponents.FOOD))
             return CONSUMABLES;
         if (stack.isDamageableItem() || stack.has(DataComponents.EQUIPPABLE) || stack.has(DataComponents.TOOL) || stack.has(DataComponents.WEAPON)
                 || stack.getMaxStackSize() == 1)
             return GEAR;
         return MATERIALS;
+    }
+
+    /** A stained glass window has a block entity only to throw its light, so it is still decorative. */
+    static WorksCategory ofBlock(Class<?> block)
+    {
+        if (StainedGlassBlock.class.isAssignableFrom(block))
+            return DECORATIVE;
+        return EntityBlock.class.isAssignableFrom(block) ? MACHINES : behaves(block) ? FUNCTIONAL : DECORATIVE;
     }
 
     /**

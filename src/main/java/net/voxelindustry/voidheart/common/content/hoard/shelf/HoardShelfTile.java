@@ -40,17 +40,16 @@ import org.jspecify.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * A shelf showing four kinds of its placer's hoard, or of their covenant's once widened. It holds nothing itself: what stands on it is in the hoard, so
+ * A shelf showing four items of its placer's hoard, or of their covenant's once widened. It holds nothing itself: what stands on it is in the hoard, so
  * taking one takes it from there and setting one down puts it there, each for a Fold's toll from the field around it. Those of one hoard standing near
- * one another never fill with the same kind.
+ * one another share it out, never showing between them more of a kind than it holds.
  */
 public class HoardShelfTile extends TileBase
 {
@@ -58,7 +57,7 @@ public class HoardShelfTile extends TileBase
     private static final int LOOK_PERIOD = 10;
     /** How long it goes without reading an unchanged hoard again, as what its placer knows of a covenant's may have changed. */
     private static final int READ_PERIOD = 200;
-    /** How far along each axis shelves share out their kinds. No more than a chunk, as those around a ticking one are always loaded. */
+    /** How far along each axis shelves share out their hoard. No more than a chunk, as those around a ticking one are always loaded. */
     private static final int SHARE_REACH = 16;
 
     /** A kind and the place it is kept for or shown at, as saved. */
@@ -167,18 +166,17 @@ public class HoardShelfTile extends TileBase
         readVersion = hoard.version();
         readAt = server.getGameTime();
         var counts = hoard.view();
-        var held = new HashSet<ItemVariant>();
+        var held = new HashMap<ItemVariant, Long>();
         // It stands in the open, so it shows of a covenant's hoard only what its placer knows of
         counts.forEach((kind, count) ->
         {
             if (count > 0 && ShelfCategory.holds(kind) && knows(server, hoard, owner, kind))
-                held.add(kind);
+                held.put(kind, count);
         });
-        var elsewhere = elsewhere(hoard);
-        var follows = held.stream().filter(kind -> category.takes(kind) && !elsewhere.contains(kind))
+        var follows = held.keySet().stream().filter(category::takes)
                 .sorted(Comparator.<ItemVariant>comparingLong(kind -> -counts.get(kind))
                         .thenComparing(kind -> BuiltInRegistries.ITEM.getKey(kind.getItem())).thenComparingInt(ItemVariant::hashCode)).toList();
-        show(ShelfPicks.pick(kept, shown, held, follows));
+        show(ShelfPicks.pick(kept, shown, held, follows, sharing(server, hoard)));
     }
 
     /** @return the other shelves within reach, whatever hoard they show */
@@ -203,21 +201,42 @@ public class HoardShelfTile extends TileBase
         return near;
     }
 
-    /** @return the kinds other shelves of the same hoard near it have, less those kept on one whose placer doesn't know of them, as it can't show them */
-    private Set<ItemVariant> elsewhere(PocketHoard.Hoard hoard)
+    /** @return what the other shelves of the same hoard near it keep and show, less what is kept on one whose placer doesn't know of it, as it can't show it */
+    private List<ShelfPicks.Near<ItemVariant>> sharing(ServerLevel server, PocketHoard.Hoard hoard)
     {
-        if (!(level instanceof ServerLevel server))
-            return Set.of();
-        var near = new ArrayList<ShelfPicks.Near<ItemVariant>>();
+        var sharing = new ArrayList<ShelfPicks.Near<ItemVariant>>();
         for (var shelf : near(server))
         {
             var other = shelf.hoard();
             if (other == null || !other.key().equals(hoard.key()))
                 continue;
-            var keeps = shelf.kept.stream().filter(kind -> kind != null && knows(server, hoard, shelf.owner, kind)).toList();
-            near.add(new ShelfPicks.Near<>(keeps, shelf.shown, shelf.worldPosition.compareTo(worldPosition) < 0));
+            var standing = new ArrayList<ItemVariant>();
+            var waiting = new ArrayList<ItemVariant>();
+            var filled = new ArrayList<ItemVariant>();
+            for (int place = 0; place < ShelfLayout.PLACES; place++)
+            {
+                var kind = shelf.kept.get(place);
+                if (kind != null && knows(server, hoard, shelf.owner, kind))
+                    (kind.equals(shelf.shown.get(place)) ? standing : waiting).add(kind);
+                else if (kind == null && shelf.shown.get(place) != null)
+                    filled.add(shelf.shown.get(place));
+            }
+            sharing.add(new ShelfPicks.Near<>(standing, waiting, filled, shelf.worldPosition.compareTo(worldPosition) < 0));
         }
-        return ShelfPicks.elsewhere(shown, near);
+        return sharing;
+    }
+
+    /** @return at how many places a kind stands, here and on the shelves of the same hoard near it */
+    private long standing(ServerLevel server, PocketHoard.Hoard hoard, ItemVariant kind)
+    {
+        long standing = Collections.frequency(shown, kind);
+        for (var shelf : near(server))
+        {
+            var other = shelf.hoard();
+            if (other != null && other.key().equals(hoard.key()))
+                standing += Collections.frequency(shelf.shown, kind);
+        }
+        return standing;
     }
 
     /** Has the shelves near it work out anew what they show, as it took or left a kind. */
@@ -274,6 +293,12 @@ public class HoardShelfTile extends TileBase
         {
             var inventory = player.getInventory();
             inventory.setItem(slot, kind.toStack(inventory.getItem(slot).getCount() + 1));
+            if (standing(player.level(), hoard, kind) > hoard.count(kind))
+            {
+                // The one taken goes, rather than another of its kind standing elsewhere
+                shown.set(place, null);
+                changed();
+            }
             moved(player, hoard, HoardLedger.Kind.TOOK, kind, SoundEvents.GLASS_HIT);
         }
         refresh();
@@ -281,7 +306,8 @@ public class HoardShelfTile extends TileBase
 
     /**
      * Sets one of the held stack down at a place, putting it in the hoard. A place kept for nothing and showing nothing is kept for it from then on,
-     * unless its kind already belongs on the shelf. One a shelf near it was filled with moves here.
+     * unless the category takes it, or another place of the shelf is kept for it and stands empty, where it goes instead. One set at an empty place
+     * already kept for it stands there.
      */
     public void put(ServerPlayer player, ItemStack stack, int place)
     {
@@ -304,19 +330,26 @@ public class HoardShelfTile extends TileBase
             return;
         }
         stack.consume(1, player);
-        if (!stands && free)
+        boolean waiting = kind.equals(kept.get(place)) && shown.get(place) == null;
+        if (waiting || free && !awaited(kind))
         {
-            // Moved here from a shelf nearby only if this one can show it
-            boolean moves = knows(player.level(), hoard, owner, kind) && elsewhere(hoard).contains(kind);
-            if (category.takes(kind) && !moves)
-                // Where it was set down, rather than at the first free place
-                shown.set(place, kind);
-            else
+            if (free && !category.takes(kind))
                 kept.set(place, kind);
+            // Where it was set down, rather than at the first free place or on a shelf nearby waiting for one
+            shown.set(place, kind);
             changed();
         }
         moved(player, hoard, HoardLedger.Kind.PUT, kind, SoundEvents.GLASS_PLACE);
         refresh();
+    }
+
+    /** Whether a place kept for a kind stands empty. */
+    private boolean awaited(ItemVariant kind)
+    {
+        for (int place = 0; place < ShelfLayout.PLACES; place++)
+            if (kind.equals(kept.get(place)) && shown.get(place) == null)
+                return true;
+        return false;
     }
 
     private void moved(ServerPlayer player, PocketHoard.Hoard hoard, HoardLedger.Kind how, ItemVariant kind, SoundEvent sound)
@@ -379,7 +412,7 @@ public class HoardShelfTile extends TileBase
     }
 
     /**
-     * Keeps a place for a kind, or for none again when it is blank. A kind kept elsewhere on the shelf moves.
+     * Keeps a place for a kind, or for none again when it is blank. Several may be kept for one kind, each showing one of it.
      */
     public void keep(ServerPlayer player, int place, ItemVariant kind)
     {
@@ -387,8 +420,6 @@ public class HoardShelfTile extends TileBase
         // Freeing a place needs no hoard, so one can be freed even where none is reached
         if (!kind.isBlank() && (hoard == null || !ShelfCategory.holds(kind) || !knows(player.level(), hoard, player.getUUID(), kind)))
             return;
-        if (!kind.isBlank())
-            Collections.replaceAll(kept, kind, null);
         kept.set(place, kind.isBlank() ? null : kind);
         changed();
         refresh();
@@ -446,8 +477,8 @@ public class HoardShelfTile extends TileBase
     {
         var kinds = empty();
         for (var placed : tag.read(name, Placed.LIST).orElse(List.of()))
-            // Saved data may name a place it hasn't, or the same kind twice
-            if (placed.place() >= 0 && placed.place() < ShelfLayout.PLACES && !placed.kind().isBlank() && !kinds.contains(placed.kind()))
+            // Saved data may name a place it hasn't
+            if (placed.place() >= 0 && placed.place() < ShelfLayout.PLACES && !placed.kind().isBlank())
                 kinds.set(placed.place(), placed.kind());
         return kinds;
     }
