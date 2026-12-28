@@ -6,11 +6,13 @@ import net.minecraft.core.UUIDUtil;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
 /**
- * Who may take a share of a fight's reward, and who has. Everyone who took part in the fight gets their own share, once; a later team finds it spent.
+ * Who may take a share of a fight's reward, and whose are taken. Everyone who took part in the fight has one share with their name on it. Any of them
+ * may take any share left, their own first, so that a mate who can't come back still has theirs carried to them; a later team finds it spent.
  * A reward no one is recorded as earning, as one from before participants were kept or one a review laid out, goes once to whoever comes first.
  * Pure, so it can be tested without a world.
  */
@@ -25,9 +27,9 @@ public record RewardClaims(Set<UUID> participants, Set<UUID> claimed)
 
     public enum Outcome
     {
-        /** Their share is theirs to take. */
+        /** There is a share for them to take. */
         GIVEN,
-        /** They took their share already. */
+        /** No share is left. */
         CLAIMED,
         /** They took no part in the fight. */
         STRANGER,
@@ -48,14 +50,27 @@ public record RewardClaims(Set<UUID> participants, Set<UUID> claimed)
             return claimed.isEmpty() ? Outcome.GIVEN : Outcome.SPENT;
         if (!participants.contains(player))
             return Outcome.STRANGER;
-        return claimed.contains(player) ? Outcome.CLAIMED : Outcome.GIVEN;
+        return left() ? Outcome.GIVEN : Outcome.CLAIMED;
     }
 
-    /** @return these claims with the player's share taken */
+    /**
+     * @return whose share a player takes now: their own while it is there, else one left by another participant. Empty if they may take none, or if
+     * the reward has no one's name on it.
+     */
+    public Optional<UUID> ownerOfNext(UUID player)
+    {
+        if (check(player) != Outcome.GIVEN || participants.isEmpty())
+            return Optional.empty();
+        if (!claimed.contains(player))
+            return Optional.of(player);
+        return participants.stream().filter(owner -> !claimed.contains(owner)).sorted().findFirst();
+    }
+
+    /** @return these claims with the share a player takes now gone */
     public RewardClaims claim(UUID player)
     {
         var now = new HashSet<>(claimed);
-        now.add(player);
+        now.add(ownerOfNext(player).orElse(player));
         return new RewardClaims(participants, now);
     }
 

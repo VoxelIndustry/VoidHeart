@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.setup;
 
+import net.voxelindustry.voidheart.common.content.blight.BlueprintOwner;
 import com.mojang.serialization.Codec;
 import net.minecraft.world.entity.EntityType;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -115,6 +116,8 @@ public class VoidHeartDataComponents
     public static DataComponentType<List<Identifier>> BLUEPRINT_DRAW;
     /** The design a boss's contraption always shows until it is learned: that boss's own litany. */
     public static DataComponentType<Identifier>      BLUEPRINT_FAVOUR;
+    /** Whom a boss's contraption was kept for, the only one it unfolds for. */
+    public static DataComponentType<BlueprintOwner>  BLUEPRINT_OWNER;
     /** How a crystal grew. Absent on crystal as the world made it, and on shards grown without a habit. */
     public static DataComponentType<CrystalHabit>    CRYSTAL_HABIT;
     /** Taint a Scoured rubrum bundle has drawn off a node, kept while it is carried so it can't start over. */
@@ -188,6 +191,7 @@ public class VoidHeartDataComponents
                         .build());
         BLUEPRINT_DRAW = register("blueprint_draw", Identifier.CODEC.listOf());
         BLUEPRINT_FAVOUR = register("blueprint_favour", Identifier.CODEC);
+        BLUEPRINT_OWNER = register("blueprint_owner", BlueprintOwner.CODEC);
         CRYSTAL_HABIT = register("crystal_habit", CrystalHabit.CODEC);
         CRYSTAL_SOAK = register("crystal_soak", Codec.intRange(0, ScouredSoak.MAX));
         CRYSTAL_IMPRINT = register("crystal_imprint", BuiltInRegistries.ENTITY_TYPE.byNameCodec());

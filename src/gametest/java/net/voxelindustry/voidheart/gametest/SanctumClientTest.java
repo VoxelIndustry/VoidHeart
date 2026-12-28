@@ -351,13 +351,22 @@ public class SanctumClientTest implements FabricClientGameTest
                 minecraft -> player(minecraft).getInventory().countItem(Items.NETHER_STAR) == 1);
         expect(server.computeOnServer(minecraft -> dungeons(minecraft).getBlockEntity(altar.above(2)) instanceof BlessedCradleTile cradle && !cradle.getContents().isEmpty()),
                 "The cradle should hold the mate's share once the player took theirs");
+        // Their own taken, the next click carries the absent mate's, a contraption in the mate's name they can't unfold
+        // A press of its own, after the first has been let go
+        context.waitTicks(15);
         rightClick(context);
-        context.waitTicks(5);
-        expect(server.computeOnServer(minecraft -> player(minecraft).getInventory().countItem(Items.NETHER_STAR) == 1
-                && player(minecraft).getInventory().getContainerSize() > 0 && countContraptions(player(minecraft)) == 0), "The cradle handed the player a second share");
-        // The mate's share taken, the cradle stands empty
-        server.runOnServer(minecraft -> expect(Sanctums.state(minecraft).claim(index, MATE) == net.voxelindustry.voidheart.common.content.fight.RewardClaims.Outcome.GIVEN,
-                "The mate should still have a share"));
+        waitFor(context, server, 20, "The mate's share was not handed over to be carried", minecraft -> countContraptions(player(minecraft)) == 1);
+        expect(server.computeOnServer(minecraft ->
+        {
+            var inventory = player(minecraft).getInventory();
+            for (int slot = 0; slot < inventory.getContainerSize(); slot++)
+            {
+                var owner = inventory.getItem(slot).get(net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents.BLUEPRINT_OWNER);
+                if (owner != null)
+                    return owner.id().equals(MATE);
+            }
+            return false;
+        }), "The carried share should bear the mate's name");
         expect(server.computeOnServer(minecraft -> !Sanctums.state(minecraft).get(index).claims().left()), "Every share should be taken");
 
         // Taking the last share by hand empties the cradle: the mate took theirs first this time
