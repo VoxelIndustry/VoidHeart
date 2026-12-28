@@ -82,7 +82,7 @@ public class PetArmorRuneClientTest implements FabricClientGameTest
         expect(stilled(server, zombie), "A zombie's hit on the tamed wolf should answer Wound and still it");
         context.takeScreenshot("pet-armor-rune-wound");
         int left = charge(server, wolf);
-        expect(left == RuneBalance.ARMOR_CHARGE - RuneBalance.castCost(rune), "Wound should draw the wolf armor's charge, left " + left);
+        expect(left == full(rune) - RuneBalance.armorCost(rune), "Wound should draw the wolf armor's charge, left " + left);
 
         // Struck again right away, the armor rests
         server.runOnServer(minecraft -> living(minecraft, zombie).removeAllEffects());
@@ -108,7 +108,7 @@ public class PetArmorRuneClientTest implements FabricClientGameTest
             living(minecraft, tamed).hurtServer(level, level.damageSources().playerAttack(player(minecraft)), 2);
         });
         context.waitTicks(2);
-        expect(charge(server, tamed) == RuneBalance.ARMOR_CHARGE, "The owner's own hit should not answer Wound, left " + charge(server, tamed));
+        expect(charge(server, tamed) == full(rune), "The owner's own hit should not answer Wound, left " + charge(server, tamed));
         reset(context, server);
 
         var wild = pet(server, EntityTypes.WOLF, Items.WOLF_ARMOR, rune, false, Y);
@@ -116,7 +116,7 @@ public class PetArmorRuneClientTest implements FabricClientGameTest
         hurtBy(server, wild, zombie, 2);
         context.waitTicks(2);
         expect(!stilled(server, zombie), "An untamed wolf's armor should not answer Wound");
-        expect(charge(server, wild) == RuneBalance.ARMOR_CHARGE, "An untamed wolf's armor should keep its charge, left " + charge(server, wild));
+        expect(charge(server, wild) == full(rune), "An untamed wolf's armor should keep its charge, left " + charge(server, wild));
         reset(context, server);
     }
 
@@ -140,7 +140,7 @@ public class PetArmorRuneClientTest implements FabricClientGameTest
                         + server.computeOnServer(minecraft -> living(minecraft, horse).getHealth()) + ", armor charge " + charge(server, horse),
                 minecraft -> living(minecraft, zombie).isOnFire());
         int left = charge(server, horse);
-        expect(left == RuneBalance.ARMOR_CHARGE - RuneBalance.castCost(rune), "Brink should draw the horse armor's charge, left " + left);
+        expect(left == full(rune) - RuneBalance.armorCost(rune), "Brink should draw the horse armor's charge, left " + left);
         reset(context, server);
     }
 
@@ -156,7 +156,7 @@ public class PetArmorRuneClientTest implements FabricClientGameTest
         context.waitTicks(2);
         expect(burning(server, near), "The " + name + "'s landing should answer Fall and set alight the zombie beside it");
         expect(!burning(server, far), "Fall should not reach a zombie 6 blocks off the " + name);
-        expect(charge(server, pet) == RuneBalance.ARMOR_CHARGE - RuneBalance.castCost(rune), "Fall should draw the " + name + " armor's charge");
+        expect(charge(server, pet) == full(rune) - RuneBalance.armorCost(rune), "Fall should draw the " + name + " armor's charge");
         reset(context, server);
     }
 
@@ -180,7 +180,7 @@ public class PetArmorRuneClientTest implements FabricClientGameTest
             stack.set(VoidHeartDataComponents.RUNE_CARRIER, RuneCarrier.ARMOR.id());
             stack.set(VoidHeartDataComponents.RUNE, rune);
             RuneHolders.setCharge(stack, RuneHolders.element(stack), RuneHolders.capacity(stack));
-            expect(RuneHolders.charge(stack) == RuneBalance.ARMOR_CHARGE, "The " + stack + " should hold an armor piece's full charge");
+            expect(RuneHolders.charge(stack) == full(rune), "The " + stack + " should hold an armor piece's full charge for its rune");
             pet.setItemSlot(EquipmentSlot.BODY, stack);
             return pet.getUUID();
         });
@@ -217,6 +217,12 @@ public class PetArmorRuneClientTest implements FabricClientGameTest
         clearScene(server);
         context.waitTicks(25);
         server.runCommand("kill @e[type=item]");
+    }
+
+    /** What an armor piece holds for the rune, sized by what each of its answers draws. */
+    private static int full(Rune rune)
+    {
+        return RuneHolders.capacity(RuneCarrier.ARMOR, rune);
     }
 
     private static int charge(TestServerContext server, UUID pet)

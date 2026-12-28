@@ -22,6 +22,7 @@ import net.voxelindustry.voidheart.common.content.rune.Glyph;
 import net.voxelindustry.voidheart.common.content.rune.Litanies;
 import net.voxelindustry.voidheart.common.content.rune.Rune;
 import net.voxelindustry.voidheart.common.content.rune.Rune.Placement;
+import net.voxelindustry.voidheart.common.content.rune.RuneBalance;
 import net.voxelindustry.voidheart.common.content.rune.RuneCarrier;
 import net.voxelindustry.voidheart.common.content.rune.RuneContent;
 import net.voxelindustry.voidheart.common.content.rune.SlateSize;
@@ -252,7 +253,8 @@ public class PetMarkClientTest implements FabricClientGameTest
         });
         context.waitTicks(5);
         hurtBy(server, wolf, zombie);
-        context.waitTicks(2);
+        // Past the Still glyph's wait, so an answer it held back would have landed
+        context.waitTicks(RuneBalance.STILL_WAIT_TICKS + 4);
         expect(!server.computeOnServer(minecraft -> living(minecraft, zombie).entityTags().contains(TestAddon.SOAKED)),
                 "A graven litany should never answer its mark's trigger");
         server.runOnServer(minecraft -> living(minecraft, zombie).discard());

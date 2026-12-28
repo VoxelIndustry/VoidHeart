@@ -289,8 +289,10 @@ public final class RuneForetelling
         var cast = Litanies.castOf(litany);
         if (cast == null)
             return cost(rune, carrier);
+        // Graven into a body it holds its weight back for good; a staff refuses it
         if (Litanies.isGraven(litany))
-            return line(Component.translatable(KEY + "cost.graven"), ChatFormatting.DARK_GRAY);
+            return carrier == RuneCarrier.BODY ? line(Component.translatable(KEY + "cost.graven"), ChatFormatting.DARK_GRAY)
+                    : line(Component.translatable(MODID + ".rune_staff.graven"), ChatFormatting.DARK_GRAY);
         if (carrier == RuneCarrier.ASSAULT_STAFF)
             return line(Component.translatable(KEY + "cost.assault_staff", net.voxelindustry.voidheart.common.content.armor.ArmorDrain.assaultCost(cast.demand()),
                     seconds(cast.cooldown())), ChatFormatting.DARK_GRAY);

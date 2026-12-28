@@ -133,11 +133,11 @@ public final class PetArmorRunes
     }
 
     /**
-     * Takes the answer's price from the armor's charge, refusing an owner who can't bear the rune's weight. A Void rune answers only where the void reaches the
-     * creature, and a profane one corrupts its owner.
+     * Takes the answer's price from the armor's charge, what a player's armor piece pays for the rune, refusing an owner who can't bear the rune's weight. A
+     * Void rune answers only where the void reaches the creature, and a profane one corrupts its owner.
      */
     private static boolean pay(LivingEntity entity, ServerPlayer owner, ItemStack piece, Rune rune)
     {
-        return GearRunes.bears(owner, rune) && RunePayment.pay(entity, owner, piece, rune, RuneHolders.element(piece), RuneBalance.castCost(rune));
+        return GearRunes.bears(owner, rune) && RunePayment.pay(entity, owner, piece, rune, RuneHolders.element(piece), RuneBalance.armorCost(rune));
     }
 }

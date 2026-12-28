@@ -359,8 +359,9 @@ public class VoidHeart implements ModInitializer
         ServerPlayerEvents.LEAVE.register(AvengingReach::onLeave);
         ServerTickEvents.END_SERVER_TICK.register(SinCombat::tickServer);
         ServerPlayerEvents.LEAVE.register(SinCombat::onLeave);
-        GearRunes.register();
+        // Ahead of the gear's, so a creature's armor reads the health a hit left before a striker's Strike answer takes more
         PetArmorRunes.register();
+        GearRunes.register();
         net.voxelindustry.voidheart.common.content.rune.mark.PetMarks.register();
 
         Corruption.register();
