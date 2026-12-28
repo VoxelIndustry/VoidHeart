@@ -155,7 +155,7 @@ final class CathedralRooms
             {
                 c.fillUV(u, 1, v, u + 2, 1, v, WALL_TRIM);
                 c.fillUV(u, 2, v, u + 2, 2, v, c.random.nextInt(4) == 0 ? METAL_SLAB : SLAB);
-                c.setUV(u + 1, 3, v, CANDLE);
+                c.setUV(u + 3, 1, v, CANDLE);
             }
         }
 

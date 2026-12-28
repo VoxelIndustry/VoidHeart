@@ -791,7 +791,7 @@ public final class MonasteryRooms
             c.setUV(u, 1, c.breadth() - 1, BARREL, Direction.UP);
         }
         c.setUV(c.length() - 2, 1, mid, CHEST, c.back());
-        c.setUV(c.length() / 2, 2, mid, CANDLE);
+        c.setUV(c.length() / 2, 1, mid, CANDLE);
         if (c.h >= 5)
             c.setUV(c.length() / 2, c.h - 1, mid, LANTERN, Direction.DOWN, true);
     }
