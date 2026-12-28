@@ -116,6 +116,17 @@ public class PetsInTheVoidClientTest implements FabricClientGameTest
                 "The ghoul should keep on the wolf that bit it with the player still near, found " + ghoul(minecraft).getTarget()));
         context.takeScreenshot("pet-retaliated");
         server.runCommand("gamemode creative @a");
+        // Let go of, as by a mob whose foe left the bounds it keeps to, the wolf isn't taken up again; untamed, it isn't hunted as a pet either
+        server.runOnServer(minecraft ->
+        {
+            var biter = (Wolf) minecraft.overworld().getEntity(wolf);
+            biter.setTame(false, false);
+            biter.setOwner(null);
+            ghoul(minecraft).setTarget(null);
+        });
+        context.waitTicks(10);
+        server.runOnServer(minecraft -> expect(ghoul(minecraft).getTarget() == null,
+                "Once let go of, the wolf that bit it should not be taken up again, found " + ghoul(minecraft).getTarget()));
         clearScene(server);
         context.waitTicks(2);
     }

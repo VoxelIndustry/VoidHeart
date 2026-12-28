@@ -17,6 +17,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.animal.equine.AbstractHorse;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -120,6 +121,12 @@ public final class PetMarks
         return owner == null ? null : owner.getUUID();
     }
 
+    /** Whether the creature is the player's. A client is never told who owns a horse, only that it is tamed, so there any tamed one may be theirs. */
+    private static boolean mayOwn(Player player, Entity entity)
+    {
+        return player.getUUID().equals(ownerOf(entity)) || entity.level().isClientSide() && entity instanceof AbstractHorse horse && horse.isTamed();
+    }
+
     /** The marks a tamed creature carries for its owner, oldest first. Only the server knows. */
     public static List<Rune> marks(LivingEntity entity)
     {
@@ -156,8 +163,7 @@ public final class PetMarks
         var stack = player.getItemInHand(hand);
         boolean mark = stack.getItem() instanceof GravenMarkItem;
         boolean salt = stack.is(VoidHeartItems.SALT) && player.isSecondaryUseActive();
-        if ((!mark && !salt) || player.isSpectator() || !(entity instanceof LivingEntity pet) || !player.getUUID().equals(ownerOf(entity))
-                || !bears(entity.getType()))
+        if ((!mark && !salt) || player.isSpectator() || !(entity instanceof LivingEntity pet) || !mayOwn(player, entity) || !bears(entity.getType()))
             return InteractionResult.PASS;
         if (!(player instanceof ServerPlayer server) || !(level instanceof ServerLevel serverLevel))
             return mark ? InteractionResult.SUCCESS : InteractionResult.PASS;

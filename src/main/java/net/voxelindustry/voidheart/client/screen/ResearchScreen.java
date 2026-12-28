@@ -97,6 +97,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     public static Set<Glyph> learnedGlyphs = Set.of();
 
     private static final String LITANY_ABOUT = "voidheart.page.litany.about";
+    private static final String GRAVEN_ABOUT = "voidheart.page.litany.about_graven";
     public static List<RecipeSheet> recipeSheets = List.of();
     public static CovenantPayloads.View covenant = CovenantPayloads.View.NONE;
     /** Whether the screen shows a covenant mate's repository, read but never worked, and how far the reader may see into it. */
@@ -1832,7 +1833,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
 
     private Component litanyText(Identifier litany)
     {
-        return described(litanyKey(litany)).copy().append("\n\n").append(described(LITANY_ABOUT));
+        return described(litanyKey(litany)).copy().append("\n\n").append(described(Litanies.isGraven(litany) ? GRAVEN_ABOUT : LITANY_ABOUT));
     }
 
     private static String litanyKey(Identifier litany)
@@ -4202,6 +4203,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     {
         var texts = new TreeMap<String, String>();
         texts.put(LITANY_ABOUT, described(LITANY_ABOUT).getString());
+        texts.put(GRAVEN_ABOUT, described(GRAVEN_ABOUT).getString());
         tree.forEach((id, research) ->
         {
             texts.put(Research.descriptionKey(id), described(Research.descriptionKey(id)).getString());

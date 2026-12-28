@@ -376,7 +376,7 @@ public class Lammergeier extends FloatingEye implements net.voxelindustry.voidhe
 
     private boolean isPrey(LivingEntity prey)
     {
-        if (!prey.isAlive() || prey.isSpectator() || prey instanceof Player player && player.isCreative() || prey.isPassenger() || !canAttack(prey))
+        if (!prey.isAlive() || prey.isSpectator() || prey instanceof Player player && player.isCreative() || isRiding(prey) || !canAttack(prey))
             return false;
         double dy = getY() - prey.getY();
         if (dy <= 0 || dy > LammergeierFlight.SIGHT_BELOW || Math.hypot(getX() - prey.getX(), getZ() - prey.getZ()) > LammergeierFlight.SIGHT)
@@ -385,6 +385,12 @@ public class Lammergeier extends FloatingEye implements net.voxelindustry.voidhe
             return false;
         var start = LammergeierFlight.diveStart(prey.position(), position(), BellYokeTile.gustOver(level(), prey.position()));
         return exposed(prey, start);
+    }
+
+    /** Whether it is a rider or a mount carrying one, which would take its rider up with it: neither is ever seized. */
+    private static boolean isRiding(LivingEntity prey)
+    {
+        return prey.isPassenger() || !(prey instanceof Player) && prey.isVehicle();
     }
 
     private boolean exposed(LivingEntity prey, Vec3 from)
@@ -441,7 +447,7 @@ public class Lammergeier extends FloatingEye implements net.voxelindustry.voidhe
     private void dive(ServerLevel level)
     {
         var prey = prey(level);
-        if (prey == null || phaseTicks > LammergeierFlight.DIVE_TICKS || !canAttack(prey) || prey.isPassenger())
+        if (prey == null || phaseTicks > LammergeierFlight.DIVE_TICKS || !canAttack(prey) || isRiding(prey))
         {
             giveUp(level, LammergeierFlight.MISSED_COOLDOWN_TICKS);
             return;

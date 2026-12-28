@@ -87,6 +87,7 @@ public class PetMarkClientTest implements FabricClientGameTest
                 scouring(server, wolf);
                 graven(context, server, wolf);
                 death(context, server, wolf);
+                foal(context, server);
             }
             finally
             {
@@ -273,6 +274,22 @@ public class PetMarkClientTest implements FabricClientGameTest
             expect(PetMarkRoster.get(minecraft).of(wolf).isEmpty(), "The wolf's mark should go with it");
         });
         context.waitTicks(2);
+    }
+
+    /** A foal, whose owner no client is told and which nothing else is done with by hand, eats a mark, and refuses a second without its owner eating it. */
+    private static void foal(ClientGameTestContext context, TestServerContext server)
+    {
+        var foal = server.computeOnServer(minecraft ->
+        {
+            var horse = spawn(minecraft, EntityTypes.HORSE, PET_X, Y, Z);
+            horse.setNoAi(true);
+            horse.setBaby(true);
+            horse.tameWithName(player(minecraft));
+            return horse.getUUID();
+        });
+        context.waitTicks(5);
+        expect(feed(context, server, foal, WOUND), "A tamed foal should eat a Wound mark from its owner's hand");
+        expect(!feed(context, server, foal, WOUND), "A foal should refuse a second mark");
     }
 
     // Scene

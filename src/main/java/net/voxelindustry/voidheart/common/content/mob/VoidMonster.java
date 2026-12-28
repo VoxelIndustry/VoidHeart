@@ -187,6 +187,13 @@ public abstract class VoidMonster extends Monster
             mob.setTarget(targetMob);
             super.start();
         }
+
+        /** Once it lets go of whoever struck it, as one out of the bounds it keeps to, it is over rather than taking them up again. */
+        @Override
+        public boolean canContinueToUse()
+        {
+            return getTarget() != null && super.canContinueToUse();
+        }
     }
 
     /** Hunts a player's pet, only while it has no target at all, as one a player's blow gave it. */
