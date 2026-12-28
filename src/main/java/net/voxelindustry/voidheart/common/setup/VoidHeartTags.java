@@ -91,6 +91,8 @@ public class VoidHeartTags
     /** What the Writhing's walls never swallow: wraiths pass through them, crawlers live on them, bosses shrug them off. */
     public static final TagKey<EntityType<?>> SLIPS_WRITHING_WALLS = TagKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "slips_writhing_walls"));
     public static final TagKey<EntityType<?>> SHRUGS_OFF_CREATURES = TagKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "shrugs_off_creatures"));
+    /** The pets that fight, which bring a share of a wave into a dungeon or district as a made creature does. */
+    public static final TagKey<EntityType<?>> PETS_BRING_WAVES = TagKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "pets_bring_waves"));
     public static final TagKey<EntityType<?>> RESISTS_VOID_SICKNESS = TagKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "resists_void_sickness"));
     /** What a Ravenous tool's chewing doesn't draw: the bosses and the warden. */
     public static final TagKey<EntityType<?>> DEAF_TO_CHEWING = TagKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "deaf_to_chewing"));

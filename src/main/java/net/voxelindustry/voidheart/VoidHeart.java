@@ -22,6 +22,7 @@ import net.voxelindustry.voidheart.common.content.blight.BlueprintPayloads;
 import net.voxelindustry.voidheart.common.content.blight.RapierStrikes;
 import net.voxelindustry.voidheart.common.content.blight.ChargedSwings;
 import net.voxelindustry.voidheart.common.content.rune.GearRunes;
+import net.voxelindustry.voidheart.common.content.rune.PetArmorRunes;
 import net.voxelindustry.voidheart.common.content.blight.EclipseLinks;
 import net.voxelindustry.voidheart.common.content.rune.complex.ComplexPayloads;
 import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplexes;
@@ -359,7 +360,10 @@ public class VoidHeart implements ModInitializer
         ServerPlayerEvents.LEAVE.register(AvengingReach::onLeave);
         ServerTickEvents.END_SERVER_TICK.register(SinCombat::tickServer);
         ServerPlayerEvents.LEAVE.register(SinCombat::onLeave);
+        // Ahead of the gear's, so a creature's armor reads the health a hit left before a striker's Strike answer takes more
+        PetArmorRunes.register();
         GearRunes.register();
+        net.voxelindustry.voidheart.common.content.rune.mark.PetMarks.register();
 
         Corruption.register();
         VoidExposure.register();
@@ -392,6 +396,7 @@ public class VoidHeart implements ModInitializer
         net.voxelindustry.voidheart.common.content.mob.EliteMobs.register();
         ServerTickEvents.END_SERVER_TICK.register(VoidDaedalus::tickServer);
         ServerTickEvents.END_SERVER_TICK.register(net.voxelindustry.voidheart.common.world.daedalus.DaedalusReinforcements::tickServer);
+        ServerTickEvents.END_SERVER_TICK.register(net.voxelindustry.voidheart.common.world.dungeon.PetArrivals::tickServer);
         ServerTickEvents.END_SERVER_TICK.register(net.voxelindustry.voidheart.common.content.underway.UnderwayReinforcements::tickServer);
         ServerLivingEntityEvents.AFTER_DEATH.register(net.voxelindustry.voidheart.common.world.daedalus.DaedalusReinforcements::onDeath);
         ServerLivingEntityEvents.AFTER_DEATH.register(net.voxelindustry.voidheart.common.world.daedalus.DaedalusGarrisonState::onDeath);

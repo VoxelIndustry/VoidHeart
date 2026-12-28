@@ -296,8 +296,8 @@ public abstract class ArmyMob extends VoidMonster
     @Override
     public boolean hurtServer(ServerLevel level, DamageSource source, float damage)
     {
-        // Whoever strikes one of a hold's guards has refused its toll
-        if (hold >= 0 && source.getEntity() instanceof Player player && !player.isCreative())
+        // Whoever strikes one of a hold's guards, or sets their pet on one, has refused its toll
+        if (hold >= 0 && playerBehind(source.getEntity()) instanceof Player player && !player.isCreative())
             BorderHolds.refuse(level, player, hold);
         // A rune banner near takes most of a blow, short of what nothing wards against
         if (!source.is(DamageTypeTags.BYPASSES_INVULNERABILITY))
@@ -351,8 +351,8 @@ public abstract class ArmyMob extends VoidMonster
     @Override
     public boolean canAttack(LivingEntity target)
     {
-        // A hold's guards leave be whoever hasn't refused its toll
-        if (hold >= 0 && target instanceof Player player && (!(level() instanceof ServerLevel level) || !BorderHolds.refused(level, player, hold)))
+        // A hold's guards leave be whoever hasn't refused its toll, and their pets
+        if (hold >= 0 && playerBehind(target) instanceof Player player && (!(level() instanceof ServerLevel level) || !BorderHolds.refused(level, player, hold)))
             return false;
         return super.canAttack(target) && !ShoresMarch.nearTide(-target.getZ(), tideLine()) && seenThroughHaze(this, target);
     }

@@ -47,6 +47,8 @@ public class BlessedContraptionItem extends Item
             return InteractionResult.SUCCESS;
 
         var stack = player.getItemInHand(hand);
+        if (keptForAnother(serverPlayer, stack))
+            return InteractionResult.FAIL;
         var server = serverPlayer.level().getServer();
         var tree = Knowledge.tree(server.registryAccess());
         var known = Knowledge.of(server, serverPlayer.getUUID()).getBlueprints();
@@ -78,7 +80,8 @@ public class BlessedContraptionItem extends Item
     public static void choose(ServerPlayer player, InteractionHand hand, Identifier blueprint)
     {
         var stack = player.getItemInHand(hand);
-        if (!(stack.getItem() instanceof BlessedContraptionItem) || !stack.getOrDefault(VoidHeartDataComponents.BLUEPRINT_DRAW, List.of()).contains(blueprint))
+        if (!(stack.getItem() instanceof BlessedContraptionItem) || !stack.getOrDefault(VoidHeartDataComponents.BLUEPRINT_DRAW, List.of()).contains(blueprint)
+                || keptForAnother(player, stack))
             return;
 
         var server = player.level().getServer();
@@ -90,6 +93,35 @@ public class BlessedContraptionItem extends Item
         player.sendOverlayMessage(Component.translatable(MODID + ".blessed_contraption.learned", Component.translatable(Blueprints.nameKey(blueprint))));
         player.level().playSound(null, player.blockPosition(), SoundEvents.WITHER_AMBIENT, SoundSource.PLAYERS, 0.5F, 0.4F);
         player.level().playSound(null, player.blockPosition(), SoundEvents.ANVIL_USE, SoundSource.PLAYERS, 0.6F, 0.5F);
+    }
+
+    /** @return whether it bears another's name, telling the player so */
+    private static boolean keptForAnother(ServerPlayer player, ItemStack stack)
+    {
+        var owner = stack.get(VoidHeartDataComponents.BLUEPRINT_OWNER);
+        if (owner == null || owner.id().equals(player.getUUID()))
+            return false;
+        player.sendOverlayMessage(owner.name().isEmpty()
+                ? Component.translatable(MODID + ".blessed_contraption.another_unknown")
+                : Component.translatable(MODID + ".blessed_contraption.another", owner.name()));
+        return true;
+    }
+
+    /** Puts its owner's name on a contraption from a boss's hoard. */
+    public static ItemStack keptFor(ItemStack stack, BlueprintOwner owner)
+    {
+        if (stack.getItem() instanceof BlessedContraptionItem)
+            stack.set(VoidHeartDataComponents.BLUEPRINT_OWNER, owner);
+        return stack;
+    }
+
+    @Override
+    public Component getName(ItemStack stack)
+    {
+        var owner = stack.get(VoidHeartDataComponents.BLUEPRINT_OWNER);
+        if (owner == null || owner.name().isEmpty())
+            return super.getName(stack);
+        return Component.translatable(MODID + ".blessed_contraption.owned", owner.name());
     }
 
     /**

@@ -990,6 +990,12 @@ public class PlayerKnowledge
         return true;
     }
 
+    /** Sets it to any level, lower too, as only an operator may. */
+    public void setAttunement(int level)
+    {
+        attunement = Math.clamp(level, 0, Strain.MAX_ATTUNEMENT);
+    }
+
     public void addKnowledge(double amount)
     {
         knowledge = Math.max(0, knowledge + amount);

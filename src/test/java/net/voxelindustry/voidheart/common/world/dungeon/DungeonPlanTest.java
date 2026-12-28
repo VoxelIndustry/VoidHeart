@@ -88,7 +88,7 @@ class DungeonPlanTest
 
     @ParameterizedTest
     @MethodSource("dungeons")
-    void everyLantern_standsOnSomethingOrHangsFromIt(DungeonBlueprint blueprint)
+    void everyFixture_isHeld(DungeonBlueprint blueprint)
     {
         var grid = PLANS.of(blueprint).grid();
         for (int y = 0; y < grid.height; y++)
@@ -97,8 +97,9 @@ class DungeonPlanTest
             {
                 for (int x = 0; x < grid.width; x++)
                 {
-                    if (LanternSupport.isLamp(grid.material(x, y, z)))
-                        assertThat(LanternSupport.isHeld(grid, x, y, z)).as("lamp at %s %s %s held", x, y, z).isTrue();
+                    var material = grid.material(x, y, z);
+                    if (FixtureSupport.isFixture(material))
+                        assertThat(FixtureSupport.isHeld(grid, x, y, z)).as("%s at %s %s %s held", material, x, y, z).isTrue();
                 }
             }
         }
@@ -113,7 +114,7 @@ class DungeonPlanTest
         grid.fill(0, 1, 0, 2, 6, 2, AIR);
         // Standing in the air under a ceiling it can reach: hung on a chain
         grid.set(1, 3, 1, LANTERN);
-        LanternSupport.settle(grid, LanternSupport.CHAIN_REACH);
+        FixtureSupport.settle(grid, FixtureSupport.CHAIN_REACH);
         assertThat(DungeonCell.flipped(grid.cell(1, 3, 1))).isTrue();
         for (int y = 4; y < 7; y++)
             assertThat(grid.material(1, y, 1)).isEqualTo(CHAIN);
@@ -122,14 +123,90 @@ class DungeonPlanTest
         var floor = new DungeonGrid(3, 30, 3);
         floor.set(1, 0, 1, FLOOR);
         floor.set(1, 1, 1, LANTERN, Direction.DOWN, true);
-        LanternSupport.settle(floor, LanternSupport.CHAIN_REACH);
+        FixtureSupport.settle(floor, FixtureSupport.CHAIN_REACH);
         assertThat(floor.material(1, 1, 1)).isEqualTo(LANTERN);
         assertThat(DungeonCell.flipped(floor.cell(1, 1, 1))).isFalse();
 
         // Out of reach of anything: taken down
         floor.set(1, 5, 1, LANTERN);
-        LanternSupport.settle(floor, LanternSupport.CHAIN_REACH);
+        FixtureSupport.settle(floor, FixtureSupport.CHAIN_REACH);
         assertThat(floor.material(1, 5, 1)).isEqualTo(AIR);
+    }
+
+    @Test
+    void settle_takesDownWhateverLostWhatHeldIt()
+    {
+        var grid = new DungeonGrid(6, 6, 3);
+        grid.fill(0, 0, 0, 5, 0, 2, FLOOR);
+        grid.fill(0, 1, 0, 5, 4, 2, AIR);
+        grid.fill(0, 5, 0, 5, 5, 2, CEILING);
+        grid.set(0, 1, 0, CANDLE);
+        grid.set(1, 2, 0, CANDLE);
+        // Upside down under a ceiling, as in a torn fragment
+        grid.set(2, 4, 0, CANDLE, Direction.DOWN, true);
+        // On a bottom slab, half a block too low
+        grid.set(3, 1, 0, SLAB);
+        grid.set(3, 2, 0, CANDLE);
+        grid.set(4, 2, 0, TALL_PLANT);
+        grid.set(4, 3, 0, TALL_PLANT, Direction.DOWN, true);
+        grid.set(5, 1, 0, TALL_PLANT);
+        grid.set(5, 2, 0, TALL_PLANT, Direction.DOWN, true);
+        grid.set(0, 4, 2, ROPES);
+        grid.set(0, 3, 2, SANDBAG);
+        grid.set(1, 3, 2, SANDBAG);
+        grid.set(3, 2, 1, WALL);
+        grid.set(3, 2, 2, SCONCE, Direction.SOUTH);
+        grid.set(5, 2, 2, SCONCE, Direction.SOUTH);
+
+        FixtureSupport.settle(grid, FixtureSupport.CHAIN_REACH);
+
+        assertThat(grid.material(0, 1, 0)).isEqualTo(CANDLE);
+        assertThat(grid.material(1, 2, 0)).isEqualTo(AIR);
+        assertThat(grid.material(2, 4, 0)).isEqualTo(AIR);
+        assertThat(grid.material(3, 2, 0)).isEqualTo(AIR);
+        assertThat(grid.material(4, 2, 0)).isEqualTo(AIR);
+        assertThat(grid.material(4, 3, 0)).isEqualTo(AIR);
+        assertThat(grid.material(5, 1, 0)).isEqualTo(TALL_PLANT);
+        assertThat(grid.material(5, 2, 0)).isEqualTo(TALL_PLANT);
+        assertThat(grid.material(0, 4, 2)).isEqualTo(ROPES);
+        assertThat(grid.material(0, 3, 2)).isEqualTo(SANDBAG);
+        assertThat(grid.material(1, 3, 2)).isEqualTo(AIR);
+        assertThat(grid.material(3, 2, 2)).isEqualTo(SCONCE);
+        assertThat(grid.material(5, 2, 2)).isEqualTo(AIR);
+    }
+
+    @Test
+    void settle_takesDownHalvesAndWhateverHungFromNothing()
+    {
+        var grid = new DungeonGrid(6, 6, 1);
+        grid.fill(0, 0, 0, 5, 0, 0, FLOOR);
+        grid.fill(0, 1, 0, 5, 4, 0, AIR);
+        grid.fill(0, 5, 0, 5, 5, 0, CEILING);
+        grid.set(0, 1, 0, DOOR, Direction.SOUTH);
+        grid.set(0, 2, 0, DOOR, Direction.SOUTH, true);
+        // Halves left alone
+        grid.set(1, 1, 0, DOOR, Direction.SOUTH);
+        grid.set(2, 1, 0, TALL_PLANT);
+        grid.set(3, 4, 0, CHAIN);
+        grid.set(3, 3, 0, BELL);
+        grid.set(4, 3, 0, BELL);
+        grid.set(4, 1, 0, WINCH);
+        // Under a frame's beam that keeps the wind
+        grid.set(5, 3, 0, GUST);
+        grid.set(5, 2, 0, BELL);
+        grid.set(3, 2, 0, WINCH);
+
+        FixtureSupport.settle(grid, FixtureSupport.CHAIN_REACH);
+
+        assertThat(grid.material(0, 1, 0)).isEqualTo(DOOR);
+        assertThat(grid.material(0, 2, 0)).isEqualTo(DOOR);
+        assertThat(grid.material(1, 1, 0)).isEqualTo(AIR);
+        assertThat(grid.material(2, 1, 0)).isEqualTo(AIR);
+        assertThat(grid.material(3, 3, 0)).isEqualTo(BELL);
+        assertThat(grid.material(4, 3, 0)).isEqualTo(AIR);
+        assertThat(grid.material(4, 1, 0)).isEqualTo(WINCH);
+        assertThat(grid.material(5, 2, 0)).isEqualTo(BELL);
+        assertThat(grid.material(3, 2, 0)).isEqualTo(AIR);
     }
 
     @ParameterizedTest

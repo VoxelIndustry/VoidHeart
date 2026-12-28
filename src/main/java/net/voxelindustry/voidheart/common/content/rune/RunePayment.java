@@ -5,6 +5,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -43,7 +44,16 @@ public final class RunePayment
      */
     public static @Nullable Shortfall shortfall(Player holder, ItemStack carrier, Glyph element, int cost)
     {
-        if (element == Glyph.VOID && holder.level() instanceof ServerLevel level && !voidReaches(level, holder.blockPosition()))
+        return shortfall(holder, holder, carrier, element, cost);
+    }
+
+    /**
+     * Why the holder can't pay for an answer let go from {@code from}, themselves or a creature answering for them, or null when they can: Void answers only
+     * where the void reaches {@code from}.
+     */
+    public static @Nullable Shortfall shortfall(LivingEntity from, Player holder, ItemStack carrier, Glyph element, int cost)
+    {
+        if (element == Glyph.VOID && from.level() instanceof ServerLevel level && !voidReaches(level, from.blockPosition()))
             return Shortfall.UNFOLDED;
         if (holder.hasInfiniteMaterials())
             return null;
@@ -57,7 +67,18 @@ public final class RunePayment
      */
     public static boolean pay(Player holder, ItemStack carrier, Rune rune, Glyph element, int cost)
     {
-        if (shortfall(holder, carrier, element, cost) != null)
+        return pay(holder, holder, carrier, rune, element, cost);
+    }
+
+    /**
+     * Takes the cost of an answer let go from {@code from}, the holder or a creature answering for them, from the carrier's charge, and what a profane rune
+     * asks of the holder.
+     *
+     * @return whether it was paid; nothing is taken when it can't be
+     */
+    public static boolean pay(LivingEntity from, Player holder, ItemStack carrier, Rune rune, Glyph element, int cost)
+    {
+        if (shortfall(from, holder, carrier, element, cost) != null)
             return false;
         if (!holder.hasInfiniteMaterials())
             RuneHolders.spendCharge(carrier, element, cost);

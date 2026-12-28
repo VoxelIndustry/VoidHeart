@@ -22,7 +22,7 @@ public final class VoidHeartCarriers
 
     /** Items that carry a rune as a weapon does. */
     public static final TagKey<Item> RUNE_WEAPONS = TagKey.create(Registries.ITEM, id("rune_weapons"));
-    /** Items that carry a rune as an armor piece does; worn in an armor slot, as only those are watched. */
+    /** Items that carry a rune as an armor piece does; worn in a player's armor slot or a tamed creature's body slot, as only those are watched. */
     public static final TagKey<Item> RUNE_ARMOR   = TagKey.create(Registries.ITEM, id("rune_armor"));
 
     private VoidHeartCarriers()

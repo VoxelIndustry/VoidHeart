@@ -292,6 +292,7 @@ public class KernacianDragoon extends Automaton implements PartyBoss
         // It keeps after a player who climbs or hides out of its sight, rather than forgetting them as most mobs do
         targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false, (target, level) -> spots(target))
                 .setUnseenMemoryTicks(TARGET_MEMORY_TICKS));
+        addCreatureTargets(true, this::spots);
     }
 
     /**
@@ -909,7 +910,8 @@ public class KernacianDragoon extends Automaton implements PartyBoss
             var end = VoidFireBeam.end(level, KernacianDragoon.this, from, beamDirection);
             entityData.set(DATA_BEAM_END, toVector(end));
             if (VoidFireBeam.burnsAt(ticks))
-                VoidFireBeam.burn(level, KernacianDragoon.this, from, end, KernacianDragoon.this::canAttack);
+                VoidFireBeam.burnLiving(level, KernacianDragoon.this, from, end,
+                        living -> (living instanceof Player || living == getTarget()) && KernacianDragoon.this.canAttack(living));
         }
 
         /** Another player in its beam's reach and sight, furthest round from where it fires within its widest sweep. */

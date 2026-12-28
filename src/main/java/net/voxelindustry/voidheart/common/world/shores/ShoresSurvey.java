@@ -13,8 +13,8 @@ import java.util.SplittableRandom;
 /**
  * The atelier's maker's survey from the sealed dominion's landing to his camp: a traverse of two or three straight legs, a cairn of piled shore stones at
  * each station with a ranging rod standing out of its top, its rag streaming toward the next, and two stakes between each pair. Each mark stands where
- * nothing else is built, a little off its line where it must, and a station with no room is left out. It levels nothing, and is laid after everything
- * else on its dominion. Pure.
+ * nothing else is built, a little off its line where it must, and a station with no room is left out. Where a wreck lying across a leg would leave too long
+ * a way with no mark, the legs are drawn again. It levels nothing, and is laid after everything else on its dominion. Pure.
  * <p>
  * Inland is minus z, as everywhere on the coast.
  */
@@ -34,6 +34,9 @@ public final class ShoresSurvey implements ShoresStructure
     static final int        LEGS_MOST  = 3;
     /** How far past the blend round the camp's pad the last cairn stands, more than the nudge so it never stands in it. */
     static final int        SHORT    = 4;
+    /** The most two marks may stand apart, as where at most two between them found no room. */
+    static final double     LONGEST_GAP = 3 * STATION / (double) (STAKES + 1) + 2 * NUDGE + 2;
+    private static final int  TRIES  = 32;
     private static final long SALT   = 0x5_0B7E_71L;
 
     /** What a mark puts at a block. */
@@ -83,8 +86,21 @@ public final class ShoresSurvey implements ShoresStructure
      */
     static ShoresSurvey lay(ShoresClear clear, ShoresCamp camp)
     {
-        var plan = clear.plan();
-        var random = new SplittableRandom(plan.seed() ^ SALT);
+        var random = new SplittableRandom(clear.plan().seed() ^ SALT);
+        ShoresSurvey best = null;
+        for (int attempt = 0; attempt < TRIES; attempt++)
+        {
+            var survey = draw(clear, camp, random);
+            if (best == null || survey.longestGap() < best.longestGap())
+                best = survey;
+            if (best.longestGap() <= LONGEST_GAP)
+                break;
+        }
+        return best;
+    }
+
+    private static ShoresSurvey draw(ShoresClear clear, ShoresCamp camp, SplittableRandom random)
+    {
         var landing = VoidShores.landing(ShoresLanding.SEALED);
         int startX = landing.getX();
         int startZ = landing.getZ() - FIRST;
@@ -157,6 +173,19 @@ public final class ShoresSurvey implements ShoresStructure
         for (double[] place : stationPlaces)
             stationSites.add(new int[] { (int) Math.round(place[0]), (int) Math.round(place[1]) });
         return new ShoresSurvey(startX, startZ, end, Collections.unmodifiableList(stationSites), Collections.unmodifiableList(marks));
+    }
+
+    /** The furthest two marks following each other stand apart. */
+    double longestGap()
+    {
+        double longest = 0;
+        for (int index = 1; index < marks.size(); index++)
+        {
+            var before = marks.get(index - 1);
+            var mark = marks.get(index);
+            longest = Math.max(longest, Math.hypot(mark.x - before.x, mark.z - before.z));
+        }
+        return longest;
     }
 
     /** The nearest bare column to a place, no further off it than the nudge and not beside another mark, with where its foot stands; or null. */

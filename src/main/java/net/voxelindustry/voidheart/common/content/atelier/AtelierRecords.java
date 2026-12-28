@@ -7,6 +7,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
+import net.voxelindustry.voidheart.common.content.fight.RewardClaims;
 import net.voxelindustry.voidheart.common.world.atelier.AtelierSite;
 import net.voxelindustry.voidheart.common.world.daedalus.VoidDaedalus;
 import org.jspecify.annotations.Nullable;
@@ -16,6 +17,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -23,7 +25,7 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
  * What each atelier remembers of its fight: whether its Mess has fallen, who saw it fall and so may take a share from the vault, who has taken
- * theirs, and who has read the diary in the study. Kept with the Daedalus, by the district the atelier lies under.
+ * their Portolan, whose contraptions are gone, and who has read the diary in the study. Kept with the Daedalus, by the district the atelier lies under.
  */
 public class AtelierRecords extends SavedData
 {
@@ -34,6 +36,8 @@ public class AtelierRecords extends SavedData
         private final Set<UUID> witnesses = new HashSet<>();
         private final Set<UUID> claimed = new HashSet<>();
         private final Set<UUID> readers = new HashSet<>();
+        /** Whose contraption has left the vault, by their own hand or a mate's. */
+        private final Set<UUID> contraptions = new HashSet<>();
 
         public boolean fallen()
         {
@@ -49,9 +53,15 @@ public class AtelierRecords extends SavedData
         {
             return claimed.contains(player);
         }
+
+        /** @return the contraptions' claims: one for each witness */
+        public RewardClaims shares()
+        {
+            return new RewardClaims(witnesses, contraptions);
+        }
     }
 
-    private record Entry(int x, int z, boolean fallen, List<UUID> witnesses, List<UUID> claimed, List<UUID> readers)
+    private record Entry(int x, int z, boolean fallen, List<UUID> witnesses, List<UUID> claimed, List<UUID> readers, List<UUID> contraptions)
     {
         static final Codec<Entry> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.INT.fieldOf("x").forGetter(Entry::x),
@@ -59,7 +69,8 @@ public class AtelierRecords extends SavedData
                 Codec.BOOL.optionalFieldOf("fallen", false).forGetter(Entry::fallen),
                 UUIDUtil.CODEC.listOf().optionalFieldOf("witnesses", List.of()).forGetter(Entry::witnesses),
                 UUIDUtil.CODEC.listOf().optionalFieldOf("claimed", List.of()).forGetter(Entry::claimed),
-                UUIDUtil.CODEC.listOf().optionalFieldOf("readers", List.of()).forGetter(Entry::readers)
+                UUIDUtil.CODEC.listOf().optionalFieldOf("readers", List.of()).forGetter(Entry::readers),
+                UUIDUtil.CODEC.listOf().optionalFieldOf("contraptions", List.of()).forGetter(Entry::contraptions)
         ).apply(instance, Entry::new));
     }
 
@@ -81,6 +92,9 @@ public class AtelierRecords extends SavedData
             record.witnesses.addAll(entry.witnesses());
             record.claimed.addAll(entry.claimed());
             record.readers.addAll(entry.readers());
+            // Whoever took from the vault before contraptions bore names had theirs with it
+            record.contraptions.addAll(entry.claimed());
+            record.contraptions.addAll(entry.contraptions());
             records.put(key(entry.x(), entry.z()), record);
         }
     }
@@ -89,7 +103,7 @@ public class AtelierRecords extends SavedData
     {
         var entries = new ArrayList<Entry>();
         records.forEach((key, record) -> entries.add(new Entry((int) (key >> 32), (int) (long) key, record.fallen, List.copyOf(record.witnesses),
-                List.copyOf(record.claimed), List.copyOf(record.readers))));
+                List.copyOf(record.claimed), List.copyOf(record.readers), List.copyOf(record.contraptions))));
         return entries;
     }
 
@@ -117,7 +131,20 @@ public class AtelierRecords extends SavedData
         setDirty();
     }
 
-    /** @return whether a player took their share now, which each witness does once */
+    /** @return whose contraption a player takes from the vault now, their own first, if one is left for them */
+    public Optional<UUID> takeContraption(AtelierSite site, UUID player)
+    {
+        var record = of(site);
+        var owner = record.fallen ? record.shares().ownerOfNext(player) : Optional.<UUID>empty();
+        if (owner.isPresent())
+        {
+            record.contraptions.add(owner.get());
+            setDirty();
+        }
+        return owner;
+    }
+
+    /** @return whether a player took their Portolan now, which each witness does once */
     public boolean claim(AtelierSite site, UUID player)
     {
         var record = of(site);

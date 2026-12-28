@@ -3,6 +3,7 @@ package net.voxelindustry.voidheart.common.content.sanctum;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.voxelindustry.voidheart.common.content.fight.RewardPresses;
 import net.voxelindustry.voidheart.common.content.mausoleum.SarcophagusBlock;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -21,6 +22,9 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.voxelindustry.voidheart.common.block.FittedShape;
 import org.jspecify.annotations.Nullable;
+
+import java.util.Optional;
+import java.util.UUID;
 
 /**
  * A gilt cradle on a column's capital. Whatever it holds floats over it, and a hand takes it.
@@ -52,9 +56,13 @@ public class BlessedCradleBlock extends Block implements EntityBlock
             return InteractionResult.SUCCESS;
         }
         var sanctums = Sanctums.state(server.getServer());
+        var before = sanctums.get(index);
+        var owner = before == null ? Optional.<UUID>empty() : before.claims().ownerOfNext(player.getUUID());
+        if (RewardPresses.heldOver(player, owner))
+            return InteractionResult.SUCCESS;
         var outcome = sanctums.claim(index, player.getUUID());
         var sanctum = sanctums.get(index);
-        SarcophagusBlock.share(server, pos, player, cradle.getContents(), outcome, sanctum != null && sanctum.claims().left(), cradle::hold);
+        SarcophagusBlock.share(server, pos, player, cradle.getContents(), owner, outcome, sanctum != null && sanctum.claims().left(), cradle::hold);
         return InteractionResult.SUCCESS;
     }
 

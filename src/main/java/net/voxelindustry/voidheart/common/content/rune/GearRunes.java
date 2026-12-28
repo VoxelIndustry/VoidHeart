@@ -51,7 +51,7 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
  * and Fall beside their armor, paid in hunger, and Heartbreak as a broken second heart bursts back.
  * <p>
  * The rune acts after the hit has landed, so it stacks with the weapon's sin and oil, each through its own hook. A Void Armor's Wound mounts answer the same
- * blows, through {@link FrameRunes}.
+ * blows, through {@link FrameRunes}, and armor a tamed creature wears answers its own, through {@link PetArmorRunes}.
  */
 public final class GearRunes
 {

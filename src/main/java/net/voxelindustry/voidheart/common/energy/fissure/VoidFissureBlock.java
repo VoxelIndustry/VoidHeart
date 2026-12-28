@@ -57,6 +57,14 @@ public class VoidFissureBlock extends Block implements EntityBlock
         return wound;
     }
 
+    /**
+     * The axis a crack runs along, also asked of a tile whose block has just gone.
+     */
+    public static Direction.Axis axis(BlockState state)
+    {
+        return state.getValueOrElse(AXIS, Direction.Axis.X);
+    }
+
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder)
     {

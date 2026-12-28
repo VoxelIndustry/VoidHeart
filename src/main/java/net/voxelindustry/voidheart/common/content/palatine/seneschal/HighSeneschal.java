@@ -1429,6 +1429,14 @@ public class HighSeneschal extends PalatineKeeper implements PartyBoss
         };
     }
 
+    /** Its foe is whoever its gaze picks among the players come before it, never a creature that struck it, which its strides and forms would turn to. */
+    @Override
+    public void setTarget(@Nullable LivingEntity target)
+    {
+        if (target == null || target instanceof ServerPlayer)
+            super.setTarget(target);
+    }
+
     @Override
     public boolean hurtServer(ServerLevel level, DamageSource source, float damage)
     {

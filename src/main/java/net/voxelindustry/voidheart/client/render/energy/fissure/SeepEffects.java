@@ -244,7 +244,7 @@ final class SeepEffects
         var tile = emitter.tile;
         float crack = emitter.wound ? CrackShape.woundLength(tile.isConfined()) : CrackShape.fissureLength(tile.width());
         emitter.vaporCredit += (VAPOR_BASE + VAPOR_PER_BLOCK * crack) * emitter.thinning;
-        boolean axisX = tile.getBlockState().hasProperty(VoidFissureBlock.AXIS) && tile.getBlockState().getValue(VoidFissureBlock.AXIS) == Direction.Axis.X;
+        boolean axisX = VoidFissureBlock.axis(tile.getBlockState()) == Direction.Axis.X;
         while (emitter.vaporCredit >= 1)
         {
             emitter.vaporCredit--;
@@ -287,7 +287,7 @@ final class SeepEffects
         double now = GameClock.exact(levelState.gameTime, partialTicks);
 
         if (!EMITTERS.isEmpty() || !FissureScars.scars().isEmpty())
-            context.submitNodeCollector().submitCustomGeometry(context.poseStack(), FissureRenderTypes.DARK, (pose, buffer) ->
+            context.submitNodeCollector().order(VoidFissureRender.ORDER_UNDER_LIGHT).submitCustomGeometry(context.poseStack(), FissureRenderTypes.DARK, (pose, buffer) ->
             {
                 scars(pose, buffer, camera, now);
                 EMITTERS.values().forEach(emitter -> draw(pose, buffer, emitter, camera, now, partialTicks));

@@ -46,6 +46,41 @@ public final class Litanies
     private static final int RECHECK_TICKS = 20;
 
     private static final Map<Identifier, LitanyCast> CASTS = new HashMap<>();
+    /** Litanies that answer only from a Graven Mark in flesh, which a staff refuses to cast. */
+    private static final Set<Identifier>             GRAVEN = new HashSet<>();
+
+    /** What a staff holding a graven litany does: nothing, telling its caster why. */
+    private static final LitanyCast GRAVEN_CAST = new LitanyCast()
+    {
+        @Override
+        public int cost(net.minecraft.world.level.Level level)
+        {
+            return 0;
+        }
+
+        @Override
+        public int demand()
+        {
+            return 0;
+        }
+
+        @Override
+        public int cooldown()
+        {
+            return 0;
+        }
+
+        @Override
+        public void cast(net.minecraft.server.level.ServerLevel level, Player caster, net.minecraft.world.InteractionHand hand)
+        {
+        }
+
+        @Override
+        public String refusal(net.minecraft.server.level.ServerLevel level, Player caster)
+        {
+            return "graven";
+        }
+    };
 
     /**
      * A rune answering as a litany: which, and what it does.
@@ -170,6 +205,32 @@ public final class Litanies
     }
 
     /**
+     * Makes the litany of this id one that answers only from a Graven Mark in flesh, whatever that mark's trigger, and never casts.
+     */
+    public static void graven(Identifier litany)
+    {
+        cast(litany, GRAVEN_CAST);
+        GRAVEN.add(litany);
+    }
+
+    public static boolean isGraven(Identifier litany)
+    {
+        return GRAVEN.contains(litany);
+    }
+
+    /**
+     * The graven litany a mark answers as for whoever bears it, known to them through their research, or null when it is an ordinary mark to them.
+     */
+    public static @Nullable Identifier gravenAs(MinecraftServer server, UUID bearer, Rune mark)
+    {
+        if (GRAVEN.isEmpty())
+            return null;
+        var answer = matching(server.registryAccess(), mark, RuneCarrier.BODY,
+                id -> KnowledgeState.get(server).of(bearer).knowsLitany(id, Knowledge.tree(server.registryAccess())));
+        return answer == null ? null : answer.id();
+    }
+
+    /**
      * The litany a rune answers as for its holder on a carrier, or null when it is an ordinary rune to them.
      */
     public static @Nullable Answer answering(Player holder, Rune rune, RuneCarrier carrier)
@@ -193,7 +254,8 @@ public final class Litanies
         if (!namesItems.getAsBoolean() || !RuneGrammar.reads(rune, carrier))
             return null;
         return arrangements.entrySet().stream()
-                .filter(entry -> told.contains(entry.getKey()) && CASTS.containsKey(entry.getKey()) && entry.getValue().matches(rune))
+                .filter(entry -> told.contains(entry.getKey()) && CASTS.containsKey(entry.getKey())
+                        && (carrier != RuneCarrier.BODY || GRAVEN.contains(entry.getKey())) && entry.getValue().matches(rune))
                 .map(Map.Entry::getKey)
                 .min(Litanies::byId)
                 .map(Litanies::name)
@@ -212,7 +274,8 @@ public final class Litanies
         {
             var id = entry.key().identifier();
             var cast = CASTS.get(id);
-            if (cast != null && entry.value().matches(rune) && known.test(id))
+            // Flesh answers as graven litanies alone, while a staff answers as either, to refuse a graven one
+            if (cast != null && (carrier != RuneCarrier.BODY || GRAVEN.contains(id)) && entry.value().matches(rune) && known.test(id))
                 return new Answer(id, cast);
         }
         return null;

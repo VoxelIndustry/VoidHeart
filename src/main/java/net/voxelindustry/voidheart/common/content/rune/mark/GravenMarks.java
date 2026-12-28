@@ -22,6 +22,7 @@ import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.content.research.VoidGrafts;
 import net.voxelindustry.voidheart.common.content.rune.Glyph;
 import net.voxelindustry.voidheart.common.content.rune.GlyphRole;
+import net.voxelindustry.voidheart.common.content.rune.Litanies;
 import net.voxelindustry.voidheart.common.content.rune.Rune;
 import net.voxelindustry.voidheart.common.content.rune.RunePayment;
 import net.voxelindustry.voidheart.common.content.rune.RuneSlateItem;
@@ -77,10 +78,23 @@ public final class GravenMarks
         return Knowledge.of(server, player.getUUID()).bearableStrain(Knowledge.rules()) - MarkRules.weight(marks(player)) - hideWeight(server, player.getUUID());
     }
 
-    /** What the marks graven in the hides of every creature this player keeps weigh together. */
+    /** What the marks graven in the hides of every creature this player keeps, and in the flesh of every pet whose marks they bear, weigh together. */
     public static int hideWeight(MinecraftServer server, UUID player)
     {
-        return AbominationRoster.get(server).hideWeightOf(player);
+        return AbominationRoster.get(server).hideWeightOf(player) + PetMarkRoster.get(server).weightOf(player);
+    }
+
+    /** Whether the player still bears their marks and every mark graven into their creatures, as they don't once attunement was taken back. */
+    public static boolean bearsAll(ServerPlayer player)
+    {
+        return MarkRules.borne(marks(player), hideWeight(player.level().getServer(), player.getUUID()), VoidGrafts.attunementOf(player));
+    }
+
+    /** Whether one of these marks, borne by this player, answers as this graven litany for them, who must be online and still bear every mark they hold. */
+    public static boolean carriesLitany(MinecraftServer server, UUID bearer, List<Rune> marks, Identifier litany)
+    {
+        var player = marks.isEmpty() ? null : server.getPlayerList().getPlayer(bearer);
+        return player != null && bearsAll(player) && marks.stream().anyMatch(mark -> litany.equals(Litanies.gravenAs(server, bearer, mark)));
     }
 
     /**
@@ -123,13 +137,14 @@ public final class GravenMarks
 
     /**
      * Pays a mark's answer in hunger, which a starved body can't give. A Void mark answers only where the void
-     * reaches, and a Fouled one corrupts its bearer each time. A body that no longer bears its marks gets no answer from them.
+     * reaches, and a Fouled one corrupts its bearer each time. A body that no longer bears its marks gets no answer from them, and a graven litany never
+     * answers.
      *
      * @return whether it was paid; nothing is taken when it can't be
      */
     public static boolean pay(ServerPlayer player, Rune rune)
     {
-        if (!MarkRules.borne(marks(player), hideWeight(player.level().getServer(), player.getUUID()), VoidGrafts.attunementOf(player)))
+        if (!bearsAll(player) || Litanies.gravenAs(player.level().getServer(), player.getUUID(), rune) != null)
             return false;
         var element = rune.single(GlyphRole.ELEMENT).orElse(null);
         if (element == Glyph.VOID && !(player.level() instanceof ServerLevel level && RunePayment.voidReaches(level, player.blockPosition())))

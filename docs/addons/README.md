@@ -7,7 +7,8 @@ VoidHeart has an API for other Fabric mods that add to it. With it an addon can 
 - more for an existing research to give;
 - rune glyphs and rune effects;
 - new kinds of rune carrier;
-- litanies;
+- litanies, cast or graven;
+- tamed creatures that take Graven Marks;
 - abomination parts and frame forms;
 - tempers and yields for the Glebe.
 
@@ -51,7 +52,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly "net.voxelindustry:voidheart-api:1.2.0"
+    compileOnly "net.voxelindustry:voidheart-api:1.3.0"
 }
 ```
 
@@ -100,7 +101,7 @@ Essences, glyphs, carriers, parts, forms and Glebe genes are synced registries. 
 Once VoidHeart has started, `VoidHeartApi` answers questions about the game:
 - `research()` covers a player's research and blueprints.
 - `essences()` lists the essences.
-- `runes()` covers the runes on items, sets off an addon's carriers and tells whether a player knows a litany.
+- `runes()` covers the runes on items, sets off an addon's carriers, tells whether a player knows a litany and whether a creature carries a graven one.
 
 ## Constellations and research
 
@@ -269,6 +270,42 @@ Its text keys are:
 - `litany.<modid>.<path>` for its name;
 - `<modid>.page.litany.<path>` for its page;
 - `<modid>.foretell.litany.does.<path>` for what it does.
+
+### Graven litanies (since 1.3.0)
+
+A graven litany is never cast. It answers only from a Graven Mark, in a player's flesh, a tamed creature's or an abomination's hide, and does nothing there by itself: the addon gives it what it does, by asking who carries it.
+
+```java
+Identifier brineBond = registrar.gravenLitany("brine_bond");
+// later, on the server
+VoidHeartApi.runes().carriesLitany(creature, brineBond);
+```
+
+How it behaves:
+
+- **Its arrangement, research and text** are those of a cast litany. The Graving Table names it on a body's slate.
+- **Its mark keeps a trigger**, since a body reads no rune without one, but never answers it. Any of Wound, Brink or Fall will do.
+- **`carriesLitany`** is true for a player whose own mark it is, for a tamed creature whose mark its owner bears, and for an abomination whose mark its maker bears. The bearer must know the litany, be online and still bear every mark they hold.
+- **Its cost** is its weight, held back from its bearer's tolerance as long as they carry it. Charge nothing more for it.
+- **A staff of its arrangement** refuses to cast it.
+
+## Graven Marks on tamed creatures (since 1.3.0)
+
+VoidHeart lets no tamed creature take a Graven Mark on its own. An addon names which creatures may, as an entity type tag, and the research that lets their owner grave them:
+
+```java
+registrar.markBearers(TagKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MOD_ID, "graven_pets")), tideLore);
+```
+
+Once the owner has finished that research, a Graven Mark used on one of their creatures goes into its flesh:
+
+- **Room:** a creature carries one mark, and refuses Heartbreak, since it has no second heart.
+- **What it answers:** Wound, Brink and Fall from the creature, as its owner's own marks do from them.
+- **Its price:** each answer costs its owner hunger, while they are online.
+- **Its weight:** held back from the owner's tolerance wherever the creature is, and freed when the creature dies.
+- **Taking it back:** sneaking with four salt on the creature scours the mark away, burning it a little.
+
+Only the owner graves their creatures, and abominations keep their own hides. When several addons open creatures, any of their researches lets an owner grave the creatures that addon names.
 
 ## Abomination parts (experimental)
 

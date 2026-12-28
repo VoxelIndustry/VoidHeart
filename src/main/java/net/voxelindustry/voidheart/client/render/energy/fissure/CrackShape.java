@@ -76,6 +76,19 @@ final class CrackShape
     }
 
     /**
+     * The middle of the built crack at a place along it, always between its two edges.
+     */
+    float centerAt(float place)
+    {
+        for (int i = 0; i < JOINTS - 1; i++)
+        {
+            if (place <= along[i + 1])
+                return Mth.lerp(Mth.clamp((place - along[i]) / Math.max(1.0E-4F, along[i + 1] - along[i]), 0, 1), center[i], center[i + 1]);
+        }
+        return center[JOINTS - 1];
+    }
+
+    /**
      * @param closed how far the crack has drawn shut from both ends toward the middle, 0 to 1
      */
     void build(long seed, float length, float half, boolean wound, Jag jag, float closed)

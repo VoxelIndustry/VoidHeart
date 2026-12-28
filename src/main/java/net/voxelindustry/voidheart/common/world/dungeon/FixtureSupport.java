@@ -2,29 +2,47 @@ package net.voxelindustry.voidheart.common.world.dungeon;
 
 import net.minecraft.core.Direction;
 
+import java.util.EnumSet;
+import java.util.Set;
+
 import static net.voxelindustry.voidheart.common.world.dungeon.DungeonMaterial.*;
 
 /**
- * Keeps every lantern of a finished plan held: standing on something, hanging under something or on a chain, never in the air.
- * Rooms, corridors and hazards each place their lamps against what they built, but later carving can take that away, so the plan
- * settles them: a lamp whose other side holds is turned over, one with a ceiling in reach is hung from it on a chain, and any other
- * is taken down.
+ * Keeps every fixture of a finished plan held, never in the air: lamps standing or hanging, candles, carpets, plants, doors and furniture
+ * standing, ropes, roots, bells and chandeliers hanging, sconces on their wall. Rooms, corridors and hazards each place theirs against what they built,
+ * but later carving can take that away, so the plan settles them: a lamp whose other side holds is turned over, one with a ceiling
+ * in reach is hung from it on a chain, and anything else is taken down. A new material that needs holding goes in one of the sets.
  */
-public final class LanternSupport
+public final class FixtureSupport
 {
     static final int CHAIN_REACH = 12;
 
-    private LanternSupport()
+    private static final Set<DungeonMaterial> LAMPS = EnumSet.of(LANTERN, FIREDAMP_LAMP);
+    private static final Set<DungeonMaterial> STANDING = EnumSet.of(CANDLE, RUNNER, CAMPFIRE, PLANT, TALL_PLANT, LECTERN, ANVIL, CAULDRON,
+            SEAT, MUSIC_STAND, FOOTLIGHT, LIMELIGHT, SCENERY_FLAT, TRUNK, DRESSING_TABLE, COSTUME_RACK, DRESS_FORM, CANDELABRA, LITTER, ORGAN, ORGAN_PIPES,
+            WINCH, DOOR);
+    // Two cells high, the flipped one on top, neither half standing without the other
+    private static final Set<DungeonMaterial> TWO_HIGH = EnumSet.of(TALL_PLANT, DOOR);
+    private static final Set<DungeonMaterial> HANGING_DOWN = EnumSet.of(HANGING, ROPES, SANDBAG, BELL, CHANDELIER);
+    // Facing away from the wall that holds them
+    private static final Set<DungeonMaterial> ON_WALLS = EnumSet.of(SCONCE, MIRROR, ROPE_CLEAT);
+
+    private FixtureSupport()
     {
     }
 
     public static boolean isLamp(DungeonMaterial material)
     {
-        return material == LANTERN || material == FIREDAMP_LAMP;
+        return LAMPS.contains(material);
+    }
+
+    public static boolean isFixture(DungeonMaterial material)
+    {
+        return isLamp(material) || STANDING.contains(material) || HANGING_DOWN.contains(material) || ON_WALLS.contains(material);
     }
 
     /**
-     * Whether a lamp standing on this cell is held, its top giving the lamp's foot a centre to rest on.
+     * Whether a fixture standing on this cell is held, its top giving the fixture's foot a centre to rest on.
      */
     public static boolean holdsFromBelow(short cell)
     {
@@ -38,7 +56,7 @@ public final class LanternSupport
     }
 
     /**
-     * Whether a lamp hanging under this cell is held.
+     * Whether a fixture hanging under this cell is held.
      */
     public static boolean holdsFromAbove(short cell)
     {
@@ -46,6 +64,8 @@ public final class LanternSupport
         return switch (material)
         {
             case FENCE, WOOD_FENCE, METAL_WALL, CHAIN, WINDOW, GRATE, PIPE_THIN -> true;
+            // A bell frame's beam
+            case GUST -> true;
             case SLAB, METAL_SLAB, ROOF_SLAB, STAIRS, METAL_STAIRS, ROOF_STAIRS -> !DungeonCell.flipped(cell);
             default -> isWhole(material);
         };
@@ -58,22 +78,45 @@ public final class LanternSupport
     }
 
     /**
-     * Whether the lamp at this cell is held. A hanging lamp's chain must itself reach something that holds it.
+     * Whether the fixture at this cell is held. What a hanging one's chain or ropes hang from must itself hold them.
      */
     public static boolean isHeld(DungeonGrid grid, int x, int y, int z)
     {
-        if (!DungeonCell.flipped(grid.cell(x, y, z)))
-            return y > 0 && holdsFromBelow(grid.cell(x, y - 1, z));
-        return canHang(grid, x, y, z);
+        short cell = grid.cell(x, y, z);
+        var material = DungeonCell.material(cell);
+        if (ON_WALLS.contains(material))
+        {
+            var wall = DungeonCell.facing(cell).getOpposite();
+            return isWhole(grid.material(x + wall.getStepX(), y + wall.getStepY(), z + wall.getStepZ()));
+        }
+        if (HANGING_DOWN.contains(material) || isLamp(material) && DungeonCell.flipped(cell))
+            return canHang(grid, x, y, z);
+        return canStand(grid, x, y, z, cell);
+    }
+
+    private static boolean canStand(DungeonGrid grid, int x, int y, int z, short cell)
+    {
+        if (y == 0)
+            return false;
+        short below = grid.cell(x, y - 1, z);
+        var material = DungeonCell.material(cell);
+        if (TWO_HIGH.contains(material))
+        {
+            if (DungeonCell.flipped(cell))
+                return DungeonCell.material(below) == material && !DungeonCell.flipped(below);
+            if (grid.material(x, y + 1, z) != material || !DungeonCell.flipped(grid.cell(x, y + 1, z)))
+                return false;
+        }
+        return holdsFromBelow(below);
     }
 
     /**
-     * Whether a lamp hung at this cell would be held, by the cell over it or at the top of the chain over it.
+     * Whether a fixture hung at this cell would be held, by the cell over it or at the top of the chain or ropes over it.
      */
     private static boolean canHang(DungeonGrid grid, int x, int y, int z)
     {
         int above = y + 1;
-        while (above < grid.height && grid.material(x, above, z) == CHAIN)
+        while (above < grid.height && (grid.material(x, above, z) == CHAIN || grid.material(x, above, z) == ROPES))
             above++;
         return above < grid.height && holdsFromAbove(grid.cell(x, above, z));
     }
@@ -98,14 +141,19 @@ public final class LanternSupport
                 for (int x = 0; x < grid.width; x++)
                 {
                     short cell = grid.cell(x, y, z);
-                    if (isLamp(DungeonCell.material(cell)) && !isHeld(grid, x, y, z))
-                        settle(grid, x, y, z, cell, chainReach, kept);
+                    var material = DungeonCell.material(cell);
+                    if (!isFixture(material) || isHeld(grid, x, y, z))
+                        continue;
+                    if (isLamp(material))
+                        settleLamp(grid, x, y, z, cell, chainReach, kept);
+                    else
+                        grid.set(x, y, z, AIR);
                 }
             }
         }
     }
 
-    private static void settle(DungeonGrid grid, int x, int y, int z, short cell, int chainReach, DepthsReef.CellTest kept)
+    private static void settleLamp(DungeonGrid grid, int x, int y, int z, short cell, int chainReach, DepthsReef.CellTest kept)
     {
         var material = DungeonCell.material(cell);
         var facing = DungeonCell.facing(cell);

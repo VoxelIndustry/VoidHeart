@@ -186,6 +186,7 @@ public class WraithBeast extends VoidMonster
     protected void registerGoals()
     {
         targetSelector.addGoal(1, new SenseThroughWallsGoal());
+        addCreatureTargets(true);
     }
 
     @Override

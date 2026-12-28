@@ -1,0 +1,11 @@
+{
+  "glyphs": [
+    "voidheart_testmod:brine",
+    "voidheart:touch",
+    "voidheart:still"
+  ],
+  "touches": [
+    ["voidheart_testmod:brine", "voidheart:touch"],
+    ["voidheart:touch", "voidheart:still"]
+  ]
+}

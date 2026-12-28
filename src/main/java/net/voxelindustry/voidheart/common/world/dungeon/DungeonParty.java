@@ -11,12 +11,12 @@ import java.util.UUID;
 
 /**
  * Who has come into one dungeon and how much of it has fallen. The first to arrive finds it as it generated; everyone after brings a wave of
- * reinforcements, until most of what it held is dead. Leaving and coming back brings nothing more. A creature a player made brings its own share of a
- * wave the first time it comes in, even beside the first player.
+ * reinforcements, until most of what it held is dead. Leaving and coming back brings nothing more. A creature a player made, or a pet of theirs that
+ * fights, brings its own share of a wave the first time it comes in, even beside the first player.
  *
  * @param held      how many tracked mobs the dungeon has held: the plan's, then every wave's
  * @param killed    how many of those have died
- * @param creatures the made creatures that have come in, which never count as players arriving
+ * @param creatures the made creatures and pets that have come in, which never count as players arriving
  */
 public record DungeonParty(Set<UUID> arrivals, int held, int killed, int waves, Set<UUID> creatures)
 {

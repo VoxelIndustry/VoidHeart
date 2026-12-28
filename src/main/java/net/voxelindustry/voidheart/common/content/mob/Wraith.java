@@ -121,6 +121,7 @@ public class Wraith extends VoidMonster
         goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.8));
         addIdleGoals(6);
         targetSelector.addGoal(1, new SenseThroughWallsGoal());
+        addCreatureTargets(true);
     }
 
     @Override

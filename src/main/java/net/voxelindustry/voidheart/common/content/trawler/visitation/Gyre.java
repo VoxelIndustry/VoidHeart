@@ -299,7 +299,7 @@ public class Gyre extends FloatingEye implements PartyBoss
             flareCooldown--;
             return;
         }
-        if (!level.getEntitiesOfClass(Player.class, getBoundingBox().inflate(GyreBrood.FLARE_REACH), EntitySelector.NO_CREATIVE_OR_SPECTATOR).isEmpty())
+        if (!level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(GyreBrood.FLARE_REACH), Gyre::flaredAt).isEmpty())
         {
             flareTicks = GyreBrood.FLARE_WINDUP;
             level.broadcastEntityEvent(this, EVENT_FLARE);
@@ -307,19 +307,25 @@ public class Gyre extends FloatingEye implements PartyBoss
         }
     }
 
-    /** Its gathered light bursts: whoever stands near it is struck and thrown out. */
+    /** Whom its flare is for: players and their pets. */
+    private static boolean flaredAt(LivingEntity living)
+    {
+        return living instanceof Player ? EntitySelector.NO_CREATIVE_OR_SPECTATOR.test(living) : isPet(living);
+    }
+
+    /** Its gathered light bursts: whoever stands near it, player or pet, is struck and thrown out. */
     private void flare(ServerLevel level)
     {
         flareCooldown = GyreBrood.FLARE_COOLDOWN;
         var center = getBoundingBox().getCenter();
         float damage = (float) getAttributeValue(Attributes.ATTACK_DAMAGE);
-        for (var player : level.getEntitiesOfClass(Player.class, getBoundingBox().inflate(GyreBrood.FLARE_REACH + 0.5), EntitySelector.NO_CREATIVE_OR_SPECTATOR))
+        for (var struck : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(GyreBrood.FLARE_REACH + 0.5), Gyre::flaredAt))
         {
-            player.hurtServer(level, damageSources().mobAttack(this), damage);
-            var out = player.position().subtract(center).multiply(1, 0, 1);
+            struck.hurtServer(level, damageSources().mobAttack(this), damage);
+            var out = struck.position().subtract(center).multiply(1, 0, 1);
             out = out.lengthSqr() < 1e-4 ? new Vec3(1, 0, 0) : out.normalize();
-            player.push(out.x * GyreBrood.FLARE_PUSH, GyreBrood.FLARE_LIFT, out.z * GyreBrood.FLARE_PUSH);
-            player.needsSync = true;
+            struck.push(out.x * GyreBrood.FLARE_PUSH, GyreBrood.FLARE_LIFT, out.z * GyreBrood.FLARE_PUSH);
+            struck.needsSync = true;
         }
         playSound(VoidHeartSounds.GYRE_FLARE, 1.8F, 0.9F + random.nextFloat() * 0.15F);
         level.sendParticles(ParticleTypes.END_ROD, center.x, center.y, center.z, 40, 0.6, 0.6, 0.6, 0.25);

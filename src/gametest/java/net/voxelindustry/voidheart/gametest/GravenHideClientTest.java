@@ -4,11 +4,14 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.minecraft.client.CameraType;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
+import net.voxelindustry.voidheart.api.VoidHeartApi;
 import net.voxelindustry.voidheart.common.config.VoidHeartConfig;
 import net.voxelindustry.voidheart.common.content.abomination.Abomination;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationRoster;
@@ -18,12 +21,17 @@ import net.voxelindustry.voidheart.common.content.abomination.graven.GravenHide;
 import net.voxelindustry.voidheart.common.content.abomination.graven.HideRules;
 import net.voxelindustry.voidheart.common.content.rune.Glyph;
 import net.voxelindustry.voidheart.common.content.rune.Rune;
+import net.voxelindustry.voidheart.common.content.rune.Rune.Placement;
+import net.voxelindustry.voidheart.common.content.rune.RuneBalance;
 import net.voxelindustry.voidheart.common.content.rune.RuneCarrier;
 import net.voxelindustry.voidheart.common.content.rune.RuneContent;
+import net.voxelindustry.voidheart.common.content.rune.SlateSize;
 import net.voxelindustry.voidheart.common.content.rune.mark.GravenMarks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
+import net.voxelindustry.voidheart.testmod.TestAddon;
 
+import java.util.List;
 import java.util.UUID;
 
 import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
@@ -31,7 +39,8 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 /**
  * Graven Hide in play, for a survival maker: a creature refuses a mark until its feeder studied the research, then eats one fed by hand, refuses a
  * Heartbreak mark and one more than its size holds. Its hide's weight is held back from its maker's other runes. A Wound mark answers a monster's blow from
- * the hide, paid in the creature's flesh, rests, and never pays below the floor; its maker's own blow gets no answer. Salt, sneaking, scours it out.
+ * the hide, paid in the creature's flesh, rests, and never pays below the floor; its maker's own blow gets no answer. Salt, sneaking, scours it out. An
+ * addon's graven litany is carried by the hide and never answers.
  */
 public class GravenHideClientTest implements FabricClientGameTest
 {
@@ -70,6 +79,7 @@ public class GravenHideClientTest implements FabricClientGameTest
                 feeding(context, server, body);
                 answering(context, server, body);
                 scouring(context, server, body);
+                litany(context, server, body);
                 looks(context, server);
             }
             finally
@@ -186,12 +196,9 @@ public class GravenHideClientTest implements FabricClientGameTest
 
     private static void scouring(ClientGameTestContext context, TestServerContext server, UUID body)
     {
+        standBack(context, server, body);
         server.runOnServer(minecraft ->
         {
-            // The blows knocked it back out of reach
-            var creature = abomination(minecraft, body);
-            creature.snapTo(X + 3, Y, Z, 90, 0);
-            creature.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
             var player = player(minecraft);
             player.getInventory().setItem(0, new ItemStack(VoidHeartItems.SALT, HideRules.SCOUR_SALT + 1));
             player.getInventory().setSelectedSlot(0);
@@ -215,6 +222,54 @@ public class GravenHideClientTest implements FabricClientGameTest
         expect(server.computeOnServer(minecraft -> GravenMarks.hideWeight(minecraft, player(minecraft).getUUID())) == 0, "The maker should bear the weight again");
         waitForClient(context, 40, "The client should see the hide bare again", minecraft -> GravenHide.shown(clientBody(minecraft, body)).isEmpty());
         server.runOnServer(minecraft -> player(minecraft).getInventory().clearContent());
+    }
+
+    /**
+     * An addon's graven litany eaten by a creature: its hide carries it for the addon, which acts on it, only while its maker bears it, and never answers the
+     * mark's trigger.
+     */
+    private static void litany(ClientGameTestContext context, TestServerContext server, UUID body)
+    {
+        var bond = new Rune(SlateSize.LESSER, List.of(new Placement(Glyph.byId(TestAddon.brineGlyph), 0, 0, 0), new Placement(Glyph.TOUCH, 3, 1, 0),
+                new Placement(Glyph.STILL, 0, 2, 0), new Placement(Glyph.WOUND, 3, 3, 0)));
+        standBack(context, server, body);
+        expect(feed(context, server, body, bond), "A creature should eat the Brine Bond from its maker's hand");
+        server.runOnServer(minecraft ->
+        {
+            expect(!VoidHeartApi.runes().carriesLitany(abomination(minecraft, body), TestAddon.brineBond), "A hide should carry no litany its maker never learned");
+            knowledge(minecraft).getCompleted().add(Identifier.fromNamespaceAndPath(TestAddon.MOD_ID, "tide_lore"));
+        });
+        waitFor(context, server, TestAddon.BOND_PERIOD * 3, "The addon should let the creature carrying the Brine Bond breathe under water",
+                minecraft -> abomination(minecraft, body).hasEffect(MobEffects.WATER_BREATHING));
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            var creature = abomination(minecraft, body);
+            expect(VoidHeartApi.runes().carriesLitany(creature, TestAddon.brineBond), "The API should tell the hide carries the Brine Bond");
+            expect(!VoidHeartApi.runes().carriesLitany(player, TestAddon.brineBond), "Its maker should not carry it themselves");
+            int attunement = knowledge(minecraft).getAttunement();
+            knowledge(minecraft).setAttunement(0);
+            boolean unborne = VoidHeartApi.runes().carriesLitany(creature, TestAddon.brineBond);
+            knowledge(minecraft).setAttunement(attunement);
+            expect(!unborne, "A hide should carry no litany its maker no longer bears");
+        });
+
+        var zombie = server.computeOnServer(minecraft ->
+        {
+            var creature = abomination(minecraft, body);
+            var mob = spawn(minecraft, EntityTypes.ZOMBIE, creature.getX(), Y, creature.getZ() + 2.5);
+            mob.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+            mob.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(0);
+            mob.setPersistenceRequired();
+            return mob.getUUID();
+        });
+        context.waitTicks(5);
+        hurtBy(server, body, zombie, 1);
+        // Past the Still glyph's wait, so an answer it held back would have landed
+        context.waitTicks(RuneBalance.STILL_WAIT_TICKS + 4);
+        expect(!server.computeOnServer(minecraft -> living(minecraft, zombie).entityTags().contains(TestAddon.SOAKED)),
+                "A graven litany in a hide should never answer its mark's trigger");
+        server.runOnServer(minecraft -> living(minecraft, zombie).discard());
     }
 
     /**
@@ -303,7 +358,8 @@ public class GravenHideClientTest implements FabricClientGameTest
         int playerMarks = server.computeOnServer(minecraft -> GravenMarks.marks(player(minecraft)).size());
         context.getInput().holdKeyFor(options -> options.keyUse, 40);
         context.waitTicks(3);
-        expect(server.computeOnServer(minecraft -> GravenMarks.marks(player(minecraft)).size()) == playerMarks, "The player should never eat a mark fed to a creature");
+        expect(server.computeOnServer(minecraft -> GravenMarks.marks(player(minecraft)).size()) == playerMarks,
+                "The player should never eat a mark fed to a creature, " + server.computeOnServer(minecraft -> abomination(minecraft, body).distanceTo(player(minecraft))) + " blocks away");
         return server.computeOnServer(minecraft ->
         {
             var held = player(minecraft).getInventory().getItem(0);
@@ -312,6 +368,18 @@ public class GravenHideClientTest implements FabricClientGameTest
             expect(held.is(RuneContent.GRAVEN_MARK) && rune.equals(held.get(VoidHeartDataComponents.RUNE)), "A refused mark should be kept, held " + held);
             return false;
         });
+    }
+
+    /** Stands the creature back in reach, where blows and the salt's burn knock it out of. */
+    private static void standBack(ClientGameTestContext context, TestServerContext server, UUID body)
+    {
+        server.runOnServer(minecraft ->
+        {
+            var creature = abomination(minecraft, body);
+            creature.snapTo(X + 3, Y, Z, 90, 0);
+            creature.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+        });
+        context.waitTicks(5);
     }
 
     private static void aimAt(ClientGameTestContext context, TestServerContext server, UUID body)
