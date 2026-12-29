@@ -101,13 +101,33 @@ public class PilgrimPartyClientTest implements FabricClientGameTest
             expect(old.getMaxHealth() == now, kind + " should have " + now + " health, it has " + old.getMaxHealth());
             old.getAttribute(Attributes.MAX_HEALTH).setBaseValue(660);
             old.setHealth(165);
-            var output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
-            old.saveWithoutId(output);
-            var loaded = type.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
-            loaded.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), output.buildResult()));
-            expect(loaded.getMaxHealth() == now && Math.abs(loaded.getHealth() - now / 4) < 1,
-                    kind + " should load a quarter of " + now + ", it has " + loaded.getHealth() + " of " + loaded.getMaxHealth());
+            loads(level, kind, old, true, now, now / 4);
+            // Never fought, it was saved with its health alone, its max health left out
+            var unfought = type.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+            unfought.setHealth(660);
+            loads(level, kind, unfought, true, now, now);
+            // Saved as it is now, it keeps the health it has
+            var hurt = type.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+            hurt.setHealth(660);
+            loads(level, kind, hurt, false, now, 660);
         });
+    }
+
+    /** Saves a pilgrim, as before they were strengthened or as now, and checks the health it loads with. */
+    private static void loads(ServerLevel level, ShoresPilgrim kind, Pilgrim saved, boolean before, double max, double health)
+    {
+        var output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
+        saved.saveWithoutId(output);
+        var tag = output.buildResult();
+        if (before)
+            tag.remove("stood_at");
+        var attributes = tag.getListOrEmpty("attributes");
+        if (before && saved.getAttribute(Attributes.MAX_HEALTH).getBaseValue() == max)
+            attributes.removeIf(each -> each.asCompound().flatMap(one -> one.getString("id")).orElse("").equals("minecraft:max_health"));
+        var loaded = PilgrimHalls.type(kind).create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        loaded.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), tag));
+        expect(loaded.getMaxHealth() == max && Math.abs(loaded.getHealth() - health) < 1,
+                kind + " should load with " + health + " of " + max + ", it has " + loaded.getHealth() + " of " + loaded.getMaxHealth());
     }
 
     /** A player who stays at its side is driven off by its own move for it. */

@@ -90,6 +90,8 @@ public abstract class Pilgrim extends VoidMonster implements PartyBoss
     public static final ResourceKey<DamageType> RITE = ResourceKey.create(Registries.DAMAGE_TYPE, Identifier.fromNamespaceAndPath(MODID, "pilgrim_rite"));
 
     public static final double HEALTH          = 1800;
+    /** The health every one of them stood at before they were strengthened, when saves didn't say. */
+    private static final double HEALTH_BEFORE  = 660;
     public static final double HEALTH_PER_MATE = 0.5;
     private static final double ARMOR          = 12;
     private static final double TOUGHNESS     = 4;
@@ -922,15 +924,22 @@ public abstract class Pilgrim extends VoidMonster implements PartyBoss
         output.putInt("broken", broken());
         output.putInt("station", station);
         output.putInt("veil_course", veilCourse);
+        output.putDouble("stood_at", health());
     }
 
-    /** Brings one saved when it was weaker up to what it is now, as hurt as it was. */
-    private void rebuild()
+    /**
+     * Brings one saved when it was weaker up to what it is now, as hurt as it was.
+     *
+     * @param stoodAt the health it stood at whole when it was saved
+     */
+    private void rebuild(double stoodAt)
     {
         var health = getAttribute(Attributes.MAX_HEALTH);
-        if (health == null || health.getBaseValue() == health())
+        if (health == null || stoodAt == health())
             return;
-        float share = getHealth() / getMaxHealth();
+        // One nobody had fought yet was saved without its max health, only the health it had
+        health.setBaseValue(stoodAt);
+        float share = Math.min(1, getHealth() / getMaxHealth());
         health.setBaseValue(health());
         setHealth(getMaxHealth() * share);
     }
@@ -939,7 +948,7 @@ public abstract class Pilgrim extends VoidMonster implements PartyBoss
     protected void readAdditionalSaveData(ValueInput input)
     {
         super.readAdditionalSaveData(input);
-        rebuild();
+        rebuild(input.getDoubleOr("stood_at", HEALTH_BEFORE));
         input.read("fight_party", FightParty.CODEC).ifPresent(fightParty::copyFrom);
         dominion = input.getIntOr("dominion", -1);
         entityData.set(DATA_AWAKE, input.getBooleanOr("awake", false));
