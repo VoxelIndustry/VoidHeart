@@ -241,7 +241,7 @@ public final class Verdures
     /** What a patch does as it ticks: creeps on, ripens those round it, climbs, or withers with nothing left for it to be of. */
     static void creep(ServerLevel level, BlockPos pos, BlockState state, RandomSource random)
     {
-        var overgrowth = OvergrowthState.get(level).over(pos);
+        var overgrowth = of(level, pos);
         // What is left of one closed goes as its turn comes
         if (overgrowth == null && OvergrowthState.get(level).turning(pos, level.getGameTime()) != null)
             return;
@@ -261,7 +261,7 @@ public final class Verdures
             creep(level, new Land(level, overgrowth), pos, random);
         if (random.nextFloat() < RIPENS)
             for (var near : BlockPos.betweenClosed(pos.offset(-CREEP, -CREEP, -CREEP), pos.offset(CREEP, CREEP, CREEP)))
-                if (level.isLoaded(near) && random.nextFloat() < EACH_RIPENS)
+                if (level.isLoaded(near) && random.nextFloat() < EACH_RIPENS && !others(level, near, overgrowth))
                     ripen(level, near, overgrowth, level.getBlockState(near));
     }
 
@@ -294,6 +294,15 @@ public final class Verdures
             return level.removeBlock(pos, false);
         sow(level, pos, overgrowth);
         return level.setBlock(pos, VERDURE.defaultBlockState(), there.isAir() ? Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE : Block.UPDATE_CLIENTS | Block.UPDATE_SUPPRESS_DROPS);
+    }
+
+    /** The overgrowth whose Verdure lies at a place: the one its chunk is sown by, however near another stands, or the nearest that reaches there, or null. */
+    private static OvergrowthState.@Nullable Overgrowth of(ServerLevel level, BlockPos pos)
+    {
+        var state = OvergrowthState.get(level);
+        var sown = level.getChunkAt(pos).getAttached(VerdureSown.SOWN);
+        var sower = sown == null ? null : state.founded(sown.from());
+        return sower != null && sower.reaches(pos) ? sower : state.over(pos);
     }
 
     /** Whether another overgrowth's grows in a place's chunk, which keeps this one out: a chunk tells of one strain alone. One gone altogether has no hold on it. */
@@ -340,7 +349,7 @@ public final class Verdures
         while (stands < VerdureSite.TREE_MOST && VerdureBlock.climbs(level.getBlockState(pos.below(stands))))
             stands++;
         var above = pos.above();
-        if (stands >= site.height(overgrowth.tally.stage()) || !level.isEmptyBlock(above) || bare(level, above) || barred(level, above))
+        if (stands >= site.height(overgrowth.tally.stage()) || !level.isEmptyBlock(above) || bare(level, above) || barred(level, above) || others(level, above, overgrowth))
             return false;
         sow(level, above, overgrowth);
         level.setBlock(above, VERDURE.defaultBlockState().setValue(VerdureBlock.STAGE, VerdureBlock.RIPE).setValue(VerdureBlock.PART, Part.CROWN)
@@ -496,7 +505,7 @@ public final class Verdures
     {
         if (!holds(entity))
             return null;
-        var overgrowth = OvergrowthState.get(level).over(entity.blockPosition());
+        var overgrowth = of(level, entity.blockPosition());
         return overgrowth == null ? null : overgrowth.tally.stage();
     }
 
