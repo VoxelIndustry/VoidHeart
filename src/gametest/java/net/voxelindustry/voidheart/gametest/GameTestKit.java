@@ -19,6 +19,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.screen.PinnedPage;
 import net.voxelindustry.voidheart.common.config.VoidHeartConfig;
@@ -35,6 +36,7 @@ import net.voxelindustry.voidheart.common.world.daedalus.DaedalusTheme;
 import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
 
 import java.util.Locale;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
@@ -353,6 +355,27 @@ public final class GameTestKit
     public static void rightClick(ClientGameTestContext context)
     {
         context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+        context.waitTicks(5);
+    }
+
+    /**
+     * Clicks an entity by hand from so far off a point of it, once the client says that is what the player aims at.
+     */
+    public static void clickOn(ClientGameTestContext context, TestServerContext server, Function<MinecraftServer, Vec3> at, Vec3 off, int settleTicks, int button, String what, Predicate<Entity> which)
+    {
+        var point = server.computeOnServer(at::apply);
+        aimFrom(context, server, point.x + off.x, point.y + off.y - EYE_HEIGHT, point.z + off.z, point.x, point.y, point.z, settleTicks);
+        String aimed = "";
+        for (int tick = 0; tick < 40; tick++)
+        {
+            aimed = context.computeOnClient(minecraft -> minecraft.hitResult instanceof EntityHitResult hit ? which.test(hit.getEntity()) ? "" : hit.getEntity().toString()
+                    : minecraft.hitResult == null ? "nothing" : minecraft.hitResult.getType() + " at " + minecraft.hitResult.getLocation());
+            if (aimed.isEmpty())
+                break;
+            context.waitTick();
+        }
+        expect(aimed.isEmpty(), "the player aims at " + aimed + ", not at " + what + " at " + point);
+        context.getInput().pressMouse(button);
         context.waitTicks(5);
     }
 

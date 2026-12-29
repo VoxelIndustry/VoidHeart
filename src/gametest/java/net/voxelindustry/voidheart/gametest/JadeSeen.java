@@ -19,6 +19,8 @@ public final class JadeSeen
     public static volatile net.minecraft.world.item.@Nullable ItemStack brew;
     /** The provider of the held items Jade last drew. */
     public static volatile net.minecraft.resources.@Nullable Identifier heldItems;
+    /** What Jade last said of something of an overgrowth. */
+    public static volatile java.util.List<String> overgrowth = java.util.List.of();
 
     private JadeSeen()
     {
