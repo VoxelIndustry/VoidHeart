@@ -116,6 +116,8 @@ public final class Espaliers
             var strains = strains(overgrowth.strains, seed);
             var out = Vec3.atBottomCenterOf(place).subtract(Vec3.atBottomCenterOf(overgrowth.spot));
             var gathering = new Gathering(arranged(three, strains), strains, Vec3.atBottomCenterOf(place), (float) Math.toDegrees(Math.atan2(-out.x, out.z)), seed);
+            if (overgrowth.gathering != null)
+                scatter(overgrowth);
             overgrowth.gathering = gathering;
             for (int arm = 0; arm < EspalierShape.ARMS; arm++)
                 Changelings.bid(gathering.hosts.get(arm), gathering.lies(arm));

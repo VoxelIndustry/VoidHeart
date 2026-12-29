@@ -15,6 +15,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.animal.rabbit.Rabbit;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.VoidHeart;
@@ -104,7 +105,7 @@ public final class Sleepwalkers
     /** Whether a Suitor may court this creature, wherever it is. */
     static boolean courted(Mob mob)
     {
-        return mob.isAlive() && !mob.isBaby() && !mob.isNoAi() && !holds(mob) && !mob.hasAttached(ChangelingGraft.GRAFT)
+        return mob.isAlive() && !mob.isBaby() && !mob.isNoAi() && !holds(mob) && !mob.hasAttached(ChangelingGraft.GRAFT) && !NuncioBrood.holds(mob)
                 && mob.getBbWidth() <= WIDEST && mob.getBbHeight() <= TALLEST && mob.getNavigation().canNavigateGround()
                 && !mob.is(UNCOURTED)
                 // Whatever of the void walks here serves another power, or its maker
@@ -239,6 +240,9 @@ public final class Sleepwalkers
                     follow(level, mob, walk);
             }
         }
+        // It only comes on by hopping, which its own goals would have it do
+        if (mob instanceof Rabbit && mob.onGround() && mob.getMoveControl().hasWanted())
+            mob.getJumpControl().jump();
         mob.getNavigation().tick();
         mob.getMoveControl().tick();
         mob.getLookControl().tick();

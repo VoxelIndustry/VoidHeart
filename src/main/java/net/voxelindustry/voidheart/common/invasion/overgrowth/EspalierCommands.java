@@ -18,6 +18,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 import static net.minecraft.commands.Commands.literal;
 
@@ -57,14 +58,20 @@ final class EspalierCommands
                 .then(literal("strike").executes(context -> nearest(context, Espalier::strikes)))
                 .then(droop)
                 .then(cut)
-                .then(literal("fall").executes(context -> nearest(context, Espalier::fall)));
+                .then(literal("fall").executes(context -> nearest(context, tree ->
+                {
+                    tree.fall();
+                    return true;
+                })));
     }
 
-    private static void host(Espalier tree, int arm, Consumer<Mob> does)
+    private static boolean host(Espalier tree, int arm, Consumer<Mob> does)
     {
         var host = tree.host(arm);
-        if (host != null)
-            does.accept(host);
+        if (host == null)
+            return false;
+        does.accept(host);
+        return true;
     }
 
     private static int raise(CommandContext<CommandSourceStack> context, Allele temper, boolean grown)
@@ -93,7 +100,7 @@ final class EspalierCommands
         return 1;
     }
 
-    private static int nearest(CommandContext<CommandSourceStack> context, Consumer<Espalier> does)
+    private static int nearest(CommandContext<CommandSourceStack> context, Predicate<Espalier> does)
     {
         var at = context.getSource().getPosition();
         var tree = context.getSource().getLevel().getEntitiesOfClass(Espalier.class, new AABB(at, at).inflate(REACH)).stream().min(Comparator.comparingDouble(one -> one.distanceToSqr(at)));
@@ -102,7 +109,11 @@ final class EspalierCommands
             context.getSource().sendFailure(Component.literal("No Espalier near"));
             return 0;
         }
-        does.accept(tree.get());
+        if (!does.test(tree.get()))
+        {
+            context.getSource().sendFailure(Component.literal("Nothing came of it"));
+            return 0;
+        }
         told(context, "Done");
         return 1;
     }

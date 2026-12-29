@@ -176,7 +176,7 @@ public final class Verdures
         {
             var pos = BlockPos.of(at);
             var state = level.getBlockState(pos);
-            return !state.is(VERDURE) && overgrowth.reaches(pos) && yields(state) && lit(level, pos) && !bare(level, pos) && !barred(level, pos)
+            return !state.is(VERDURE) && overgrowth.reaches(pos) && !others(level, pos, overgrowth) && yields(state) && lit(level, pos) && !bare(level, pos) && !barred(level, pos)
                     && (clings(level, pos) || GlebeContent.isCell(state));
         }
 
@@ -281,7 +281,7 @@ public final class Verdures
             if (!GlebeState.get(level).yieldsTo(level, pos, overgrowth.devours, overgrowth.strains))
                 return false;
         }
-        else if (!there.isAir() && GlebeContent.wildSource(there) == null && !there.is(GlebeContent.HEDGE_CROSS))
+        else if (!there.isAir() && !there.is(GlebeContent.HEDGE_CROSS))
         {
             var chunk = level.getChunkAt(pos);
             chunk.getAttachedOrCreate(VerdureSown.BENEATH).put(pos.immutable(), there);
@@ -294,6 +294,16 @@ public final class Verdures
             return level.removeBlock(pos, false);
         sow(level, pos, overgrowth);
         return level.setBlock(pos, VERDURE.defaultBlockState(), there.isAir() ? Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE : Block.UPDATE_CLIENTS | Block.UPDATE_SUPPRESS_DROPS);
+    }
+
+    /** Whether another overgrowth's grows in a place's chunk, which keeps this one out: a chunk tells of one strain alone. One gone altogether has no hold on it. */
+    private static boolean others(ServerLevel level, BlockPos pos, OvergrowthState.Overgrowth overgrowth)
+    {
+        var sown = level.getChunkAt(pos).getAttached(VerdureSown.SOWN);
+        if (sown == null || sown.from().equals(overgrowth.spot))
+            return false;
+        var state = OvergrowthState.get(level);
+        return state.founded(sown.from()) != null || state.scar(sown.from()) != null;
     }
 
     private static void sow(ServerLevel level, BlockPos pos, OvergrowthState.Overgrowth overgrowth)

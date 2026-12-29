@@ -126,6 +126,9 @@ public class RunnerStretch extends Entity implements Headed
         // A client a moment ahead or behind goes on as it was
         if (DATA_GROWN.equals(key) && (!entityData.get(DATA_GROWS) || Math.abs(grown - entityData.get(DATA_GROWN)) > RunnerRules.PACE * 5))
             grown = entityData.get(DATA_GROWN);
+        // Told after its last length, which was taken for a moment's lag
+        if (DATA_GROWS.equals(key) && !entityData.get(DATA_GROWS))
+            grown = entityData.get(DATA_GROWN);
         if (DATA_WITHERS.equals(key) && (withers == SOUND || Math.abs(withers - entityData.get(DATA_WITHERS)) > 3))
             withers = entityData.get(DATA_WITHERS);
     }

@@ -37,7 +37,7 @@ public class DaughterFlowerRender extends EntityRenderer<DaughterFlower, Daughte
     /** How many filaments stand round its eye, how far out, how long and how steeply, and how much further over it when it is shut. */
     private static final int   THREADS = 13;
     private static final float THREADS_OUT = 5.4F, THREADS_LONG = 8, STANDS = 0.95F, STANDS_SHUT = 1.05F, BENDS = 0.5F;
-    /** How many petals one kind has, how many kinds are shown, and how many ways one hide is painted. */
+    /** How many petals one kind has while there are enough, how many kinds are shown, and how many ways one hide is painted. */
     private static final int   EACH = 5, SHOWN = 8, PAINTED = 2;
     /** How far a blow has its petals draw in, how much of a flinch that takes, and how far they sway, in radians. */
     private static final float DRAWS = 0.4F, DRAWN_BY = 0.25F, SWAYS = 0.025F;
@@ -106,6 +106,7 @@ public class DaughterFlowerRender extends EntityRenderer<DaughterFlower, Daughte
     private static void petals(DaughterFlower flower, State state, float open, float flat, float shut, float partialTicks)
     {
         var kinds = flower.petals();
+        int shown = Math.min(SHOWN, kinds.size());
         int tint = ARGB.linearLerp(state.dried, -1, DRIED), nth = 0, all = 0;
         for (int petals : WhorlShape.PETALS)
             all += petals;
@@ -118,8 +119,8 @@ public class DaughterFlowerRender extends EntityRenderer<DaughterFlower, Daughte
                 if (grown <= 0.05F)
                     continue;
                 // A kind has petals here and there over the whole of it
-                int drawn = Math.floorMod(nth * 7 + state.seed, all), kind = drawn / EACH;
-                var of = kind < Math.min(SHOWN, kinds.size()) ? kinds.get(kind) : null;
+                int drawn = Math.floorMod(nth * 7 + state.seed, all), kind = shown * EACH > all ? drawn * shown / all : drawn / EACH;
+                var of = kind < shown ? kinds.get(kind) : null;
                 float sway = Mth.sin(state.time * 0.045F + nth * 1.7F) * SWAYS * (1 - state.dried) * (shed < 0 ? 1 : 0);
                 var rows = WhorlShape.rows(whorl, petal, open, flat, shut, Mth.smoothstep(grown), shed, sway);
                 int half = WhorlShape.HALF[whorl], length = WhorlShape.LONG[whorl], color = shed < 0 ? tint : ARGB.linearLerp(Mth.clamp(shed / DaughterRules.SHEDS, 0, 1), tint, DRIED);

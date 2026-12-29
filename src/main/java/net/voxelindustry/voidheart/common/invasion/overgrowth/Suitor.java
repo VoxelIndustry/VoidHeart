@@ -333,7 +333,9 @@ public class Suitor extends Mob implements Enemy
             sound(VoidHeartSounds.SUITOR_DUSTS, 0.9F);
         if (about >= SuitorRules.DUSTS)
         {
-            pollen = true;
+            // Another may have been set in its place since
+            var stands = level.getBlockState(plant);
+            pollen = Suitors.bears(stands) && Suitors.plant(stands).equals(after);
             turn(Errand.HOME);
         }
     }

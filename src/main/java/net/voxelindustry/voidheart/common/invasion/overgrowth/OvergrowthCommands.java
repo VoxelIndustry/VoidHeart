@@ -85,7 +85,7 @@ public final class OvergrowthCommands
         var bear = literal("bear");
         for (var yield : YIELDS)
             bear.then(literal(yield.name().toLowerCase(Locale.ROOT)).executes(context -> nearest(context, true, host -> host.modifyAttached(ChangelingGraft.GRAFT,
-                    graft -> new ChangelingGraft(graft.strain().bent(yield), graft.seed(), graft.from(), graft.mood(), graft.since())))));
+                    graft -> new ChangelingGraft(graft.strain().bent(yield), graft.seed(), graft.from(), graft.mood(), graft.since(), graft.rooted())))));
         return literal("overgrowth")
                 .then(literal("changeling")
                         .then(stood("cow", EntityTypes.COW))

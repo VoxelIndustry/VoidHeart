@@ -241,7 +241,10 @@ public class VerdureClientTest implements FabricClientGameTest
     private static void turnsCrops(ClientGameTestContext context, TestServerContext server)
     {
         run(server, "monstrance stage orchard");
+        var weed = POPPY.north(5);
+        server.runOnServer(minecraft -> minecraft.overworld().setBlockAndUpdate(weed, GlebeContent.VOID_WEED.defaultBlockState()));
         run(server, "verdure cover " + REACH);
+        expect(lies(server, weed), "a weed doesn't turn from the Orchard on");
         expect(lies(server, WHEAT) && lies(server, OTHER_WHEAT), "crops don't turn from the Orchard on");
         destroys(server, WHEAT, ItemStack.EMPTY);
         context.waitTicks(3);
@@ -249,6 +252,7 @@ public class VerdureClientTest implements FabricClientGameTest
         expect(server.computeOnServer(minecraft -> at(minecraft, WHEAT).isAir()), "a crop cut free stands there again");
         run(server, "verdure clear");
         expect(server.computeOnServer(minecraft -> at(minecraft, OTHER_WHEAT).is(Blocks.WHEAT) && at(minecraft, OTHER_WHEAT).getValue(CropBlock.AGE) == 5), "a crop it let go isn't as it was");
+        expect(server.computeOnServer(minecraft -> at(minecraft, weed).is(GlebeContent.VOID_WEED)), "a weed it let go didn't come back");
         server.runCommand("kill @e[type=item]");
     }
 

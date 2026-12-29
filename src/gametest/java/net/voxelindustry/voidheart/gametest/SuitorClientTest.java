@@ -60,6 +60,7 @@ public class SuitorClientTest implements FabricClientGameTest
                 fetches(context, server);
                 beatenOpen(context, server);
                 dropsItsCatch(context, server);
+                hops(context, server);
                 pollen(context, server);
                 keptAndWalkedOff(context, server);
                 ledThroughTeeth(context, server);
@@ -239,6 +240,16 @@ public class SuitorClientTest implements FabricClientGameTest
         }), "a blow didn't have it drop its catch: " + told(server));
         waitFor(context, server, 600, () -> "it didn't flee home: " + told(server), minecraft -> one(minecraft, Suitor.class) == null);
         expect(!taken(context, "minecraft:pig"), "a kind it dropped counted");
+        clear(context, server);
+    }
+
+    /** A rabbit gets nowhere but by hopping. */
+    private static void hops(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runCommand("summon rabbit 30 " + G + " 0");
+        context.waitTicks(10);
+        run(server, "suitor kind");
+        waitFor(context, server, 1600, () -> "it never led the rabbit to a pod: " + told(server), minecraft -> pod(minecraft, SleeperPod.Phase.SHUTTING));
         clear(context, server);
     }
 

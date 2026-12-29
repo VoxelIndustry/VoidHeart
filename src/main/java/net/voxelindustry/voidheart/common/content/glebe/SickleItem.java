@@ -7,7 +7,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.Block;
 import net.voxelindustry.voidheart.common.content.glebe.herbal.Herbals;
@@ -52,7 +51,7 @@ public class SickleItem extends LoreItem
             {
                 Verdures.reap(server, pos, context.getPlayer() instanceof ServerPlayer player ? player : null);
                 if (context.getPlayer() != null)
-                    context.getItemInHand().hurtAndBreak(1, context.getPlayer(), EquipmentSlot.MAINHAND);
+                    context.getItemInHand().hurtAndBreak(1, context.getPlayer(), context.getHand().asEquipmentSlot());
             }
             return InteractionResult.SUCCESS;
         }
@@ -111,7 +110,7 @@ public class SickleItem extends LoreItem
         if (context.getPlayer() instanceof ServerPlayer player)
             Herbals.cut(player, genome, origin);
         if (context.getPlayer() != null)
-            context.getItemInHand().hurtAndBreak(1, context.getPlayer(), EquipmentSlot.MAINHAND);
+            context.getItemInHand().hurtAndBreak(1, context.getPlayer(), context.getHand().asEquipmentSlot());
         return InteractionResult.SUCCESS;
     }
 

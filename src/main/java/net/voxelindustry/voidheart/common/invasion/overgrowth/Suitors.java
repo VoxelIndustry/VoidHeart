@@ -8,6 +8,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
+import net.minecraft.util.Util;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -94,16 +95,17 @@ public final class Suitors
         double reach = overgrowth.spread + SuitorRules.PAST;
         var near = level.getEntitiesOfClass(Mob.class, new AABB(overgrowth.spot).inflate(reach), mob ->
         {
-            if (mob.position().subtract(spot).horizontalDistance() > reach || !Sleepwalkers.courted(mob))
+            if (mob.position().subtract(spot).horizontalDistance() > reach || !Sleepwalkers.courted(mob) || courtedAlready(overgrowth, mob))
                 return false;
             var kind = Sleepwalkers.kind(mob);
             return quarry == SuitorRules.Quarry.KIND ? !overgrowth.tally.has(kind) && !sought.contains(kind) : overgrowth.tally.has(kind) && Changelings.takes(mob);
         });
         near.sort(Comparator.comparingDouble(mob -> mob.position().distanceToSqr(spot)));
+        // The nearest may all be shut in, so some of those further off are tried each time
+        if (near.size() > TRIED)
+            Util.shuffle(near.subList(TRIED / 2, near.size()), level.getRandom());
         for (var mob : near.subList(0, Math.min(TRIED, near.size())))
         {
-            if (courtedAlready(overgrowth, mob))
-                continue;
             var way = Sleepwalkers.wayTo(level, mob);
             if (way == null)
                 continue;
@@ -113,7 +115,7 @@ public final class Suitors
         return false;
     }
 
-    private static boolean courtedAlready(OvergrowthState.Overgrowth overgrowth, Mob mob)
+    static boolean courtedAlready(OvergrowthState.Overgrowth overgrowth, Mob mob)
     {
         return overgrowth.out.stream().anyMatch(suitor -> suitor.sought() == mob);
     }
@@ -154,7 +156,7 @@ public final class Suitors
         return state.is(POLLEN);
     }
 
-    private static KindTally.Kind plant(BlockState state)
+    static KindTally.Kind plant(BlockState state)
     {
         return Monstrances.plant(BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString());
     }

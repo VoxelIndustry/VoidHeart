@@ -198,7 +198,7 @@ final class Autumns
                 return false;
         long now = level.getGameTime();
         // One that came to be since has nothing to do with it
-        return nearest.since(now, at) >= 0 && (nearest.running(now) || graft.since() <= nearest.began + AutumnRules.arrives(nearest.distance(at)) + LATE);
+        return nearest.since(now, at) >= 0 && (nearest.running(now) || graft.rooted() <= nearest.began + AutumnRules.arrives(nearest.distance(at)) + LATE);
     }
 
     /** Has one be so far along for review, and stay so. */

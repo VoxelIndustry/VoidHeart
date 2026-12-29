@@ -42,7 +42,7 @@ final class SuitorCommands
         return suitor
                 .then(literal("here").executes(context -> OvergrowthCommands.monstrance(context, (level, overgrowth) ->
                 {
-                    var mob = nearest(context, Mob.class, Sleepwalkers::courted);
+                    var mob = nearest(context, Mob.class, near -> Sleepwalkers.courted(near) && !Suitors.courtedAlready(overgrowth, near));
                     var way = mob == null ? null : Sleepwalkers.wayTo(level, mob);
                     if (way == null)
                         told(context, mob == null ? "Nothing near that one courts" : "It is shut in");

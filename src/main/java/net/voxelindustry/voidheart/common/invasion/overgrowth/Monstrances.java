@@ -91,7 +91,7 @@ public final class Monstrances
         long now = level.getGameTime(), missed = now - overgrowth.seen;
         overgrowth.seen = now;
         state.setDirty();
-        if (missed > MISSED)
+        if (missed > MISSED && !overgrowth.held)
             catchUp(level, overgrowth, missed);
         if (overgrowth.daughter != null)
         {

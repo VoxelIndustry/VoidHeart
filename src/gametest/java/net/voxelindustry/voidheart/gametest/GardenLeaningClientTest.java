@@ -17,6 +17,7 @@ import net.voxelindustry.voidheart.common.content.glebe.Leaning;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.stream.IntStream;
 import java.util.Locale;
 
 import static net.voxelindustry.voidheart.common.content.glebe.Allele.*;
@@ -227,15 +228,18 @@ public class GardenLeaningClientTest implements FabricClientGameTest
         aimFrom(context, server, fruit.x + 0.5, CELL, fruit.z + 4, fruit.x + 1.5, CELL + 0.5, fruit.z, 40);
         hold(context, server, 0);
         context.waitTicks(20);
+        waitForClient(context, 400, "hardly an eye opened round the fruit", minecraft -> near.stream().filter(at -> LidRender.at(at) != null).count() > 2);
         var before = context.computeOnClient(minecraft -> near.stream().map(LidRender::at).toList());
         hold(context, server, Leaning.STEPS);
-        context.waitTicks(20);
-        var after = context.computeOnClient(minecraft -> near.stream().map(LidRender::at).toList());
-        int moved = 0;
-        for (int i = 0; i < near.size(); i++)
-            if (before.get(i) != null && after.get(i) != null && before.get(i).distanceTo(after.get(i)) > 0.03)
-                moved++;
-        expect(moved > 1, "only " + moved + " eyes went with their fruit as it bowed");
+        try
+        {
+            context.waitFor(minecraft -> IntStream.range(0, near.size()).filter(i -> before.get(i) != null && LidRender.at(near.get(i)) != null
+                    && before.get(i).distanceTo(LidRender.at(near.get(i))) > 0.03).count() > 1, 200);
+        }
+        catch (AssertionError late)
+        {
+            throw new AssertionError("hardly an eye went with its fruit as it bowed: from " + before + " to " + context.computeOnClient(minecraft -> near.stream().map(LidRender::at).toList()), late);
+        }
         context.waitTicks(60);
         context.takeScreenshot("leaning-lids");
     }

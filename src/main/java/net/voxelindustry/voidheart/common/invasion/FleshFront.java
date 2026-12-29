@@ -80,7 +80,7 @@ public final class FleshFront
 
         public float distance(int x, int z)
         {
-            float plain = Mth.sqrt(x * x + z * z);
+            float plain = Mth.sqrt((float) ((double) x * x + (double) z * z));
             if (plain == 0)
                 return 0;
             float angle = (float) Math.atan2(z, x);

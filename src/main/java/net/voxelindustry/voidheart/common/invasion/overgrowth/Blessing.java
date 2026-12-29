@@ -186,7 +186,7 @@ public final class Blessing
         if (!living.isAlive() || living.isInvulnerable() || living.isSpectator() || RuneAllies.allied(level, lender.getUUID(), living))
             return false;
         // Whom the overgrowth spares keeps its peace through them too
-        boolean its = Changelings.asleep(living) || living instanceof Nuncio || living instanceof Espalier || living instanceof Suitor;
+        boolean its = Changelings.asleep(living) && !lent(living) || living instanceof Nuncio || living instanceof Espalier || living instanceof Suitor;
         if (its && OvergrowthTruce.get(level).spares(lender.getUUID()))
             return false;
         boolean fought = living == lender.getLastHurtMob() && lender.tickCount - lender.getLastHurtMobTimestamp() < BlessingRules.GRUDGE
