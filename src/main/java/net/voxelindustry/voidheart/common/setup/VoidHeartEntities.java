@@ -145,6 +145,7 @@ public class VoidHeartEntities
     public static EntityType<net.voxelindustry.voidheart.common.content.mob.Pendulum> PENDULUM;
     public static EntityType<net.voxelindustry.voidheart.common.content.underway.convoy.ArmoredConvoy> ARMORED_CONVOY;
     public static EntityType<net.voxelindustry.voidheart.common.content.atelier.mess.KernacianMess> KERNACIAN_MESS;
+    public static EntityType<net.voxelindustry.voidheart.common.content.atelier.mess.AtelierGun> ATELIER_GUN;
     public static EntityType<Treant> TREANT;
     public static EntityType<UnderwayKeyEntity> UNDERWAY_KEY;
     public static EntityType<SentinelEye> SENTINEL_EYE;
@@ -1073,6 +1074,14 @@ public class VoidHeartEntities
                 .clientTrackingRange(10)
                 .updateInterval(1));
         FabricDefaultAttributeRegistry.register(KERNACIAN_MESS, net.voxelindustry.voidheart.common.content.atelier.mess.KernacianMess.createAttributes());
+        // Never moves once it is out: its line and its age are synced in its data
+        ATELIER_GUN = register("atelier_gun", EntityType.Builder.<net.voxelindustry.voidheart.common.content.atelier.mess.AtelierGun>of(
+                        net.voxelindustry.voidheart.common.content.atelier.mess.AtelierGun::new, MobCategory.MISC)
+                .sized(0.5F, 0.5F)
+                .clientTrackingRange(10)
+                .updateInterval(20)
+                .noSave()
+                .noSummon());
     }
 
     private static void registerMarionettes()

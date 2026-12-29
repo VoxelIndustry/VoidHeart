@@ -67,6 +67,9 @@ public final class ArmorBalance
     public static final float  REFILL_UNDER_FIRE     = 1 / 3F;
     /** Guess: the share of each blow the frame itself takes, once armour and enchantments have had it and before the socketed apparatus. */
     public static final float  GUARD_SHARE           = 0.5F;
+    /** Guess: the share it takes of a blow that rends frames, and the share of such a blow past its threshold the ablative plating catches. */
+    public static final float  RENT_GUARD_SHARE      = 0.1F;
+    public static final float  RENT_PLATING_SHARE    = 0.2F;
     /** Guess: what each point of a blow the frame takes costs it. */
     public static final long   GUARD_DRAIN_PER_POINT = 300;
     /**

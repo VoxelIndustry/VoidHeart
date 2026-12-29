@@ -62,6 +62,7 @@ final class AtelierCommands
                         .then(literal("slay").executes(context -> mess(context, "slay")))
                         .then(literal("reset").executes(context -> mess(context, "reset")))
                         .then(literal("cut").executes(context -> mess(context, "cut")))
+                        .then(literal("guns").executes(context -> mess(context, "guns")))
                         .then(literal("spin").executes(context -> mess(context, "spin")))
                         .then(literal("hammer").executes(context -> mess(context, "hammer")))
                         .then(literal("arbalest").executes(context -> mess(context, "arbalest")))
@@ -114,7 +115,7 @@ final class AtelierCommands
 
     /**
      * Works the atelier's Mess for review: stands a fresh one dormant, wakes it, brings it to half health, slays it, or puts it back dormant
-     * with the star chart relaid; or has it strike at once with its swords, hammer or arbalest, or leap.
+     * with the star chart relaid; or has it strike at once with its swords, hammer or arbalest, or leap, or the hall's guns come out.
      */
     private static int mess(CommandContext<CommandSourceStack> context, String what) throws CommandSyntaxException
     {
@@ -176,6 +177,7 @@ final class AtelierCommands
                 yield true;
             }
             case "cut" -> mess.perform(MessTactics.Action.TWIN_CUT);
+            case "guns" -> mess.worksGuns() && mess.volley(level) > 0;
             case "spin" -> mess.perform(MessTactics.Action.SPIN_CUT);
             case "hammer" -> mess.perform(MessTactics.Action.HAMMER);
             case "arbalest" -> mess.perform(MessTactics.Action.ARBALEST);
@@ -184,7 +186,7 @@ final class AtelierCommands
         };
         if (!done)
         {
-            context.getSource().sendFailure(Component.literal("The Kernacian Mess can't " + what + " now: it strikes only at a player in survival, and fires its beam only with its chest open"));
+            context.getSource().sendFailure(Component.literal("The Kernacian Mess can't " + what + " now: it strikes only at a player in survival, fires its beam only with its chest open, and has the hall's guns out only while it fights"));
             return 0;
         }
         context.getSource().sendSuccess(() -> Component.literal("The Kernacian Mess: " + what), true);

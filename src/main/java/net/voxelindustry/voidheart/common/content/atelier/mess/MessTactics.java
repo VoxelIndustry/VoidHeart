@@ -95,14 +95,48 @@ public final class MessTactics
         return Action.STALKING;
     }
 
+    /**
+     * What follows a blow in its chain. It goes on while its target keeps near: mostly with another cut, with the hammer on every third blow and to
+     * finish, never twice running, and with a spin instead once others are at its back, which always ends it.
+     *
+     * @param done     the blow just struck
+     * @param link     its place in the chain, from 0
+     * @param distance how far off its target is now
+     * @return the next blow, or {@link Action#STALKING} if the chain is over
+     */
+    public static Action follow(Action done, int link, double distance, boolean targetOnFloor, boolean coreOpen, boolean surrounded)
+    {
+        int next = link + 1, most = coreOpen ? CHAIN_MOST_BARE : CHAIN_MOST;
+        if (done != Action.TWIN_CUT && done != Action.HAMMER || next >= most || !targetOnFloor || distance > CHAIN_REACH)
+            return Action.STALKING;
+        if (surrounded)
+            return Action.SPIN_CUT;
+        boolean hammersNow = next == most - 1 || next % 3 == 2;
+        if (hammersNow && done != Action.HAMMER && distance >= HAMMER_MIN && distance <= HAMMER_MAX)
+            return Action.HAMMER;
+        return Action.TWIN_CUT;
+    }
+
+    /** @return whether a cut in a chain is struck backhand, its swords crossing in from where the cut before left them spread */
+    public static boolean isBackhand(int link)
+    {
+        return link % 2 == 1;
+    }
+
     /** @return how long an action winds up before it strikes, or for a crouch before it leaps: shorter once its core is bare */
     public static int windup(Action action, boolean coreOpen)
     {
+        return windup(action, coreOpen, false);
+    }
+
+    /** @param linked whether it follows another blow in a chain, which winds up far quicker than a first */
+    public static int windup(Action action, boolean coreOpen, boolean linked)
+    {
         int full = switch (action)
         {
-            case TWIN_CUT -> TWIN_CUT_WINDUP;
-            case SPIN_CUT -> SPIN_WINDUP;
-            case HAMMER -> HAMMER_WINDUP;
+            case TWIN_CUT -> linked ? TWIN_CUT_LINKED : TWIN_CUT_WINDUP;
+            case SPIN_CUT -> linked ? SPIN_LINKED : SPIN_WINDUP;
+            case HAMMER -> linked ? HAMMER_LINKED : HAMMER_WINDUP;
             case ARBALEST -> ARBALEST_AIM;
             case CROUCH -> LEAP_CROUCH;
             default -> 0;
@@ -118,12 +152,18 @@ public final class MessTactics
 
     public static int duration(Action action, boolean coreOpen)
     {
+        return duration(action, coreOpen, false);
+    }
+
+    /** @return how long an action holds it if nothing follows it in a chain */
+    public static int duration(Action action, boolean coreOpen, boolean linked)
+    {
         return switch (action)
         {
             case WAKING -> WAKE_TICKS;
-            case TWIN_CUT -> windup(action, coreOpen) + TWIN_CUT_SECOND_BLADE + TWIN_CUT_RECOVER;
-            case SPIN_CUT -> windup(action, coreOpen) + SPIN_TICKS + SPIN_RECOVER;
-            case HAMMER -> windup(action, coreOpen) + HAMMER_RECOVER;
+            case TWIN_CUT -> windup(action, coreOpen, linked) + TWIN_CUT_SECOND_BLADE + TWIN_CUT_RECOVER;
+            case SPIN_CUT -> windup(action, coreOpen, linked) + SPIN_TICKS + SPIN_RECOVER;
+            case HAMMER -> windup(action, coreOpen, linked) + HAMMER_RECOVER;
             case ARBALEST -> windup(action, coreOpen) + ARBALEST_RECOVER;
             case CROUCH -> windup(action, coreOpen);
             case LEAP -> LEAP_FLIGHT;
@@ -132,6 +172,12 @@ public final class MessTactics
             case BEAM -> VoidFireBeam.CHARGE_TICKS + VoidFireBeam.FIRE_TICKS;
             default -> 0;
         };
+    }
+
+    /** @return how long into a blow the next of its chain may begin: a cut's once both blades are through, a hammer's once its ring has run out */
+    public static int linksAt(Action action, boolean coreOpen, boolean linked)
+    {
+        return windup(action, coreOpen, linked) + (action == Action.TWIN_CUT ? TWIN_CUT_SECOND_BLADE + TWIN_CUT_GAP : HAMMER_RECOVER);
     }
 
     /**

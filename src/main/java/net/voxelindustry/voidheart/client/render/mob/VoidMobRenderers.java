@@ -155,6 +155,7 @@ public final class VoidMobRenderers
         ModelLayerRegistry.registerModelLayer(PendulumModel.LAYER, PendulumModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(PendulumModel.WINCH, PendulumModel::createWinchLayer);
         ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.render.atelier.KernacianMessModel.LAYER, net.voxelindustry.voidheart.client.render.atelier.KernacianMessModel::createBodyLayer);
+        ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.render.atelier.AtelierGunModel.LAYER, net.voxelindustry.voidheart.client.render.atelier.AtelierGunModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.render.atelier.MessWreckModel.BULWARK, net.voxelindustry.voidheart.client.render.atelier.MessWreckModel::createBulwark);
         ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.render.atelier.MessWreckModel.SAPPER, net.voxelindustry.voidheart.client.render.atelier.MessWreckModel::createSapper);
         ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.render.atelier.MessWreckModel.BOMBARD, net.voxelindustry.voidheart.client.render.atelier.MessWreckModel::createBombard);
@@ -290,6 +291,7 @@ public final class VoidMobRenderers
         EntityRenderers.register(VoidHeartEntities.ARMORED_CONVOY, ArmoredConvoyRender::new);
         EntityRenderers.register(net.voxelindustry.voidheart.common.content.underway.UnderwayTools.JAMMING_SPOOL_ENTITY, net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
         EntityRenderers.register(VoidHeartEntities.KERNACIAN_MESS, net.voxelindustry.voidheart.client.render.atelier.KernacianMessRender::new);
+        EntityRenderers.register(VoidHeartEntities.ATELIER_GUN, net.voxelindustry.voidheart.client.render.atelier.AtelierGunRender::new);
         EntityRenderers.register(VoidHeartEntities.TREANT, TreantRender::new);
         EntityRenderers.register(VoidHeartEntities.MARIONETTE_SOLDIER,
                 context -> new MarionetteRender<>(context, MarionetteSoldierModel.LAYER, MarionetteSoldierModel::new, "marionette_soldier", 0.4F));

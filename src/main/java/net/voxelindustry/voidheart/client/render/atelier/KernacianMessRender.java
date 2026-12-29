@@ -157,6 +157,8 @@ public class KernacianMessRender extends MobRenderer<KernacianMess, KernacianMes
         super.extractRenderState(mess, state, partialTicks);
         state.action = mess.action();
         state.actionTicks = mess.tickCount - mess.actionSeenAt + partialTicks;
+        state.link = mess.link();
+        state.linkedFrom = mess.linkedFrom;
         state.reloadTicks = mess.reloadTicks();
         var origin = mess.getPosition(partialTicks);
         state.spot = mess.spot().subtract(origin);
@@ -182,9 +184,9 @@ public class KernacianMessRender extends MobRenderer<KernacianMess, KernacianMes
         state.coreOpen = mess.coreOpen();
         state.iris = mess.iris(partialTicks);
         state.venting = mess.venting() / (float) VENTING_TICKS;
-        state.cutWindup = MessTactics.windup(Action.TWIN_CUT, state.coreOpen);
-        state.hammerWindup = MessTactics.windup(Action.HAMMER, state.coreOpen);
-        state.spinWindup = MessTactics.windup(Action.SPIN_CUT, state.coreOpen);
+        state.cutWindup = MessTactics.windup(Action.TWIN_CUT, state.coreOpen, state.link > 0);
+        state.hammerWindup = MessTactics.windup(Action.HAMMER, state.coreOpen, state.link > 0);
+        state.spinWindup = MessTactics.windup(Action.SPIN_CUT, state.coreOpen, state.link > 0);
         state.crouchTicks = MessTactics.windup(Action.CROUCH, state.coreOpen);
         state.heat = heat(state, mess.tickCount - mess.cooledSeenAt + partialTicks);
         state.swish = state.action == Action.TWIN_CUT || state.action == Action.SPIN_CUT ? swish(state) : new float[0][][];
@@ -295,6 +297,8 @@ public class KernacianMessRender extends MobRenderer<KernacianMess, KernacianMes
     private float[][][] swish(KernacianMessRenderState state)
     {
         past.action = state.action;
+        past.link = state.link;
+        past.linkedFrom = state.linkedFrom;
         past.cutWindup = state.cutWindup;
         past.spinWindup = state.spinWindup;
         past.coreOpen = state.coreOpen;
