@@ -44,9 +44,6 @@ public class GlebeMutagenClientTest implements FabricClientGameTest
     private static final Genome MOTHER = Genome.pure(CARPET, RUNNER, LIGHT, NOTHING, INERT, YIELDS, DRIFTING);
     private static final Genome FATHER = Genome.pure(CARPET, RUNNER, WATER, NOTHING, INERT, YIELDS, FIXED);
 
-    // Too heavy for any other mutagen to be sure of it
-    private static final Genome HEAVY  = Genome.pure(CANOPY, SPORE, CARRION, SAP, THORNED, OVERGROWS, WILD);
-
     private static final BlockPos BENCH   = new BlockPos(0, FLAT_FEET, 3);
     private static final BlockPos WELL    = new BlockPos(4, FLAT_FEET - 3, 8);
     private static final BlockPos FURNACE = new BlockPos(4, FLAT_FEET, 8);
@@ -143,35 +140,6 @@ public class GlebeMutagenClientTest implements FabricClientGameTest
                 expect(tile.getItem(GraftingBenchTile.MUTAGEN).isEmpty(), "the graft didn't spend the strand");
             });
             context.takeScreenshot("glebe-mutagen-strand-grafted");
-
-            // Fallow Salt leaves a child Barren however heavy its parents, and the bench takes no such child for a parent
-            for (int round = 0; round < 4; round++)
-            {
-                server.runOnServer(minecraft ->
-                {
-                    var tile = tile(minecraft);
-                    tile.setItem(GraftingBenchTile.MOTHER, ScionItem.of(HEAVY));
-                    tile.setItem(GraftingBenchTile.FATHER, ScionItem.of(HEAVY));
-                    tile.setItem(GraftingBenchTile.OUTPUT, ItemStack.EMPTY);
-                    tile.setItem(GraftingBenchTile.MUTAGEN, new ItemStack(GlebeContent.FALLOW_SALT));
-                    tile.receive(EssenceRegistry.OFFERING, GlebeBalance.GRAFT_OFFERING);
-                });
-                waitFor(context, server, GlebeBalance.GRAFT_TICKS + 40, "no graft came out with the Fallow Salt", minecraft ->
-                        !tile(minecraft).getItem(GraftingBenchTile.OUTPUT).isEmpty());
-                server.runOnServer(minecraft ->
-                {
-                    var tile = tile(minecraft);
-                    var output = tile.getItem(GraftingBenchTile.OUTPUT);
-                    var child = ScionItem.genome(output);
-                    expect(child.equals(HEAVY.bent(BARREN)), "the Fallow Salt missed or changed more than the Steadiness: " + child);
-                    expect(tile.getItem(GraftingBenchTile.MUTAGEN).isEmpty(), "the graft didn't spend the Fallow Salt");
-                    expect(!tile.canPlaceItem(GraftingBenchTile.MOTHER, output), "a hopper may lay a Barren scion as a parent");
-                    var menu = (GraftingBenchMenu) player(minecraft).containerMenu;
-                    expect(!menu.slots.get(GraftingBenchTile.FATHER).mayPlace(output), "the screen takes a Barren scion as a parent");
-                });
-            }
-            context.waitTicks(3);
-            context.takeScreenshot("glebe-mutagen-fallow-salt");
             context.runOnClient(minecraft -> minecraft.gui.setScreen(null));
 
             // A scion burnt on void energy leaves Rogation Ash
@@ -189,8 +157,6 @@ public class GlebeMutagenClientTest implements FabricClientGameTest
 
             expect(server.computeOnServer(minecraft -> minecraft.getRecipeManager().byKey(ResourceKey.create(Registries.RECIPE,
                     Identifier.fromNamespaceAndPath(MODID, "athanor/sour_sap"))).isPresent()), "the Sour Sap brew isn't loaded");
-            expect(server.computeOnServer(minecraft -> minecraft.getRecipeManager().byKey(ResourceKey.create(Registries.RECIPE,
-                    Identifier.fromNamespaceAndPath(MODID, "shatterforge/fallow_salt_from_salt"))).isPresent()), "the Fallow Salt recipe isn't loaded");
         }
     }
 

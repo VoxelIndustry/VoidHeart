@@ -14,6 +14,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.voxelindustry.voidheart.common.content.glebe.Allele;
+import net.voxelindustry.voidheart.common.content.glebe.Alleles;
 import net.voxelindustry.voidheart.common.content.glebe.Bower;
 import net.voxelindustry.voidheart.common.content.glebe.BowerGarden;
 import net.voxelindustry.voidheart.common.content.glebe.CellTempers;
@@ -24,9 +25,6 @@ import net.voxelindustry.voidheart.common.content.glebe.GlebeCreeperBlock;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeStalkBlock;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeState;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeTrunkBlock;
-import net.voxelindustry.voidheart.common.content.glebe.Leaning;
-import net.voxelindustry.voidheart.common.content.glebe.LeaningPatches;
-import net.voxelindustry.voidheart.common.content.glebe.Lids;
 import net.voxelindustry.voidheart.common.content.glebe.Locus;
 
 import java.util.ArrayList;
@@ -92,11 +90,6 @@ public class GlebePerformanceClientTest implements FabricClientGameTest
                 context.takeScreenshot("glebe-performance-grown");
                 log(context, "bare ground: " + bare);
                 log(context, "ripe glebe: " + grown);
-                bow(server);
-                context.waitTicks(20);
-                var bowed = measure(context, world);
-                context.takeScreenshot("glebe-performance-bowed");
-                log(context, "ripe glebe bowing to its middle: " + bowed);
                 layered(context, server);
                 storeyed(context, server);
                 bowers(context, server);
@@ -191,18 +184,6 @@ public class GlebePerformanceClientTest implements FabricClientGameTest
         });
     }
 
-    /** Has the whole field bow as far as a garden does, which every chunk of it is drawn anew for. */
-    private static void bow(TestServerContext server)
-    {
-        server.runOnServer(minecraft ->
-        {
-            var patch = new LeaningPatches.Patch(Leaning.STEPS, BlockPos.asLong(X0 + SIZE / 2, FLAT_FEET, Z0 + SIZE / 2));
-            for (int x = X0 >> 4; x <= X0 + SIZE >> 4; x++)
-                for (int z = Z0 >> 4; z <= Z0 + SIZE >> 4; z++)
-                    minecraft.overworld().getChunk(x, z).setAttached(LeaningPatches.Attached.SHOWN, new LeaningPatches(List.of(patch, patch, patch, patch)));
-        });
-    }
-
     /** Tells the clients a temper for every cell laid, in patches, since no planting stands behind these to tell theirs. */
     private static void mark(ServerLevel level)
     {
@@ -213,7 +194,7 @@ public class GlebePerformanceClientTest implements FabricClientGameTest
             var temper = tempers.get(((at.getX() - X0) / 5 + (at.getZ() - Z0) / 5) % tempers.size());
             if (level.getBlockState(at).hasProperty(GlebeCellBlock.FEED) && temper != Allele.INERT)
                 shown.computeIfAbsent(ChunkPos.containing(at), _ -> new Int2IntOpenHashMap())
-                        .put(CellTempers.key(at.getX(), at.getY(), at.getZ()), CellTempers.pack(temper, Lids.NONE));
+                        .put(CellTempers.key(at.getX(), at.getY(), at.getZ()), Alleles.rawId(temper));
         }
         shown.forEach((chunk, cells) -> level.getChunk(chunk.x(), chunk.z()).setAttached(CellTempers.Attached.SHOWN, new CellTempers(cells)));
     }
