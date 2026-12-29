@@ -35,6 +35,8 @@ class ResearchMapPlanTest
     private static final int STRESS_UNEVEN = STRESS_SEEDS / 8;
 
     private static final Map<String, ResearchMapPlan> STRESS_PLANS = new HashMap<>();
+    /** Each of {@link #trees()} laid out once for every test that reads it, by its name there. */
+    private static final Map<String, ResearchMapPlan> TREE_PLANS = new HashMap<>();
 
     static Stream<Arguments> trees()
     {
@@ -46,6 +48,11 @@ class ResearchMapPlanTest
     static Stream<Arguments> stressSizes()
     {
         return Stream.of(Arguments.of(40), Arguments.of(140));
+    }
+
+    private static ResearchMapPlan treePlan(String name, TreeMap<Identifier, Research> tree)
+    {
+        return TREE_PLANS.computeIfAbsent(name, key -> ResearchMapPlan.plan(tree, ResearchTrees.frame()));
     }
 
     private static ResearchMapPlan stressPlan(int more, long seed)
@@ -101,7 +108,7 @@ class ResearchMapPlanTest
     @MethodSource("trees")
     void nodesNeverOverlap(String name, TreeMap<Identifier, Research> tree)
     {
-        var plan = ResearchMapPlan.plan(tree, ResearchTrees.frame());
+        var plan = treePlan(name, tree);
         var ids = new ArrayList<>(tree.keySet());
         for (int a = 0; a < ids.size(); a++)
         {
@@ -118,7 +125,7 @@ class ResearchMapPlanTest
     @MethodSource("trees")
     void namesNeverCoverNodesOrEachOther(String name, TreeMap<Identifier, Research> tree)
     {
-        var plan = ResearchMapPlan.plan(tree, ResearchTrees.frame());
+        var plan = treePlan(name, tree);
         plan.names().forEach((constellation, label) ->
         {
             plan.nodes().forEach((id, node) -> assertThat(overlaps(label, node)).as("%s name over %s", constellation, id).isFalse());
@@ -134,7 +141,7 @@ class ResearchMapPlanTest
     @MethodSource("trees")
     void branchesNeverCross(String name, TreeMap<Identifier, Research> tree)
     {
-        var plan = ResearchMapPlan.plan(tree, ResearchTrees.frame());
+        var plan = treePlan(name, tree);
         assertThat(ResearchMapMeasure.crossings(plan, tree)).isEmpty();
     }
 
@@ -142,7 +149,7 @@ class ResearchMapPlanTest
     @MethodSource("trees")
     void branchesNeverRunUnderAnotherResearch(String name, TreeMap<Identifier, Research> tree)
     {
-        var plan = ResearchMapPlan.plan(tree, ResearchTrees.frame());
+        var plan = treePlan(name, tree);
         for (var link : plan.links())
         {
             if (!ResearchMapMeasure.isBranch(plan, link))
@@ -161,7 +168,7 @@ class ResearchMapPlanTest
     @MethodSource("trees")
     void namesNeverCoverBranches(String name, TreeMap<Identifier, Research> tree)
     {
-        var plan = ResearchMapPlan.plan(tree, ResearchTrees.frame());
+        var plan = treePlan(name, tree);
         plan.names().forEach((constellation, label) ->
         {
             for (var link : plan.links())
@@ -183,7 +190,7 @@ class ResearchMapPlanTest
     @MethodSource("trees")
     void researchesAreSpreadEvenly(String name, TreeMap<Identifier, Research> tree)
     {
-        var plan = ResearchMapPlan.plan(tree, ResearchTrees.frame());
+        var plan = treePlan(name, tree);
         assertThat(ResearchMapMeasure.softFaults(plan)).isEmpty();
     }
 
@@ -192,7 +199,7 @@ class ResearchMapPlanTest
     @MethodSource("trees")
     void everyBranchIsOneCurve(String name, TreeMap<Identifier, Research> tree)
     {
-        var plan = ResearchMapPlan.plan(tree, ResearchTrees.frame());
+        var plan = treePlan(name, tree);
         for (var link : plan.links())
             assertThat(ResearchMapMeasure.sharpestTurn(link)).as("sharpest turn along the branch to %s", link.child()).isLessThan(12);
     }
@@ -202,7 +209,7 @@ class ResearchMapPlanTest
     @MethodSource("trees")
     void branchesLeaveTheEyeStraightOut(String name, TreeMap<Identifier, Research> tree)
     {
-        var plan = ResearchMapPlan.plan(tree, ResearchTrees.frame());
+        var plan = treePlan(name, tree);
         for (var link : plan.links())
         {
             if (link.parent() != null)
@@ -239,7 +246,7 @@ class ResearchMapPlanTest
     void nothingEntersTheEye(String name, TreeMap<Identifier, Research> tree)
     {
         var frame = ResearchTrees.frame();
-        var plan = ResearchMapPlan.plan(tree, frame);
+        var plan = treePlan(name, tree);
         plan.nodes().forEach((id, node) -> assertThat(touchesEye(frame, node.x() - NODE / 2D, node.y() - NODE / 2D, NODE, NODE)).as("%s on the eye", id).isFalse());
         plan.names().forEach((constellation, label) ->
                 assertThat(touchesEye(frame, label.x(), label.y(), label.width(), label.height())).as("%s name on the eye", constellation).isFalse());
@@ -250,7 +257,7 @@ class ResearchMapPlanTest
     void boundsHoldTheWholeMap(String name, TreeMap<Identifier, Research> tree)
     {
         var frame = ResearchTrees.frame();
-        var plan = ResearchMapPlan.plan(tree, frame);
+        var plan = treePlan(name, tree);
         var bounds = plan.bounds();
         plan.nodes().forEach((id, node) ->
         {
@@ -274,7 +281,7 @@ class ResearchMapPlanTest
     @MethodSource("trees")
     void childrenSitBeyondTheirParents(String name, TreeMap<Identifier, Research> tree)
     {
-        var plan = ResearchMapPlan.plan(tree, ResearchTrees.frame());
+        var plan = treePlan(name, tree);
         tree.keySet().forEach(id ->
         {
             var parent = plan.parentOf(id);
@@ -287,7 +294,7 @@ class ResearchMapPlanTest
     @MethodSource("trees")
     void everyResearchAndRequirementIsDrawn(String name, TreeMap<Identifier, Research> tree)
     {
-        var plan = ResearchMapPlan.plan(tree, ResearchTrees.frame());
+        var plan = treePlan(name, tree);
         assertThat(plan.nodes()).containsOnlyKeys(tree.keySet());
         long requirements = tree.values().stream().mapToLong(research -> research.requires().isEmpty() ? 1 : research.requires().stream().filter(tree::containsKey).count()).sum();
         assertThat(plan.links()).hasSize((int) requirements);
@@ -374,7 +381,7 @@ class ResearchMapPlanTest
     @MethodSource("sizes")
     void everyScreenCanShowEveryResearch(int width, int height)
     {
-        var plan = ResearchMapPlan.plan(ResearchTrees.crowded(), ResearchTrees.frame());
+        var plan = treePlan("crowded", ResearchTrees.crowded());
         var bounds = plan.bounds();
         int[] view = ResearchTrees.view(width, height);
         int[] across = ResearchMapPlan.eyeRange(bounds.minX(), bounds.maxX(), view[0], view[2], 10);

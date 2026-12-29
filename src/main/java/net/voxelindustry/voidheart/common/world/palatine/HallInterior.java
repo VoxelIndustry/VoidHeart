@@ -180,7 +180,8 @@ final class HallInterior
         }
     }
 
-    private static @Nullable HallInterior work(long key, Volume hall, @Nullable VolumePlan whole)
+    /** The same as {@link #of}, worked out afresh and kept nowhere. */
+    static @Nullable HallInterior work(long key, Volume hall, @Nullable VolumePlan whole)
     {
         var plan = whole != null && whole.covers(hall, MARGIN) ? whole : around(key, hall);
         var kind = kindOf(key, hall);

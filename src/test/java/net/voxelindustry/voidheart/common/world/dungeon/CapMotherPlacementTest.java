@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.world.dungeon;
 
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -12,6 +13,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class CapMotherPlacementTest
 {
+    private static final DungeonPlans PLANS = new DungeonPlans();
+
+    @AfterAll
+    static void forgetPlans()
+    {
+        PLANS.clear();
+    }
+
     private static final int SEEDS = 12;
 
     static Stream<Arguments> hells()
@@ -35,7 +44,7 @@ class CapMotherPlacementTest
     @MethodSource("hells")
     void capMothers_standOnFloorWithRoom_awayFromTheEntryMobsAndEachOther(DungeonBlueprint blueprint)
     {
-        var plan = DungeonPlan.generate(blueprint);
+        var plan = PLANS.of(blueprint);
         var grid = plan.grid();
         var entry = plan.entry();
         for (var mob : plan.mobs().stream().filter(mob -> mob.mob() == DungeonMob.CAP_MOTHER).toList())
@@ -69,7 +78,7 @@ class CapMotherPlacementTest
         int hells = 0, kept = 0, total = 0, roomy = 0, wide = 0, byHazard = 0;
         for (var arguments : hells().toList())
         {
-            var plan = DungeonPlan.generate((DungeonBlueprint) arguments.get()[0]);
+            var plan = PLANS.of((DungeonBlueprint) arguments.get()[0]);
             hells++;
             boolean any = false;
             for (var mob : plan.mobs())

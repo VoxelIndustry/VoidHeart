@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.world.dungeon;
 
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -18,6 +19,14 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class MycosisHazardsTest
 {
+    private static final DungeonPlans PLANS = new DungeonPlans();
+
+    @AfterAll
+    static void forgetPlans()
+    {
+        PLANS.clear();
+    }
+
     static Stream<Arguments> hells()
     {
         var all = new ArrayList<Arguments>();
@@ -36,7 +45,7 @@ class MycosisHazardsTest
     @MethodSource("hells")
     void everyPuffball_standsOnFloor_outOfTheWay_offFlame(DungeonBlueprint blueprint)
     {
-        var plan = DungeonPlan.generate(blueprint);
+        var plan = PLANS.of(blueprint);
         var grid = plan.grid();
         for (var puffball : plan.mycosisHazards().puffballs())
         {
@@ -62,7 +71,7 @@ class MycosisHazardsTest
     @MethodSource("hells")
     void everyEmberCell_isFloorOpenToTheAir_inPatchesLargeEnoughToCreep(DungeonBlueprint blueprint)
     {
-        var plan = DungeonPlan.generate(blueprint);
+        var plan = PLANS.of(blueprint);
         var grid = plan.grid();
         var laid = plan.mycosisHazards();
         for (var ember : laid.embers())
@@ -84,7 +93,7 @@ class MycosisHazardsTest
     @MethodSource("hells")
     void noHazard_liesUnderAMob(DungeonBlueprint blueprint)
     {
-        var plan = DungeonPlan.generate(blueprint);
+        var plan = PLANS.of(blueprint);
         var cells = new HashSet<Long>();
         for (var puffball : plan.mycosisHazards().puffballs())
             cells.add(key(puffball[0], puffball[1], puffball[2]));

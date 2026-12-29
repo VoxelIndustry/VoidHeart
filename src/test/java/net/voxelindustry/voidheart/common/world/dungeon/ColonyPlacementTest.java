@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.world.dungeon;
 
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -12,6 +13,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class ColonyPlacementTest
 {
+    private static final DungeonPlans PLANS = new DungeonPlans();
+
+    @AfterAll
+    static void forgetPlans()
+    {
+        PLANS.clear();
+    }
+
     private static final int SEEDS = 12;
 
     static Stream<Arguments> trenches()
@@ -35,7 +44,7 @@ class ColonyPlacementTest
     @MethodSource("trenches")
     void colonies_hangOverFloorWithRoom_awayFromTheEntryMobsAndEachOther(DungeonBlueprint blueprint)
     {
-        var plan = DungeonPlan.generate(blueprint);
+        var plan = PLANS.of(blueprint);
         var grid = plan.grid();
         var entry = plan.entry();
         for (var mob : plan.mobs().stream().filter(mob -> mob.mob() == DungeonMob.COLONY).toList())
@@ -69,7 +78,7 @@ class ColonyPlacementTest
         int trenches = 0, kept = 0, total = 0, high = 0, byVents = 0;
         for (var arguments : trenches().toList())
         {
-            var plan = DungeonPlan.generate((DungeonBlueprint) arguments.get()[0]);
+            var plan = PLANS.of((DungeonBlueprint) arguments.get()[0]);
             trenches++;
             boolean any = false;
             for (var mob : plan.mobs())

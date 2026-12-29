@@ -1,6 +1,7 @@
 package net.voxelindustry.voidheart.common.world.dungeon;
 
 import net.minecraft.core.Direction;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -17,6 +18,14 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class FoundryPlanTest
 {
+    private static final DungeonPlans PLANS = new DungeonPlans();
+
+    @AfterAll
+    static void forgetPlans()
+    {
+        PLANS.clear();
+    }
+
     /** A player is under two blocks tall, so the hammer at rest must leave this much open over the die. */
     private static final int HEADROOM = 2;
 
@@ -38,7 +47,7 @@ class FoundryPlanTest
     @MethodSource("foundries")
     void everyPress_hangsFromACeilingOverItsDie(DungeonBlueprint blueprint)
     {
-        var plan = DungeonPlan.generate(blueprint);
+        var plan = PLANS.of(blueprint);
         var grid = plan.grid();
         assertThat(plan.presses()).as("presses in %s", blueprint).isNotEmpty();
         for (var press : plan.presses())
@@ -65,7 +74,7 @@ class FoundryPlanTest
     @MethodSource("foundries")
     void everyBelt_liesInTheFloorAndRunsIntoADie(DungeonBlueprint blueprint)
     {
-        var plan = DungeonPlan.generate(blueprint);
+        var plan = PLANS.of(blueprint);
         var grid = plan.grid();
         int edge = blueprint.size().edge();
         for (int y = 1; y < edge - 1; y++)
@@ -94,7 +103,7 @@ class FoundryPlanTest
     @MethodSource("foundries")
     void everyForeman_standsOnFloorNearAPressAndClearOfIt(DungeonBlueprint blueprint)
     {
-        var plan = DungeonPlan.generate(blueprint);
+        var plan = PLANS.of(blueprint);
         var grid = plan.grid();
         var foremen = plan.mobs().stream().filter(mob -> mob.mob() == DungeonMob.FOREMAN).toList();
         // A small foundry may be too cramped by its presses for one, which mostlyHaveAForeman counts
@@ -151,7 +160,7 @@ class FoundryPlanTest
     @MethodSource("foundries")
     void noBelt_runsNearTheArrivalOrUnderAMob(DungeonBlueprint blueprint)
     {
-        var plan = DungeonPlan.generate(blueprint);
+        var plan = PLANS.of(blueprint);
         var grid = plan.grid();
         var entry = plan.entry();
         int edge = blueprint.size().edge();

@@ -1,6 +1,7 @@
 package net.voxelindustry.voidheart.common.world.dungeon;
 
 import net.minecraft.core.Direction;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -19,6 +20,14 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class TempleHazardsTest
 {
+    private static final DungeonPlans PLANS = new DungeonPlans();
+
+    @AfterAll
+    static void forgetPlans()
+    {
+        PLANS.clear();
+    }
+
     static Stream<Arguments> temples()
     {
         var all = new ArrayList<Arguments>();
@@ -37,7 +46,7 @@ class TempleHazardsTest
     @MethodSource("temples")
     void everyEye_opensOnAColumn_facingOpenFloor(DungeonBlueprint blueprint)
     {
-        var plan = DungeonPlan.generate(blueprint);
+        var plan = PLANS.of(blueprint);
         var grid = plan.grid();
         for (var eye : plan.templeHazards().monoliths())
         {
@@ -57,7 +66,7 @@ class TempleHazardsTest
     @MethodSource("temples")
     void everyVein_liesInTheFloorUnderOpenAir(DungeonBlueprint blueprint)
     {
-        var plan = DungeonPlan.generate(blueprint);
+        var plan = PLANS.of(blueprint);
         var grid = plan.grid();
         for (var vein : plan.templeHazards().veins())
         {
@@ -73,7 +82,7 @@ class TempleHazardsTest
     @MethodSource("temples")
     void everyPhasingTile_liesOverAShallowPit_awayFromStairsTheArrivalAndMobs(DungeonBlueprint blueprint)
     {
-        var plan = DungeonPlan.generate(blueprint);
+        var plan = PLANS.of(blueprint);
         var grid = plan.grid();
         var tiles = new HashSet<Long>();
         for (var tile : plan.templeHazards().tiles())
@@ -112,7 +121,7 @@ class TempleHazardsTest
     @MethodSource("temples")
     void veinAndMasonryPatches_eachLieInOneCellOfTheLattice(DungeonBlueprint blueprint)
     {
-        var plan = DungeonPlan.generate(blueprint);
+        var plan = PLANS.of(blueprint);
         // Patches of one kind in neighbouring cells must not touch, or two clocks would split what looks like one patch
         for (var cells : java.util.List.of(plan.templeHazards().veins(), plan.templeHazards().tiles()))
         {
