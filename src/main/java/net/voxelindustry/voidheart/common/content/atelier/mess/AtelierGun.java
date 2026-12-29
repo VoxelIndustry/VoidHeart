@@ -264,7 +264,8 @@ public class AtelierGun extends Entity
 
     private void sounds(ServerLevel level, int age)
     {
-        if (age == 0)
+        // Its first tick is its first age, so one that doesn't wait is never at 0 here
+        if (age == 1)
         {
             play(level, SoundEvents.IRON_TRAPDOOR_OPEN, 2, 0.6F);
             play(level, SoundEvents.PISTON_EXTEND, 2, 0.7F);
@@ -292,8 +293,14 @@ public class AtelierGun extends Entity
         if (mess == null || stops(muzzle, spot).distanceToSqr(spot) > 0.25)
             return;
         for (var body : UnderwayShots.bodiesIn(level, new AABB(spot, spot).inflate(GUN_HIT_RADIUS + 1, 2.5, GUN_HIT_RADIUS + 1)))
-            if (GunStrafe.strikes(body.getX() - spot.x, body.getZ() - spot.z, body.getY() - spot.y, body.getBbWidth() / 2, body.getBbHeight()))
-                UnderwayShots.strike(level, mess, this, body, ROUND, GUN_DAMAGE);
+        {
+            if (!GunStrafe.strikes(body.getX() - spot.x, body.getZ() - spot.z, body.getY() - spot.y, body.getBbWidth() / 2, body.getBbHeight()))
+                continue;
+            // A round gives no moment of grace, or being raked would shelter a body from the Mess's bolt and beam and from the steam
+            int grace = body.damageCooldownTime;
+            UnderwayShots.strike(level, mess, this, body, ROUND, GUN_DAMAGE);
+            body.damageCooldownTime = grace;
+        }
     }
 
     @Override

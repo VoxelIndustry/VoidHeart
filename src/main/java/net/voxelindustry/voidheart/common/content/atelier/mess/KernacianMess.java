@@ -105,6 +105,8 @@ public class KernacianMess extends Automaton implements PartyBoss
     private static final EntityDataAccessor<Vector3fc> DATA_ASIDE_SPOT = SynchedEntityData.defineId(KernacianMess.class, EntityDataSerializers.VECTOR3);
     private static final Vector3f UNKNOWN_CHART = new Vector3f(0, -10000, 0);
     private static final int LINK_SHIFT = 8, ACTION_MASK = 0xFF;
+    /** The health it stood at before the hall had guns. */
+    private static final double HEALTH_BEFORE_GUNS = 900;
     /** The entity event that tells clients a landing set every broken tile venting at once. */
     public static final byte BURST = 72;
     /** Where on it sparks fly from as it falls, as right, up and forward from its feet. */
@@ -1755,14 +1757,23 @@ public class KernacianMess extends Automaton implements PartyBoss
         output.store("pending_cracks", com.mojang.serialization.Codec.LONG.listOf(), spreading);
     }
 
-    /** Brings one saved when it was weaker up to what it is now, as hurt as it was. */
-    private void rebuild()
+    /**
+     * Brings one saved when it was weaker up to what it is now, as hurt as it was.
+     *
+     * @param beforeGuns whether it was saved before the hall had guns
+     */
+    private void rebuild(boolean beforeGuns)
     {
-        float share = getHealth() / getMaxHealth();
         var health = getAttribute(Attributes.MAX_HEALTH);
         var speed = getAttribute(Attributes.MOVEMENT_SPEED);
-        if (health == null || speed == null || health.getBaseValue() == HEALTH && speed.getBaseValue() == SPEED)
+        if (health == null || speed == null)
             return;
+        // One nobody had fought yet was saved without its max health, only the health it had
+        if (beforeGuns && health.getBaseValue() == HEALTH)
+            health.setBaseValue(HEALTH_BEFORE_GUNS);
+        if (health.getBaseValue() == HEALTH && speed.getBaseValue() == SPEED)
+            return;
+        float share = getHealth() / getMaxHealth();
         health.setBaseValue(HEALTH);
         speed.setBaseValue(SPEED);
         setHealth(getMaxHealth() * share);
@@ -1785,7 +1796,7 @@ public class KernacianMess extends Automaton implements PartyBoss
         sinceLeap = input.getIntOr("since_leap", 0);
         dormantYaw = input.getFloatOr("dormant_yaw", getYRot());
         gunsIn = input.getIntOr("guns_in", GUNS_FIRST);
-        rebuild();
+        rebuild(input.getInt("guns_in").isEmpty());
         entityData.set(DATA_CORE_OPEN, input.getBooleanOr("core_open", false));
         beamCooldown = input.getIntOr("beam_cooldown", 0);
         leapInterval = input.getIntOr("leap_interval", LEAP_INTERVAL_MIN);
