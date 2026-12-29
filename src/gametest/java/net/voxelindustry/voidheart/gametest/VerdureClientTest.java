@@ -13,10 +13,13 @@ import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.BlockHitResult;
 import net.voxelindustry.voidheart.common.content.glebe.Allele;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeContent;
@@ -77,6 +80,8 @@ public class VerdureClientTest implements FabricClientGameTest
                 covers(context, server);
                 letsClicksThrough(context, server);
                 putsBack(context, server);
+                keepsWhatHangs(context, server);
+                keepsBothHalves(context, server);
                 comesInByAnOpenDoor(server);
                 takesGlebes(server);
                 turnsCrops(context, server);
@@ -206,6 +211,59 @@ public class VerdureClientTest implements FabricClientGameTest
         expect(server.computeOnServer(minecraft -> at(minecraft, POPPY).is(Blocks.POPPY)), "the flower it covered didn't come back");
         expect(server.computeOnServer(minecraft -> patches(minecraft, any -> true)) == 0, "some of it was left once taken away");
         context.waitTicks(2);
+    }
+
+    /** Vines hanging in the air from one it covers fall with it, and come back with it. */
+    private static void keepsWhatHangs(ClientGameTestContext context, TestServerContext server)
+    {
+        var top = new BlockPos(-14, G + 5, -13);
+        server.runCommand("fill -14 " + G + " -15 -14 " + (G + 5) + " -14 stone");
+        for (int down = 0; down < 4; down++)
+            server.runCommand("setblock " + top.getX() + " " + (top.getY() - down) + " " + top.getZ() + " vine[north=true]");
+        // Only the uppermost has anything behind it
+        server.runCommand("fill -14 " + G + " -14 -14 " + (G + 4) + " -14 air");
+        context.waitTicks(5);
+        expect(vines(server, top) == 4, "only " + vines(server, top) + " of the four vines hang to begin with");
+        run(server, "verdure cover " + REACH);
+        expect(lies(server, top), "it doesn't lie over the vine that holds the others");
+        context.waitTicks(5);
+        run(server, "verdure clear");
+        context.waitTicks(5);
+        expect(vines(server, top) == 4, vines(server, top) + " of the four vines came back");
+        server.runCommand("fill -14 " + G + " -15 -14 " + (G + 5) + " -13 air");
+    }
+
+    private static int vines(TestServerContext server, BlockPos top)
+    {
+        return server.computeOnServer(minecraft -> count(minecraft, top.below(3), top, state -> state.is(Blocks.VINE)));
+    }
+
+    /** A plant two blocks tall cut free at its foot waits for its upper half to be cleared, then stands there whole. */
+    private static void keepsBothHalves(ClientGameTestContext context, TestServerContext server)
+    {
+        var foot = new BlockPos(14, G, -12);
+        server.runCommand("fill 14 " + G + " -13 14 " + (G + 1) + " -13 stone");
+        server.runOnServer(minecraft -> DoublePlantBlock.placeAt(minecraft.overworld(), Blocks.ROSE_BUSH.defaultBlockState(), foot, Block.UPDATE_ALL));
+        run(server, "verdure cover " + REACH);
+        expect(lies(server, foot) && lies(server, foot.above()), "it doesn't lie over both halves of a bush");
+        destroys(server, foot, ItemStack.EMPTY);
+        context.waitTicks(3);
+        expect(!lies(server, foot) && lies(server, foot.above()), "a bare blow doesn't take the lower patch alone");
+        destroys(server, foot.above(), ItemStack.EMPTY);
+        context.waitTicks(3);
+        expect(server.computeOnServer(minecraft -> halfOf(minecraft, foot, DoubleBlockHalf.LOWER) && halfOf(minecraft, foot.above(), DoubleBlockHalf.UPPER)),
+                "a bush cut free half by half isn't whole again");
+        run(server, "verdure clear");
+        server.runCommand("fill 14 " + G + " -13 14 " + (G + 1) + " -12 air");
+        server.runCommand("execute as @a run voidheart invasion overgrowth truce forget");
+        server.runCommand("kill @e[type=item]");
+        context.waitTicks(2);
+    }
+
+    private static boolean halfOf(MinecraftServer minecraft, BlockPos pos, DoubleBlockHalf half)
+    {
+        var state = at(minecraft, pos);
+        return state.is(Blocks.ROSE_BUSH) && state.getValue(DoublePlantBlock.HALF) == half;
     }
 
     private static void comesInByAnOpenDoor(TestServerContext server)
