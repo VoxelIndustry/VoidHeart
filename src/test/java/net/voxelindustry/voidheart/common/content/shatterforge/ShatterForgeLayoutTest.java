@@ -95,6 +95,38 @@ class ShatterForgeLayoutTest
 
     @ParameterizedTest
     @EnumSource(ForgeFrame.class)
+    void pairs_givenBranchesOffAFocus_thenEachStandsBetweenItsColumnsNearestFirst(ForgeFrame frame)
+    {
+        setUp(frame);
+        build(Direction.SOUTH, 1, false);
+        var focus = ShatterForgeLayout.endSlot(FORGE, Direction.SOUTH, 1, frame);
+        view.kinds.put(focus, BeamNodeKind.FOCUS);
+        for (var block : ShatterForgeLayout.branch(focus, Direction.EAST, 2, frame))
+            view.kinds.put(block.pos(), block.kind());
+        // One item alone is all an old forge takes, so its other branch starts from a collector
+        for (var block : ShatterForgeLayout.branch(focus, Direction.WEST, 1, frame))
+        {
+            if (block.part() == ShatterForgeLayout.Part.PILLAR)
+                view.kinds.put(block.pos().above(), BeamNodeKind.COLLECTOR);
+            else
+                view.kinds.put(block.pos(), block.kind());
+        }
+
+        var resolution = BeamResolver.resolve(view, FORGE);
+        assertThat(resolution.error()).isEmpty();
+        var pairs = ShatterForgeLayout.pairs(FORGE, Direction.Axis.Z, resolution.tracks());
+
+        var pitch = frame.pitch();
+        assertThat(pairs).hasSize(resolution.totalPairs() + 1);
+        assertThat(pairs.subList(0, 2)).containsExactly(new ShatterForgeLayout.Pair(FORGE, Direction.Axis.Z),
+                new ShatterForgeLayout.Pair(FORGE.south(pitch), Direction.Axis.Z));
+        assertThat(pairs.subList(2, 4)).containsExactlyInAnyOrder(new ShatterForgeLayout.Pair(focus.east(pitch), Direction.Axis.X),
+                new ShatterForgeLayout.Pair(focus.west(pitch), Direction.Axis.X));
+        assertThat(pairs.getLast()).isEqualTo(new ShatterForgeLayout.Pair(focus.east(pitch * 2), Direction.Axis.X));
+    }
+
+    @ParameterizedTest
+    @EnumSource(ForgeFrame.class)
     void inferDirection_givenNothingBuilt_thenFront(ForgeFrame frame)
     {
         setUp(frame);

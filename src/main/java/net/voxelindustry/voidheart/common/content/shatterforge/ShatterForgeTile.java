@@ -17,7 +17,6 @@ import com.mojang.serialization.Codec;
 import lombok.Getter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Direction.Axis;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
@@ -53,6 +52,7 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartRecipes;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTiles;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -144,7 +144,11 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
     private List<BlockPos> drainingCollectors = List.of();
 
     private int connectedMonolithCount;
-    private Direction trackDirection;
+    /**
+     * Every pair of the build under craft, in the order their runes light.
+     */
+    @Getter
+    private List<ShatterForgeLayout.Pair> pairs = List.of();
     /**
      * Every pillar ending a track of the build, whose items are raised to the beam, empty or not.
      */
@@ -203,7 +207,7 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
      */
     private List<BlockPos> pillarPositions = List.of();
     private final ForgeOverclock.Pace clientPace = new ForgeOverclock.Pace();
-    private final long[] runeHeartbeats = new long[ShatterForgeLayout.MAX_TRACK_PAIRS * 4];
+    private long[] runeHeartbeats = new long[0];
 
     /**
      * Height above the forge level at which beams, item particles and source items line up.
@@ -230,29 +234,28 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
         super(VoidHeartTiles.SHATTER_FORGE, pos, state);
     }
 
-    private final BlockPos.MutableBlockPos particlePosCache = new BlockPos.MutableBlockPos();
-
     private void playParticleEffects()
     {
         if (connectedMonolithCount != 0)
         {
             var gameTime = getLevel().getGameTime();
-            var litRunes = Math.min(litRuneCount(), runeHeartbeats.length);
-            particlePosCache.set(getBlockPos());
+            var litRunes = litRuneCount();
+            if (runeHeartbeats.length < litRunes)
+                runeHeartbeats = Arrays.copyOf(runeHeartbeats, pairs.size());
             for (int i = 0; i < litRunes; i++)
             {
                 if (gameTime - runeHeartbeats[i] > 2)
                 {
                     runeHeartbeats[i] = gameTime;
-                    getLevel().addParticle(new ShatterForgeRuneParticleEffect(getBlockState().getValue(BlockStateProperties.HORIZONTAL_AXIS), getBlockPos(), i),
-                            particlePosCache.getX() + 0.5,
-                            particlePosCache.getY() + 1.5,
-                            particlePosCache.getZ() + 0.5,
+                    var pair = pairs.get(i);
+                    getLevel().addParticle(new ShatterForgeRuneParticleEffect(pair.axis(), getBlockPos(), i),
+                            pair.centre().getX() + 0.5,
+                            pair.centre().getY() + 1.5,
+                            pair.centre().getZ() + 0.5,
                             0,
                             0,
                             0);
                 }
-                particlePosCache.move(trackDirection, tier().frame().pitch());
             }
         }
 
@@ -358,16 +361,19 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
 
     private int litRuneCount()
     {
-        if (!isCrafting || trackDirection == null)
+        if (!isCrafting)
             return 0;
         if (getWarmingTime() == 0)
-            return connectedMonolithCount + 1;
-        return (int) Math.ceil((connectedMonolithCount + 1) * Math.min(1F, warmProgress / (float) getWarmingTime()));
+            return pairs.size();
+        return (int) Math.ceil(pairs.size() * Math.min(1F, warmProgress / (float) getWarmingTime()));
     }
 
-    public boolean isRuneLit(int index)
+    /**
+     * @param centre where the rune was lit, which a build changed under craft may have given to another pair
+     */
+    public boolean isRuneLit(int index, BlockPos centre)
     {
-        return index < litRuneCount();
+        return index < litRuneCount() && pairs.get(index).centre().equals(centre);
     }
 
     public void runeHeartbeat(int index)
@@ -592,13 +598,9 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
         updateDrainingCollectors(selected, resolution.collectorContributions());
         requestCollectorFeeds(selected, resolution.collectorContributions());
 
-        var axis = getBlockState().getValue(BlockStateProperties.HORIZONTAL_AXIS);
-        var front = axis == Axis.Z ? Direction.NORTH : Direction.WEST;
-        trackDirection = level.getBlockState(worldPosition.below().relative(front)).is(VoidHeartBlocks.VOID_CONDUIT) ? front : front.getOpposite();
-
         candidatePillars = List.copyOf(sources);
         currentRecipe = selected;
-        connectedMonolithCount = resolution.totalPairs();
+        updatePairs(resolution);
         return true;
     }
 
@@ -636,7 +638,7 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
         if (fault != null)
             return false;
 
-        connectedMonolithCount = resolution.totalPairs();
+        updatePairs(resolution);
         collectLitBlocks(resolution.structureBlocks());
         updateDrainingCollectors(currentRecipe, resolution.collectorContributions());
         if (!essencePaid())
@@ -648,6 +650,17 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
                 level.setBlockAndUpdate(pos, state.setValue(BlockStateProperties.LIT, true));
         }
         return true;
+    }
+
+    private void updatePairs(BeamResolution resolution)
+    {
+        connectedMonolithCount = resolution.totalPairs();
+        var found = ShatterForgeLayout.pairs(worldPosition, getBlockState().getValue(BlockStateProperties.HORIZONTAL_AXIS), resolution.tracks());
+        if (found.equals(pairs))
+            return;
+        pairs = found;
+        setChanged();
+        sync();
     }
 
     /**
@@ -1665,7 +1678,7 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
         hasOutputtedResult = tag.getBooleanOr("hasOutputtedResult", false);
 
         connectedMonolithCount = tag.getIntOr("connectedMonolithCount", 0);
-        trackDirection = Direction.from3DDataValue(tag.getByteOr("trackDirection", (byte) 0));
+        pairs = tag.read("pairs", ShatterForgeLayout.Pair.CODEC.listOf()).orElse(List.of());
 
         // Forges saved before they took several pillars kept one of each
         pillarPositions = tag.read("pillarPositions", BlockPos.CODEC.listOf())
@@ -1716,9 +1729,7 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
         tag.putBoolean("isCrafting", isCrafting);
         tag.putInt("connectedMonolithCount", connectedMonolithCount);
         tag.putBoolean("hasOutputtedResult", hasOutputtedResult);
-
-        if (trackDirection != null)
-            tag.putByte("trackDirection", (byte) trackDirection.ordinal());
+        tag.store("pairs", ShatterForgeLayout.Pair.CODEC.listOf(), pairs);
 
         tag.store("pillarPositions", BlockPos.CODEC.listOf(), pillarPositions);
         tag.store("sourcePillars", BlockPos.CODEC.listOf(), sourcePillars);
