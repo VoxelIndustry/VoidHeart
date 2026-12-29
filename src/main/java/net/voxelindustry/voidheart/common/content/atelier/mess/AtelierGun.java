@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.content.atelier.mess;
 
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.protocol.Packet;
@@ -27,6 +28,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.voxelindustry.voidheart.common.content.underway.security.UnderwayShots;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 import net.voxelindustry.voidheart.common.world.atelier.AtelierPlan;
@@ -62,6 +64,8 @@ public class AtelierGun extends Entity
     /** How near the middle its port is looked for, so that nothing built or hung over the chart is taken for the wall. */
     private static final double LOOKS_FROM = AtelierPlan.ARENA_RADIUS - 6, LOOKS_TO = AtelierPlan.ARENA_RADIUS + 1.5;
     private static final double SEEN_FROM = 96;
+    /** How far over the ground a player still counts as jumping rather than flying. */
+    private static final double JUMP = 2;
 
     private @Nullable KernacianMess mess;
     private @Nullable Player target;
@@ -140,14 +144,27 @@ public class AtelierGun extends Entity
         return pivot.add(spot.subtract(pivot).normalize().scale(BARREL));
     }
 
-    /** Lays its line through its target as they stand, at their feet, however high those are. */
+    /**
+     * Lays its line through its target as they stand, on the ground under them, or at their feet if they fly. It never lies lower than the chart, so
+     * whoever stands in a broken tile's pit is raked over its edge rather than under it.
+     */
     private void layLine()
     {
         if (target == null)
             return;
         double[] line = GunStrafe.line(getX() - middle.x, getZ() - middle.z, target.getX() - middle.x, target.getZ() - middle.z, turn, AtelierPlan.ARENA_RADIUS - 0.5);
-        entityData.set(DATA_FROM, new Vector3f((float) (middle.x + line[0]), (float) target.getY(), (float) (middle.z + line[1])));
-        entityData.set(DATA_TO, new Vector3f((float) (middle.x + line[2]), (float) target.getY(), (float) (middle.z + line[3])));
+        float height = (float) Math.max(ground(target), middle.y);
+        entityData.set(DATA_FROM, new Vector3f((float) (middle.x + line[0]), height, (float) (middle.z + line[1])));
+        entityData.set(DATA_TO, new Vector3f((float) (middle.x + line[2]), height, (float) (middle.z + line[3])));
+    }
+
+    /** @return how high the ground is that a player stands on or has jumped from, or their feet with none that near under them */
+    private double ground(Player player)
+    {
+        // Under the whole of them, so whoever stands on a ledge's edge is on it
+        var box = player.getBoundingBox();
+        double down = Shapes.collide(Direction.Axis.Y, box, level().getBlockCollisions(player, box.expandTowards(0, -JUMP, 0)), -JUMP);
+        return down > -JUMP ? player.getY() + down : player.getY();
     }
 
     /** @return how long it has been coming out, below 0 while it still waits in its wall; once called in it goes on from where it draws back */

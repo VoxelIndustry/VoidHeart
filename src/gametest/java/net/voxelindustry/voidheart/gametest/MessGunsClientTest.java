@@ -14,9 +14,11 @@ import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.atelier.AtelierStarFloorBlock;
 import net.voxelindustry.voidheart.common.content.atelier.mess.AtelierGun;
 import net.voxelindustry.voidheart.common.content.atelier.mess.GunStrafe;
 import net.voxelindustry.voidheart.common.content.atelier.mess.KernacianMess;
+import net.voxelindustry.voidheart.common.content.atelier.mess.MessFloor;
 import net.voxelindustry.voidheart.common.content.atelier.mess.MessTactics.Action;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 import net.voxelindustry.voidheart.common.world.atelier.AtelierSite;
@@ -78,6 +80,8 @@ public class MessGunsClientTest implements FabricClientGameTest
             still(server, middle);
             strikeWhoStays(context, server, middle);
             missWhoStepsOff(context, server, middle);
+            strikeWhoStandsInAPit(context, server, middle);
+            lineLiesOnTheGround(context, server, middle);
             goInWithTheFight(context, server, middle);
             savedWhenWeaker(server);
             server.runCommand("effect clear @a");
@@ -232,6 +236,49 @@ public class MessGunsClientTest implements FabricClientGameTest
         float lost = server.computeOnServer(minecraft -> player(minecraft).getMaxHealth() - player(minecraft).getHealth());
         expect(lost <= 0, "The guns should miss a player who stepped off their lines, they lost " + lost);
         expect(server.computeOnServer(minecraft -> guns(minecraft, middle).isEmpty()), "The guns should be back in their walls");
+    }
+
+    /** Someone in a broken tile's pit is no safer from the guns: their line lies on the floor round it, and its rounds strike them. */
+    private static void strikeWhoStandsInAPit(ClientGameTestContext context, TestServerContext server, Vec3 middle)
+    {
+        clear(context, server, middle);
+        breakTile(server, middle, MessFloor.BROKEN);
+        volley(context, server, middle, middle.add(OPEN));
+        context.waitTicks(GunStrafe.LOCKS + GUN_STAGGER + 2);
+        double height = server.computeOnServer(minecraft -> guns(minecraft, middle).getFirst().lineFrom().y) - middle.y;
+        expect(Math.abs(height) < 0.1, "With a player in a pit the line lies " + height + " over the floor");
+        context.waitTicks(GunStrafe.GONE - GunStrafe.LOCKS);
+        float lost = server.computeOnServer(minecraft -> player(minecraft).getMaxHealth() - player(minecraft).getHealth());
+        expect(lost > 2, "The guns should strike a player standing in a pit, they lost " + lost);
+        breakTile(server, middle, MessFloor.WHOLE);
+    }
+
+    private static void breakTile(TestServerContext server, Vec3 middle, int crack)
+    {
+        server.runOnServer(minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            var tile = BlockPos.containing(middle.add(OPEN)).below();
+            level.setBlockAndUpdate(tile, level.getBlockState(tile).setValue(AtelierStarFloorBlock.CRACK, crack));
+        });
+    }
+
+    /** A line locked on someone in the middle of a jump lies on the floor all the same, while one laid on a flyer is as high as they are. */
+    private static void lineLiesOnTheGround(ClientGameTestContext context, TestServerContext server, Vec3 middle)
+    {
+        for (double up : new double[] { 1.2, 5 })
+        {
+            volley(context, server, middle, middle.add(OPEN));
+            for (int tick = 0; tick < GunStrafe.LOCKS + GUN_STAGGER + 2; tick++)
+            {
+                stand(server, middle.add(OPEN).add(0, up, 0), middle);
+                context.waitTick();
+            }
+            if (up < 2)
+                shot(context, "guns-line-under-a-jump");
+            double height = server.computeOnServer(minecraft -> guns(minecraft, middle).getFirst().lineFrom().y) - middle.y;
+            expect(up < 2 ? Math.abs(height) < 0.1 : height > 3, "With a player " + up + " over the floor the line lies " + height + " over it");
+        }
     }
 
     private static double from(Vec3 spot, Vec3 start, Vec3 end)
