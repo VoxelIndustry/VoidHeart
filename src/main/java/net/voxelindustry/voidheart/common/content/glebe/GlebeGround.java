@@ -68,6 +68,18 @@ public interface GlebeGround
         return true;
     }
 
+    /** Whether Teeming lies dormant at the position, so a strain planted there that shows it grows as a plain Drifting one. */
+    default boolean dormant(long position)
+    {
+        return false;
+    }
+
+    /** Whether a new strain of this lineage springing at the position may carry Teeming, given a garden round it that would slip it in. */
+    default boolean conceives(int lineage, long position)
+    {
+        return false;
+    }
+
     /** Whether a weed could stand where this cell does: on the ground, in the open and with nothing of its stalk over it. */
     default boolean sprouts(long position)
     {

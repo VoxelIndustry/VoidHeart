@@ -4,11 +4,16 @@ import com.mojang.serialization.Codec;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.UUIDUtil;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 import net.voxelindustry.voidheart.common.advancement.Milestone;
@@ -262,6 +267,22 @@ public final class Herbals extends SavedData
         if (online != null && !fresh.isEmpty())
             online.sendOverlayMessage(Component.translatable(MODID + ".herbal.harmony.found", ComponentUtils.formatList(
                     fresh.stream().map(bower -> Component.translatable(bower.nameKey())).toList(), Component.literal(", "))));
+    }
+
+    /**
+     * Has a note its gardener never wrote turn up by one of their strains of a garden, a page turning for whoever carries the Herbal it is in. False with
+     * nothing left to say.
+     */
+    public static boolean annotate(ServerLevel level, UUID gardener, Collection<Genome> garden)
+    {
+        var server = level.getServer();
+        var wrote = new boolean[1];
+        write(server, gardener, (herbal, seesHidden) -> wrote[0] = herbal.annotate(garden, seesHidden, new SplittableRandom(level.getRandom().nextLong())));
+        var online = server.getPlayerList().getPlayer(gardener);
+        if (wrote[0] && online != null && online.getInventory().contains(stack -> stack.is(GlebeContent.HERBAL)))
+            online.connection.send(new ClientboundSoundPacket(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.BOOK_PAGE_TURN), SoundSource.PLAYERS,
+                    online.getX(), online.getY(), online.getZ(), 0.6F, 0.7F, level.getRandom().nextLong()));
+        return wrote[0];
     }
 
     /** Whether a gardener or any of their mates has grown a strain. */

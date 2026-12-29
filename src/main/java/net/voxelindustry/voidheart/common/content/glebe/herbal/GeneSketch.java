@@ -197,6 +197,21 @@ public final class GeneSketch
     private static int[][] steadiness(BuiltInAllele gene)
     {
         var pixels = ground();
+        if (gene == BuiltInAllele.TEEMING)
+        {
+            // As many as there is ground for, no two of a height
+            for (int i = 0; i < 5; i++)
+                plant(pixels, 2 + 3 * i, 4 + i * 5 % 7, i % 2 == 0 ? OWN : i == 1 ? ROSE : GOLD);
+            StrainSketch.outline(pixels);
+            return pixels;
+        }
+        if (gene == BuiltInAllele.BARREN)
+        {
+            // Alone, with the ground bare to either side
+            plant(pixels, 7, 9, ROSE);
+            StrainSketch.outline(pixels);
+            return pixels;
+        }
         boolean wild = gene == BuiltInAllele.WILD;
         plant(pixels, 2, wild ? 9 : 6, wild ? GOLD : OWN);
         plant(pixels, 7, wild ? 4 : 6, OWN);

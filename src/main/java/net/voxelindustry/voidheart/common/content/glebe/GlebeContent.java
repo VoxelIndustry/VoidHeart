@@ -89,6 +89,8 @@ public final class GlebeContent
     public static DataComponentType<SapTemper> SAP_TEMPER;
     public static Item                      ROGATION_ASH;
     public static Item                      SOUR_SAP;
+    /** Salt gone through with Contravoid: the one mutagen that makes a child Barren. */
+    public static Item                      FALLOW_SALT;
     public static Block                     GRAFTING_BENCH;
     public static BlockEntityType<GraftingBenchTile> GRAFTING_BENCH_TILE;
     public static ExtendedMenuType<GraftingBenchMenu, BlockPos> GRAFTING_BENCH_MENU;
@@ -101,6 +103,7 @@ public final class GlebeContent
     {
         Alleles.register();
         CellTempers.Attached.register();
+        LeaningPatches.Attached.register();
         GENOME = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, Identifier.fromNamespaceAndPath(MODID, "genome"),
                 DataComponentType.<Genome>builder()
                         .persistent(GlebeCodecs.GENOME)
@@ -252,6 +255,7 @@ public final class GlebeContent
         GLEBE_SAP = VoidHeartItems.registerItem("glebe_sap", properties -> new GlebeSapItem(properties.stacksTo(16)));
         ROGATION_ASH = VoidHeartItems.registerItem("rogation_ash", Item::new);
         SOUR_SAP = VoidHeartItems.registerItem("sour_sap", properties -> new Item(properties.stacksTo(16)));
+        FALLOW_SALT = VoidHeartItems.registerItem("fallow_salt", Item::new);
 
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents.CHUNK_LOAD.register((level, chunk, generated) -> GlebeShade.chunkLoaded(level, chunk));
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents.CHUNK_LOAD.register((level, chunk, generated) -> GlebeState.chunkLoaded(level, chunk));

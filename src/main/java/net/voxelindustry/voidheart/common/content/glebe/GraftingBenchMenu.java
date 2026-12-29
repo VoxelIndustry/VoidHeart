@@ -103,7 +103,7 @@ public class GraftingBenchMenu extends AbstractContainerMenu
         @Override
         public boolean mayPlace(ItemStack stack)
         {
-            return stack.is(GlebeContent.SCION);
+            return GraftingBenchTile.isParent(stack);
         }
 
         @Override
@@ -167,7 +167,7 @@ public class GraftingBenchMenu extends AbstractContainerMenu
             if (!moveItemStackTo(stack, BENCH_SLOTS, BENCH_SLOTS + PLAYER_SLOTS, true))
                 return ItemStack.EMPTY;
         }
-        else if (stack.is(GlebeContent.SCION) && (!slots.get(GraftingBenchTile.MOTHER).hasItem() || !slots.get(GraftingBenchTile.FATHER).hasItem()))
+        else if (GraftingBenchTile.isParent(stack) && (!slots.get(GraftingBenchTile.MOTHER).hasItem() || !slots.get(GraftingBenchTile.FATHER).hasItem()))
         {
             var parent = slots.get(slots.get(GraftingBenchTile.MOTHER).hasItem() ? GraftingBenchTile.FATHER : GraftingBenchTile.MOTHER);
             parent.setByPlayer(stack.split(1));

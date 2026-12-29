@@ -53,7 +53,8 @@ public final class GlebeMutagens
             new Push(Allele.OVERGROWS, () -> List.of(Items.MOSS_BLOCK)),
             new Push(Allele.PARASITIC, () -> List.of(GlebeContent.SOUR_SAP)),
             new Push(Allele.FIXED, () -> List.of(Items.HONEYCOMB)),
-            new Push(Allele.WILD, () -> List.of(Items.ECHO_SHARD)));
+            new Push(Allele.WILD, () -> List.of(Items.ECHO_SHARD)),
+            new Push(Allele.BARREN, () -> List.of(GlebeContent.FALLOW_SALT)));
 
     private static @Nullable Map<Item, Allele> pushes;
 
@@ -83,6 +84,12 @@ public final class GlebeMutagens
     public static boolean isStrand(ItemStack stack)
     {
         return stack.is(CreationContent.STRAND_OF_CREATION);
+    }
+
+    /** Whether a mutagen never misses, however heavy the child. */
+    public static boolean isSure(ItemStack stack)
+    {
+        return isStrand(stack) || stack.is(GlebeContent.FALLOW_SALT);
     }
 
     public static boolean isMutagen(ItemStack stack)

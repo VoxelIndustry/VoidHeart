@@ -2,8 +2,8 @@ package net.voxelindustry.voidheart.common.content.glebe;
 
 /**
  * What a mutagen does to a child at the Grafting Bench: it forces one locus to one allele, both of its slots, so the child shows it and carries nothing
- * else there. It may miss, more often the heavier the child, and then the child stays as crossed. A Strand of Creation never misses. Pure, and unit
- * tested.
+ * else there. It may miss, more often the heavier the child, and then the child stays as crossed. A Strand of Creation and Fallow Salt never miss. Pure, and
+ * unit tested.
  */
 public final class Mutagen
 {
@@ -22,11 +22,11 @@ public final class Mutagen
      * The child forced to show the allele, or the child unchanged when the roll misses.
      *
      * @param roll     a draw in [0, 1)
-     * @param sureFire whether it never misses, as a strand's choice
+     * @param sureFire whether it never misses, as a strand's choice and Barren
      */
     public static Genome force(Genome child, Allele allele, double roll, boolean sureFire)
     {
-        if (!allele.bred)
+        if (!allele.bred && allele != Allele.BARREN)
             throw new IllegalArgumentException(allele + " can't be bred");
         if (!sureFire && roll < missOdds(child))
             return child;

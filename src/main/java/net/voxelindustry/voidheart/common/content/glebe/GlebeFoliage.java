@@ -353,7 +353,7 @@ public final class GlebeFoliage
      * A thistle's burr standing up its frame: a scaly cup of four pixels, or six when large, bristling with bone thorns on three planes crossed through its
      * middle, and a tuft flaring over it.
      */
-    private static void burr(List<Part> parts, Frame frame, boolean large)
+    static void burr(List<Part> parts, Frame frame, boolean large)
     {
         int size = large ? 6 : 4;
         parts.add(frame.course(size, 0, size, CUP, large ? CUP : CUP_TOP, 0, true, true, Tint.FEED));
@@ -384,7 +384,7 @@ public final class GlebeFoliage
      * A point and three directions square to each other, for parts laid out upright in it and turned as one, whichever way it points: a burr up its y, a
      * leaf tip up in its plane facing z.
      */
-    private record Frame(float[] foot, float[] x, float[] y, float[] z)
+    record Frame(float[] foot, float[] x, float[] y, float[] z)
     {
         /** Pointing along a direction, its z as near another as it can lie. */
         static Frame along(float[] foot, float[] way, float[] facing)
@@ -1655,7 +1655,7 @@ public final class GlebeFoliage
      * One mark, growing from a frame's foot the way it points: a clump of thorns; a tendril coiled at its end; a bell nodding from a crook, always
      * mouth down; an open blossom; a trap of two toothed lobes; or, for an addon's temper, a cluster of knobs.
      */
-    private static void mark(List<Part> parts, Tint temper, Frame frame, int stem, SplittableRandom random)
+    static void mark(List<Part> parts, Tint temper, Frame frame, int stem, SplittableRandom random)
     {
         float turn = random.nextInt(360);
         switch (temper)
@@ -1897,6 +1897,9 @@ public final class GlebeFoliage
                 case SHADE ->
                 {
                     var at = root ? around(new float[] { heart[0], 16, heart[2] }, 5.5F, turn) : around(heart, 1.5F, turn);
+                    // Its mouth up over a bed's leaves, which would hide it
+                    if (!root)
+                        at[1] = 3;
                     float yaw = offAxis(turn + 13);
                     // The pod leans a little, and its hood with it, a cap over its mouth reaching a pixel past its front
                     parts.add(box(at, new float[] { 4, 5, 4 }, yaw, POD_LEAN, POD, POD, 1, Tint.YIELD, 0, false));
@@ -1938,7 +1941,7 @@ public final class GlebeFoliage
      * What a ripe stalk, creeper or canopy yields, held at a point: fruit and lanterns on stems, beads of sap, crystal points, pods and puffballs, a few
      * of each spread about the point, over the ground or, jutting from a wall, over the wall's face. A jutting piece keeps near its yaw, which faces out.
      */
-    private static void yieldAt(List<Part> parts, Allele yield, float[] at, Hold hold, float yaw, float spread, SplittableRandom random)
+    static void yieldAt(List<Part> parts, Allele yield, float[] at, Hold hold, float yaw, float spread, SplittableRandom random)
     {
         boolean jut = hold == Hold.JUT;
         // How a box held this way is pitched: upright, upside down, or laid out of the wall

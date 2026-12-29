@@ -35,6 +35,8 @@ class GeneCluesTest
             var scions = new ArrayList<Genome>();
             for (int i = 0; i < 4; i++)
                 scions.add(WildStock.cut(WildStock.Source.WRITHING_GROWTH, random));
+            // One hiding what breeding never gives, which every gardener is told of
+            scions.add(scions.getFirst().bent(Allele.FIXED).hiding(Allele.TEEMING));
             for (int graft = 0; graft < 100; graft++)
             {
                 var mother = scions.get(random.nextInt(scions.size()));

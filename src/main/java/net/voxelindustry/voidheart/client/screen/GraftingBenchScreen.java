@@ -195,7 +195,7 @@ public class GraftingBenchScreen extends AbstractContainerScreen<GraftingBenchMe
             return null;
         var mutagen = parent(GraftingBenchTile.MUTAGEN);
         var forces = GlebeMutagens.push(mutagen, menu.strandChoice());
-        var asked = new Asked(ScionItem.genome(mother), ScionItem.genome(father), forces, GlebeMutagens.isStrand(mutagen), ClientHerbal.seesHidden(),
+        var asked = new Asked(ScionItem.genome(mother), ScionItem.genome(father), forces, GlebeMutagens.isSure(mutagen), ClientHerbal.seesHidden(),
                 ClientHerbal.revision());
         if (!asked.equals(this.asked))
         {
@@ -330,14 +330,15 @@ public class GraftingBenchScreen extends AbstractContainerScreen<GraftingBenchMe
             int y = topPos + TRAITS_Y + locus.ordinal() * TRAIT_LINE;
             var expressed = genome.expressed(locus);
             var hidden = ClientHerbal.get().hidden(genome, locus, ClientHerbal.seesHidden());
-            var name = Component.translatable(alleleKey(expressed)).getString();
+            var name = HerbalWords.gene(expressed).getString();
             graphics.text(font, name, x, y, choice != null && choice.locus == locus ? ACTIVE_COLOR : TEXT_COLOR, false);
             // What it hides, once the Herbal can tell, or that it hides something, or that it hides nothing else
             if (hidden.sure())
             {
-                var carried = " / " + (hidden.gene() == null ? "?" : Component.translatable(alleleKey(hidden.gene())).getString());
+                boolean named = hidden.gene() != null && ClientHerbal.named(hidden.gene());
+                var carried = " / " + (named ? HerbalWords.gene(hidden.gene()).getString() : "?");
                 graphics.text(font, font.plainSubstrByWidth(carried, TRAITS_W - font.width(name)), x + font.width(name), y,
-                        hidden.gene() == null ? ACTIVE_COLOR : MUTED_COLOR, false);
+                        named ? MUTED_COLOR : ACTIVE_COLOR, false);
             }
             else if (hidden.gene() != null)
                 HerbalWords.stud(graphics, x + font.width(name) + HerbalWords.STUD_GAP, y);
@@ -345,7 +346,7 @@ public class GraftingBenchScreen extends AbstractContainerScreen<GraftingBenchMe
             {
                 var lines = new ArrayList<Component>();
                 lines.add(Component.translatable(ScionItem.traitKey(expressed)));
-                if (hidden.sure() && hidden.gene() != null)
+                if (hidden.sure() && hidden.gene() != null && ClientHerbal.named(hidden.gene()))
                     lines.add(Component.translatable(MODID + ".grafting_bench.carries", Component.translatable(ScionItem.traitKey(hidden.gene()))));
                 else if (HerbalWords.hidden(genome, locus) != null)
                     lines.add(HerbalWords.hidden(genome, locus));

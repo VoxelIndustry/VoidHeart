@@ -227,7 +227,7 @@ public final class GlebeTempers
     }
 
     /** Pricks a foe moving through thorns and gnaws one standing on hunger, each at its own pace however many cells touch it. */
-    static void hurt(ServerLevel level, @Nullable UUID owner, TemperTouch touch, LivingEntity living, BlockPos pos)
+    public static void hurt(ServerLevel level, @Nullable UUID owner, TemperTouch touch, LivingEntity living, BlockPos pos)
     {
         float prick = touch.prick();
         float gnaw = touch.gnaw();
@@ -275,17 +275,18 @@ public final class GlebeTempers
     }
 
     /** Puffs the ripe Spores cells of a planting, each by chance, over whatever stands round it. */
-    static void puff(ServerLevel level, GlebeState state, Glebe.@Nullable Planting planting)
+    static void puff(ServerLevel level, GlebeState state, Glebe.@Nullable Planting planting, GlebeGround ground)
     {
         if (planting == null || planting.genome().expressed(Locus.YIELD) != Allele.SPORES)
             return;
         var temper = planting.genome().expressed(Locus.TEMPER);
         var owner = state.ownerOf(planting.lineage());
         var random = level.getRandom();
+        double odds = GlebeBalance.SPORE_PUFF_ODDS * state.glebe().turns(planting, ground);
         for (long position : planting.cells())
         {
             var cell = state.glebe().cell(position);
-            if (cell == null || cell.stage() != Glebe.Stage.RIPE || random.nextDouble() >= GlebeBalance.SPORE_PUFF_ODDS)
+            if (cell == null || cell.stage() != Glebe.Stage.RIPE || random.nextDouble() >= odds)
                 continue;
             var pos = BlockPos.of(position);
             if (!level.isLoaded(pos))

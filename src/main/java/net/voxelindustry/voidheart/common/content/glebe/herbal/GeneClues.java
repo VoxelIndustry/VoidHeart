@@ -36,10 +36,15 @@ public final class GeneClues
     private final LinkedHashMap<Genome, Map<Locus, List<Allele>>> narrowed = new LinkedHashMap<>(16, 0.75F, true);
     private final ArrayDeque<Graft>                               grafts   = new ArrayDeque<>();
 
-    /** Every gene a strain may hide at a locus for all it shows: the one it shows, and those breeding gives that the shown one hides. */
+    /**
+     * Every gene a strain may hide at a locus for all it shows: the one it shows, and those breeding gives that the shown one hides. One breeding never
+     * gives is told by any gardener's eye, though not what it is, so a strain that isn't seen to hide it doesn't.
+     */
     static List<Allele> hideable(Genome strain, Locus locus)
     {
         var shown = strain.expressed(locus);
+        if (!strain.hidden(locus).bred)
+            return List.of(strain.hidden(locus));
         return Allele.of(locus).stream().filter(allele -> allele == shown || allele.bred && shown.dominantOver(allele)).toList();
     }
 
