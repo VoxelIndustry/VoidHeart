@@ -1,13 +1,17 @@
 package net.voxelindustry.voidheart.common.content.shatterforge;
 
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.voxelindustry.voidheart.common.content.beam.BeamNodeKind;
 import net.voxelindustry.voidheart.common.content.beam.BeamResolver;
+import net.voxelindustry.voidheart.common.content.beam.BeamTrack;
 import net.voxelindustry.voidheart.common.content.beam.BeamWorldView;
 import net.voxelindustry.voidheart.common.content.beam.ForgeFrame;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -16,11 +20,6 @@ import java.util.List;
  */
 public final class ShatterForgeLayout
 {
-    /**
-     * The most pairs a track of any frame holds, which sizes what the client keeps per rune.
-     */
-    public static final int MAX_TRACK_PAIRS = Math.max(ForgeFrame.OLD.maxTrackPairs(), ForgeFrame.GRAVEN.maxTrackPairs());
-
     public enum Part
     {
         CONDUIT,
@@ -130,12 +129,67 @@ public final class ShatterForgeLayout
     }
 
     /**
-     * @param pair 0 for the forge's own pair
-     * @return the middle of a pair's row, level with the forge, where the runes lit along the track are placed from
+     * A pair of columns standing somewhere in a forge's beam graph.
+     *
+     * @param centre the middle of its row, level with the forge
+     * @param axis   the way the track runs between its columns
      */
-    public static BlockPos pairCentre(BlockPos forge, Direction d, int pair, ForgeFrame frame)
+    public record Pair(BlockPos centre, Direction.Axis axis)
     {
-        return at(forge, d, frame.pitch() * pair, 0, 0);
+        public static final Codec<Pair> CODEC = RecordCodecBuilder.create(instance ->
+                instance.group(
+                        BlockPos.CODEC.fieldOf("centre").forGetter(Pair::centre),
+                        Direction.Axis.CODEC.fieldOf("axis").forGetter(Pair::axis)
+                ).apply(instance, Pair::new));
+    }
+
+    /**
+     * Every pair of a build where it stands, on the branches of its foci too, the forge's own first and then by how far the beam runs from each to the
+     * forge.
+     */
+    public static List<Pair> pairs(BlockPos forge, Direction.Axis forgeAxis, List<BeamTrack> tracks)
+    {
+        var out = new ArrayList<Pair>();
+        out.add(new Pair(forge, forgeAxis));
+
+        record Reached(Pair pair, int distance)
+        {
+        }
+        var reached = new ArrayList<Reached>();
+        for (var track : tracks)
+        {
+            var before = distanceToForge(forge, track.origin(), tracks);
+            for (var i = 1; i <= track.pairs(); i++)
+            {
+                var along = track.pitch() * i;
+                reached.add(new Reached(new Pair(track.origin().relative(track.direction(), along), track.direction().getAxis()), before + along));
+            }
+        }
+        reached.stream().sorted(Comparator.comparingInt(Reached::distance)).forEach(each -> out.add(each.pair()));
+        return List.copyOf(out);
+    }
+
+    /**
+     * @return the blocks the beam runs from a forge or focus to the forge
+     */
+    private static int distanceToForge(BlockPos forge, BlockPos from, List<BeamTrack> tracks)
+    {
+        var distance = 0;
+        var current = from;
+        // Each step goes one track nearer the forge, so there are never more steps than tracks
+        for (var step = 0; step < tracks.size() && !current.equals(forge); step++)
+        {
+            for (var track : tracks)
+            {
+                if (track.emitterPos().equals(current))
+                {
+                    distance += track.pitch() * track.pairs() + 1;
+                    current = track.origin();
+                    break;
+                }
+            }
+        }
+        return distance;
     }
 
     private static int segmentMatches(BeamWorldView view, BlockPos forge, Direction d, int segment, ForgeFrame frame)

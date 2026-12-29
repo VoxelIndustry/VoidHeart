@@ -284,6 +284,26 @@ public class ShatterForgeTiersClientTest implements FabricClientGameTest
         waitFor(context, server, 120, "the beam never formed", minecraft -> forge(minecraft, PAIR_FORGE).isCrafting());
         context.waitFor(minecraft -> ((ShatterForgeTile) minecraft.level.getBlockEntity(PAIR_FORGE)).getBeamFormation(1) >= 1F, 120);
         context.takeScreenshot("forge-tiers-two-items");
+        // Seen from past the east branch's end and down along it, since the runes face the way their track runs
+        aimFrom(context, server, FOCUS.getX() + 13.5, FEET + 1, FOCUS.getZ() + 3.5, FOCUS.getX() + 6.5, FEET + 1, FOCUS.getZ() + 0.5, 20);
+        context.waitFor(minecraft ->
+        {
+            var forge = (ShatterForgeTile) minecraft.level.getBlockEntity(PAIR_FORGE);
+            return !forge.getPairs().isEmpty() && forge.isRuneLit(forge.getPairs().size() - 1, forge.getPairs().getLast().centre());
+        }, 200);
+        context.waitTicks(3);
+        context.takeScreenshot("forge-tiers-branch-runes");
+        context.runOnClient(minecraft ->
+        {
+            var pairs = ((ShatterForgeTile) minecraft.level.getBlockEntity(PAIR_FORGE)).getPairs();
+            expect(pairs.size() == 6, "the forge's own pair, its track's and two on each branch should light, found " + pairs);
+            for (var pair : pairs)
+            {
+                var side = Direction.fromAxisAndDirection(pair.axis(), Direction.AxisDirection.POSITIVE).getClockWise();
+                for (var end : List.of(pair.centre().relative(side, 2), pair.centre().relative(side, -2)))
+                    expect(minecraft.level.getBlockState(end).is(VoidHeartBlocks.VOID_CONDUIT), "runes light at " + pair + " with no column at " + end);
+            }
+        });
         context.getInput().pressKey(InputConstants.KEY_F1);
 
         waitFor(context, server, 900, () -> "the forge never made the Heart of the Sea, it shows " + server.computeOnServer(minecraft ->
