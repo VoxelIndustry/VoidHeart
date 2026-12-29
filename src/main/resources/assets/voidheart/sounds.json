@@ -13147,6 +13147,39 @@
       }
     ]
   },
+  "entity.shadow_flesh.dissolve": {
+    "subtitle": "subtitles.voidheart.entity.shadow_flesh.dissolve",
+    "sounds": [
+      {
+        "name": "minecraft:entity.breeze.slide",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.shadow_flesh.rush": {
+    "subtitle": "subtitles.voidheart.entity.shadow_flesh.rush",
+    "sounds": [
+      {
+        "name": "minecraft:item/elytra/elytra_loop",
+        "pitch": 0.6,
+        "volume": 0.5,
+        "stream": true
+      }
+    ]
+  },
+  "entity.shadow_flesh.gather": {
+    "subtitle": "subtitles.voidheart.entity.shadow_flesh.gather",
+    "sounds": [
+      {
+        "name": "minecraft:entity.breeze.inhale",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 0.7
+      }
+    ]
+  },
   "entity.kernacian_scorpion.step": {
     "subtitle": "subtitles.voidheart.entity.kernacian_scorpion.step",
     "sounds": [
