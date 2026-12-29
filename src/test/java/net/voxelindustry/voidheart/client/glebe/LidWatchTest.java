@@ -12,7 +12,7 @@ class LidWatchTest
     /** One that opens, as wide as any. */
     private static LidWatch waking(long after)
     {
-        for (long seed = after; ; seed++)
+        for (long seed = after; seed < after + EYES; seed++)
         {
             var watch = new LidWatch(seed);
             for (int tick = 0; tick < 40; tick++)
@@ -23,6 +23,7 @@ class LidWatchTest
                 return fresh;
             }
         }
+        throw new AssertionError("Not one of " + EYES + " eyes opened wide");
     }
 
     private static int opensAfter(LidWatch watch, boolean near, boolean stared, int side)

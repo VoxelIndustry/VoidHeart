@@ -26,8 +26,9 @@ class LeaningTest
             for (int z = -30; z <= 30; z++)
             {
                 var bows = Leaning.of(SPOT, Leaning.STEPS, 100 + x, 64, -40 + z);
-                if (bows == null)
+                if (x == 0 && z == 0)
                     continue;
+                assertThat(bows).as("%s, %s", x, z).isNotNull();
                 double far = Math.sqrt(x * x + z * z);
                 assertThat((-x * bows.x() - z * bows.z()) / far).isGreaterThan(Math.cos(Math.toRadians(7.1)));
                 assertThat(bows.y()).isZero();

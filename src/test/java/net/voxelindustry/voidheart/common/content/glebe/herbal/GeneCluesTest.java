@@ -90,6 +90,18 @@ class GeneCluesTest
     }
 
     @Test
+    void aGeneGivenAwaySettlesTheGraftsItShedsLightOn()
+    {
+        var clues = new GeneClues();
+        var mother = feeding(LIGHT, WATER);
+        var father = feeding(LIGHT, SEEP);
+        clues.read(new Graft(mother, father, feeding(WATER, SEEP), null));
+        assertThat(clues.prove(father, SEEP)).contains(father, mother);
+        assertThat(clues.may(mother, Locus.FEED)).containsExactly(WATER);
+        assertThat(clues.prove(father, SEEP)).as("known already").isEmpty();
+    }
+
+    @Test
     void theChildOfAPlainAndARicherParentHidesOneOfTheRicherOnes()
     {
         var clues = new GeneClues();

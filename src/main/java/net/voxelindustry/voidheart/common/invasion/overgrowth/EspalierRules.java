@@ -94,10 +94,13 @@ public final class EspalierRules
         return temper == Allele.NOURISHING && !alone;
     }
 
-    /** Whether an arm can draw back at a foe standing so: ahead of its flat side, or along its plane on that arm's own side, as in a gap. */
+    /**
+     * Whether an arm can draw back at a foe standing so: ahead of its flat side, or along its plane on that arm's own side, as in a gap, wherever a blow there
+     * would tell. A Snaring one draws back at whoever is further ahead than it can strike too, since its runners are thrown to their feet.
+     */
     public static boolean reaches(Blow blow, int side, double x, double y, double z)
     {
-        return y >= -UNDER && y <= OVER && (ahead(blow, x, z) || aside(side, x, z));
+        return y >= -UNDER && y <= OVER && (ahead(blow, x, z) || aside(side, x, z) && tells(blow, aims(blow, side, x, y, z), x, y, z));
     }
 
     private static boolean ahead(Blow blow, double x, double z)

@@ -41,6 +41,21 @@ class EspalierRulesTest
         }
     }
 
+    /** But for a Snaring one's runners, thrown further than it strikes. */
+    @Test
+    void whoeverStaysWhereAnArmReachedThemIsStruck()
+    {
+        for (var temper : TEMPERS)
+        {
+            var blow = EspalierRules.blow(temper);
+            for (int side = -1; side <= 1; side++)
+                for (double x = -4.5; x <= 4.5; x += 0.1)
+                    for (double z = -1.5; z <= 3.4; z += 0.1)
+                        if (EspalierRules.reaches(blow, side, x, 0, z))
+                            assertThat(EspalierRules.tells(blow, EspalierRules.aims(blow, side, x, 0, z), x, 0, z)).as("%s, side %s, at %s, %s", temper, side, x, z).isTrue();
+        }
+    }
+
     /** What a sprint covers from where a blow settles to where it lands gets a player clear of every one but the sweep. */
     @Test
     void aSprintGetsClear()

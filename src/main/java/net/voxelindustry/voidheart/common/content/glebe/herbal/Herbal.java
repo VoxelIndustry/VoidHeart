@@ -10,7 +10,6 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.Collection;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -226,10 +225,7 @@ public final class Herbal
         var gene = written.note().gene();
         if (gene != null)
         {
-            var known = new HashMap<>(clues.narrowed(written.strain()));
-            known.put(gene.locus, List.of(gene));
-            clues.take(written.strain(), known);
-            newlyProven.add(written.strain());
+            newlyProven.addAll(clues.prove(written.strain(), gene));
         }
         return true;
     }

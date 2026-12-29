@@ -152,7 +152,10 @@ public final class GlebeState extends SavedData
         gardensSeen = glebe.revision();
         var before = lids;
         gardens = TeemingGarden.in(glebe, new LevelGlebeGround(level, this));
+        var bowed = leanings.save();
         leanings.look(gardens, cell -> GardenWatch.spotOver(level, this, cell), now);
+        if (!leanings.save().equals(bowed))
+            setDirty();
         lids = TeemingGarden.lidsOf(gardens);
         if (lids.equals(before))
             return;
