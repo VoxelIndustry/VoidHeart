@@ -66,6 +66,8 @@ final class AltarDraughts
         // A rune made ready for the flesh drinks what flesh is paid in
         suffering(2_000, "graven_mark");
         suffering(8_000, "skin_of_the_void");
+        // Flesh steeped in the void until it forgets it was ever solid
+        put(EssenceRegistry.VOID, 7_000, "shadow_flesh");
         suffering(3_000, "meat_proxy", "fissure_seed");
         // Shards wrung back into a whole pearl, the way an Enderman's death once gave it
         suffering(1_000, "ender_pearl");

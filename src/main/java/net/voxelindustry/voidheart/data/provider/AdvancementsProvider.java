@@ -313,6 +313,7 @@ public class AdvancementsProvider extends FabricAdvancementProvider
         var halls = hidden(well, "palatine", PalatineContent.LIGHT, GOAL, ChangeDimensionTrigger.TriggerInstance.changedDimensionTo(VoidPalatine.WORLD_KEY));
         hidden(halls, "palatine_reliquary", PalatineContent.SOCKET, TASK, reached(Milestone.PALATINE_RELIQUARY));
         hidden(halls, "palatine_scorpion", ScorpionContent.FOLDED_SCORPION, GOAL, reached(Milestone.PALATINE_SCORPION));
+        hidden(halls, "palatine_shadow_flesh", VoidHeartItems.SHADOW_FLESH, GOAL, has(VoidHeartItems.SHADOW_FLESH));
         hidden(halls, "palatine_pylon", WreckContent.DISRUPTION_CORE, TASK, reached(Milestone.PALATINE_PYLON));
         var keeper = discoveries(halls, "palatine_keeper", item("pallbearer_spawn_egg"), GOAL, true, AdvancementRequirements.Strategy.OR, KEEPERS);
         var masks = new LinkedHashMap<String, Criterion<?>>();
