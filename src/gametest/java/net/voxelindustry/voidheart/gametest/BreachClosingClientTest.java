@@ -17,6 +17,7 @@ import net.voxelindustry.voidheart.common.invasion.Breach;
 import net.voxelindustry.voidheart.common.invasion.BreachClosing;
 import net.voxelindustry.voidheart.common.invasion.BreachCoreTile;
 import net.voxelindustry.voidheart.common.invasion.BreachGrowth;
+import net.voxelindustry.voidheart.common.invasion.BreachRibs;
 import net.voxelindustry.voidheart.common.invasion.BreachShapes;
 import net.voxelindustry.voidheart.common.invasion.BreachState;
 import net.voxelindustry.voidheart.common.invasion.Breaches;
@@ -86,7 +87,9 @@ public class BreachClosingClientTest implements FabricClientGameTest
             view(context, server, breach, 13, 30, "breach-closing-ribs-standing");
             hideGui(context, false);
 
+            strikeRising(context, server, node, breach);
             strikeRib(context, server, node, breach);
+            strikeRegrowing(context, server, node, breach);
             checkRegrowth(context, server, node);
             checkLeak(context, server, node);
             suture(context, server, node);
@@ -215,13 +218,83 @@ public class BreachClosingClientTest implements FabricClientGameTest
     }
 
     /**
-     * Left alone, the broken rib regrows a block at a time, and the harm on the other mends.
+     * A third rib, caught half risen, takes blows and falls, and rises no further while the breach is under siege.
+     */
+    private static void strikeRising(ClientGameTestContext context, TestServerContext server, LeyNode node, Breach breach)
+    {
+        double mass = breach.mass();
+        server.runCommand("execute as @a run voidheart invasion mass " + (InvasionBalance.RIB_MASS[2] - mass + 0.01));
+        waitFor(context, server, 2400, "A third rib should start to rise",
+                minecraft -> ribBlocksStanding(minecraft.overworld(), breach(server, node), 2) >= 30);
+        // Paid back at once, so the breach stays one of two ribs for what follows
+        server.runCommand("execute as @a run voidheart invasion mass " + (mass - InvasionBalance.RIB_MASS[2] - 0.01));
+        expect(breach(server, node).ribs() == 2 && breach(server, node).ribBlocks() > 0, "The third rib should be caught partway up");
+        strikeDown(context, server, node, 2);
+        expect(breach(server, node).ribBlocks() == 0 && breach(server, node).ribs() == 2, "A rib felled as it rose should start over from its root");
+    }
+
+    /**
+     * A broken rib is caught half regrown as another breaks, which starts its regrowth over: what stands of it still takes blows and falls.
+     */
+    private static void strikeRegrowing(ClientGameTestContext context, TestServerContext server, LeyNode node, Breach breach)
+    {
+        waitFor(context, server, InvasionBalance.RIB_REGROW_TICKS + 1200, "The broken rib should start to regrow",
+                minecraft -> ribBlocksStanding(minecraft.overworld(), breach(server, node), 0) >= 30);
+        server.runOnServer(minecraft -> BreachRibs.collapse(minecraft.overworld(),
+                BreachState.get(minecraft.overworld()).breach(node.id()), 1));
+        expect(breach(server, node).siege().isBroken(0) && breach(server, node).siege().isBroken(1), "Both ribs should count as broken");
+        strikeDown(context, server, node, 0);
+        // Whole again for what follows
+        waitFor(context, server, InvasionBalance.RIB_REGROW_TICKS + 3600, "Both ribs should regrow once the breach is left alone",
+                minecraft -> BreachState.get(minecraft.overworld()).breach(node.id()).ribsUnbroken() == 2);
+    }
+
+    /**
+     * Strikes a rib that only partly stands by real left clicks until none of it is left, in fewer blows than a whole one takes.
+     */
+    private static void strikeDown(ClientGameTestContext context, TestServerContext server, LeyNode node, int rib)
+    {
+        var core = breach(server, node).core();
+        server.runCommand("gamemode survival @a");
+        server.runCommand("effect give @a resistance infinite 4 true");
+        server.runCommand("item replace entity @a weapon.mainhand with netherite_sword");
+        int blows = 0;
+        while (server.computeOnServer(minecraft -> ribBlocksStanding(minecraft.overworld(), breach(server, node), rib)) > 0 && blows < MAX_BLOWS)
+        {
+            var target = server.computeOnServer(minecraft -> lowOuterBlock(minecraft.overworld(), breach(server, node), rib));
+            expect(target != null, "What stands of rib " + rib + " should have a block low on its outer side");
+            double ox = target.getX() - core.getX(), oz = target.getZ() - core.getZ();
+            double length = Math.sqrt(ox * ox + oz * oz);
+            aimCamera(server, target.getX() + 0.5 + ox / length * 2.6, FLAT_FEET, target.getZ() + 0.5 + oz / length * 2.6,
+                    target.getX() + 0.5, target.getY() + 0.5, target.getZ() + 0.5);
+            context.waitTicks(blows == 0 ? 20 : 2);
+            context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+            blows++;
+            context.waitTicks(SWING_TICKS);
+        }
+        int left = server.computeOnServer(minecraft -> ribBlocksStanding(minecraft.overworld(), breach(server, node), rib));
+        int took = blows;
+        System.out.println("[Breach] Partly standing rib " + rib + " fell in " + took + " blows, " + left + " blocks left");
+        expect(left == 0, "What stands of rib " + rib + " should fall to blows, " + left + " blocks stand after " + took);
+        expect(took < 15, "A rib partly standing should take fewer blows than a whole one, took " + took);
+        server.runCommand("gamemode creative @a");
+        server.runCommand("kill @e[type=voidheart:gorger]");
+    }
+
+    /**
+     * Left alone, the breach mends the harm on a standing rib, and the rib that regrew stands whole.
      */
     private static void checkRegrowth(ClientGameTestContext context, TestServerContext server, LeyNode node)
     {
-        server.runOnServer(minecraft -> BreachState.get(minecraft.overworld()).breach(node.id()).siege().harm(1));
-        waitFor(context, server, InvasionBalance.RIB_REGROW_TICKS + 1200, "A broken rib should regrow once the breach is left alone",
-                minecraft -> !BreachState.get(minecraft.overworld()).breach(node.id()).siege().isBroken(0));
+        server.runOnServer(minecraft ->
+        {
+            var breach = BreachState.get(minecraft.overworld()).breach(node.id());
+            BreachRibs.blast(minecraft.overworld(), breach, 1, 10, breach.core());
+            expect(breach.siege().harm(1) > 0, "A blast should harm the rib it lands on");
+        });
+        waitFor(context, server, InvasionBalance.RIB_REGROW_TICKS + 1200, "The harm on a standing rib should mend once the breach is left alone",
+                minecraft -> BreachState.get(minecraft.overworld()).breach(node.id()).siege().harm(1) == 0);
+        expect(!breach(server, node).siege().isBroken(0), "The regrown rib should no longer count as broken");
         int standing = server.computeOnServer(minecraft -> ribBlocksStanding(minecraft.overworld(), breach(server, node), 0));
         int planned = server.computeOnServer(minecraft -> (int) BreachShapes.rib(breach(server, node), 0).stream().filter(block -> block.part() != RibPlan.Part.MOUND).count());
         expect(standing >= planned * 9 / 10, "The regrown rib should stand whole, " + standing + " of " + planned + " blocks");

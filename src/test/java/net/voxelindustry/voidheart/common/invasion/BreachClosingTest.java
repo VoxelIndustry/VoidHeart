@@ -99,19 +99,58 @@ class BreachClosingTest
     void aRibBreaksOnceHarmedPastItsHealthAndStaysBroken()
     {
         var siege = new BreachSiege();
-        assertThat(siege.harm(2, InvasionBalance.RIB_HEALTH - 1)).isFalse();
+        assertThat(siege.harm(2, InvasionBalance.RIB_HEALTH - 1, InvasionBalance.RIB_HEALTH)).isFalse();
         assertThat(siege.isBroken(2)).isFalse();
-        assertThat(siege.harm(2, 1)).isTrue();
+        assertThat(siege.harm(2, 1, InvasionBalance.RIB_HEALTH)).isTrue();
+        siege.breakRib(2);
         assertThat(siege.isBroken(2)).isTrue();
-        // A broken rib takes no more harm, and breaks no second time
-        assertThat(siege.harm(2, InvasionBalance.RIB_HEALTH)).isFalse();
-        siege.harm(0, 10);
+        assertThat(siege.harm(2)).isZero();
+        // What stands of a broken rib, partway regrown, still takes blows
+        assertThat(siege.harm(2, 5, 10)).isFalse();
+        assertThat(siege.harm(2, 5, 10)).isTrue();
+        siege.harm(0, 10, InvasionBalance.RIB_HEALTH);
         siege.mend();
         assertThat(siege.harm(0)).isZero();
         siege.regrown(2);
         assertThat(siege.isBroken(2)).isFalse();
-        assertThat(siege.harm(-1, 5)).isFalse();
-        assertThat(siege.harm(InvasionBalance.RIBS, 5)).isFalse();
+        assertThat(siege.harm(-1, 5, InvasionBalance.RIB_HEALTH)).isFalse();
+        assertThat(siege.harm(InvasionBalance.RIBS, 5, InvasionBalance.RIB_HEALTH)).isFalse();
+    }
+
+    @Test
+    void theNextRibMayStandOnlyWhileTheBreachMayGrowIt()
+    {
+        var breach = Breach.broken(12, 0, 0, 0, 1);
+        breach.siege().setMaxRibs(2);
+        assertThat(BreachRibs.mayStand(breach)).isEqualTo(1);
+        breach.finishRib();
+        assertThat(BreachRibs.mayStand(breach)).isEqualTo(2);
+        // Grown all it may, what stands where a third would rise is its spire's
+        breach.finishRib();
+        assertThat(BreachRibs.mayStand(breach)).isEqualTo(2);
+    }
+
+    @Test
+    void theRisingRibHoldsOnlyTheBlocksItHasLaid()
+    {
+        var breach = Breach.broken(12, 0, 0, 0, 1);
+        breach.finishRib();
+        var blocks = BreachShapes.rib(breach, 1);
+        var last = blocks.getLast();
+        assertThat(BreachRibs.laidByRising(breach, last.dx(), last.dy(), last.dz())).isFalse();
+        breach.setRibBlocks(blocks.size() - 1);
+        assertThat(BreachRibs.laidByRising(breach, last.dx(), last.dy(), last.dz())).isFalse();
+        breach.setRibBlocks(blocks.size());
+        assertThat(BreachRibs.laidByRising(breach, last.dx(), last.dy(), last.dz())).isTrue();
+    }
+
+    @Test
+    void aRibPartlyStandingBearsAsMuchHarmAsStandsOfIt()
+    {
+        assertThat(BreachClosing.partialHealth(0, 80)).isZero();
+        assertThat(BreachClosing.partialHealth(20, 80)).isEqualTo(InvasionBalance.RIB_HEALTH / 4);
+        assertThat(BreachClosing.partialHealth(80, 80)).isEqualTo(InvasionBalance.RIB_HEALTH);
+        assertThat(BreachClosing.partialHealth(5, 0)).isZero();
     }
 
     @Test

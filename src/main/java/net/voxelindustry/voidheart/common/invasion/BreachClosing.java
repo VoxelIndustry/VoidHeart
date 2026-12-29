@@ -29,6 +29,14 @@ public final class BreachClosing
     }
 
     /**
+     * How much harm brings down a rib that only partly stands, rising or regrowing: as much of a whole one's health as stands of it.
+     */
+    public static float partialHealth(int standing, int planned)
+    {
+        return planned <= 0 ? 0 : InvasionBalance.RIB_HEALTH * Mth.clamp(standing / (float) planned, 0, 1);
+    }
+
+    /**
      * Contravoid to suture a tear that grew this many ribs: a rib's worth each, and one rib's worth for a tear that grew none.
      */
     public static int sutureCost(int ribsGrown)
