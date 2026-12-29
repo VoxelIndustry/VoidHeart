@@ -110,8 +110,9 @@ public class BreachClientTest implements FabricClientGameTest
             // Before the veins creep and bud ripe pus clusters that would burst on a player standing in survival
             server.runCommand("gamemode survival @a");
             aimFrom(context, server, x + 20.5, FLAT_FEET, z + 0.5, x + 0.5, FLAT_FEET + 3, z + 0.5, 10);
-            expect(server.computeOnServer(minecraft -> VoidExposure.depthAt(GameTestKit.player(minecraft)) == CorruptionBalance.BREACH),
-                    "Standing on the breach's flesh should count as a depth of the void");
+            // A gorger's blow may have them off their feet a moment
+            waitFor(context, server, 60, "Standing on the breach's flesh should count as a depth of the void",
+                    minecraft -> VoidExposure.depthAt(GameTestKit.player(minecraft)) == CorruptionBalance.BREACH);
             server.runCommand("gamemode creative @a");
             checkCreep(context, server, breach);
             checkPustules(context, server, breach);
