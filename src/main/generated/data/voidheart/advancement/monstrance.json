@@ -1,0 +1,30 @@
+{
+  "parent": "voidheart:glebe_sport",
+  "criteria": {
+    "monstrance": {
+      "conditions": {
+        "milestone": "monstrance_seen"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.monstrance.description"
+    },
+    "hidden": true,
+    "icon": {
+      "id": "minecraft:allium"
+    },
+    "title": {
+      "translate": "advancements.voidheart.monstrance.title"
+    }
+  },
+  "requirements": [
+    [
+      "monstrance"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

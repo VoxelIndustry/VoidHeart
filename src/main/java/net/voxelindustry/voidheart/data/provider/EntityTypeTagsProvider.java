@@ -3,6 +3,7 @@ package net.voxelindustry.voidheart.data.provider;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricTagsProvider;
 import net.fabricmc.fabric.api.tag.convention.v2.ConventionalEntityTypeTags;
+import net.voxelindustry.voidheart.common.invasion.InvasionContent;
 import net.voxelindustry.voidheart.common.content.blight.HarvestWraith;
 import net.voxelindustry.voidheart.common.content.blight.ThrownBlightSpear;
 import net.minecraft.core.HolderLookup.Provider;
@@ -77,10 +78,10 @@ public class EntityTypeTagsProvider extends FabricTagsProvider.EntityTypeTagsPro
         tag(VoidHeartTags.MOBS_UNDEAD, VOID_SKELETON, VOID_GHOUL, DULLAHAN, TAKEN)
                 .addTag(VoidHeartTags.MOBS_WRAITHS)
                 .addTag(VoidHeartTags.MOBS_FALLEN);
-        tag(VoidHeartTags.MOBS_BOSSES, APOSTLE, KERNACIAN_DRAGOON, VILE_FLESH_MASS, WormContent.JORMUNGANDR, WormContent.HEART, SeneschalContent.SENESCHAL, ForgeContent.MASTER, QuickeningContent.QUICKENING);
+        tag(VoidHeartTags.MOBS_BOSSES, APOSTLE, NUNCIO, KERNACIAN_DRAGOON, VILE_FLESH_MASS, WormContent.JORMUNGANDR, WormContent.HEART, SeneschalContent.SENESCHAL, ForgeContent.MASTER, QuickeningContent.QUICKENING);
         // The Dragoon is left out: its own hardening against each kind of blow already holds creatures off
         tag(VoidHeartTags.SHRUGS_OFF_CREATURES, INGROWN, CONDUCTOR, CRIER, DIVER, REGISTRAR, PENDULUM, DULLAHAN, KERNACIAN_MESS, VILE_FLESH_MASS,
-                WormContent.JORMUNGANDR, WormContent.HEART, APOSTLE, KeeperContent.PALLBEARER, KeeperContent.VERGER, KeeperContent.NIGHTJAR, KeeperContent.GISANT, KeeperContent.HANDMAIDEN,
+                WormContent.JORMUNGANDR, WormContent.HEART, APOSTLE, NUNCIO, KeeperContent.PALLBEARER, KeeperContent.VERGER, KeeperContent.NIGHTJAR, KeeperContent.GISANT, KeeperContent.HANDMAIDEN,
                 SeneschalContent.SENESCHAL, ForgeContent.MASTER, QuickeningContent.QUICKENING);
         // Every boss, the mod's own, vanilla's and other mods', takes a rune's pin as a brief slow
         tag(VoidHeartTags.RUNE_BOSSES, DULLAHAN, KERNACIAN_MESS, KeeperContent.PALLBEARER, KeeperContent.VERGER, KeeperContent.NIGHTJAR, KeeperContent.GISANT, KeeperContent.HANDMAIDEN)
@@ -159,6 +160,28 @@ public class EntityTypeTagsProvider extends FabricTagsProvider.EntityTypeTagsPro
                 .add(vanilla("breeze"))
                 .add(vanilla("vex"))
                 .add(vanilla("allay"));
+        // What of the void gets up as two under a blessing: creatures on foot, nothing made, no head mob or warden, and none bound to a post or a phase
+        tag(net.voxelindustry.voidheart.common.invasion.overgrowth.Blessing.BEARS_TWINS, VOID_SKELETON, VOID_GHOUL, WRAITH, STALKING_WRAITH, WRAITH_SCARAB,
+                CORRUPTED_CRAB_SMALL, CORRUPTED_CRAB_MEDIUM, CORRUPTED_CRAB_LARGE, FALLEN_NOVICE, FALLEN_ADEPT, FALLEN_ELDER, FALLEN_BISHOP, FALLEN_GUARD,
+                FALLEN_HALLEBARDIER, FALLEN_KNIGHT, TAKEN, GLEANER, InvasionContent.GORGER);
+        // No Suitor courts a boss, anything made rather than born, or what hops and flies in a way of its own. The mod's own mobs are left out by it as well
+        tag(net.voxelindustry.voidheart.common.invasion.overgrowth.Sleepwalkers.UNCOURTED)
+                .addTag(HarvestWraith.UNHARVESTABLE)
+                .add(vanilla("iron_golem"))
+                .add(vanilla("snow_golem"))
+                .add(vanilla("copper_golem"))
+                .add(vanilla("slime"))
+                .add(vanilla("magma_cube"))
+                .add(vanilla("sulfur_cube"))
+                .add(vanilla("ghast"))
+                .add(vanilla("happy_ghast"))
+                .add(vanilla("phantom"))
+                .add(vanilla("vex"))
+                .add(vanilla("allay"))
+                .add(vanilla("shulker"))
+                .add(vanilla("creaking"))
+                .add(vanilla("breeze"))
+                .add(vanilla("armor_stand"));
         // What flies into the warp spear's hole without being a projectile
         tag(ThrownBlightSpear.SWALLOWED, WRECK_DEBRIS, KICKED_BLOCK, BALLISTA_BOLT);
     }

@@ -13,6 +13,7 @@ import net.minecraft.world.level.block.Block;
 import net.voxelindustry.voidheart.common.content.glebe.herbal.Herbals;
 import net.voxelindustry.voidheart.common.content.glebe.herbal.Origin;
 import net.voxelindustry.voidheart.common.content.mycosis.EmberMyceliumBlock;
+import net.voxelindustry.voidheart.common.invasion.overgrowth.Verdures;
 import net.voxelindustry.voidheart.common.item.LoreItem;
 
 import java.util.SplittableRandom;
@@ -27,13 +28,15 @@ public class SickleItem extends LoreItem
         super(properties, loreKeys);
     }
 
-    /** Used on a made creature, it cuts a Perennial Seed of it, see {@code Perennials}. */
+    /** Used on a made creature, it cuts a Perennial Seed of it, see {@code Perennials}; on a kneeling Changeling, it cuts the graft off its host. */
     @Override
     public InteractionResult interactLivingEntity(net.minecraft.world.item.ItemStack stack, net.minecraft.world.entity.player.Player player,
                                                   net.minecraft.world.entity.LivingEntity target, net.minecraft.world.InteractionHand hand)
     {
         if (target instanceof net.voxelindustry.voidheart.common.content.abomination.Abomination body)
             return net.voxelindustry.voidheart.common.content.abomination.Perennials.cut(player, body);
+        if (target instanceof net.minecraft.world.entity.Mob host)
+            return net.voxelindustry.voidheart.common.invasion.overgrowth.Changelings.sickle(player, host, hand);
         return InteractionResult.PASS;
     }
 
@@ -43,6 +46,16 @@ public class SickleItem extends LoreItem
         var level = context.getLevel();
         var pos = context.getClickedPos();
         var state = level.getBlockState(pos);
+        if (state.is(Verdures.VERDURE))
+        {
+            if (level instanceof ServerLevel server)
+            {
+                Verdures.reap(server, pos, context.getPlayer() instanceof ServerPlayer player ? player : null);
+                if (context.getPlayer() != null)
+                    context.getItemInHand().hurtAndBreak(1, context.getPlayer(), EquipmentSlot.MAINHAND);
+            }
+            return InteractionResult.SUCCESS;
+        }
         var wild = GlebeContent.wildSource(state);
         // Ember mycelium is a floor, cut from its live growth only and left as ash to grow back
         if (wild == WildStock.Source.EMBER_MYCELIUM && state.getValue(EmberMyceliumBlock.PHASE) != EmberMyceliumBlock.Phase.DORMANT)

@@ -69,6 +69,7 @@ import net.voxelindustry.voidheart.common.content.covenant.Allies;
 import net.voxelindustry.voidheart.common.content.glebe.SapUses;
 import net.voxelindustry.voidheart.common.content.rune.RuneAllies;
 import net.voxelindustry.voidheart.common.content.palatine.keeper.StolenLift;
+import net.voxelindustry.voidheart.common.invasion.overgrowth.Changelings;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusReinforcements;
 import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
@@ -586,6 +587,8 @@ public class Abomination extends PathfinderMob implements OwnableEntity
      */
     static boolean stirring(LivingEntity candidate)
     {
+        if (Changelings.holds(candidate))
+            return true;
         if (!(candidate instanceof Enemy))
             return false;
         if (candidate instanceof SecurityMob unit)

@@ -24,6 +24,7 @@ import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.equipment.ArmorType;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.item.Items;
 import net.voxelindustry.voidheart.VoidHeart;
 import net.voxelindustry.voidheart.common.advancement.BiomeVisitTrigger;
 import net.voxelindustry.voidheart.common.advancement.DiscoveryTrigger;
@@ -108,7 +109,8 @@ public class AdvancementsProvider extends FabricAdvancementProvider
     private static final List<String> PILGRIMS      = List.of("almoner", "ferryman", "lamplighter", "precentor", "tallyman", "thurifer", "weeper");
     private static final List<String> KEEPERS       = List.of("gisant", "handmaiden", "nightjar", "pallbearer", "verger");
     /** Every gene a strain can be bred to show. */
-    private static final List<String> GENES         = Arrays.stream(BuiltInAllele.values()).filter(gene -> gene != BuiltInAllele.DEVOURS)
+    private static final List<String> GENES         = Arrays.stream(BuiltInAllele.values()).filter(gene -> gene != BuiltInAllele.DEVOURS && gene != BuiltInAllele.TEEMING
+                    && gene != BuiltInAllele.BARREN)
             .map(gene -> "gene/" + gene.name().toLowerCase(Locale.ROOT)).toList();
 
     private Consumer<AdvancementHolder> out;
@@ -349,10 +351,22 @@ public class AdvancementsProvider extends FabricAdvancementProvider
         var graft = task(ripe, "glebe_graft", GlebeContent.GRAFTING_BENCH, TASK, reached(Milestone.STRAIN_GRAFTED));
         task(graft, "glebe_harmony", GlebeContent.HERBAL, TASK, reached(Milestone.HARMONY));
         task(graft, "glebe_hedge", GlebeContent.SCION, TASK, reached(Milestone.HEDGE_CROSS));
-        task(graft, "glebe_sport", GlebeContent.ROGATION_ASH, TASK, reached(Milestone.SHAPED_SPORT));
+        overgrowth(task(graft, "glebe_sport", GlebeContent.ROGATION_ASH, TASK, reached(Milestone.SHAPED_SPORT)));
         task(graft, "glebe_great_head", GlebeContent.GLEBE_POT, GOAL, reached(Milestone.GREAT_HEAD));
         task(graft, "glebe_bower", GlebeContent.TRELLIS, GOAL, reached(Milestone.BOWER));
         allDiscoveries(graft, "glebe_genes", GlebeContent.GLEBE_FRUIT, GENES);
+    }
+
+    /** Hidden, all of it: nobody is told what may come up in a garden. */
+    private void overgrowth(AdvancementHolder sport)
+    {
+        hidden(sport, "garden_bud", GlebeContent.SCION, TASK, reached(Milestone.GARDEN_BUD_CUT));
+        var monstrance = hidden(sport, "monstrance", Items.ALLIUM, TASK, reached(Milestone.MONSTRANCE_SEEN));
+        hidden(monstrance, "changeling_freed", GlebeContent.SICKLE, TASK, reached(Milestone.CHANGELING_FREED));
+        hidden(monstrance, "espalier", GlebeContent.TRELLIS, TASK, reached(Milestone.ESPALIER_FELLED));
+        hidden(monstrance, "daughter_garden", GlebeContent.GLEBE_POT, TASK, reached(Milestone.DAUGHTER_GARDEN_CUT));
+        hidden(monstrance, "nuncio", RuneContent.GREATER_SLATE, GOAL, discovered("nuncio"));
+        hidden(monstrance, "overgrowth_closed", GlebeContent.FALLOW_SALT, CHALLENGE, discovered("closed_overgrowth"));
     }
 
     // Builders

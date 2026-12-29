@@ -1,0 +1,18 @@
+{
+  "tier": 3,
+  "constellation": "glebe",
+  "icon": "voidheart:fallow_salt",
+  "insight_cost": 36,
+  "knowledge_cost": 6000,
+  "knowledge_per_second": 2,
+  "requires": [
+    "voidheart:sport"
+  ],
+  "blueprint": "voidheart:fallow_ground",
+  "unlocks": [
+    "voidheart:fallow_salt"
+  ],
+  "recipes": [
+    "voidheart:shatterforge/fallow_salt_from_salt"
+  ]
+}

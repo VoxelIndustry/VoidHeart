@@ -46,10 +46,11 @@ public final class FoughtLitanies
     public static final Identifier TALLYMANS_COUNT  = id("tallymans_count");
     public static final Identifier WORMS_GULP       = id("worms_gulp");
     public static final Identifier APOSTLES_COURT   = id("apostles_court");
+    public static final Identifier NUNCIOS_BLESSING = id("nuncios_blessing");
 
     /** Each is a blueprint and a litany of the same id. */
     public static final List<Identifier> ALL = List.of(RIME_GLAZE, INGROWN_RIDGE, PEACOCK_FAN, PENDULUM_SWING, LAMMERGEIER_LIFT, CAP_SPROUTS, STOKER_RAM,
-            TREANT_ROOTING, COLONY_BELL, DEVOURING_BITE, TALLYMANS_COUNT, WORMS_GULP, APOSTLES_COURT);
+            TREANT_ROOTING, COLONY_BELL, DEVOURING_BITE, TALLYMANS_COUNT, WORMS_GULP, APOSTLES_COURT, NUNCIOS_BLESSING);
 
     /** Who hurt a creature that teaches a litany, kept on it until it falls; never saved, so a fight broken by a restart starts over. */
     private static AttachmentType<Set<UUID>> FOUGHT_BY;
@@ -79,6 +80,7 @@ public final class FoughtLitanies
         Litanies.cast(WORMS_GULP, WormsGulpLitany.INSTANCE);
         WormsGulpLitany.register();
         Litanies.cast(APOSTLES_COURT, ApostlesCourtLitany.INSTANCE);
+        Litanies.cast(NUNCIOS_BLESSING, NuncioBlessingLitany.INSTANCE);
         ServerLivingEntityEvents.AFTER_DAMAGE.register(FoughtLitanies::onHurt);
         ServerLivingEntityEvents.AFTER_DEATH.register(FoughtLitanies::onDeath);
     }
@@ -102,7 +104,8 @@ public final class FoughtLitanies
                     // A breach's worm is fought outside and in its belly: either fight teaches it
                     Map.entry(net.voxelindustry.voidheart.common.invasion.worm.WormContent.JORMUNGANDR, WORMS_GULP),
                     Map.entry(net.voxelindustry.voidheart.common.invasion.worm.WormContent.HEART, WORMS_GULP),
-                    Map.entry(VoidHeartEntities.APOSTLE, APOSTLES_COURT));
+                    Map.entry(VoidHeartEntities.APOSTLE, APOSTLES_COURT),
+                    Map.entry(VoidHeartEntities.NUNCIO, NUNCIOS_BLESSING));
         return sources.get(type);
     }
 

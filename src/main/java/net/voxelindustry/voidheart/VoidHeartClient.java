@@ -515,10 +515,13 @@ public class VoidHeartClient implements ClientModInitializer
         net.voxelindustry.voidheart.common.content.glebe.GraftingBenchMenu.clientKnows = net.voxelindustry.voidheart.client.ResearchUnlocks::knows;
         net.voxelindustry.voidheart.client.glebe.GlebeTints.register();
         net.voxelindustry.voidheart.client.glebe.ShownTempers.register();
+        net.voxelindustry.voidheart.client.glebe.ShownLeaning.register();
+        net.voxelindustry.voidheart.client.render.overgrowth.ShownVerdure.register();
         net.voxelindustry.voidheart.client.glebe.GlebeStrikeRender.register();
         net.voxelindustry.voidheart.client.glebe.ClientHerbal.register();
         net.voxelindustry.voidheart.client.glebe.GlebeOutlineRender.register();
         net.voxelindustry.voidheart.client.glebe.FruitBurstRender.register();
+        net.voxelindustry.voidheart.client.glebe.LidRender.register();
         net.voxelindustry.voidheart.client.render.star.FangStrikeRender.register();
         net.voxelindustry.voidheart.client.render.star.StaffGlintRender.register();
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents.CHUNK_LOAD.register(net.voxelindustry.voidheart.common.content.glebe.GlebeShade::chunkLoaded);
@@ -777,6 +780,7 @@ public class VoidHeartClient implements ClientModInitializer
         AvengingReachRender.register();
         net.voxelindustry.voidheart.client.render.mob.WardGlanceRender.register();
         KleinStarRender.register();
+        net.voxelindustry.voidheart.client.render.overgrowth.BlessingRender.register();
 
         var particles = ParticleProviderRegistry.getInstance();
         particles.register(net.voxelindustry.voidheart.common.content.abomination.AbominationContent.ORGAN_BREATH,
@@ -856,6 +860,8 @@ public class VoidHeartClient implements ClientModInitializer
                 SmokerGlowParticle.ember(level, x, y, z, yAux, spriteSet.get(random)));
         particles.register(MARINE_SNOW_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
                 new MarineSnowParticle(level, x, y, z, spriteSet.get(random)));
+        particles.register(VoidHeart.SUITOR_DUST_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
+                new net.voxelindustry.voidheart.client.particle.SuitorDustParticle(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random)));
         // Thinned with height, so the dust gathers over the abyss whose light it catches
         particles.register(VoidHeart.PALATINE_MOTE_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
                 random.nextDouble() < net.voxelindustry.voidheart.common.world.palatine.AbyssMotes.share(y)

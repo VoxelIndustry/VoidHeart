@@ -1,0 +1,13 @@
+{
+  "glyphs": [
+    "offering",
+    "touch",
+    "verdant",
+    "wrung"
+  ],
+  "touches": [
+    ["offering", "touch"],
+    ["offering", "verdant"],
+    ["offering", "wrung"]
+  ]
+}

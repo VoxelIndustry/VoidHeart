@@ -1,0 +1,30 @@
+{
+  "parent": "voidheart:monstrance",
+  "criteria": {
+    "overgrowth_closed": {
+      "conditions": {
+        "discovery": "voidheart:closed_overgrowth"
+      },
+      "trigger": "voidheart:discovery"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.overgrowth_closed.description"
+    },
+    "frame": "challenge",
+    "hidden": true,
+    "icon": {
+      "id": "voidheart:fallow_salt"
+    },
+    "title": {
+      "translate": "advancements.voidheart.overgrowth_closed.title"
+    }
+  },
+  "requirements": [
+    [
+      "overgrowth_closed"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

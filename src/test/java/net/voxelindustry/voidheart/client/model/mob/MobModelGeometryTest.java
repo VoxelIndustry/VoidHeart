@@ -5,6 +5,7 @@ import net.voxelindustry.voidheart.common.content.shores.army.TakenOrigin;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
+import net.voxelindustry.voidheart.client.render.overgrowth.ChangelingBudModel;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
@@ -54,6 +55,10 @@ class MobModelGeometryTest
     private record Model(String name, Supplier<LayerDefinition> layer, String texture) {}
 
     private static final List<Model> MODELS = java.util.stream.Stream.concat(java.util.stream.Stream.of(
+            new Model("changeling_collar", () -> changelingPieces("cup", "eye", "lid", "petal"), "overgrowth/changeling_bud"),
+            new Model("changeling_cup", () -> changelingPieces("collar", "lid", "petal"), "overgrowth/changeling_bud"),
+            new Model("changeling_lid", () -> changelingPieces("collar", "cup", "eye", "petal"), "overgrowth/changeling_bud"),
+            new Model("changeling_petal", () -> changelingPieces("collar", "cup", "eye", "lid"), "overgrowth/changeling_bud"),
             new Model("arcane_eye", ArcaneEyeModel::createBodyLayer, "arcane_eye"),
             new Model("kernacian_scorpion", KernacianScorpionModel::createBodyLayer, "kernacian_scorpion"),
             new Model("pallbearer", PallbearerModel::createBodyLayer, "palatine/pallbearer"),
@@ -593,5 +598,14 @@ class MobModelGeometryTest
         if (ay >= az)
             return normal.y > 0 ? "+y" : "-y";
         return normal.z > 0 ? "+z" : "-z";
+    }
+
+    /** A Changeling's graft less some of its pieces, which are posed apart as they are drawn. */
+    private static LayerDefinition changelingPieces(String... without)
+    {
+        var mesh = ChangelingBudModel.createMesh();
+        for (var piece : without)
+            mesh.getRoot().clearChild(piece).clearRecursively();
+        return LayerDefinition.create(mesh, 64, 32);
     }
 }

@@ -8,6 +8,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.invasion.overgrowth.Changelings;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -41,7 +42,7 @@ public final class KleinStarTargeting
         var eyes = bearer.getEyePosition();
         var seen = new ArrayList<LivingEntity>();
         for (var living : level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(star, range * 2, range * 2, range * 2),
-                living -> living instanceof Enemy && living != bearer && living.isAlive() && !living.isSpectator()))
+                living -> (living instanceof Enemy || Changelings.holds(living)) && living != bearer && living.isAlive() && !living.isSpectator()))
         {
             var middle = living.getBoundingBox().getCenter();
             if (middle.distanceTo(star) <= range && (sees(level, star, middle, bearer) || sees(level, eyes, middle, bearer)))
@@ -90,7 +91,7 @@ public final class KleinStarTargeting
         var marks = new ArrayList<KleinStarAim.Mark>();
         marks.add(new KleinStarAim.Mark(middle, anchor.getHealth()));
         for (var living : level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(middle, radius * 4, radius * 4, radius * 4),
-                living -> living instanceof Enemy && living != anchor && living.isAlive() && !living.isSpectator()))
+                living -> (living instanceof Enemy || Changelings.holds(living)) && living != anchor && living.isAlive() && !living.isSpectator()))
             marks.add(new KleinStarAim.Mark(living.getBoundingBox().getCenter(), living.getHealth()));
         return KleinStarAim.settle(marks, 0, radius, null);
     }

@@ -1,0 +1,30 @@
+{
+  "parent": "voidheart:monstrance",
+  "criteria": {
+    "changeling_freed": {
+      "conditions": {
+        "milestone": "changeling_freed"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.changeling_freed.description"
+    },
+    "hidden": true,
+    "icon": {
+      "id": "voidheart:sickle"
+    },
+    "title": {
+      "translate": "advancements.voidheart.changeling_freed.title"
+    }
+  },
+  "requirements": [
+    [
+      "changeling_freed"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

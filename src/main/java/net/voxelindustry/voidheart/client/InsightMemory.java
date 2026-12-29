@@ -8,6 +8,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.voxelindustry.voidheart.common.content.mob.Wraith;
+import net.voxelindustry.voidheart.common.invasion.overgrowth.Changelings;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEffects;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 
@@ -72,7 +73,7 @@ public final class InsightMemory
         var present = new HashSet<Integer>();
         for (var entity : minecraft.level.entitiesForRendering())
         {
-            if (!(entity instanceof LivingEntity living) || !(entity instanceof Enemy) || entity instanceof Wraith || !living.isAlive())
+            if (!(entity instanceof LivingEntity living) || !(entity instanceof Enemy || Changelings.holds(entity)) || entity instanceof Wraith || !living.isAlive())
                 continue;
             if (entity.position().distanceTo(eye) > range)
                 continue;
@@ -99,7 +100,7 @@ public final class InsightMemory
     public static float alpha(LivingEntity entity)
     {
         // Runs for every living thing drawn each frame, so the common case of nothing remembered costs one check
-        if (LAST_SEEN.isEmpty() || !(entity instanceof Enemy) || !remembers())
+        if (LAST_SEEN.isEmpty() || !(entity instanceof Enemy || Changelings.holds(entity)) || !remembers())
             return 0;
         var seen = LAST_SEEN.get(entity.getId());
         if (seen == null || IN_VIEW.contains(entity.getId()))

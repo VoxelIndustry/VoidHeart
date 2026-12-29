@@ -15,6 +15,7 @@ import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.InsightSight;
 import net.voxelindustry.voidheart.common.content.armor.ArmorWear;
 import net.voxelindustry.voidheart.common.content.mob.DormantTreantBlock;
+import net.voxelindustry.voidheart.common.invasion.overgrowth.Changelings;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
@@ -170,7 +171,7 @@ public final class ArmorSight
             return 0;
 
         var center = entity.getPosition(partialTicks).add(0, entity.getBbHeight() / 2, 0);
-        boolean hostile = entity instanceof Enemy;
+        boolean hostile = entity instanceof Enemy || Changelings.holds(entity);
         return color(center, hostile, partialTicks, InsightSight.breath(entity));
     }
 

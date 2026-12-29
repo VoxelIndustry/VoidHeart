@@ -12,6 +12,7 @@ import net.voxelindustry.voidheart.common.content.sanctum.Sanctums;
 import net.voxelindustry.voidheart.common.energy.fissure.VoidFissures;
 import net.voxelindustry.voidheart.common.invasion.Breaches;
 import net.voxelindustry.voidheart.common.invasion.keep.Keeps;
+import net.voxelindustry.voidheart.common.invasion.overgrowth.Verdures;
 import net.voxelindustry.voidheart.common.world.daedalus.VoidDaedalus;
 import net.voxelindustry.voidheart.common.world.palatine.VoidPalatine;
 import net.voxelindustry.voidheart.common.world.shores.VoidShores;
@@ -121,7 +122,7 @@ public final class VoidExposure
         if (VoidFissures.strengthAt(level, player.getX(), player.getY(), player.getZ()) > 0)
             return CorruptionBalance.SEEP;
         return InvasionDepth.of(Breaches.fleshUnder(level, player), Breaches.overcastOver(level, player.getX(), player.getZ()),
-                Keeps.groundUnder(level, player));
+                Keeps.groundUnder(level, player), Verdures.under(level, player));
     }
 
     public static void onLeave(ServerPlayer player)

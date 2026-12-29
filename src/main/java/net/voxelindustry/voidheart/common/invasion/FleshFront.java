@@ -33,11 +33,7 @@ public final class FleshFront
      */
     public static FleshFront of(long seed, int maxReach)
     {
-        var random = new Random(seed);
-        var phases = new float[LOBES.length];
-        for (int i = 0; i < phases.length; i++)
-            phases[i] = random.nextFloat() * Mth.TWO_PI;
-
+        var edge = new Edge(seed);
         int span = maxReach + Math.round(ROUGHNESS) + 2;
         int size = (2 * span + 1) * (2 * span + 1);
         var keys = new long[size];
@@ -46,7 +42,7 @@ public final class FleshFront
         {
             for (int z = -span; z <= span; z++)
             {
-                float stretched = stretched(seed, phases, x, z);
+                float stretched = edge.distance(x, z);
                 if (stretched > maxReach)
                     continue;
                 // Sorted on the distance's bits, which order as the floats do for values at or over zero
@@ -68,16 +64,31 @@ public final class FleshFront
         return new FleshFront(dx, dz, distance);
     }
 
-    private static float stretched(long seed, float[] phases, int x, int z)
+    /** How far off a column counts as, for a seed. */
+    public static final class Edge
     {
-        float plain = Mth.sqrt(x * x + z * z);
-        if (plain == 0)
-            return 0;
-        float angle = (float) Math.atan2(z, x);
-        float stretch = 1;
-        for (int i = 0; i < LOBES.length; i++)
-            stretch += LOBE_STRETCH[i] * Mth.sin(angle * LOBES[i] + phases[i]);
-        return Math.max(0, plain * stretch + (jitter(seed, x, z) - 0.5F) * ROUGHNESS);
+        private final long    seed;
+        private final float[] phases = new float[LOBES.length];
+
+        public Edge(long seed)
+        {
+            this.seed = seed;
+            var random = new Random(seed);
+            for (int i = 0; i < phases.length; i++)
+                phases[i] = random.nextFloat() * Mth.TWO_PI;
+        }
+
+        public float distance(int x, int z)
+        {
+            float plain = Mth.sqrt(x * x + z * z);
+            if (plain == 0)
+                return 0;
+            float angle = (float) Math.atan2(z, x);
+            float stretch = 1;
+            for (int i = 0; i < LOBES.length; i++)
+                stretch += LOBE_STRETCH[i] * Mth.sin(angle * LOBES[i] + phases[i]);
+            return Math.max(0, plain * stretch + (jitter(seed, x, z) - 0.5F) * ROUGHNESS);
+        }
     }
 
     private static float jitter(long seed, int x, int z)

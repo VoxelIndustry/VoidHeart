@@ -26,6 +26,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.abomination.Bellows;
 import net.voxelindustry.voidheart.common.content.fight.TerrainFire;
+import net.voxelindustry.voidheart.common.invasion.overgrowth.Changelings;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Arrays;
@@ -130,7 +131,7 @@ final class GlebeHarmonies
         var owner = state.ownerOf(planting.lineage());
         var habit = planting.genome().expressed(Locus.HABIT);
         level.getEntitiesOfClass(Mob.class, round(cells, GlebeBalance.GLOW_LIGHT),
-                        mob -> mob instanceof Enemy && mob.isAlive() && !TerrainFire.shrugsOff(mob) && lit(level, cells, habit, mob)
+                        mob -> (mob instanceof Enemy || Changelings.holds(mob)) && mob.isAlive() && !TerrainFire.shrugsOff(mob) && lit(level, cells, habit, mob)
                                && GlebeTempers.harms(level, owner, mob))
                 .forEach(GlebeTempers::drowse);
     }
@@ -253,9 +254,10 @@ final class GlebeHarmonies
         if (larder == null)
             return LongSets.EMPTY_SET;
         int given = 0;
+        double odds = GlebeBalance.LARDER_ODDS * state.glebe().turns(planting, ground);
         for (long cell : ripe)
         {
-            if (level.getRandom().nextDouble() < GlebeBalance.LARDER_ODDS && state.glebe().fed(cell, planting, ground))
+            if (level.getRandom().nextDouble() < odds && state.glebe().fed(cell, planting, ground))
                 given++;
         }
         if (given > 0)
