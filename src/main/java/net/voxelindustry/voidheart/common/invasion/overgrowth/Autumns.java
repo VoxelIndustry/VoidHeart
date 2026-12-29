@@ -109,7 +109,7 @@ final class Autumns
         if (scar.kept < 0 && now % RUSTLES == 0)
             rustle(level, scar, Math.min(front, scar.spread));
         // Its edge is stretched in places
-        int chunks = Mth.ceil(scar.spread * 2) >> 4;
+        int chunks = Mth.ceil(scar.spread * 2) + 15 >> 4;
         for (int x = -chunks; x <= chunks; x++)
             for (int z = -chunks; z <= chunks; z++)
             {

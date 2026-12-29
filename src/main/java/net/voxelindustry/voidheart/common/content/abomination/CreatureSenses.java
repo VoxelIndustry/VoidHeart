@@ -71,7 +71,7 @@ public final class CreatureSenses
     /** A monster, or anything set on its player, a mate or one of their creatures. */
     private static boolean hostile(ServerLevel level, Abomination body, LivingEntity candidate)
     {
-        if ((candidate instanceof Enemy || Changelings.holds(candidate)) && !(candidate instanceof Player))
+        if ((candidate instanceof Enemy || Changelings.hostile(candidate)) && !(candidate instanceof Player))
             return true;
         var makerId = body.makerId();
         return makerId != null && candidate instanceof Mob mob && mob.getTarget() != null && RuneAllies.allied(level, makerId, mob.getTarget());

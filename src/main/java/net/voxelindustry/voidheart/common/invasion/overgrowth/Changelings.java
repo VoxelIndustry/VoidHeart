@@ -110,6 +110,12 @@ public final class Changelings
         return graft != null && graft.holds();
     }
 
+    /** Whether the overgrowth has a creature hunt, whatever its kind does of its own: a strain's host or a Nuncio's own brood, never one lent to a player. */
+    public static boolean hostile(Entity entity)
+    {
+        return holds(entity) || NuncioBrood.hunts(entity);
+    }
+
     /** Whether a creature is asleep on its feet or in a pod, a strain's or a Suitor's, or of a Nuncio's brood, and so does nothing of its own. */
     public static boolean asleep(Entity entity)
     {

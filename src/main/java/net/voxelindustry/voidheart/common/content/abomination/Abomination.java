@@ -587,7 +587,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
      */
     static boolean stirring(LivingEntity candidate)
     {
-        if (Changelings.holds(candidate))
+        if (Changelings.hostile(candidate))
             return true;
         if (!(candidate instanceof Enemy))
             return false;

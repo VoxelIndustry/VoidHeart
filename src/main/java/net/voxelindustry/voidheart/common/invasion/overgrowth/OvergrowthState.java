@@ -292,6 +292,8 @@ public class OvergrowthState extends SavedData
             as.standing = standing;
             as.nuncio = nuncio;
             as.held = held;
+            as.out.addAll(out);
+            as.rests = rests;
             return as;
         }
 
