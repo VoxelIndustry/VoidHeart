@@ -81,6 +81,19 @@ public final class GeneClues
         return learned;
     }
 
+    /**
+     * Takes it as proven that a strain hides a gene, and reads again every graft kept that it sheds light on.
+     *
+     * @return the strains something more is now known of
+     */
+    Set<Genome> prove(Genome strain, Allele hidden)
+    {
+        var learned = new LinkedHashSet<Genome>();
+        narrow(strain, hidden.locus, Set.of(hidden), learned);
+        settle(learned);
+        return learned;
+    }
+
     /** Weighs every graft kept until none of them rules out more. */
     private void settle(Set<Genome> learned)
     {

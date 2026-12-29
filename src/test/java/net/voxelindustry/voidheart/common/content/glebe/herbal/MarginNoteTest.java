@@ -61,7 +61,12 @@ class MarginNoteTest
     {
         var herbal = grown(OURS, HIDING);
         assertThat(herbal.hidden(HIDING, Locus.FEED, false).gene()).isNull();
+        var following = new Herbal();
+        following.read(herbal.whole());
         annotate(herbal, List.of(OURS, HIDING), false, 4);
+        following.read(herbal.news());
+        assertThat(following.hidden(HIDING, Locus.FEED, false).gene()).as("told by the news alone").isEqualTo(SEEP);
+        assertThat(following.margins()).isEqualTo(herbal.margins());
         var note = herbal.margins().get(HIDING);
         assertThat(note).isEqualTo(new MarginNote(Line.HIDES, SEEP));
         assertThat(herbal.hidden(HIDING, Locus.FEED, false).gene()).isEqualTo(SEEP);

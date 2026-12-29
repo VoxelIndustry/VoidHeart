@@ -30,7 +30,9 @@ final class PetalSpine
         Row flat(float height, float keeps)
         {
             float x = faceX * keeps, z = faceZ * keeps, far = Mth.sqrt(x * x + faceY * faceY + z * z);
-            return far < 1.0E-3F ? this : new Row(this.x, height + (y - height) * keeps, this.z, acrossX, acrossZ, x / far, faceY / far, z / far);
+            float lies = height + (y - height) * keeps;
+            // One on its edge has no way to face but up
+            return far < 1.0E-3F ? new Row(this.x, lies, this.z, acrossX, acrossZ, 0, 1, 0) : new Row(this.x, lies, this.z, acrossX, acrossZ, x / far, faceY / far, z / far);
         }
     }
 
