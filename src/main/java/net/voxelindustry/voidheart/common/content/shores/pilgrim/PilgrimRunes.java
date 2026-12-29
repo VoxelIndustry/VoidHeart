@@ -22,8 +22,15 @@ public final class PilgrimRunes
     public static final int STEPS      = 3;
 
     /** How long it rests between its moves with its runes whole, and with all but the last broken. */
-    public static final int REST_WHOLE  = 90;
-    public static final int REST_BROKEN = 40;
+    public static final int REST_WHOLE  = 45;
+    public static final int REST_BROKEN = 20;
+
+    /** From how many runes broken it follows each move with a second before it rests. */
+    public static final int CHAINS_FROM = 5;
+
+    /** How near it, flat, a fighter stands to be at its side, and how many ticks they may stay there before it drives them off. */
+    public static final double BESIDE  = 4;
+    public static final int    LINGERS = 60;
 
     /** How often black blood pools under it with its runes whole, and with all but the last broken. */
     public static final int POOL_WHOLE  = 60;
@@ -82,6 +89,38 @@ public final class PilgrimRunes
     public static int rest(int broken)
     {
         return lerp(broken, REST_WHOLE, REST_BROKEN);
+    }
+
+    /** Whether it follows a move with a second at once with so many runes broken. */
+    public static boolean chains(int broken)
+    {
+        return broken >= CHAINS_FROM;
+    }
+
+    /** How many of its fighters a move is aimed at with so many in its hall: one alone, and one more for every two there. */
+    public static int aims(int fighters)
+    {
+        return fighters <= 0 ? 0 : Math.min(fighters, 1 + fighters / 2);
+    }
+
+    /** How long a fighter has kept to its side after another tick there or away: away, they are forgotten twice as fast. */
+    public static int beside(int ticks, boolean near)
+    {
+        return near ? ticks + 1 : Math.max(0, ticks - 2);
+    }
+
+    /**
+     * Places in a ring round a point, evenly spread from a turn in radians, as x and z.
+     */
+    public static double[][] ring(double x, double z, double radius, int count, double turn)
+    {
+        double[][] places = new double[count][];
+        for (int i = 0; i < count; i++)
+        {
+            double angle = turn + Math.TAU * i / count;
+            places[i] = new double[] { x + Math.cos(angle) * radius, z + Math.sin(angle) * radius };
+        }
+        return places;
     }
 
     /** How often black blood pools under it with so many runes broken. */

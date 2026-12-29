@@ -32,6 +32,8 @@ import java.util.UUID;
  */
 public class Precentor extends Pilgrim
 {
+    public static final double HEALTH = 2600;
+
     /** How far into a move's telegraph its staff comes down, cueing the echo. */
     public static final int CUE = 14;
     /** How long its staff rests where it struck before the echo shows in its place. */
@@ -107,6 +109,21 @@ public class Precentor extends Pilgrim
         // Its oar only reaches so far, so alone it calls another for whoever stands off
         for (int tries = 0; tries < REPICKS && alone(move, Echo.OAR) && distanceTo(target) > FerrymanPattern.REACH + 4; tries++)
             move = PrecentorPattern.pick(order(), step, move, random.nextLong());
+        prepare(move, target);
+        return move;
+    }
+
+    @Override
+    protected double health()
+    {
+        return HEALTH;
+    }
+
+    /** Whoever keeps to its side is thrown off with the oar. */
+    @Override
+    protected byte chooseClose(ServerLevel level, LivingEntity target)
+    {
+        byte move = PrecentorPattern.encode(Echo.OAR, null);
         prepare(move, target);
         return move;
     }

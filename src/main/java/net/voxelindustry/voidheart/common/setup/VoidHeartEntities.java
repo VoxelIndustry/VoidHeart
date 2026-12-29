@@ -147,6 +147,7 @@ public class VoidHeartEntities
     public static EntityType<net.voxelindustry.voidheart.common.content.underway.convoy.ArmoredConvoy> ARMORED_CONVOY;
     public static EntityType<net.voxelindustry.voidheart.common.content.atelier.mess.KernacianMess> KERNACIAN_MESS;
     public static EntityType<net.voxelindustry.voidheart.common.content.atelier.mess.AtelierGun> ATELIER_GUN;
+    public static EntityType<net.voxelindustry.voidheart.common.content.atelier.mess.HurledAnvil> HURLED_ANVIL;
     public static EntityType<Treant> TREANT;
     public static EntityType<UnderwayKeyEntity> UNDERWAY_KEY;
     public static EntityType<SentinelEye> SENTINEL_EYE;
@@ -469,7 +470,7 @@ public class VoidHeartEntities
                 .eyeHeight(3.0F)
                 .fireImmune()
                 .clientTrackingRange(12));
-        FabricDefaultAttributeRegistry.register(WEEPER, net.voxelindustry.voidheart.common.content.shores.pilgrim.Pilgrim.createAttributes());
+        FabricDefaultAttributeRegistry.register(WEEPER, net.voxelindustry.voidheart.common.content.shores.pilgrim.Pilgrim.createAttributes(net.voxelindustry.voidheart.common.content.shores.pilgrim.Pilgrim.HEALTH));
         WEEPER_TEAR = register("weeper_tear", EntityType.Builder.<net.voxelindustry.voidheart.common.content.shores.pilgrim.WeeperTear>of(
                         net.voxelindustry.voidheart.common.content.shores.pilgrim.WeeperTear::new, MobCategory.MISC)
                 .sized(0.5F, 0.1F)
@@ -485,7 +486,7 @@ public class VoidHeartEntities
                 .eyeHeight(3.0F)
                 .fireImmune()
                 .clientTrackingRange(12));
-        FabricDefaultAttributeRegistry.register(FERRYMAN, net.voxelindustry.voidheart.common.content.shores.pilgrim.Pilgrim.createAttributes());
+        FabricDefaultAttributeRegistry.register(FERRYMAN, net.voxelindustry.voidheart.common.content.shores.pilgrim.Pilgrim.createAttributes(net.voxelindustry.voidheart.common.content.shores.pilgrim.Pilgrim.HEALTH));
         // Never moves once sent: its lane is synced in its data
         LAMPLIGHTER = register("lamplighter", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.shores.pilgrim.Lamplighter::new,
                         MobCategory.MONSTER)
@@ -493,7 +494,7 @@ public class VoidHeartEntities
                 .eyeHeight(3.0F)
                 .fireImmune()
                 .clientTrackingRange(12));
-        FabricDefaultAttributeRegistry.register(LAMPLIGHTER, net.voxelindustry.voidheart.common.content.shores.pilgrim.Pilgrim.createAttributes());
+        FabricDefaultAttributeRegistry.register(LAMPLIGHTER, net.voxelindustry.voidheart.common.content.shores.pilgrim.Pilgrim.createAttributes(net.voxelindustry.voidheart.common.content.shores.pilgrim.Pilgrim.HEALTH));
         DARK_HAND = register("dark_hand", EntityType.Builder.<net.voxelindustry.voidheart.common.content.shores.pilgrim.DarkHand>of(
                         net.voxelindustry.voidheart.common.content.shores.pilgrim.DarkHand::new, MobCategory.MISC)
                 .sized(0.8F, 1.2F)
@@ -507,7 +508,7 @@ public class VoidHeartEntities
                 .eyeHeight(3.0F)
                 .fireImmune()
                 .clientTrackingRange(12));
-        FabricDefaultAttributeRegistry.register(TALLYMAN, net.voxelindustry.voidheart.common.content.shores.pilgrim.Pilgrim.createAttributes());
+        FabricDefaultAttributeRegistry.register(TALLYMAN, net.voxelindustry.voidheart.common.content.shores.pilgrim.Pilgrim.createAttributes(net.voxelindustry.voidheart.common.content.shores.pilgrim.Pilgrim.HEALTH));
         // Follows its player every tick while it counts
         TALLY_MARK = register("tally_mark", EntityType.Builder.<net.voxelindustry.voidheart.common.content.shores.pilgrim.TallyMark>of(
                         net.voxelindustry.voidheart.common.content.shores.pilgrim.TallyMark::new, MobCategory.MISC)
@@ -522,21 +523,21 @@ public class VoidHeartEntities
                 .eyeHeight(3.0F)
                 .fireImmune()
                 .clientTrackingRange(12));
-        FabricDefaultAttributeRegistry.register(ALMONER, net.voxelindustry.voidheart.common.content.shores.pilgrim.Pilgrim.createAttributes());
+        FabricDefaultAttributeRegistry.register(ALMONER, net.voxelindustry.voidheart.common.content.shores.pilgrim.Pilgrim.createAttributes(net.voxelindustry.voidheart.common.content.shores.pilgrim.Pilgrim.HEALTH));
         THURIFER = register("thurifer", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.shores.pilgrim.Thurifer::new,
                         MobCategory.MONSTER)
                 .sized(1.2F, 3.5F)
                 .eyeHeight(3.0F)
                 .fireImmune()
                 .clientTrackingRange(12));
-        FabricDefaultAttributeRegistry.register(THURIFER, net.voxelindustry.voidheart.common.content.shores.pilgrim.Pilgrim.createAttributes());
+        FabricDefaultAttributeRegistry.register(THURIFER, net.voxelindustry.voidheart.common.content.shores.pilgrim.Pilgrim.createAttributes(net.voxelindustry.voidheart.common.content.shores.pilgrim.Pilgrim.HEALTH));
         PRECENTOR = register("precentor", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.shores.pilgrim.Precentor::new,
                         MobCategory.MONSTER)
                 .sized(1.2F, 3.5F)
                 .eyeHeight(3.0F)
                 .fireImmune()
                 .clientTrackingRange(12));
-        FabricDefaultAttributeRegistry.register(PRECENTOR, net.voxelindustry.voidheart.common.content.shores.pilgrim.Pilgrim.createAttributes());
+        FabricDefaultAttributeRegistry.register(PRECENTOR, net.voxelindustry.voidheart.common.content.shores.pilgrim.Pilgrim.createAttributes(net.voxelindustry.voidheart.common.content.shores.pilgrim.Precentor.HEALTH));
         HYMN_RING = register("hymn_ring", EntityType.Builder.<net.voxelindustry.voidheart.common.content.shores.pilgrim.HymnRing>of(
                         net.voxelindustry.voidheart.common.content.shores.pilgrim.HymnRing::new, MobCategory.MISC)
                 .sized(0.5F, 0.5F)
@@ -1086,6 +1087,13 @@ public class VoidHeartEntities
                 .updateInterval(1));
         FabricDefaultAttributeRegistry.register(KERNACIAN_MESS, net.voxelindustry.voidheart.common.content.atelier.mess.KernacianMess.createAttributes());
         // Never moves once it is out: its line and its age are synced in its data
+        HURLED_ANVIL = register("hurled_anvil", EntityType.Builder.<net.voxelindustry.voidheart.common.content.atelier.mess.HurledAnvil>of(
+                        net.voxelindustry.voidheart.common.content.atelier.mess.HurledAnvil::new, MobCategory.MISC)
+                .sized(0.9F, 0.9F)
+                .clientTrackingRange(10)
+                .updateInterval(2)
+                .noSummon()
+                .noLootTable());
         ATELIER_GUN = register("atelier_gun", EntityType.Builder.<net.voxelindustry.voidheart.common.content.atelier.mess.AtelierGun>of(
                         net.voxelindustry.voidheart.common.content.atelier.mess.AtelierGun::new, MobCategory.MISC)
                 .sized(0.5F, 0.5F)

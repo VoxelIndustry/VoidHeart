@@ -45,6 +45,8 @@ public final class FerrymanPattern
     public static final int    FLOW          = 60;
     public static final int    FLOW_PER_STEP = 15;
     public static final int    EBB           = 12;
+    /** How hard a current hurts whoever stands in it, every {@link net.voxelindustry.voidheart.common.content.shores.ShoresTideEffects#HURT_EVERY} ticks. */
+    public static final float  CURRENT_HURT  = 8;
 
     private FerrymanPattern()
     {

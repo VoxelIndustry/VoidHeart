@@ -108,7 +108,7 @@ public class ShoresPrecentorClientTest implements FabricClientGameTest
                 server.runOnServer(minecraft -> expect(!precentor(minecraft, hall).isAwake(), "The Precentor should sleep until struck"));
 
                 // A player who hasn't seen the six fall strikes it, and their blow passes through it unfelt
-                server.runCommand("effect give @a minecraft:resistance 1000 1 true");
+                server.runCommand("effect give @a minecraft:resistance 1000 3 true");
                 server.runCommand("effect give @a minecraft:saturation 1000 0 true");
                 server.runCommand("gamemode survival @a");
                 server.runCommand("execute as @a run voidheart shores pilgrim unseen");

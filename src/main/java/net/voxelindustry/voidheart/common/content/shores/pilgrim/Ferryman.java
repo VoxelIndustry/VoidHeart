@@ -44,7 +44,7 @@ public class Ferryman extends Pilgrim
     public static final byte SWEEP   = 1;
     public static final byte CURRENT = 2;
 
-    public static final float  OAR_DAMAGE = 12;
+    public static final float  OAR_DAMAGE = 52;
     /** How hard the oar throws whoever it strikes away from it, and up. */
     public static final double THROW      = 1.5;
     public static final double THROW_UP   = 0.45;
@@ -123,6 +123,23 @@ public class Ferryman extends Pilgrim
         return lastMove;
     }
 
+    /** Its other move, unless whoever it fights is out of its oar's reach. */
+    @Override
+    protected byte chooseSecond(ServerLevel level, int step, LivingEntity target)
+    {
+        lastMove = lastMove == CURRENT && distanceTo(target) <= FerrymanPattern.REACH + 4 ? SWEEP : CURRENT;
+        sweep.reset();
+        return lastMove;
+    }
+
+    @Override
+    protected byte chooseClose(ServerLevel level, LivingEntity target)
+    {
+        lastMove = SWEEP;
+        sweep.reset();
+        return SWEEP;
+    }
+
     @Override
     protected boolean tickMove(ServerLevel level, byte move, int ticks, @Nullable LivingEntity target)
     {
@@ -145,7 +162,7 @@ public class Ferryman extends Pilgrim
         return ticks >= TELEGRAPH + AFTER;
     }
 
-    /** Sends a pilgrim's current down its hall at whoever it fights, and with its pattern grown a second at another of them or beside the first. */
+    /** Sends a pilgrim's current down its hall at each it aims at, and with its pattern grown a second beside the first when it aims at one alone. */
     private static void currents(Pilgrim pilgrim, ServerLevel level, @Nullable LivingEntity target, int step)
     {
         var citadel = pilgrim.citadel();
@@ -153,17 +170,13 @@ public class Ferryman extends Pilgrim
             return;
         double first = Math.atan2(target.getZ() - pilgrim.getZ(), target.getX() - pilgrim.getX());
         FerrymanCurrent.run(level, pilgrim, citadel, first, step);
-        if (step >= 2)
+        var aims = pilgrim.aims(level, target);
+        for (var aim : aims)
+            if (aim != target)
+                FerrymanCurrent.run(level, pilgrim, citadel, Math.atan2(aim.getZ() - pilgrim.getZ(), aim.getX() - pilgrim.getX()), step);
+        if (step >= 2 && aims.size() < 2)
         {
             double second = first + (pilgrim.getRandom().nextBoolean() ? SECOND_AWAY : -SECOND_AWAY);
-            for (var other : pilgrim.fightersIn(level, citadel, false))
-            {
-                if (other != target)
-                {
-                    second = Math.atan2(other.getZ() - pilgrim.getZ(), other.getX() - pilgrim.getX());
-                    break;
-                }
-            }
             FerrymanCurrent.run(level, pilgrim, citadel, second, step);
         }
         level.playSound(null, pilgrim.getX(), pilgrim.getY() + 2, pilgrim.getZ(), VoidHeartSounds.FERRYMAN_CALL, SoundSource.HOSTILE, 3, 0.8F);

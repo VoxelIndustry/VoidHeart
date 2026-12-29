@@ -199,7 +199,12 @@ public class MessGunsClientTest implements FabricClientGameTest
         shot(context, "guns-line");
         context.waitTicks(8);
         shot(context, "guns-raking");
-        context.waitTicks(GunStrafe.RAKES + GUN_STAGGER);
+        for (int tick = 0; tick < GunStrafe.RAKES + GUN_STAGGER; tick++)
+        {
+            context.waitTick();
+            int grace = server.computeOnServer(minecraft -> player(minecraft).damageCooldownTime);
+            expect(grace == 0, "A round should leave no moment of grace, the player has " + grace + " ticks of it");
+        }
         float lost = server.computeOnServer(minecraft -> player(minecraft).getMaxHealth() - player(minecraft).getHealth());
         System.out.println("MESS guns took " + lost + " from a player in netherite who stood still");
         expect(lost > 2, "The guns should strike a player standing on their lines, they lost " + lost);
@@ -318,6 +323,22 @@ public class MessGunsClientTest implements FabricClientGameTest
             read.load(TagValueInput.create(ProblemReporter.DISCARDING, minecraft.registryAccess(), output.buildResult()));
             expect(read.getMaxHealth() == HEALTH, "An old Mess should be brought up to " + HEALTH + " health, it has " + read.getMaxHealth());
             expect(Math.abs(read.getHealth() - HEALTH * 2 / 3) < 1, "It should stay as hurt as it was, it is at " + read.getHealth());
+
+            // Never fought, it was saved with its health but not its max health
+            var fresh = VoidHeartEntities.KERNACIAN_MESS.create(level, EntitySpawnReason.COMMAND);
+            fresh.setHealth(900);
+            var freshOutput = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, minecraft.registryAccess());
+            fresh.saveWithoutId(freshOutput);
+            var saved = freshOutput.buildResult();
+            // As it was saved before the guns, and as it was if loaded and saved again since
+            for (boolean savedSince : new boolean[] { true, false })
+            {
+                if (!savedSince)
+                    saved.remove("guns_in");
+                var woken = VoidHeartEntities.KERNACIAN_MESS.create(level, EntitySpawnReason.COMMAND);
+                woken.load(TagValueInput.create(ProblemReporter.DISCARDING, minecraft.registryAccess(), saved));
+                expect(woken.getHealth() == HEALTH, "An old Mess nobody had fought should be whole, it is at " + woken.getHealth() + " of " + woken.getMaxHealth());
+            }
         });
     }
 

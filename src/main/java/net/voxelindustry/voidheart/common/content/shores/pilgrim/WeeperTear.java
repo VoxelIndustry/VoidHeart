@@ -39,7 +39,7 @@ public class WeeperTear extends Entity
     public static final double RADIUS   = 1.5;
     /** How high over the mark the blood starts falling. */
     public static final double FALL_FROM = 7;
-    public static final float  DAMAGE   = 9;
+    public static final float  DAMAGE   = 20;
     public static final int    SLOWED   = 3 * 20;
     private static final int   SLOWNESS = 1;
     /** How much the blood corrupts whoever it falls on. */
@@ -99,7 +99,7 @@ public class WeeperTear extends Entity
     private void strike(ServerLevel level)
     {
         var box = new AABB(getX() - RADIUS, getY() - 0.2, getZ() - RADIUS, getX() + RADIUS, getY() + 2.5, getZ() + RADIUS);
-        DamageSource source = level.damageSources().indirectMagic(this, weeper);
+        DamageSource source = weeper != null ? weeper.rite(this) : level.damageSources().magic();
         for (var living : level.getEntitiesOfClass(LivingEntity.class, box, living -> living.isAlive() && !(living instanceof ArmyMob) && !(living instanceof Pilgrim)))
         {
             double dx = living.getX() - getX(), dz = living.getZ() - getZ();

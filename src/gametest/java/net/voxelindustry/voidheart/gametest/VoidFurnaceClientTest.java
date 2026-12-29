@@ -344,6 +344,13 @@ public class VoidFurnaceClientTest implements FabricClientGameTest
         context.waitFor(minecraft -> minecraft.gui.screen() instanceof VoidFurnaceScreen, 40);
         context.waitTicks(20);
         context.takeScreenshot("void-furnace-screen");
+
+        // With one ingot's room left it smelts one more, then says the output is full rather than that it can't smelt the iron
+        server.runOnServer(minecraft -> tile(minecraft, PLAIN).setItem(VoidFurnaceTile.OUTPUT, new ItemStack(Items.IRON_INGOT, 63)));
+        context.waitFor(minecraft -> minecraft.player.containerMenu instanceof VoidFurnaceMenu menu && !menu.cooking(), 200);
+        expect(context.computeOnClient(minecraft -> minecraft.player.containerMenu instanceof VoidFurnaceMenu menu && menu.outputFull()),
+                "the furnace screen doesn't say its output is full");
+        context.takeScreenshot("void-furnace-screen-output-full");
         context.runOnClient(minecraft -> minecraft.player.closeContainer());
         context.waitTicks(3);
         server.runOnServer(minecraft ->

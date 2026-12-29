@@ -107,7 +107,7 @@ public class ShoresTallymanClientTest implements FabricClientGameTest
                 });
 
                 // Struck, it wakes and the veil falls over the way in; the player's resistance lets a blow's harm through, a little
-                server.runCommand("effect give @a minecraft:resistance 1000 1 true");
+                server.runCommand("effect give @a minecraft:resistance 1000 3 true");
                 server.runCommand("effect give @a minecraft:saturation 1000 0 true");
                 server.runCommand("gamemode survival @a");
                 server.runOnServer(minecraft ->

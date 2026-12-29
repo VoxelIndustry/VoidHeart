@@ -67,7 +67,9 @@ public class VoidFurnaceTile extends TileBase implements WorldlyContainer, IEsse
     public static final int DATA_POWER  = 3;
     /** 0 while nothing cooks, 1 for an item cooking on void energy, 2 for one that burned Fiery. */
     public static final int DATA_STATE  = 4;
-    public static final int DATA_COUNT  = 5;
+    /** 1 while the output has no room for what the input would make. */
+    public static final int DATA_FULL   = 5;
+    public static final int DATA_COUNT  = 6;
 
     private static final int[] SLOTS_FOR_DOWN  = { OUTPUT };
     private static final int[] SLOTS_FOR_SIDES = { INPUT };
@@ -110,7 +112,7 @@ public class VoidFurnaceTile extends TileBase implements WorldlyContainer, IEsse
     private       double     owed;
     private final PowerMeter meter  = new PowerMeter();
     private       MachinePower power = MachinePower.IDLE;
-    /** Whether the last tick had something to smelt but no room in the output for it, for Jade. */
+    /** Whether the last tick had something to smelt but no room in the output for it, for Jade and the screen. */
     private       boolean    outputFull;
 
     private final ContainerData data = new ContainerData()
@@ -125,6 +127,7 @@ public class VoidFurnaceTile extends TileBase implements WorldlyContainer, IEsse
                 case DATA_FIERY -> fiery;
                 case DATA_POWER -> power.ordinal();
                 case DATA_STATE -> started ? (fast ? 2 : 1) : 0;
+                case DATA_FULL -> outputFull ? 1 : 0;
                 default -> 0;
             };
         }
@@ -257,7 +260,8 @@ public class VoidFurnaceTile extends TileBase implements WorldlyContainer, IEsse
         progress = 0;
         reserveBurning = 0;
         // The next item begins in the same tick, so the menu never sees a tick with nothing cooking between two items
-        if (!input.isEmpty() && fits(result))
+        outputFull = !input.isEmpty() && !fits(result);
+        if (!input.isEmpty() && !outputFull)
             begin();
         setChanged();
     }

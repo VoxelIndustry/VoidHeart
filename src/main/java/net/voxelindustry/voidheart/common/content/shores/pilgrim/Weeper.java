@@ -20,12 +20,18 @@ import java.util.List;
 /**
  * The Weeper, whose gift was black blood. It weeps onto places it marks round whoever it fights, where the blood falls and pools, and sweeps veils of
  * blood down its hall with a gap or two to pass through. Each rune it loses floods more of its hall's floor, from the walls in, until only the dais and the
- * raised slabs are dry.
+ * raised slabs are dry. Whoever keeps to its side it drives off by weeping all round itself.
  */
 public class Weeper extends Pilgrim
 {
     public static final byte WEEP  = 1;
     public static final byte SWEEP = 2;
+    /** Weeps onto the floor all round itself, on whoever keeps to its side. */
+    public static final byte POUR  = 3;
+
+    /** How far round it the tears of a pour fall, how many, and how long it takes: they spread from its telegraph's start, so they fall soon after it. */
+    private static final double POUR_RADIUS = 2.4;
+    private static final int    POUR_TEARS  = 7;
 
     /** How many places it weeps onto, and how many more for each step its pattern has grown. */
     public static final int    TEARS          = 3;
@@ -72,17 +78,60 @@ public class Weeper extends Pilgrim
         byte other = lastMove == WEEP ? SWEEP : WEEP;
         lastMove = random.nextFloat() < SWITCH ? other : lastMove;
         if (lastMove == SWEEP)
-        {
-            // From where it hangs, down the hall toward whoever it fights
-            sweepFromZ = getZ();
-            sweepSouth = target.getZ() >= getZ();
-        }
+            aimSweep(target);
         return lastMove;
+    }
+
+    /** Its other move, so a veil and tears come together. */
+    @Override
+    protected byte chooseSecond(ServerLevel level, int step, LivingEntity target)
+    {
+        lastMove = lastMove == WEEP ? SWEEP : WEEP;
+        if (lastMove == SWEEP)
+            aimSweep(target);
+        return lastMove;
+    }
+
+    @Override
+    protected byte chooseClose(ServerLevel level, LivingEntity target)
+    {
+        return POUR;
+    }
+
+    /** From where it hangs, down the hall toward whoever it fights. */
+    private void aimSweep(LivingEntity target)
+    {
+        sweepFromZ = getZ();
+        sweepSouth = target.getZ() >= getZ();
+    }
+
+    /** Marks the floor under it and all round it, where its tears will fall. */
+    private void pour(ServerLevel level)
+    {
+        var citadel = citadel();
+        if (citadel == null)
+            return;
+        var under = floorUnder(level, citadel, getX(), getZ());
+        if (under != null)
+            WeeperTear.mark(level, this, under);
+        for (double[] at : PilgrimRunes.ring(getX(), getZ(), POUR_RADIUS, POUR_TEARS, random.nextDouble() * Math.TAU))
+        {
+            var spot = floorUnder(level, citadel, at[0], at[1]);
+            if (spot != null)
+                WeeperTear.mark(level, this, spot);
+        }
+        level.playSound(null, getX(), getY(), getZ(), VoidHeartSounds.WEEPER_WEEP, SoundSource.HOSTILE, 3, 0.8F);
     }
 
     @Override
     protected boolean tickMove(ServerLevel level, byte move, int ticks, @Nullable LivingEntity target)
     {
+        if (move == POUR)
+        {
+            if (ticks == 1)
+                pour(level);
+            return ticks >= TELEGRAPH + AFTER;
+        }
         int step = PilgrimRunes.step(broken());
         if (move == WEEP)
             return weepTick(this, level, ticks, target, step);
@@ -168,7 +217,7 @@ public class Weeper extends Pilgrim
         return floodOrder;
     }
 
-    /** Marks a place under whoever a pilgrim fights and others round them and the rest in its hall, where its tears will fall. */
+    /** Marks a place under each a pilgrim aims at and others round them and the rest in its hall, where its tears will fall. */
     private static void weep(Pilgrim pilgrim, ServerLevel level, @Nullable LivingEntity target, int step)
     {
         var citadel = pilgrim.citadel();
@@ -178,11 +227,12 @@ public class Weeper extends Pilgrim
         if (target == null && fighters.isEmpty())
             return;
         var random = pilgrim.getRandom();
-        int count = TEARS + TEARS_PER_STEP * step;
+        var aims = pilgrim.aims(level, target);
+        int count = TEARS + TEARS_PER_STEP * (step + Math.max(0, aims.size() - 1));
         int laid = 0;
-        if (target != null)
+        for (var aim : aims)
         {
-            var under = pilgrim.floorUnder(level, citadel, target.getX(), target.getZ());
+            var under = pilgrim.floorUnder(level, citadel, aim.getX(), aim.getZ());
             if (under != null)
             {
                 WeeperTear.mark(level, pilgrim, under);

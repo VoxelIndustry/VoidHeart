@@ -90,7 +90,7 @@ public class DarkHand extends Entity
     private void close(ServerLevel level)
     {
         var box = new AABB(position(), position()).inflate(LamplighterHands.REACH, LamplighterHands.REACH_ABOVE, LamplighterHands.REACH);
-        DamageSource source = keeper != null && keeper.isAlive() ? level.damageSources().mobAttack(keeper) : level.damageSources().magic();
+        DamageSource source = keeper != null && keeper.isAlive() ? keeper.blow(this) : level.damageSources().magic();
         for (var player : level.getEntitiesOfClass(Player.class, box, player -> player.isAlive() && !player.isSpectator() && !player.isCreative()))
         {
             if (!LamplighterHands.grasps(getX(), getY(), getZ(), player.getX(), player.getY(), player.getZ()))
