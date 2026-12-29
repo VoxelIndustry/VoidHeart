@@ -60,7 +60,7 @@ public class HoardMenu extends AbstractContainerMenu
     private final BlockPos source;
     @Getter
     private final boolean works;
-    /** Whether it is carried in a Hoard Bag, which opens the player's own hoard alone and pays no toll. */
+    /** Whether it is carried in a Hoard Bag, which opens onto the player's own hoard and pays no toll. */
     private final boolean carried;
     /** The hoard the block opens onto, or the bag's own, null on the client. */
     @Nullable
@@ -151,7 +151,8 @@ public class HoardMenu extends AbstractContainerMenu
         // Works are planned on a player's own hoard
         this.session = works && key != null && !key.isCovenant() && inventory.player instanceof ServerPlayer serverPlayer
                 ? new WorksSession(serverPlayer, key.id(), containerId) : null;
-        this.log = key != null && !carried && inventory.player instanceof ServerPlayer serverPlayer ? new HoardLogSession(serverPlayer, containerId, key) : null;
+        // An admin's screen shows another player's hoard alone, so not the admin's own covenant's log
+        this.log = key != null && !admin && inventory.player instanceof ServerPlayer serverPlayer ? new HoardLogSession(serverPlayer, containerId, key) : null;
 
         for (int row = 0; row < 3; row++)
             for (int column = 0; column < 9; column++)
@@ -273,7 +274,7 @@ public class HoardMenu extends AbstractContainerMenu
 
     /**
      * @return which hoard a section is for this viewer: their own, or their covenant's while they belong to one. The hoard the block opens onto is always
-     * one of them, as a covenant's hoard closes on a viewer who leaves it. A Hoard Bag never opens a covenant's hoard.
+     * one of them, as a covenant's hoard closes on a viewer who leaves it.
      */
     private @Nullable HoardKey sectionKey(int section)
     {
@@ -281,8 +282,6 @@ public class HoardMenu extends AbstractContainerMenu
             return null;
         if (admin)
             return section == HoardPayloads.PERSONAL ? key : null;
-        if (carried && section != HoardPayloads.PERSONAL)
-            return null;
         if (section == HoardPayloads.PERSONAL)
             return HoardKey.personal(player.getUUID());
         if (section != HoardPayloads.COVENANT)
@@ -309,7 +308,7 @@ public class HoardMenu extends AbstractContainerMenu
     }
 
     /**
-     * @return the covenant's log for this screen, on the server; null for a hoard carried in a bag, which has none
+     * @return the covenant's log for this screen, or null on the client and for an admin
      */
     @Nullable
     HoardLogSession log()
