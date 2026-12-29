@@ -4,6 +4,9 @@ on:
   push:
     branches: [ master ]
   pull_request:
+    # The playtest PR's head is a master commit, whose push already runs this build and gives that PR its required check. A PR into playtest from any
+    # other branch gets none by itself: run this workflow by hand on that branch
+    branches-ignore: [ playtest ]
   workflow_dispatch:
 
 concurrency:
@@ -23,8 +26,6 @@ env:
 
 jobs:
   package:
-    # The playtest PR comes from master, whose push already runs this build. A fork's master is not ours, so it still builds
-    if: ${{ !(github.event_name == 'pull_request' && github.head_ref == 'master' && github.base_ref == 'playtest' && github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -50,12 +51,12 @@ jobs:
           path: build/libs/*.jar
 
   test:
-    if: ${{ !(github.event_name == 'pull_request' && github.head_ref == 'master' && github.base_ref == 'playtest' && github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        shard: [ 1, 2, 3, 4 ]
+        # The parts build.gradle splits the tests into
+        shard: [ dungeon, palatine, shores, client, rest ]
     steps:
       - uses: actions/checkout@v5
 
@@ -69,7 +70,7 @@ jobs:
           cache-read-only: true
 
       - name: Test
-        run: ./gradlew test -PtestShard=${{ matrix.shard }}/${{ strategy.job-total }} --stacktrace
+        run: ./gradlew test -PtestShard=${{ matrix.shard }} --stacktrace
 
       - name: Upload test reports
         if: failure()
@@ -78,10 +79,9 @@ jobs:
           name: test-reports-${{ matrix.shard }}
           path: build/reports/tests/
 
-  # The check master's ruleset requires. It runs even when a job above failed, since a skipped check would count as passed, and is skipped only along with
-  # both of them, for the playtest PR
+  # The check the ruleset of master and playtest requires. It runs even when a job above failed, since a skipped check would count as passed
   build:
-    if: ${{ always() && !(needs.package.result == 'skipped' && needs.test.result == 'skipped') }}
+    if: ${{ always() }}
     needs: [ package, test ]
     runs-on: ubuntu-latest
     steps:

@@ -2,6 +2,7 @@ package net.voxelindustry.voidheart.common.world.dungeon;
 
 import net.minecraft.core.Direction;
 import net.voxelindustry.voidheart.common.content.cathedral.CenserSwing;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -19,6 +20,14 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class CathedralPlanTest
 {
+    private static final DungeonPlans PLANS = new DungeonPlans();
+
+    @AfterAll
+    static void forgetPlans()
+    {
+        PLANS.clear();
+    }
+
     static Stream<Arguments> cathedrals()
     {
         var all = new ArrayList<Arguments>();
@@ -37,7 +46,7 @@ class CathedralPlanTest
     @MethodSource("cathedrals")
     void everyCenser_swingsClearUnderItsVault(DungeonBlueprint blueprint)
     {
-        var plan = DungeonPlan.generate(blueprint);
+        var plan = PLANS.of(blueprint);
         var grid = plan.grid();
         for (var censer : plan.censers())
         {
@@ -61,7 +70,7 @@ class CathedralPlanTest
     @MethodSource("cathedrals")
     void everyLancet_facesAnOpenRoom_andEveryRack_standsOnTheFloor(DungeonBlueprint blueprint)
     {
-        var plan = DungeonPlan.generate(blueprint);
+        var plan = PLANS.of(blueprint);
         var grid = plan.grid();
         for (var lancet : plan.brokenLancets())
         {
@@ -84,7 +93,7 @@ class CathedralPlanTest
         int censers = 0, lancets = 0, racks = 0;
         for (var arguments : cathedrals().toList())
         {
-            var plan = DungeonPlan.generate((DungeonBlueprint) arguments.get()[0]);
+            var plan = PLANS.of((DungeonBlueprint) arguments.get()[0]);
             censers += plan.censers().size();
             lancets += plan.brokenLancets().size();
             racks += plan.votiveRacks().size();

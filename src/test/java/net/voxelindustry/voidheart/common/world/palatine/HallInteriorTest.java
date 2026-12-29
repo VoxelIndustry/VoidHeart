@@ -107,10 +107,9 @@ class HallInteriorTest
                 {
                     if (!whole.covers(hall, HallInterior.MARGIN))
                         continue;
-                    HallInterior.clear();
-                    var inWhole = HallInterior.of(seed, hall, whole);
-                    HallInterior.clear();
-                    var alone = HallInterior.of(seed, hall, null);
+                    // Not through the cache, which the tests running beside this one fill with the same halls
+                    var inWhole = HallInterior.work(seed, hall, whole);
+                    var alone = HallInterior.work(seed, hall, null);
                     String name = kind + " at " + hall.centreX() + " " + hall.centreZ();
                     if (inWhole == null || alone == null)
                     {
@@ -131,7 +130,6 @@ class HallInteriorTest
             }
             assertThat(compared).as("interiors compared for seed %d", seed).isPositive();
         }
-        HallInterior.clear();
     }
 
     /** The seat's flight climbs its dais a block a step with headroom, one stands before the seat at its top, and sockets line it. */

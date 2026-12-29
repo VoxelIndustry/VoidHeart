@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.world.dungeon;
 
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -13,6 +14,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class LammergeierPlacementTest
 {
+    private static final DungeonPlans PLANS = new DungeonPlans();
+
+    @AfterAll
+    static void forgetPlans()
+    {
+        PLANS.clear();
+    }
+
     private static final int SEEDS = 12;
 
     static Stream<Arguments> monasteries()
@@ -36,7 +45,7 @@ class LammergeierPlacementTest
     @MethodSource("monasteries")
     void lammergeiers_circleHighOverOpenTerraces_awayFromTheEntryAndEachOther(DungeonBlueprint blueprint)
     {
-        var plan = DungeonPlan.generate(blueprint);
+        var plan = PLANS.of(blueprint);
         var grid = plan.grid();
         var entry = plan.entry();
         var birds = plan.mobs().stream().filter(mob -> mob.mob() == DungeonMob.LAMMERGEIER).toList();
@@ -82,7 +91,7 @@ class LammergeierPlacementTest
         for (var arguments : monasteries().toList())
         {
             var blueprint = (DungeonBlueprint) arguments.get()[0];
-            var plan = DungeonPlan.generate(blueprint);
+            var plan = PLANS.of(blueprint);
             monasteries++;
             long birds = plan.mobs().stream().filter(mob -> mob.mob() == DungeonMob.LAMMERGEIER).count();
             total += (int) birds;

@@ -3,6 +3,7 @@ package net.voxelindustry.voidheart.common.world.dungeon;
 import net.minecraft.core.BlockPos;
 import net.voxelindustry.voidheart.common.content.theatre.StageLift;
 import net.voxelindustry.voidheart.common.content.theatre.StageTraps;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -22,6 +23,14 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class TheatrePlanTest
 {
+    private static final DungeonPlans PLANS = new DungeonPlans();
+
+    @AfterAll
+    static void forgetPlans()
+    {
+        PLANS.clear();
+    }
+
     private static final int DECK = 6;
     private static final int MIN_CHANDELIER_DROP = 4;
 
@@ -43,7 +52,7 @@ class TheatrePlanTest
     @MethodSource("theatres")
     void everyLift_hasAWinchAndRisesFlushWithTheDeck(DungeonBlueprint blueprint)
     {
-        var plan = DungeonPlan.generate(blueprint);
+        var plan = PLANS.of(blueprint);
         var grid = plan.grid();
         int edge = blueprint.size().edge();
         Set<BlockPos> lifts = new HashSet<>();
@@ -87,7 +96,7 @@ class TheatrePlanTest
     @MethodSource("theatres")
     void everyChandelier_hangsOverOpenAirOntoAFloor(DungeonBlueprint blueprint)
     {
-        var plan = DungeonPlan.generate(blueprint);
+        var plan = PLANS.of(blueprint);
         var grid = plan.grid();
         assertThat(plan.chandeliers()).as("chandeliers in %s", blueprint).isNotEmpty();
         for (var hub : plan.chandeliers())

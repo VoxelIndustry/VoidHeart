@@ -142,30 +142,29 @@ test {
     inputs.property("dungeonPreview", System.getenv("DUNGEON_PREVIEW") ?: "")
     inputs.property("researchSweep", System.getenv("RESEARCH_SWEEP") ?: "")
 
-    // -PtestShard=2/4 runs the second of four parts of the test classes, dealt in turn from their sorted names so each lands in exactly one part
+    // -PtestShard=palatine runs one of these parts alone, and -PtestShard=rest every class in none of them, so that CI spreads the tests over jobs
+    def shards = [
+            dungeon : "net/voxelindustry/voidheart/common/world/dungeon/**",
+            palatine: "net/voxelindustry/voidheart/common/world/palatine/**",
+            shores  : "net/voxelindustry/voidheart/common/world/shores/**",
+            client  : "net/voxelindustry/voidheart/client/**"
+    ]
     def shard = project.findProperty("testShard")
-    if (shard) {
-        def match = shard =~ /^(\d+)\/(\d+)$/
-        def part = match ? match[0][1] as int : 0
-        def parts = match ? match[0][2] as int : 0
-        if (part < 1 || part > parts)
-            throw new GradleException("-PtestShard=${shard} should look like 2/4")
-
-        // A nested class goes with the class it sits in
-        def topLevel = { String path -> path.replaceFirst(/(\$.*)?\.class$/, "") }
-        def allClasses = testClassesDirs.asFileTree.matching { include "**/*.class" }
-        def partOf = null
-        exclude { element ->
-            if (element.directory)
-                return false
-            if (partOf == null) {
-                def names = new TreeSet<String>()
-                allClasses.visit { if (!it.directory) names << topLevel(it.path) }
-                partOf = [:]
-                names.eachWithIndex { name, index -> partOf[name] = index % parts + 1 }
-            }
-            partOf[topLevel(element.path)] != part
-        }
+    if (shard == "rest") {
+        exclude shards.values()
+    } else if (shard) {
+        if (!shards.containsKey(shard))
+            throw new GradleException("-PtestShard=${shard} should be one of ${shards.keySet() + 'rest'}")
+        include shards[shard]
+    }
+    // Planning a world is most of what its tests cost, so they share one JVM and its cached plans, a class per core. Only tests of these pure plans may:
+    // the game plans them from several threads as well, while other tests swap global state and need a JVM to themselves
+    if (shard in ["dungeon", "palatine", "shores"]) {
+        maxParallelForks = 1
+        maxHeapSize = "8g"
+        systemProperty "junit.jupiter.execution.parallel.enabled", "true"
+        systemProperty "junit.jupiter.execution.parallel.mode.default", "same_thread"
+        systemProperty "junit.jupiter.execution.parallel.mode.classes.default", "concurrent"
     }
 
     // Gradle prints nothing while tests pass, so report each class as it finishes

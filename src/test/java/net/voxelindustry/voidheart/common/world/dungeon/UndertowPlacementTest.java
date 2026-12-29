@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.world.dungeon;
 
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -12,6 +13,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class UndertowPlacementTest
 {
+    private static final DungeonPlans PLANS = new DungeonPlans();
+
+    @AfterAll
+    static void forgetPlans()
+    {
+        PLANS.clear();
+    }
+
     private static final int SEEDS = 12;
 
     static Stream<Arguments> temples()
@@ -35,7 +44,7 @@ class UndertowPlacementTest
     @MethodSource("temples")
     void undertows_hangInOpenRooms_awayFromTheEntryMobsAndEachOther(DungeonBlueprint blueprint)
     {
-        var plan = DungeonPlan.generate(blueprint);
+        var plan = PLANS.of(blueprint);
         var grid = plan.grid();
         var entry = plan.entry();
         var undertows = plan.mobs().stream().filter(mob -> mob.mob() == DungeonMob.UNDERTOW).toList();
@@ -71,7 +80,7 @@ class UndertowPlacementTest
         int temples = 0, kept = 0, total = 0, byHazard = 0, byTiles = 0, roomy = 0;
         for (var arguments : temples().toList())
         {
-            var plan = DungeonPlan.generate((DungeonBlueprint) arguments.get()[0]);
+            var plan = PLANS.of((DungeonBlueprint) arguments.get()[0]);
             temples++;
             boolean any = false;
             for (var mob : plan.mobs())

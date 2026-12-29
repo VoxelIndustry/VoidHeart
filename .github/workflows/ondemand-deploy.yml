@@ -57,7 +57,9 @@ jobs:
               }
           }
           EOF
-          ./gradlew build ondemandShipDeps -I "$RUNNER_TEMP/ondemand-deps.gradle" --stacktrace
+          # The tests already passed on master: the playtest PR can't be merged without its commit's build check, unless an admin bypasses the ruleset,
+          # which ships it untested
+          ./gradlew build ondemandShipDeps -x test -I "$RUNNER_TEMP/ondemand-deps.gradle" --stacktrace
 
       - name: Collect the jars to ship
         id: jars

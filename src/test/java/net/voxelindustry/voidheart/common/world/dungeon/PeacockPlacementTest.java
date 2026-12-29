@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.world.dungeon;
 
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -13,6 +14,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class PeacockPlacementTest
 {
+    private static final DungeonPlans PLANS = new DungeonPlans();
+
+    @AfterAll
+    static void forgetPlans()
+    {
+        PLANS.clear();
+    }
+
     private static final int SEEDS = 8;
 
     static Stream<Arguments> reliquaries()
@@ -36,7 +45,7 @@ class PeacockPlacementTest
     @MethodSource("reliquaries")
     void peacocks_standOnWholeFloor_withTheirHeightOverThem_awayFromTheEntry(DungeonBlueprint blueprint)
     {
-        var plan = DungeonPlan.generate(blueprint);
+        var plan = PLANS.of(blueprint);
         var grid = plan.grid();
         var entry = plan.entry();
         int count = 0;
@@ -68,7 +77,7 @@ class PeacockPlacementTest
         int reliquaries = 0, kept = 0, near = 0, total = 0;
         for (var arguments : reliquaries().toList())
         {
-            var plan = DungeonPlan.generate((DungeonBlueprint) arguments.get()[0]);
+            var plan = PLANS.of((DungeonBlueprint) arguments.get()[0]);
             var grid = plan.grid();
             reliquaries++;
             boolean any = false;

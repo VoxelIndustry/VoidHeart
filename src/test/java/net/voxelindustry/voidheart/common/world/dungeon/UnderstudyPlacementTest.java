@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.world.dungeon;
 
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -12,6 +13,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class UnderstudyPlacementTest
 {
+    private static final DungeonPlans PLANS = new DungeonPlans();
+
+    @AfterAll
+    static void forgetPlans()
+    {
+        PLANS.clear();
+    }
+
     private static final int SEEDS = 12;
 
     static Stream<Arguments> theatres()
@@ -35,7 +44,7 @@ class UnderstudyPlacementTest
     @MethodSource("theatres")
     void understudies_standOnFirmFloor_withTheirHeightOverThem_awayFromTheEntryAndMobs(DungeonBlueprint blueprint)
     {
-        var plan = DungeonPlan.generate(blueprint);
+        var plan = PLANS.of(blueprint);
         var grid = plan.grid();
         var entry = plan.entry();
         for (var mob : plan.mobs())
@@ -66,7 +75,7 @@ class UnderstudyPlacementTest
         var where = new java.util.TreeMap<String, Integer>();
         for (var arguments : theatres().toList())
         {
-            var plan = DungeonPlan.generate((DungeonBlueprint) arguments.get()[0]);
+            var plan = PLANS.of((DungeonBlueprint) arguments.get()[0]);
             theatres++;
             boolean any = false;
             for (var mob : plan.mobs())

@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.world.dungeon;
 
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -13,6 +14,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class RimeHazardsTest
 {
+    private static final DungeonPlans PLANS = new DungeonPlans();
+
+    @AfterAll
+    static void forgetPlans()
+    {
+        PLANS.clear();
+    }
+
     private static final int SEEDS = 3;
 
     static Stream<Arguments> bastions()
@@ -38,7 +47,7 @@ class RimeHazardsTest
     @MethodSource("bastions")
     void icicles_hangFromCeilingsOverRoomToStandUnder(DungeonBlueprint blueprint)
     {
-        var grid = DungeonPlan.generate(blueprint).grid();
+        var grid = PLANS.of(blueprint).grid();
         forEach(grid, (x, y, z) ->
         {
             if (grid.material(x, y, z) != ICICLE_TIP)
@@ -67,7 +76,7 @@ class RimeHazardsTest
     @MethodSource("bastions")
     void segments_onlyFormWholeIcicles(DungeonBlueprint blueprint)
     {
-        var grid = DungeonPlan.generate(blueprint).grid();
+        var grid = PLANS.of(blueprint).grid();
         forEach(grid, (x, y, z) ->
         {
             var material = grid.material(x, y, z);
@@ -83,7 +92,7 @@ class RimeHazardsTest
     @MethodSource("bastions")
     void breaches_blowIntoAClearStream(DungeonBlueprint blueprint)
     {
-        var grid = DungeonPlan.generate(blueprint).grid();
+        var grid = PLANS.of(blueprint).grid();
         forEach(grid, (x, y, z) ->
         {
             if (grid.material(x, y, z) != BREACH)
@@ -100,7 +109,7 @@ class RimeHazardsTest
     @MethodSource("bastions")
     void effigies_standInTheWallFacingWhereTheirMobStood(DungeonBlueprint blueprint)
     {
-        var plan = DungeonPlan.generate(blueprint);
+        var plan = PLANS.of(blueprint);
         var grid = plan.grid();
         for (var effigy : plan.effigies())
         {
@@ -148,7 +157,7 @@ class RimeHazardsTest
     @MethodSource("bastions")
     void aurochs_standOnAWideFloorWithRoomOverIt(DungeonBlueprint blueprint)
     {
-        var plan = DungeonPlan.generate(blueprint);
+        var plan = PLANS.of(blueprint);
         var grid = plan.grid();
         var entry = plan.entry();
         for (var mob : plan.mobs())
@@ -187,7 +196,7 @@ class RimeHazardsTest
         int kept = 0;
         for (var arguments : bastions().toList())
         {
-            var plan = DungeonPlan.generate((DungeonBlueprint) arguments.get()[0]);
+            var plan = PLANS.of((DungeonBlueprint) arguments.get()[0]);
             total++;
             if (plan.mobs().stream().anyMatch(mob -> mob.mob() == DungeonMob.AUROCHS))
                 kept++;

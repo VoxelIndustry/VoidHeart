@@ -1,6 +1,7 @@
 package net.voxelindustry.voidheart.common.world.dungeon;
 
 import net.minecraft.core.Direction;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -14,6 +15,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class MonasteryHazardsTest
 {
+    private static final DungeonPlans PLANS = new DungeonPlans();
+
+    @AfterAll
+    static void forgetPlans()
+    {
+        PLANS.clear();
+    }
+
     private static final int SEEDS = 4;
 
     static Stream<Arguments> monasteries()
@@ -44,7 +53,7 @@ class MonasteryHazardsTest
     @MethodSource("monasteries")
     void crumblingRock_liesOnEdgesOverADrop_withNothingOnIt(DungeonBlueprint blueprint)
     {
-        var plan = DungeonPlan.generate(blueprint);
+        var plan = PLANS.of(blueprint);
         var grid = plan.grid();
         int[] entry = plan.entry();
         forEach(grid, (x, y, z) ->
@@ -72,7 +81,7 @@ class MonasteryHazardsTest
     @MethodSource("monasteries")
     void yokes_blowAcrossTheirBeam_overAFloor(DungeonBlueprint blueprint)
     {
-        var plan = DungeonPlan.generate(blueprint);
+        var plan = PLANS.of(blueprint);
         var grid = plan.grid();
         int found = 0;
         for (var yoke : plan.yokes())
@@ -105,7 +114,7 @@ class MonasteryHazardsTest
     @MethodSource("monasteries")
     void nets_hangOverLongFalls(DungeonBlueprint blueprint)
     {
-        var grid = DungeonPlan.generate(blueprint).grid();
+        var grid = PLANS.of(blueprint).grid();
         forEach(grid, (x, y, z) ->
         {
             if (grid.material(x, y, z) != NET)
