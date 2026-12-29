@@ -16,6 +16,8 @@ import net.voxelindustry.voidheart.common.content.crystal.CrystalBundles;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalHabit;
 import net.voxelindustry.voidheart.common.content.rune.*;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.TallyMark;
+import net.voxelindustry.voidheart.common.invasion.overgrowth.Blessing;
+import net.voxelindustry.voidheart.common.invasion.overgrowth.BlessingRules;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
@@ -26,12 +28,13 @@ import java.util.List;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 
 /**
- * The thirteen litanies a fight teaches. Slaying an Aurochs teaches its blueprint, and its research the litany; then each is cast from a staff by a survival
+ * The fourteen litanies a fight teaches. Slaying an Aurochs teaches its blueprint, and its research the litany; then each is cast from a staff by a survival
  * player at husks, and what it leaves in the world is checked and captured: the glaze sliding what stands on it, the ridge rising and crumbling, the fan's
  * shards leaving the pack, the swing carrying its caster under the chain and striking at the bottom, the lift, the sprouts, the ram, the rooting holding
  * until its caster steps off, the budded bell, the bite devouring a weakened husk and only biting a whole one, the count bringing its stroke down, and the
  * worm's gulp swallowing a pig to spit it out far off and only biting an iron golem, and the Apostle's Court, taught by slaying an Apostle, throwing out
- * three doubles that turn a husk hunting their caster, one puffing apart when struck and the rest when their time runs out.
+ * three doubles that turn a husk hunting their caster, one puffing apart when struck and the rest when their time runs out, and the
+ * Nuncio's Blessing, taught by slaying a Nuncio, having a cow get up as two that go for a husk.
  */
 public class FoughtLitaniesClientTest implements FabricClientGameTest
 {
@@ -69,6 +72,7 @@ public class FoughtLitaniesClientTest implements FabricClientGameTest
             tallymansCount(context, server);
             wormsGulp(context, server);
             apostlesCourt(context, server);
+            nunciosBlessing(context, server);
         }
         finally
         {
@@ -381,6 +385,46 @@ public class FoughtLitaniesClientTest implements FabricClientGameTest
         context.waitTicks(CourtDouble.DRAWS_EVERY * 2);
         expect(server.computeOnServer(minecraft -> !(((Husk) minecraft.overworld().getEntity(hunter)).getTarget() instanceof CourtDouble)),
                 "Expected the husk left hunting no double");
+    }
+
+    private static void nunciosBlessing(ClientGameTestContext context, TestServerContext server)
+    {
+        reset(context, server);
+        server.runOnServer(minecraft ->
+        {
+            var nuncio = spawn(minecraft, VoidHeartEntities.NUNCIO, 0.5, Y, 8.5);
+            var level = minecraft.overworld();
+            nuncio.hurtServer(level, level.damageSources().playerAttack(player(minecraft)), 1);
+            nuncio.hurtServer(level, level.damageSources().genericKill(), Float.MAX_VALUE);
+        });
+        waitFor(context, server, 200, "Expected slaying a Nuncio to teach its Blessing's blueprint",
+                minecraft -> knowledge(minecraft).knowsBlueprint(FoughtLitanies.NUNCIOS_BLESSING));
+
+        reset(context, server);
+        cast(context, server, NuncioBlessingLitany.ARRANGEMENT, Glyph.OFFERING, 0.5, Y, 6.5);
+        expect(server.computeOnServer(minecraft -> RuneHolders.charge(minecraft.getPlayerList().getPlayers().getFirst().getMainHandItem())) == RuneBalance.STAFF_CHARGE,
+                "Expected a blessing of nobody to cost nothing");
+        var husk = husk(server, 4.5, Y, 6.5, false);
+        int cow = server.computeOnServer(minecraft ->
+        {
+            var it = spawn(minecraft, EntityTypes.COW, 0.5, Y, 6.5);
+            it.setNoAi(true);
+            return it.getId();
+        });
+        cast(context, server, NuncioBlessingLitany.ARRANGEMENT, Glyph.OFFERING, 0.5, Y + 0.8, 6.5, false);
+        waitFor(context, server, 5, "Expected the cow blessed", minecraft -> minecraft.overworld().getEntity(cow).hasAttached(Blessing.LAID));
+        context.waitTicks(30);
+        context.takeScreenshot("fought-litany-nuncios-blessing");
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            minecraft.overworld().getEntity(cow).hurtServer(level, level.damageSources().generic(), 1000);
+        });
+        waitFor(context, server, 30, "Expected two to get up", minecraft -> minecraft.overworld().getEntities(EntityTypes.COW, Blessing::lent).size() == 2);
+        waitFor(context, server, 120, "Expected them to go for the husk", minecraft ->
+                ((Husk) minecraft.overworld().getEntity(husk)).getHealth() < HEALTH);
+        context.takeScreenshot("fought-litany-nuncios-blessing-twins");
+        waitFor(context, server, BlessingRules.LASTS + 10, "Expected them to crumble once their time runs out", minecraft -> count(minecraft, EntityTypes.COW) == 0);
     }
 
     // Helpers
