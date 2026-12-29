@@ -35,6 +35,26 @@ class RubrumBuddingTest
     }
 
     @Test
+    void shardGrowsOverTheFirstHalf()
+    {
+        var budding = new RubrumBudding(0.9F, 6400, 1000);
+        assertThat(budding.growth()).isZero();
+
+        var last = 0F;
+        for (var progress = 1; progress <= 3200; progress++)
+        {
+            budding.setProgress(progress);
+            assertThat(budding.growth()).isGreaterThanOrEqualTo(last).isPositive();
+            last = budding.growth();
+        }
+        assertThat(last).isEqualTo(1F);
+        budding.setProgress(1600);
+        assertThat(budding.growth()).isBetween(0.5F, 0.55F);
+        budding.setProgress(6400);
+        assertThat(budding.growth()).isEqualTo(1F);
+    }
+
+    @Test
     void belowTheThresholdPausesWithoutLosingProgress()
     {
         var budding = new RubrumBudding(0.9F, 100, 1000);

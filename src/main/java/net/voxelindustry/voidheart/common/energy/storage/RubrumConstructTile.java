@@ -322,6 +322,7 @@ public class RubrumConstructTile extends TileBase implements IVoidHolder, VoidSe
     private void tickBudding(ServerLevel level, int elapsed)
     {
         var before = budding.stage();
+        var grownBefore = budding.growth();
         budding.tick(charge.fill(), elapsed);
         var stage = budding.stage();
 
@@ -341,7 +342,7 @@ public class RubrumConstructTile extends TileBase implements IVoidHolder, VoidSe
             return;
         }
 
-        if (stage != before)
+        if (stage != before || budding.growth() != grownBefore)
         {
             setChanged();
             sync();

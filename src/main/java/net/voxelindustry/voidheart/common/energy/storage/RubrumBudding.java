@@ -14,6 +14,9 @@ public class RubrumBudding
         READY
     }
 
+    /** Steps the shard grows in, each one sent to clients. */
+    public static final int GROWTH_STEPS = 32;
+
     private final float threshold;
     private final long  duration;
     private final long  cost;
@@ -45,6 +48,17 @@ public class RubrumBudding
         if (progress >= duration)
             return Stage.READY;
         return progress * 2 < duration ? Stage.SPECK : Stage.SHARD;
+    }
+
+    /**
+     * How far the shard has grown, from 0 to 1 over the first half of the time, in {@link #GROWTH_STEPS} steps.
+     */
+    public float growth()
+    {
+        if (progress <= 0)
+            return 0;
+        var step = Math.min(GROWTH_STEPS, 1 + progress * 2 * GROWTH_STEPS / duration);
+        return step / (float) GROWTH_STEPS;
     }
 
     public boolean canGrow(long stored)
