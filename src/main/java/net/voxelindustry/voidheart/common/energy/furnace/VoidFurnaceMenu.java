@@ -163,6 +163,14 @@ public class VoidFurnaceMenu extends AbstractContainerMenu
     }
 
     /**
+     * @return whether what lies in the input waits only for room in the output
+     */
+    public boolean outputFull()
+    {
+        return data.get(VoidFurnaceTile.DATA_FULL) != 0;
+    }
+
+    /**
      * @return how far the item cooking has got, from 0 to 1
      */
     public float progress()
