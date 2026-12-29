@@ -66,6 +66,12 @@ public class NuncioLookClientTest implements FabricClientGameTest
     private static void portrait(ClientGameTestContext context, TestServerContext server, String name, double away, double around, double up, double at)
     {
         server.runCommand("tick freeze");
+        pictured(context, server, name, away, around, up, at);
+        server.runCommand("tick unfreeze");
+    }
+
+    private static void pictured(ClientGameTestContext context, TestServerContext server, String name, double away, double around, double up, double at)
+    {
         var view = server.computeOnServer(minecraft ->
         {
             var one = nuncio(minecraft);
@@ -73,7 +79,6 @@ public class NuncioLookClientTest implements FabricClientGameTest
         });
         aimFrom(context, server, view[0] - Math.sin(view[3]) * away, view[1] + up, view[2] + Math.cos(view[3]) * away, view[0], view[1] + at, view[2], 6);
         context.takeScreenshot("nuncio-" + name);
-        server.runCommand("tick unfreeze");
     }
 
     private static void stands(ClientGameTestContext context, TestServerContext server)
@@ -100,8 +105,11 @@ public class NuncioLookClientTest implements FabricClientGameTest
         freezeTime(server, "midnight");
         portrait(context, server, "night", 5.2, 20, 1.8, 2);
         freezeTime(server, "noon");
+        // Held still from the first to the last
+        server.runCommand("tick freeze");
         for (int step = 0; step < 4; step++)
-            portrait(context, server, "sweep-" + step, 4 + step * 0.06, 25 + step, 1.8, 2);
+            pictured(context, server, "sweep-" + step, 4 + step * 0.06, 25 + step, 1.8, 2);
+        server.runCommand("tick unfreeze");
         server.runCommand("kill @e[type=armor_stand]");
         server.runCommand("kill @e[type=item]");
     }
@@ -111,8 +119,15 @@ public class NuncioLookClientTest implements FabricClientGameTest
     {
         run(server, "nuncio free");
         run(server, "nuncio " + move);
-        if (move.equals("lay"))
-            waitFor(context, server, 200, () -> "it never bowed over the cow", minecraft -> nuncio(minecraft).move() == Move.LAYS);
+        var doing = switch (move)
+        {
+            case "lay" -> Move.LAYS;
+            case "give" -> Move.GIVES;
+            case "bless" -> Move.BLESSES;
+            case "clap" -> Move.CLAPS;
+            default -> Move.LOBS;
+        };
+        waitFor(context, server, 200, () -> "it never came to " + move, minecraft -> nuncio(minecraft).move() == doing);
         run(server, "nuncio at " + percent);
         context.waitTicks(8);
     }
@@ -158,7 +173,7 @@ public class NuncioLookClientTest implements FabricClientGameTest
         int gone = 0;
         for (int moment : new int[] { 8, 22, 38, 47, 70, 88 })
         {
-            context.waitTicks(Math.max(1, moment - gone - 4));
+            context.waitTicks(moment - gone);
             portrait(context, server, "falls-" + moment, 5, 25, 1.8, 1.2);
             gone = moment;
         }

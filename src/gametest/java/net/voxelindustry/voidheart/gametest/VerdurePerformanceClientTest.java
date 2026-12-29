@@ -60,8 +60,8 @@ public class VerdurePerformanceClientTest implements FabricClientGameTest
                 run(server, "bud");
                 run(server, "open");
                 run(server, "monstrance stage orchard");
+                // Held, so that none of it creeps over the ground measured bare
                 run(server, "monstrance at 100");
-                run(server, "monstrance free");
                 run(server, "verdure reach 0");
                 context.waitTicks(250);
                 run(server, "verdure clear");
@@ -81,6 +81,7 @@ public class VerdurePerformanceClientTest implements FabricClientGameTest
                 log(context, "covered, still ripening: " + ticked(context));
                 run(server, "verdure clear");
                 run(server, "verdure reach 0");
+                run(server, "monstrance free");
                 for (int minutes = 5; minutes <= 20; minutes += 5)
                 {
                     long until = server.computeOnServer(minecraft -> minecraft.overworld().getGameTime()) + 6000;
@@ -94,7 +95,7 @@ public class VerdurePerformanceClientTest implements FabricClientGameTest
                 context.waitTicks(REACH * 5);
                 long start = System.nanoTime();
                 String ticked = ticked(context);
-                log(context, String.format(Locale.ROOT, "turning: %.2f ms a frame, %s", (System.nanoTime() - start) / 1e6 / TICKS, ticked));
+                log(context, String.format(Locale.ROOT, "turning: %.2f ms a tick for the server and the client together, %s", (System.nanoTime() - start) / 1e6 / TICKS, ticked));
                 context.takeScreenshot("verdure-performance-turning");
             }
             finally
@@ -157,7 +158,7 @@ public class VerdurePerformanceClientTest implements FabricClientGameTest
         context.waitTicks(20);
         start = System.nanoTime();
         context.waitTicks(FRAMES);
-        return String.format(Locale.ROOT, "chunks rebuilt in %.0f ms, %.2f ms a frame", rebuild, (System.nanoTime() - start) / 1e6 / FRAMES);
+        return String.format(Locale.ROOT, "chunks rebuilt in %.0f ms, %.2f ms a tick, a frame on the tests' own clock", rebuild, (System.nanoTime() - start) / 1e6 / FRAMES);
     }
 
     private static String ticked(ClientGameTestContext context)

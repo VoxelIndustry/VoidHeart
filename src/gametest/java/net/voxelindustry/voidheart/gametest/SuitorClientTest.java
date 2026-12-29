@@ -188,7 +188,7 @@ public class SuitorClientTest implements FabricClientGameTest
     /** Three blows, which end the truce, and wake the cow with its petal kept. */
     private static void beatenOpen(ClientGameTestContext context, TestServerContext server)
     {
-        run(server, "truce forget");
+        server.runCommand("execute as @a run voidheart invasion overgrowth truce forget");
         server.runCommand("execute as @a run voidheart invasion overgrowth truce spare");
         for (int blow = 0; blow < 3; blow++)
         {
@@ -256,7 +256,6 @@ public class SuitorClientTest implements FabricClientGameTest
     /** Three kinds of plant make one petal, and all three are left standing. */
     private static void pollen(ClientGameTestContext context, TestServerContext server)
     {
-        var plants = new BlockPos[] { new BlockPos(40, G, 4), new BlockPos(41, G, 0), new BlockPos(40, G, -4) };
         // Whole beds of them, so that looking about at random comes on them
         server.runCommand("fill 36 " + G + " 4 44 " + G + " 14 poppy");
         server.runCommand("fill 36 " + G + " -6 44 " + G + " 3 dandelion");
@@ -266,8 +265,11 @@ public class SuitorClientTest implements FabricClientGameTest
         expect(server.computeOnServer(minecraft -> minecraft.overworld().getEntitiesOfClass(Suitor.class, ALL).size()) == 3, "three didn't go out for three kinds");
         waitFor(context, server, 1500, () -> "the three never came home: " + told(server), minecraft -> one(minecraft, Suitor.class) == null);
         expect(taken(context, "minecraft:poppy") && taken(context, "minecraft:dandelion") && taken(context, "minecraft:cornflower"), "three kinds' pollen didn't make a petal");
-        expect(server.computeOnServer(minecraft -> minecraft.overworld().getBlockState(plants[0]).is(Blocks.POPPY) && minecraft.overworld().getBlockState(plants[1]).is(Blocks.DANDELION)),
-                "it took more than their pollen");
+        server.runOnServer(minecraft ->
+        {
+            for (var at : BlockPos.betweenClosed(36, G, -18, 44, G, 14))
+                expect(minecraft.overworld().getBlockState(at).is(at.getZ() > 3 ? Blocks.POPPY : at.getZ() > -7 ? Blocks.DANDELION : Blocks.CORNFLOWER), "it took more than its pollen at " + at);
+        });
         server.runCommand("fill 36 " + G + " -18 44 " + G + " 14 air");
         clear(context, server);
     }

@@ -102,9 +102,11 @@ public class GardenLeaningClientTest implements FabricClientGameTest
                     genome = genome.bent(TEEMING);
                 expect(state.mayHold(level, at, genome, owner), "nothing holds a " + bed + " at " + at.toShortString());
                 int id = state.plant(level, genome, at, owner).id();
-                for (int more = 0; more == 0 || more < 40 && state.glebe().ripe(id).length == 0; more++)
+                // Enough of the fruit whose eyes are watched that some open whatever a few of them are like
+                int wanted = bed == BEDS.getFirst() ? 5 : 1;
+                for (int more = 0; more == 0 || more < 400 && state.glebe().ripe(id).length < wanted; more++)
                     state.grow(level, more == 0 ? GlebeBalance.RIPE_STEPS * 2 : 1, planting -> planting == id);
-                expect(state.glebe().ripe(id).length > 0, bed + " isn't ripe");
+                expect(state.glebe().ripe(id).length >= wanted, bed + " has " + state.glebe().ripe(id).length + " ripe cells");
                 for (long cell : state.glebe().planting(id).cells())
                     CELLS.add(BlockPos.of(cell));
             }
@@ -225,15 +227,23 @@ public class GardenLeaningClientTest implements FabricClientGameTest
     {
         var fruit = BEDS.getFirst();
         var near = CELLS.stream().filter(at -> at.distManhattan(new BlockPos(fruit.x, CELL, fruit.z)) <= 2 && !at.equals(spot)).toList();
-        aimFrom(context, server, fruit.x + 0.5, CELL, fruit.z + 4, fruit.x + 1.5, CELL + 0.5, fruit.z, 40);
+        // Close by, but looking over them: an eye stared at shuts
+        aimFrom(context, server, fruit.x + 0.5, CELL, fruit.z + 4, fruit.x + 0.5, CELL + 2.6, fruit.z, 40);
         hold(context, server, 0);
         context.waitTicks(20);
-        waitForClient(context, 400, "hardly an eye opened round the fruit", minecraft -> near.stream().filter(at -> LidRender.at(at) != null).count() > 2);
-        var before = context.computeOnClient(minecraft -> near.stream().map(LidRender::at).toList());
+        try
+        {
+            context.waitFor(minecraft -> near.stream().filter(at -> LidRender.rows(at) > 0).count() > 2, 400);
+        }
+        catch (AssertionError late)
+        {
+            throw new AssertionError("hardly an eye opened round the fruit: " + context.computeOnClient(minecraft -> near.stream().map(LidRender::rows).toList()), late);
+        }
+        var before = context.computeOnClient(minecraft -> near.stream().map(at -> LidRender.rows(at) > 0 ? LidRender.at(at) : null).toList());
         hold(context, server, Leaning.STEPS);
         try
         {
-            context.waitFor(minecraft -> IntStream.range(0, near.size()).filter(i -> before.get(i) != null && LidRender.at(near.get(i)) != null
+            context.waitFor(minecraft -> IntStream.range(0, near.size()).filter(i -> before.get(i) != null && LidRender.rows(near.get(i)) > 0 && LidRender.at(near.get(i)) != null
                     && before.get(i).distanceTo(LidRender.at(near.get(i))) > 0.03).count() > 1, 200);
         }
         catch (AssertionError late)

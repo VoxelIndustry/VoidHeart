@@ -162,9 +162,16 @@ public class SuitorLookClientTest implements FabricClientGameTest
             server.runCommand("execute positioned " + x + " " + G + " " + z + " run voidheart invasion overgrowth pod lay");
         }
         context.waitTicks(60);
+        server.runOnServer(minecraft ->
+        {
+            var pods = minecraft.overworld().getEntitiesOfClass(SleeperPod.class, ALL);
+            expect(pods.size() == KINDS.length && pods.stream().allMatch(pod -> pod.sleeper() != null), "of " + KINDS.length + " pods there are " + pods.size()
+                    + ", " + pods.stream().filter(pod -> pod.sleeper() != null).count() + " with a sleeper");
+        });
         aimFrom(context, server, 11.5, G + 5, 19, 11.5, G, 9.5, 4);
         context.takeScreenshot("suitor-pods-lying");
         context.waitTicks(210);
+        all(context, server, SleeperPod.Phase.SHUT);
         context.takeScreenshot("suitor-pods-shut");
         for (int i = 0; i < 4; i++)
         {
@@ -174,11 +181,21 @@ public class SuitorLookClientTest implements FabricClientGameTest
         }
         for (int i = 0; i < KINDS.length; i++)
             server.runCommand("execute positioned " + (5.5 + i % 4 * 4) + " " + G + " " + (i < 4 ? 11.5 : 7.5) + " run voidheart invasion overgrowth pod part");
+        all(context, server, SleeperPod.Phase.PARTING);
         aimFrom(context, server, 11.5, G + 5, 19, 11.5, G, 9.5, 8);
         context.takeScreenshot("suitor-pods-part");
         context.waitTicks(40);
         context.takeScreenshot("suitor-pods-wither");
         clear(context, server);
+    }
+
+    private static void all(ClientGameTestContext context, TestServerContext server, SleeperPod.Phase phase)
+    {
+        waitFor(context, server, 60, () -> "not every pod is " + phase, minecraft ->
+        {
+            var pods = minecraft.overworld().getEntitiesOfClass(SleeperPod.class, ALL);
+            return pods.size() == KINDS.length && pods.stream().allMatch(pod -> pod.phase() == phase);
+        });
     }
 
     /** Something on its head for what the sun burns. */

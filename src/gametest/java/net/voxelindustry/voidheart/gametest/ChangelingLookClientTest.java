@@ -25,6 +25,8 @@ import net.voxelindustry.voidheart.common.invasion.overgrowth.ChangelingGraft;
 import net.voxelindustry.voidheart.common.invasion.overgrowth.ChangelingGraft.Mood;
 import net.voxelindustry.voidheart.common.invasion.overgrowth.OvergrowthCommands;
 
+import java.util.function.Predicate;
+
 import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 
 /**
@@ -39,98 +41,105 @@ public class ChangelingLookClientTest implements FabricClientGameTest
     @Override
     public void runTest(ClientGameTestContext context)
     {
+        var saved = saveClient(context);
+        int fov = context.computeOnClient(minecraft -> minecraft.options.fov().get());
         try (var world = context.worldBuilder().create())
         {
             var server = world.getServer();
             world.getConnection().waitForChunksRender();
-            freezeTime(server, "noon");
-            server.runCommand("gamerule spawn_mobs false");
-            server.runCommand("gamemode creative @a");
-            clearArea(server, 0);
-            context.waitTicks(20);
-            context.runOnClient(minecraft ->
+            try
             {
-                minecraft.options.setCameraType(CameraType.FIRST_PERSON);
-                minecraft.options.fov().set(CLOSE_FOV);
-            });
-            hideGui(context, true);
+                freezeTime(server, "noon");
+                server.runCommand("gamerule spawn_mobs false");
+                server.runCommand("gamemode creative @a");
+                clearArea(server, 0);
+                context.waitTicks(20);
+                context.runOnClient(minecraft ->
+                {
+                    minecraft.options.setCameraType(CameraType.FIRST_PERSON);
+                    minecraft.options.fov().set(CLOSE_FOV);
+                });
+                hideGui(context, true);
 
-            host(server, EntityTypes.COW, 0, 1, false, null);
-            host(server, EntityTypes.COW, 6, 2, true, null);
-            host(server, EntityTypes.VILLAGER, -6, 3, false, null);
-            host(server, EntityTypes.VILLAGER, -12, 4, true, "farmer");
-            context.waitTicks(10);
-            server.runCommand("tick freeze");
+                host(server, EntityTypes.COW, 0, 1, false, null);
+                host(server, EntityTypes.COW, 6, 2, true, null);
+                host(server, EntityTypes.VILLAGER, -6, 3, false, null);
+                host(server, EntityTypes.VILLAGER, -12, 4, true, "farmer");
+                context.waitTicks(10);
+                server.runCommand("tick freeze");
 
-            around(context, server, "cow", 0, 1.3, 3.8);
-            around(context, server, "cow-roused", 6, 1.3, 3.8);
-            around(context, server, "villager", -6, 1.7, 4);
-            around(context, server, "villager-roused", -12, 1.7, 4);
-            close(context, server, "cow", 0, 2.4, 0.4);
-            close(context, server, "villager", -6, 2.7, 0);
+                around(context, server, "cow", 0, 1.3, 3.8);
+                around(context, server, "cow-roused", 6, 1.3, 3.8);
+                around(context, server, "villager", -6, 1.7, 4);
+                around(context, server, "villager-roused", -12, 1.7, 4);
+                close(context, server, "cow", 0, 2.4, 0.4);
+                close(context, server, "villager", -6, 2.7, 0);
 
-            server.runCommand("time set midnight");
-            context.waitTicks(5);
-            aimFrom(context, server, 2.4, FLAT_FEET + 1.2, Z + 4, 0, FLAT_FEET + 1.4, Z);
-            context.takeScreenshot("changeling-cow-night");
-            server.runCommand("time set noon");
-            server.runCommand("tick unfreeze");
+                server.runCommand("time set midnight");
+                context.waitTicks(5);
+                aimFrom(context, server, 2.4, FLAT_FEET + 1.2, Z + 4, 0, FLAT_FEET + 1.4, Z);
+                context.takeScreenshot("changeling-cow-night");
+                server.runCommand("time set noon");
+                server.runCommand("tick unfreeze");
 
-            cleared(context, server);
-            host(server, EntityTypes.SHEEP, 0, 5, false, null);
-            host(server, EntityTypes.PIG, 6, 6, false, null);
-            host(server, EntityTypes.ZOMBIE, -6, 7, false, null);
-            context.waitTicks(10);
-            server.runCommand("tick freeze");
-            around(context, server, "sheep", 0, 1.3, 3.8);
-            around(context, server, "pig", 6, 1.1, 3.6);
-            around(context, server, "zombie", -6, 1.7, 4);
-            close(context, server, "sheep", 0, 2.4, 0.4);
-            close(context, server, "pig", 6, 2.1, 0.4);
-            close(context, server, "zombie", -6, 2.7, 0);
-            server.runCommand("tick unfreeze");
-            kinds(context, server);
+                cleared(context, server);
+                host(server, EntityTypes.SHEEP, 0, 5, false, null);
+                host(server, EntityTypes.PIG, 6, 6, false, null);
+                host(server, EntityTypes.ZOMBIE, -6, 7, false, null);
+                context.waitTicks(10);
+                server.runCommand("tick freeze");
+                around(context, server, "sheep", 0, 1.3, 3.8);
+                around(context, server, "pig", 6, 1.1, 3.6);
+                around(context, server, "zombie", -6, 1.7, 4);
+                close(context, server, "sheep", 0, 2.4, 0.4);
+                close(context, server, "pig", 6, 2.1, 0.4);
+                close(context, server, "zombie", -6, 2.7, 0);
+                server.runCommand("tick unfreeze");
+                kinds(context, server);
 
-            // The moments of its motion, held
-            cleared(context, server);
-            host(server, EntityTypes.COW, 0, 1, false, null);
-            host(server, EntityTypes.VILLAGER, 4, 3, false, "farmer");
-            context.waitTicks(10);
-            server.runCommand("tick freeze");
-            context.waitTicks(5);
-            moments(context, server, "", 2);
-            server.runCommand("tick unfreeze");
-            cleared(context, server);
-            host(server, EntityTypes.SHEEP, 0, 5, false, null);
-            host(server, EntityTypes.PIG, 3, 6, false, null);
-            host(server, EntityTypes.ZOMBIE, 5.6, 7, false, null);
-            context.waitTicks(10);
-            server.runCommand("tick freeze");
-            context.waitTicks(5);
-            moments(context, server, "three-", 2.8);
-            server.runCommand("tick unfreeze");
+                // The moments of its motion, held
+                cleared(context, server);
+                host(server, EntityTypes.COW, 0, 1, false, null);
+                host(server, EntityTypes.VILLAGER, 4, 3, false, "farmer");
+                context.waitTicks(10);
+                server.runCommand("tick freeze");
+                context.waitTicks(5);
+                moments(context, server, "", 2);
+                server.runCommand("tick unfreeze");
+                cleared(context, server);
+                host(server, EntityTypes.SHEEP, 0, 5, false, null);
+                host(server, EntityTypes.PIG, 3, 6, false, null);
+                host(server, EntityTypes.ZOMBIE, 5.6, 7, false, null);
+                context.waitTicks(10);
+                server.runCommand("tick freeze");
+                context.waitTicks(5);
+                moments(context, server, "three-", 2.8);
+                server.runCommand("tick unfreeze");
 
-            // Beside their own kind, from twenty blocks
-            cleared(context, server);
-            for (int i = 0; i < 3; i++)
-            {
-                host(server, EntityTypes.COW, i * 3, i, false, null);
-                host(server, EntityTypes.VILLAGER, -3 - i * 3, 20 + i, false, null);
+                // Beside their own kind, from twenty blocks
+                cleared(context, server);
+                for (int i = 0; i < 3; i++)
+                {
+                    host(server, EntityTypes.COW, i * 3, i, false, null);
+                    host(server, EntityTypes.VILLAGER, -3 - i * 3, 20 + i, false, null);
+                }
+                plain(server, EntityTypes.COW, 9);
+                plain(server, EntityTypes.VILLAGER, -12);
+                context.waitTicks(10);
+                server.runCommand("tick freeze");
+                context.runOnClient(minecraft -> minecraft.options.fov().set(DEFAULT_FOV));
+                aimFrom(context, server, -1.5, FLAT_FEET, Z + 20, -1.5, FLAT_FEET + 1.4, Z);
+                context.takeScreenshot("changeling-herd-far");
+                context.runOnClient(minecraft -> minecraft.options.fov().set(CLOSE_FOV));
+                aimFrom(context, server, 3, FLAT_FEET + 0.6, Z + 8, 3, FLAT_FEET + 1.2, Z);
+                context.takeScreenshot("changeling-herd-near");
+                server.runCommand("tick unfreeze");
             }
-            plain(server, EntityTypes.COW, 9);
-            plain(server, EntityTypes.VILLAGER, -12);
-            context.waitTicks(10);
-            server.runCommand("tick freeze");
-            context.runOnClient(minecraft -> minecraft.options.fov().set(DEFAULT_FOV));
-            aimFrom(context, server, -1.5, FLAT_FEET, Z + 20, -1.5, FLAT_FEET + 1.4, Z);
-            context.takeScreenshot("changeling-herd-far");
-            context.runOnClient(minecraft -> minecraft.options.fov().set(CLOSE_FOV));
-            aimFrom(context, server, 3, FLAT_FEET + 0.6, Z + 8, 3, FLAT_FEET + 1.2, Z);
-            context.takeScreenshot("changeling-herd-near");
-            server.runCommand("tick unfreeze");
-
-            hideGui(context, false);
-            context.runOnClient(minecraft -> minecraft.options.fov().set(DEFAULT_FOV));
+            finally
+            {
+                context.runOnClient(minecraft -> minecraft.options.fov().set(fov));
+                restoreClient(context, server, saved);
+            }
         }
     }
 
@@ -187,6 +196,15 @@ public class ChangelingLookClientTest implements FabricClientGameTest
         moment(context, server, of + "kneeling", middle, Mood.WALKING, Mood.KNEELING, 40);
         for (int ticks : new int[] { 8, 16, 22, 26, 30, 34, 38 })
             moment(context, server, of + "cut-" + ticks, middle, Mood.KNEELING, Mood.CUT, ticks);
+        if (middle > 2)
+            return;
+        // Its plant falling apart, close and in small steps, all held still
+        hold(context, server, Mood.KNEELING, Mood.CUT, 24);
+        for (int step = 0; step < 5; step++)
+        {
+            aimFrom(context, server, 1.6 + step * 0.06, FLAT_FEET + 0.2, Z + 2.4 + step * 0.05, 0, FLAT_FEET + 1.2, Z, 2);
+            context.takeScreenshot("changeling-cut-sweep-" + step);
+        }
     }
 
     /** Holds every host so many ticks into a mood, by the client's own time, and pictures them from ahead and from the side. */
@@ -224,7 +242,19 @@ public class ChangelingLookClientTest implements FabricClientGameTest
                     mob.setAttached(ChangelingGraft.GRAFT, new ChangelingGraft(graft.strain(), graft.seed(), from, mood, now - ticks));
             }
         });
-        context.waitTicks(3);
+        told(context, graft -> graft.from() == from && graft.mood() == mood && graft.since() == now - ticks);
+    }
+
+    /** Until the client knows every host's strain to be as it was just made. */
+    static void told(ClientGameTestContext context, Predicate<ChangelingGraft> which)
+    {
+        waitForClient(context, 60, "the client is never told of its hosts' strains", minecraft ->
+        {
+            var hosts = minecraft.level.getEntitiesOfClass(Mob.class, new AABB(-20, FLAT_FEET - 2, -20, 20, FLAT_FEET + 5, 20), mob -> mob.hasAttached(ChangelingGraft.GRAFT));
+            return !hosts.isEmpty() && hosts.stream().allMatch(mob -> which.test(mob.getAttached(ChangelingGraft.GRAFT)));
+        });
+        // And drawn it so
+        context.waitTicks(2);
     }
 
     static void around(ClientGameTestContext context, TestServerContext server, String name, double x, double height, double reach)

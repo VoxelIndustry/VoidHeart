@@ -71,6 +71,12 @@ public class EspalierLookClientTest implements FabricClientGameTest
     private static void portrait(ClientGameTestContext context, TestServerContext server, String name, double away, double around, double up, double at)
     {
         server.runCommand("tick freeze");
+        pictured(context, server, name, away, around, up, at);
+        server.runCommand("tick unfreeze");
+    }
+
+    private static void pictured(ClientGameTestContext context, TestServerContext server, String name, double away, double around, double up, double at)
+    {
         var view = server.computeOnServer(minecraft ->
         {
             var tree = tree(minecraft);
@@ -78,7 +84,6 @@ public class EspalierLookClientTest implements FabricClientGameTest
         });
         aimFrom(context, server, view[0] - Math.sin(view[3]) * away, view[1] + up, view[2] + Math.cos(view[3]) * away, view[0], view[1] + at, view[2], 6);
         context.takeScreenshot("espalier-" + name);
-        server.runCommand("tick unfreeze");
     }
 
     private static void until(ClientGameTestContext context, TestServerContext server, String what, Bearing bearing)
@@ -93,7 +98,7 @@ public class EspalierLookClientTest implements FabricClientGameTest
         int gone = 0;
         for (int moment : moments)
         {
-            context.waitTicks(moment - gone - 6);
+            context.waitTicks(moment - gone);
             portrait(context, server, "rises-" + moment, 9.5, 20, 2.6, 2.9);
             gone = moment;
         }
@@ -159,6 +164,7 @@ public class EspalierLookClientTest implements FabricClientGameTest
         context.waitTicks(16);
         portrait(context, server, "cut", 9, 25, 2, 3);
         context.waitTicks(40);
+        server.runOnServer(minecraft -> expect(tree(minecraft).boughs().arms().get(EspalierShape.LOW).bearing() == Bearing.BARE, "the arm cut isn't bare"));
         portrait(context, server, "one-bare", 9.5, 20, 2.4, 3.3);
         run(server, "espalier droop crown");
         context.waitTicks(25);
@@ -166,6 +172,7 @@ public class EspalierLookClientTest implements FabricClientGameTest
         run(server, "espalier cut high");
         run(server, "espalier cut crown");
         context.waitTicks(20);
+        server.runOnServer(minecraft -> expect(tree(minecraft).boughs().stage() == EspalierBoughs.Stage.FALLING, "it stands with its last arm cut"));
         portrait(context, server, "topples", 10, 60, 2.6, 2);
         context.waitTicks(24);
         portrait(context, server, "toppled", 10, 60, 3, 1);
@@ -194,8 +201,11 @@ public class EspalierLookClientTest implements FabricClientGameTest
         portrait(context, server, "garden-night", 11, 15, 2.2, 2.8);
         freezeTime(server, "noon");
         server.runCommand("summon villager 9.5 " + G + " 26 {NoAI:1b}");
-        portrait(context, server, "garden-sweep-0", 7, 30, 2.2, 2.8);
-        for (int step = 1; step < 4; step++)
-            portrait(context, server, "garden-sweep-" + step, 7 + step * 0.08, 30 + step, 2.2, 2.8);
+        context.waitTicks(5);
+        // Held still from the first to the last
+        server.runCommand("tick freeze");
+        for (int step = 0; step < 4; step++)
+            pictured(context, server, "garden-sweep-" + step, 7 + step * 0.08, 30 + step, 2.2, 2.8);
+        server.runCommand("tick unfreeze");
     }
 }

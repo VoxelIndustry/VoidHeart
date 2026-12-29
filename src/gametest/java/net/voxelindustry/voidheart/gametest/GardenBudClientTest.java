@@ -4,6 +4,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.CameraType;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.Mth;
@@ -12,6 +13,7 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.glebe.Allele;
 import net.voxelindustry.voidheart.common.content.glebe.Glebe;
@@ -232,13 +234,21 @@ public class GardenBudClientTest implements FabricClientGameTest
         run(server, "bud mixed");
         context.waitTicks(10);
         run(server, "bud at 95");
-        context.waitTicks(10);
-        server.runOnServer(minecraft ->
+        server.runCommand("item replace entity @a weapon.mainhand with voidheart:sickle");
+        // Its body takes after its size every so often
+        context.waitTicks(25);
+        // From behind it, clear of its head
+        double[] stem = server.computeOnServer(minecraft ->
         {
-            player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(GlebeContent.SICKLE));
-            player(minecraft).attack(bud(minecraft));
-            expect(bud(minecraft).fallen(0) >= 0, "a sickle swung at its stem doesn't cut it");
+            var bud = bud(minecraft);
+            var away = bud.position().subtract(bud.headAt()).multiply(1, 0, 1).normalize().scale(2.2);
+            return new double[] { bud.getX(), bud.getY(), bud.getZ(), away.x, away.z };
         });
+        aimFrom(context, server, stem[0] + stem[3], stem[1], stem[2] + stem[4], stem[0], stem[1] + 1.3, stem[2], 20);
+        expectClient(context, "the player isn't aiming at its stem", minecraft -> minecraft.hitResult instanceof EntityHitResult hit && hit.getEntity() instanceof GardenBud);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitTicks(5);
+        expect(server.computeOnServer(minecraft -> bud(minecraft).fallen(0) >= 0), "a sickle swung at its stem doesn't cut it");
         // Out of reach of what it leaves, whichever way its head falls
         var stood = server.computeOnServer(minecraft -> bud(minecraft).position());
         tpFlying(server, stood.x + 12, CELL, stood.z);

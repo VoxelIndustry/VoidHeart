@@ -60,6 +60,7 @@ public class OvergrowthSignsClientTest implements FabricClientGameTest
                 server.runCommand("gamemode creative @a");
                 context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
                 resize(context, 1280, 720, 2);
+                hideGui(context, false);
                 tpFlying(server, 0.5, CELL, 0.5);
                 context.waitTicks(20);
 

@@ -25,7 +25,6 @@ public class ChangelingHabitsLookClientTest implements FabricClientGameTest
 {
     private static final int    CLOSE_FOV   = 45;
     private static final int    NARROW_FOV  = 30;
-    private static final int    DEFAULT_FOV = 70;
     private static final double Z           = 0.5;
     private static final int    APART       = 5;
 
@@ -38,46 +37,53 @@ public class ChangelingHabitsLookClientTest implements FabricClientGameTest
     @Override
     public void runTest(ClientGameTestContext context)
     {
+        var saved = saveClient(context);
+        int fov = context.computeOnClient(minecraft -> minecraft.options.fov().get());
         try (var world = context.worldBuilder().create())
         {
             var server = world.getServer();
             world.getConnection().waitForChunksRender();
-            freezeTime(server, "noon");
-            server.runCommand("gamerule spawn_mobs false");
-            server.runCommand("gamemode creative @a");
-            clearArea(server, 0);
-            context.waitTicks(20);
-            context.runOnClient(minecraft ->
+            try
             {
-                minecraft.options.setCameraType(CameraType.FIRST_PERSON);
-                minecraft.options.fov().set(CLOSE_FOV);
-            });
-            hideGui(context, true);
+                freezeTime(server, "noon");
+                server.runCommand("gamerule spawn_mobs false");
+                server.runCommand("gamemode creative @a");
+                clearArea(server, 0);
+                context.waitTicks(20);
+                context.runOnClient(minecraft ->
+                {
+                    minecraft.options.setCameraType(CameraType.FIRST_PERSON);
+                    minecraft.options.fov().set(CLOSE_FOV);
+                });
+                hideGui(context, true);
 
-            row(context, server, EntityTypes.COW, 1);
-            each(context, server, "cow", 1.4, 4.2);
-            moments(context, server, "cow");
-            server.runCommand("tick unfreeze");
-
-            cleared(context, server);
-            row(context, server, EntityTypes.ZOMBIE, 2);
-            each(context, server, "zombie", 1.8, 4.6);
-            moments(context, server, "zombie");
-            server.runCommand("tick unfreeze");
-
-            for (var type : List.of(EntityTypes.SHEEP, EntityTypes.PIG, EntityTypes.VILLAGER))
-            {
-                cleared(context, server);
-                row(context, server, type, 5);
-                var name = EntityType.getKey(type).getPath();
-                line(context, server, name);
+                row(context, server, EntityTypes.COW, 1);
+                each(context, server, "cow", 1.4, 4.2);
+                moments(context, server, "cow");
                 server.runCommand("tick unfreeze");
+
+                cleared(context, server);
+                row(context, server, EntityTypes.ZOMBIE, 2);
+                each(context, server, "zombie", 1.8, 4.6);
+                moments(context, server, "zombie");
+                server.runCommand("tick unfreeze");
+
+                for (var type : List.of(EntityTypes.SHEEP, EntityTypes.PIG, EntityTypes.VILLAGER))
+                {
+                    cleared(context, server);
+                    row(context, server, type, 5);
+                    var name = EntityType.getKey(type).getPath();
+                    line(context, server, name);
+                    server.runCommand("tick unfreeze");
+                }
+
+                yields(context, server);
             }
-
-            yields(context, server);
-
-            hideGui(context, false);
-            context.runOnClient(minecraft -> minecraft.options.fov().set(DEFAULT_FOV));
+            finally
+            {
+                context.runOnClient(minecraft -> minecraft.options.fov().set(fov));
+                restoreClient(context, server, saved);
+            }
         }
     }
 
@@ -136,7 +142,7 @@ public class ChangelingHabitsLookClientTest implements FabricClientGameTest
                     mob.setAttached(ChangelingGraft.GRAFT, new ChangelingGraft(graft.strain().bent(yield), graft.seed(), Mood.WALKING, Mood.WALKING, 0));
             }
         });
-        context.waitTicks(3);
+        told(context, graft -> graft.strain().expressed(yield.locus) == yield && graft.mood() == Mood.WALKING);
     }
 
     /** One of each habit side by side, each of a temper of its own, held still. */

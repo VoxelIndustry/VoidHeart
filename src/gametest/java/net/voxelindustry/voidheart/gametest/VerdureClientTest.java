@@ -3,33 +3,36 @@ package net.voxelindustry.voidheart.gametest;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.inventory.ChestMenu;
-import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.glebe.Allele;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeContent;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeState;
 import net.voxelindustry.voidheart.common.content.glebe.WildStock;
 import net.voxelindustry.voidheart.common.curse.CorruptionBalance;
 import net.voxelindustry.voidheart.common.curse.VoidExposure;
+import net.voxelindustry.voidheart.common.invasion.InvasionContent;
 import net.voxelindustry.voidheart.common.invasion.overgrowth.OvergrowthTruce;
 import net.voxelindustry.voidheart.common.invasion.overgrowth.VerdureBlock;
+import net.voxelindustry.voidheart.common.invasion.overgrowth.VerdureSown;
 import net.voxelindustry.voidheart.common.invasion.overgrowth.Verdures;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.function.Predicate;
 
 import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
@@ -72,13 +75,14 @@ public class VerdureClientTest implements FabricClientGameTest
                 creeps(context, server);
                 scene(context, server);
                 covers(context, server);
-                letsClicksThrough(server);
+                letsClicksThrough(context, server);
                 putsBack(context, server);
                 comesInByAnOpenDoor(server);
                 takesGlebes(server);
                 turnsCrops(context, server);
                 cut(context, server);
                 standing(context, server);
+                keepsApart(context, server);
                 withers(context, server);
             }
             finally
@@ -182,20 +186,18 @@ public class VerdureClientTest implements FabricClientGameTest
     }
 
     /** A hand on the leaves over a thing works the thing. */
-    private static void letsClicksThrough(TestServerContext server)
+    private static void letsClicksThrough(ClientGameTestContext context, TestServerContext server)
     {
         var over = BARREL.above();
         expect(lies(server, over), "nothing lies over the barrel");
-        expect(server.computeOnServer(minecraft ->
-        {
-            var player = player(minecraft);
-            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-            player.gameMode.useItemOn(player, minecraft.overworld(), ItemStack.EMPTY, InteractionHand.MAIN_HAND,
-                    new BlockHitResult(new Vec3(over.getX() + 0.5, over.getY() + 0.2, over.getZ() + 0.5), Direction.UP, over, false));
-            boolean opened = player.containerMenu instanceof ChestMenu;
-            player.closeContainer();
-            return opened && player.containerMenu instanceof InventoryMenu;
-        }), "a barrel can't be opened through it");
+        server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY));
+        aimFrom(context, server, over.getX() + 0.5, over.getY() + 0.8, over.getZ() - 0.6, over.getX() + 0.5, over.getY() + 0.05, over.getZ() + 0.5, 10);
+        expectClient(context, "the player isn't aiming at the leaves over the barrel", minecraft -> minecraft.hitResult instanceof BlockHitResult hit && hit.getBlockPos().equals(over));
+        rightClick(context);
+        waitForClient(context, 40, "a barrel can't be opened through it", minecraft -> minecraft.gui.screen() != null && minecraft.player.containerMenu instanceof ChestMenu);
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        waitForClient(context, 40, "the barrel never closed", minecraft -> minecraft.gui.screen() == null);
+        tpFlying(server, 0.5, G + 8, 0.5);
     }
 
     private static void putsBack(ClientGameTestContext context, TestServerContext server)
@@ -332,6 +334,46 @@ public class VerdureClientTest implements FabricClientGameTest
         expect(server.computeOnServer(minecraft -> player(minecraft).getHealth()) < 20, "its founder's temper isn't laid on whoever it doesn't spare");
         server.runCommand("gamemode creative @a");
         tpFlying(server, 0.5, G + 8, 0.5);
+    }
+
+    /** Each chunk whose Verdure is whose, by where that one stands. */
+    private static Map<ChunkPos, BlockPos> sowers(MinecraftServer minecraft)
+    {
+        var sowers = new HashMap<ChunkPos, BlockPos>();
+        for (int x = -4; x <= 4; x++)
+            for (int z = -4; z <= 4; z++)
+            {
+                var sown = minecraft.overworld().getChunk(x, z).getAttached(VerdureSown.SOWN);
+                if (sown != null)
+                    sowers.put(new ChunkPos(x, z), sown.from());
+            }
+        return sowers;
+    }
+
+    private static int crowns(MinecraftServer minecraft, BlockPos about)
+    {
+        return count(minecraft, about.offset(-12, 0, -12), about.offset(12, 9, 12), state -> state.is(Verdures.VERDURE) && state.getValue(VerdureBlock.PART) == VerdureBlock.Part.CROWN);
+    }
+
+    /** Where a daughter roots in its mother's Verdure, what climbs in a chunk stays whose it was: a chunk tells of one strain alone. */
+    private static void keepsApart(ClientGameTestContext context, TestServerContext server)
+    {
+        run(server, "verdure clear");
+        run(server, "verdure cover 30 0");
+        server.runCommand("execute positioned 0 " + G + " 0 rotated -90 0 run voidheart invasion overgrowth daughter root 24");
+        context.waitTicks(10);
+        var daughter = server.computeOnServer(minecraft -> first(minecraft, InvasionContent.DAUGHTER_FLOWER).blockPosition());
+        var before = server.computeOnServer(VerdureClientTest::sowers);
+        expect(before.containsKey(ChunkPos.containing(daughter)) && !before.containsValue(daughter), "its mother's doesn't lie where the daughter roots: " + before);
+        int stood = server.computeOnServer(minecraft -> crowns(minecraft, daughter));
+        server.runCommand("gamerule random_tick_speed " + GROWS);
+        waitFor(context, server, 1200, () -> "nothing climbed round the daughter, " + stood + " crowns at first", minecraft -> crowns(minecraft, daughter) > stood + 3);
+        context.waitTicks(100);
+        server.runCommand("gamerule random_tick_speed 0");
+        var after = server.computeOnServer(VerdureClientTest::sowers);
+        before.forEach((chunk, from) -> expect(from.equals(after.get(chunk)), "the Verdure of " + chunk + " went from " + from + " to " + after.get(chunk)));
+        run(server, "daughter forget");
+        context.waitTicks(5);
     }
 
     private static void withers(ClientGameTestContext context, TestServerContext server)

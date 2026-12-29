@@ -46,6 +46,7 @@ public class VerdureLookClientTest implements FabricClientGameTest
                 for (int from = 0; from < 5; from++)
                     view(context, server, "light", from);
                 night(context, server, "light");
+                sweep(context, server);
                 run(server, "verdure clear");
                 run(server, "monstrance stage orchard");
                 run(server, "monstrance at 100");
@@ -86,6 +87,18 @@ public class VerdureLookClientTest implements FabricClientGameTest
         freezeTime(server, "midnight");
         view(context, server, "night-" + name, 0);
         freezeTime(server, "noon");
+    }
+
+    /** Close over its leaves on a wall and the ground, all held still, for faces that fight. */
+    private static void sweep(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runCommand("tick freeze");
+        for (int step = 0; step < 6; step++)
+        {
+            aimFrom(context, server, 3.5 + step * 0.06, G + 0.2, 5.5 + step * 0.05, 0.5, G + 1.2, 0, step == 0 ? 20 : 2);
+            context.takeScreenshot("verdure-sweep-" + step);
+        }
+        server.runCommand("tick unfreeze");
     }
 
     private static void farm(ClientGameTestContext context, TestServerContext server)

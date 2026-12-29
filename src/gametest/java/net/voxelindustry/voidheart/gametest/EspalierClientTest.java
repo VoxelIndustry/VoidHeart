@@ -235,7 +235,13 @@ public class EspalierClientTest implements FabricClientGameTest
         server.runCommand("gamemode survival @a");
         server.runOnServer(GameTestKit::heal);
         server.runCommand("effect give @a resistance infinite 4 true");
-        waitFor(context, server, 700, () -> "it never came through: " + told(server), minecraft -> tree(minecraft).getZ() > 13.5);
+        // Through the gap, and not round an end of the wall
+        waitFor(context, server, 700, () -> "it never came through: " + told(server), minecraft ->
+        {
+            var at = tree(minecraft).position();
+            expect(at.z < 6 || at.z > 13 || at.x > 0 && at.x < 2, "it came past the wall at " + at + " and not through its gap");
+            return at.z > 13.5;
+        });
         server.runOnServer(minecraft ->
         {
             for (var pos : BlockPos.betweenClosed(-12, G, 6, 12, G + 8, 12))

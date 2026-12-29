@@ -15,8 +15,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.glebe.ScionItem;
+import net.voxelindustry.voidheart.common.content.kleinstar.KleinStarTargeting;
 import net.voxelindustry.voidheart.common.invasion.overgrowth.BarrenGraft;
+import net.voxelindustry.voidheart.common.invasion.overgrowth.Changelings;
 import net.voxelindustry.voidheart.common.invasion.overgrowth.Nuncio;
 import net.voxelindustry.voidheart.common.invasion.overgrowth.NuncioBrood;
 import net.voxelindustry.voidheart.common.invasion.overgrowth.NuncioEgg;
@@ -162,7 +165,17 @@ public class NuncioClientTest implements FabricClientGameTest
                 expect(twin.getType() == EntityTypes.COW, "a cow got up as " + twin.getType());
                 expect(twin.getBbHeight() < 0.8, "a twin is " + twin.getBbHeight() + " tall");
                 expect(twin.getMaxHealth() <= 20 && twin.getHealth() >= 3, "a twin has " + twin.getHealth() + " of " + twin.getMaxHealth());
+                expect(Changelings.hostile(twin), "a twin isn't told for a foe");
             }
+            // A star goes for them, and no longer for one that is only a cow, though it was seen before
+            var level = minecraft.overworld();
+            var star = new Vec3(4.5, G + 4, 4.5);
+            var cow = summoned(minecraft, EntityTypes.COW, 7.5, 4.5);
+            var seen = KleinStarTargeting.visible(level, star, player(minecraft));
+            expect(seen.containsAll(brood(minecraft)) && !seen.contains(cow), "a star sees " + seen);
+            expect(KleinStarTargeting.target(level, star, player(minecraft), seen, 4).anchor() != null, "a star goes for no twin");
+            expect(KleinStarTargeting.target(level, star, player(minecraft), List.of(cow), 4).anchor() == null, "a star goes for a cow at peace");
+            cow.discard();
         });
         int dropped = server.computeOnServer(minecraft -> minecraft.overworld().getEntities(EntityTypes.ITEM, ALL, any -> true).size());
         server.runOnServer(minecraft -> List.copyOf(brood(minecraft)).forEach(twin -> blow(minecraft, twin, 100)));
@@ -241,6 +254,10 @@ public class NuncioClientTest implements FabricClientGameTest
             expect(brood(minecraft).size() <= 11, "a broken egg hatched: " + brood(minecraft).size());
             expect(brood(minecraft).stream().allMatch(one -> one.getMaxHealth() == 6), "a hatchling has more than 6 health");
         });
+        // It stands by, and whatever it did meanwhile is mended, so that a bite is its brood's
+        run(server, "nuncio still");
+        context.waitTicks(2);
+        server.runOnServer(minecraft -> player(minecraft).setHealth(player(minecraft).getMaxHealth()));
         waitFor(context, server, 200, () -> "its brood never bit: " + told(server), minecraft -> player(minecraft).getHealth() < player(minecraft).getMaxHealth());
         server.runCommand("gamemode creative @a");
         run(server, "nuncio fall");

@@ -197,6 +197,7 @@ public class OvergrowthTeachesClientTest implements FabricClientGameTest
         expect(mood(closing, timeline, 1, 20) == ChangelingGraft.Mood.WALKING, "the scene's Changeling is " + mood(closing, timeline, 1, 20) + " as it comes");
         expect(mood(closing, timeline, 1, 180) == ChangelingGraft.Mood.KNEELING, "the scene's Changeling is " + mood(closing, timeline, 1, 180) + " once beaten");
         expect(mood(closing, timeline, 1, 205) == ChangelingGraft.Mood.CUT, "the scene's Changeling is " + mood(closing, timeline, 1, 205) + " once cut");
+        expect(SceneFrame.of(closing, timeline, timeline.at(3, 0)).creatures().stream().anyMatch(shown -> shown.type() == EntityTypes.COW), "the scene's cow is gone once cut free");
         expect(mood(closing, timeline, 3, 0) == null, "the scene's cow is never itself again");
         expect(steps == 8, "Fallow Ground's scenes have " + steps + " steps");
 

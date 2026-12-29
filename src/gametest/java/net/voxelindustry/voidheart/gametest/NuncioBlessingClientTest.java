@@ -149,6 +149,16 @@ public class NuncioBlessingClientTest implements FabricClientGameTest
             for (var twin : twins(minecraft))
                 expect(twin.distanceTo(player(minecraft)) < 7, "with nobody to fight one stands " + twin.distanceTo(player(minecraft)) + " blocks from its lender");
         });
+        // What falls to the first blow of theirs is its lender's as well, and so leaves experience
+        expect(server.computeOnServer(minecraft -> experience(minecraft)) == 0, "there is experience about already");
+        server.runOnServer(minecraft ->
+        {
+            var weak = spawn(minecraft, EntityTypes.HUSK, 0.5, Y, 12.5);
+            weak.setHealth(0.5F);
+            weak.setTarget(player(minecraft));
+        });
+        waitFor(context, server, 120, "they never slew a husk after their lender", minecraft -> minecraft.overworld().getEntities(EntityTypes.HUSK, LivingEntity::isAlive).isEmpty());
+        waitFor(context, server, 40, "what they slew at one blow wasn't their lender's to have slain", minecraft -> experience(minecraft) > 0);
         // A monster that hunts its lender turns on the two once struck
         int zombie = server.computeOnServer(minecraft ->
         {
@@ -172,6 +182,12 @@ public class NuncioBlessingClientTest implements FabricClientGameTest
         server.runCommand("gamemode creative @a");
     }
 
+    /** What the player has gained and what still lies about. */
+    private static int experience(MinecraftServer minecraft)
+    {
+        return player(minecraft).totalExperience + minecraft.overworld().getEntities(EntityTypes.EXPERIENCE_ORB, any -> true).size();
+    }
+
     private static void looks(ClientGameTestContext context, TestServerContext server)
     {
         reset(context, server);
@@ -188,15 +204,12 @@ public class NuncioBlessingClientTest implements FabricClientGameTest
                 mob.setYHeadRot(180);
             }
         });
-        aimCamera(server, 0.2, Y + 0.6, 0.2, 0, Y + 1.2, 5.5);
-        context.waitTicks(30);
+        aimFrom(context, server, 0.2, Y + 0.6, 0.2, 0, Y + 1.2, 5.5, 30);
         context.takeScreenshot("blessing-laid");
-        aimCamera(server, -3.5, Y + 0.4, 2.4, -3.5, Y + 1.5, 5.5);
-        context.waitTicks(3);
+        aimFrom(context, server, -3.5, Y + 0.4, 2.4, -3.5, Y + 1.5, 5.5);
         context.takeScreenshot("blessing-cow");
         server.runCommand("time set midnight");
-        aimCamera(server, 0.2, Y + 0.6, 0.2, 0, Y + 1.2, 5.5);
-        context.waitTicks(5);
+        aimFrom(context, server, 0.2, Y + 0.6, 0.2, 0, Y + 1.2, 5.5, 5);
         context.takeScreenshot("blessing-laid-night");
         server.runCommand("time set noon");
         server.runOnServer(minecraft -> minecraft.overworld().getEntitiesOfClass(Mob.class, player(minecraft).getBoundingBox().inflate(20)).forEach(mob -> slay(minecraft, mob)));

@@ -122,18 +122,30 @@ public class DaughterGardenLookClientTest implements FabricClientGameTest
         context.waitTicks(7);
         context.takeScreenshot("daughter-peeling");
         context.waitTicks(25);
-        context.takeScreenshot("daughter-peeled-1");
+        peeled(context, 1, 1.9F);
         run(server, "daughter peel");
         context.waitTicks(100);
-        context.takeScreenshot("daughter-peeled-2");
+        peeled(context, 2, 1.4F);
         run(server, "daughter peel");
         context.waitTicks(100);
-        context.takeScreenshot("daughter-peeled-3");
+        peeled(context, 3, 0.9F);
         server.runCommand("time set midnight");
         run(server, "daughter hold");
         context.waitTicks(40);
         context.takeScreenshot("daughter-night");
         server.runCommand("time set noon");
+    }
+
+    private static void peeled(ClientGameTestContext context, int whorls, float wide)
+    {
+        expectClient(context, "it isn't " + wide + " wide with " + whorls + " whorls gone", minecraft ->
+        {
+            for (var entity : minecraft.level.entitiesForRendering())
+                if (entity.getType() == InvasionContent.DAUGHTER_FLOWER)
+                    return Math.abs(entity.getBbWidth() - wide) < 0.05F;
+            return false;
+        });
+        context.takeScreenshot("daughter-peeled-" + whorls);
     }
 
     private static void cut(ClientGameTestContext context, TestServerContext server)

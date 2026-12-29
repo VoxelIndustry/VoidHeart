@@ -15,6 +15,7 @@ import net.voxelindustry.voidheart.common.content.glebe.GlebeContent;
 import net.voxelindustry.voidheart.common.invasion.InvasionContent;
 import net.voxelindustry.voidheart.common.invasion.overgrowth.DaughterFlower;
 import net.voxelindustry.voidheart.common.invasion.overgrowth.GardenBudHead;
+import net.voxelindustry.voidheart.common.invasion.overgrowth.OvergrowthReading;
 import net.voxelindustry.voidheart.common.invasion.overgrowth.OvergrowthTruce;
 import net.voxelindustry.voidheart.common.invasion.overgrowth.VerdureBlock;
 
@@ -207,16 +208,16 @@ public class DaughterGardenClientTest implements FabricClientGameTest
         run(server, "daughter away 10");
         waitFor(context, server, 1200, "no Verdure comes up round it", minecraft -> patches(minecraft, spot, 6) > 6);
         server.runOnServer(minecraft -> expect(!(minecraft.overworld().getBlockState(spot).getBlock() instanceof VerdureBlock), "its flower is grown over"));
+        // Her wheel is full by now, so what she is given shows in her tally alone
+        server.runOnServer(minecraft -> expect(!OvergrowthReading.of(minecraft.overworld(), mother).taken().contains("minecraft:goat"), "its mother has a goat already"));
         run(server, "daughter take minecraft:goat");
-        waitForClient(context, 60, "its mother isn't given what it takes", minecraft ->
+        server.runOnServer(minecraft -> expect(OvergrowthReading.of(minecraft.overworld(), mother).taken().contains("minecraft:goat"), "its mother isn't given what it takes"));
+        waitForClient(context, 60, "what it takes makes it no petal", minecraft ->
         {
-            boolean own = false, hers = false;
             for (var entity : minecraft.level.entitiesForRendering())
                 if (entity instanceof DaughterFlower flower)
-                    own = flower.petals().stream().anyMatch(petal -> petal.kinds().contains("minecraft:goat"));
-                else if (entity instanceof net.voxelindustry.voidheart.common.invasion.overgrowth.Monstrance flower)
-                    hers = flower.petals().stream().anyMatch(petal -> petal.kinds().contains("minecraft:goat")) || flower.petals().size() >= 12;
-            return own && hers;
+                    return flower.petals().stream().anyMatch(petal -> petal.kinds().contains("minecraft:goat"));
+            return false;
         });
         server.runOnServer(minecraft -> spawn(minecraft, net.minecraft.world.entity.EntityTypes.RABBIT, spot.getX() + 5.5, G, spot.getZ() + 5.5).getAttribute(
                 net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED).setBaseValue(0));
