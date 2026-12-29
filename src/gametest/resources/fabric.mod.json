@@ -483,6 +483,8 @@
       "net.voxelindustry.voidheart.gametest.AtelierClientTest",
       "net.voxelindustry.voidheart.gametest.KernacianMessClientTest",
       "net.voxelindustry.voidheart.gametest.MessBalanceClientTest",
+      "net.voxelindustry.voidheart.gametest.PilgrimBalanceClientTest",
+      "net.voxelindustry.voidheart.gametest.PilgrimPartyClientTest",
       "net.voxelindustry.voidheart.gametest.MessGunsClientTest",
       "net.voxelindustry.voidheart.gametest.WalledAnchorClientTest",
       "net.voxelindustry.voidheart.gametest.WalledMessClientTest",

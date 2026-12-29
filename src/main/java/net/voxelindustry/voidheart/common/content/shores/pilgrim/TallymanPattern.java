@@ -14,8 +14,8 @@ public final class TallymanPattern
     /** Strokes a count loses when its keeper marks someone already marked. */
     public static final int    HASTE            = 2;
     /** Ticks between two of its marking moves, whole and at its last rune but one. */
-    public static final int    MARK_GAP         = 240;
-    public static final int    MARK_GAP_LEAST   = 100;
+    public static final int    MARK_GAP         = 130;
+    public static final int    MARK_GAP_LEAST   = 60;
     /** Ticks after waking before its first mark. */
     public static final int    FIRST_MARK       = 60;
     /** How long a marked player stands at a lit stone to strike their count off, and how near its stand they must be, flat. */
@@ -33,7 +33,7 @@ public final class TallymanPattern
     public static final double BLOW_REACH       = 1.6;
     public static final double BLOW_BELOW       = 1.5;
     public static final double BLOW_ABOVE       = 2.5;
-    public static final float  BLOW_DAMAGE      = 14;
+    public static final float  BLOW_DAMAGE      = 50;
     public static final double BLOW_THROW       = 0.8;
 
     private TallymanPattern()

@@ -17,7 +17,12 @@ public final class ThuriferPattern
     public static final double BAND        = 0.8;
     public static final double HIGH        = 0.6;
     /** How hard it burns. */
-    public static final float  DAMAGE      = 7;
+    public static final float  DAMAGE      = 34;
+    /** The peal it sings at whoever keeps to its side: how many rings, how many ticks apart, and how hard each throws whoever it burns back and up. */
+    public static final int    PEAL        = 3;
+    public static final int    PEAL_BEAT   = 12;
+    public static final double PEAL_THROW  = 1.1;
+    public static final double PEAL_UP     = 0.35;
     /** How far its censer swings either way at the height of the hymn, in radians, and how many ticks it takes to swing up into it and settle after. */
     public static final float  SWING       = 1.05F;
     public static final int    WIND        = 10;

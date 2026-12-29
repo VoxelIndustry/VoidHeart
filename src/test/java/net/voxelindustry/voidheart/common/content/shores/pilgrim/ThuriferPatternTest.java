@@ -101,4 +101,12 @@ class ThuriferPatternTest
             assertEquals(0, ThuriferPattern.swing(ThuriferPattern.last(step) + ThuriferPattern.WIND, step), 1e-4, "It should settle after its hymn");
         }
     }
+
+    @Test
+    void aPealComesNoQuickerThanItsQuickestHymn()
+    {
+        assertTrue(ThuriferPattern.PEAL_BEAT >= ThuriferPattern.beat(PilgrimRunes.STEPS - 1));
+        // Its move is no hymn's, so it can't be taken for one
+        assertEquals(-1, Thurifer.hymnStep(Thurifer.PEAL));
+    }
 }

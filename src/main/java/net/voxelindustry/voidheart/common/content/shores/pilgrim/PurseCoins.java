@@ -2,8 +2,8 @@ package net.voxelindustry.voidheart.common.content.shores.pilgrim;
 
 /**
  * The coins the Almoner's Purse drops from the foes its carrier slays, pure: each hops from where its foe fell to the floor under it and lies there until a
- * foe steps on it, then opens quickly and snaps shut; left lying long enough it springs on its own, on nothing. Its bite is the Almoner's coins'
- * ({@link AlmonerPattern}), its jaw reaching wider, since a foe walks over it rather than standing still.
+ * foe steps on it, then opens quickly and snaps shut; left lying long enough it springs on its own, on nothing. It bites as
+ * the Almoner's coins do ({@link AlmonerPattern}), but softer, its jaw reaching wider, since a foe walks over it rather than standing still.
  */
 public final class PurseCoins
 {
@@ -17,6 +17,8 @@ public final class PurseCoins
     /** How quickly it opens and snaps once a foe steps on it, and how far its jaw reaches flat. */
     public static final int    SPRING  = 3;
     public static final double REACH   = 1;
+    /** How hard it bites, whatever the Almoner's own coins do. */
+    public static final float  BITE    = 8;
     /** The fastest a foe walks, in blocks a tick, that a coin should still catch going straight over it. */
     public static final double FASTEST = 0.45;
 

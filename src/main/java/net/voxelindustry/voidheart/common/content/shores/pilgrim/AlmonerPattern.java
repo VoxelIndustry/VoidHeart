@@ -21,6 +21,12 @@ public final class AlmonerPattern
     /** How far apart any two coins fall at the least, flat. */
     public static final double SPACING     = 2.2;
     private static final int   TRIES       = 40;
+    /** The coins it scatters round itself at whoever keeps to its side: how far out each ring of them lies and how many in it, and how long they lie. */
+    public static final double[] SCATTER_RADII = { 1.9, 3.4 };
+    public static final int[]    SCATTER_COINS = { 6, 10 };
+    public static final int      SCATTER_LIES  = 30;
+    /** How far apart a scattered coin and one under someone lie at the least, so their jaws don't cross. */
+    public static final double   SCATTER_SPACING = 1.5;
 
     /** Ticks a coin flies before it lands, and the tick more each coin after the first takes, so a handful lands in a patter. */
     public static final int    FLIGHT      = 12;
@@ -41,7 +47,7 @@ public final class AlmonerPattern
     public static final double BITE_REACH  = 0.75;
     public static final double BITE_BELOW  = 0.5;
     public static final double BITE_ABOVE  = 0.9;
-    public static final float  BITE_DAMAGE = 8;
+    public static final float  BITE_DAMAGE = 50;
     /** How long whoever it bit is held near still, and how hard. */
     public static final int    HELD        = 20;
     public static final int    HELD_LEVEL  = 4;
@@ -91,10 +97,16 @@ public final class AlmonerPattern
 
     private static boolean clear(List<double[]> coins, double x, double z)
     {
+        return clear(coins, x, z, SPACING);
+    }
+
+    /** Whether a place lies so far from every coin, flat. */
+    public static boolean clear(List<double[]> coins, double x, double z, double spacing)
+    {
         for (double[] coin : coins)
         {
             double dx = coin[0] - x, dz = coin[1] - z;
-            if (dx * dx + dz * dz < SPACING * SPACING)
+            if (dx * dx + dz * dz < spacing * spacing)
                 return false;
         }
         return true;

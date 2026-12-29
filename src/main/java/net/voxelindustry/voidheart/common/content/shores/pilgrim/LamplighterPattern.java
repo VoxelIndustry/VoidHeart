@@ -16,8 +16,8 @@ public final class LamplighterPattern
     /** The light each flame gives. */
     private static final int[] LIGHT        = { 0, 7, 11, 13, 15 };
     /** Ticks between two of its snuffing moves, whole and at its last rune but one. */
-    public static final int    SNUFF_GAP    = 200;
-    public static final int    SNUFF_GAP_LEAST = 80;
+    public static final int    SNUFF_GAP    = 120;
+    public static final int    SNUFF_GAP_LEAST = 50;
     /** How long a player stands at a snuffed lamp to kindle it again, and how near its stand they must be, flat. */
     public static final int    KINDLE_TICKS = 60;
     public static final double KINDLE_REACH = 1.8;

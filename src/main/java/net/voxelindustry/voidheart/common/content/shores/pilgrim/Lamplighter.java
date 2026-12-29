@@ -31,11 +31,13 @@ import java.util.UUID;
  * The Lamplighter, whose gift was light. Lamps on stands light its hall's floor, and it takes their light away: as each rune breaks it snuffs the one
  * lighting the most of its fighters, and between it raises its hand and snuffs the one a fighter stands by, more often as its runes go. A player kindles a
  * snuffed lamp again by standing at its stand for a few seconds. Each lamp lights less of the floor as its runes break, and burns lower at each step its
- * pattern grows. Nothing else is its own: the dark it leaves does the rest.
+ * pattern grows. The dark it leaves does the rest, but for whoever keeps to its side: hands reach up at them out of its own shadow, lamplight or not.
  */
 public class Lamplighter extends Pilgrim
 {
-    public static final byte SNUFF = 1;
+    public static final byte SNUFF  = 1;
+    /** Calls hands up out of its own shadow, all round itself, at whoever keeps to its side. */
+    public static final byte CLUTCH = 2;
 
     /** How long its hand stays raised once the lamp is out. */
     private static final int    AFTER        = 12;
@@ -56,8 +58,8 @@ public class Lamplighter extends Pilgrim
     private double[][]            stands = new double[0][];
     /** How long a player has stood at each snuffed lamp. */
     private int[]                 kindling = new int[0];
-    /** The lamp it is about to snuff, or -1. */
-    private int                   snuffing = -1;
+    /** The lamps it is about to snuff, one for each it aims at. */
+    private final Set<Integer>    snuffing = new HashSet<>();
     private long                  lastSnuff;
     /** How long each fighter has stood in the dark, by who they are; stepping into the light forgets them. */
     private final Map<UUID, Integer> inDark = new HashMap<>();
@@ -127,25 +129,81 @@ public class Lamplighter extends Pilgrim
     {
         if (level.getGameTime() - lastSnuff < LamplighterPattern.snuffGap(broken()))
             return RESTING;
+        return gutter(level, target);
+    }
+
+    /** Has the lamp nearest each it aims at gutter, to be snuffed as its telegraph ends. */
+    private byte gutter(ServerLevel level, LivingEntity target)
+    {
         lamps();
-        int lamp = LamplighterPattern.nearestLit(target.getX(), target.getZ(), stands, litNow(level));
-        if (lamp < 0)
-            return RESTING;
-        snuffing = lamp;
-        setFlame(level, lamp, LamplighterPattern.GUTTERING);
-        var pos = at(lamp);
-        level.playSound(null, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, VoidHeartSounds.LAMPLIGHTER_GUTTER, SoundSource.HOSTILE, 2, 1);
-        return SNUFF;
+        snuffing.clear();
+        boolean[] lit = litNow(level);
+        for (var aim : aims(level, target))
+        {
+            int lamp = LamplighterPattern.nearestLit(aim.getX(), aim.getZ(), stands, lit);
+            if (lamp < 0)
+                break;
+            snuffing.add(lamp);
+            lit[lamp] = false;
+            setFlame(level, lamp, LamplighterPattern.GUTTERING);
+            var pos = at(lamp);
+            level.playSound(null, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, VoidHeartSounds.LAMPLIGHTER_GUTTER, SoundSource.HOSTILE, 2, 1);
+        }
+        return snuffing.isEmpty() ? RESTING : SNUFF;
+    }
+
+    /** Another lamp at once, whatever the gap between two snuffings. */
+    @Override
+    protected byte chooseSecond(ServerLevel level, int step, LivingEntity target)
+    {
+        return gutter(level, target);
+    }
+
+    @Override
+    protected byte chooseClose(ServerLevel level, LivingEntity target)
+    {
+        return CLUTCH;
+    }
+
+    /** Its own shadow stirs under it through the telegraph, then hands reach up out of it all round, lamplight or not. */
+    private boolean clutchTick(ServerLevel level, int ticks)
+    {
+        var citadel = citadel();
+        if (citadel == null)
+            return true;
+        if (ticks < TELEGRAPH)
+        {
+            double[] radii = LamplighterHands.CLUTCH_RADII;
+            double radius = radii[radii.length - 1] * Math.sqrt(random.nextDouble()), angle = random.nextDouble() * Math.TAU;
+            double x = getX() + Math.cos(angle) * radius, z = getZ() + Math.sin(angle) * radius;
+            var floor = floorUnder(level, citadel, x, z);
+            if (floor != null)
+                level.sendParticles(ParticleTypes.SQUID_INK, x, floor.getY() + 0.1, z, 2, 0.25, 0.02, 0.25, 0.01);
+        }
+        else if (ticks == TELEGRAPH)
+        {
+            for (int ring = 0; ring < LamplighterHands.CLUTCH_RADII.length; ring++)
+                for (double[] at : PilgrimRunes.ring(getX(), getZ(), LamplighterHands.CLUTCH_RADII[ring], LamplighterHands.CLUTCH_HANDS[ring],
+                        random.nextDouble() * Math.TAU))
+                {
+                    var floor = floorUnder(level, citadel, at[0], at[1]);
+                    if (floor != null)
+                        DarkHand.raise(level, this, at[0], floor.getY(), at[1], (float) Math.toDegrees(Math.atan2(at[0] - getX(), getZ() - at[1])));
+                }
+        }
+        return ticks >= TELEGRAPH + AFTER;
     }
 
     @Override
     protected boolean tickMove(ServerLevel level, byte move, int ticks, @Nullable LivingEntity target)
     {
+        if (move == CLUTCH)
+            return clutchTick(level, ticks);
         if (ticks == TELEGRAPH)
         {
-            if (snuffing >= 0)
-                snuff(level, snuffing);
-            snuffing = -1;
+            for (int lamp : snuffing)
+                snuff(level, lamp);
+            snuffing.clear();
             lastSnuff = level.getGameTime();
         }
         return ticks >= TELEGRAPH + AFTER;
@@ -158,10 +216,10 @@ public class Lamplighter extends Pilgrim
         int flame = LamplighterPattern.flame(broken);
         boolean[] lit = litNow(level);
         for (int i = 0; i < lit.length; i++)
-            if (lit[i] && i != snuffing)
+            if (lit[i] && !snuffing.contains(i))
                 setFlame(level, i, flame);
-        if (snuffing >= 0)
-            lit[snuffing] = false;
+        for (int lamp : snuffing)
+            lit[lamp] = false;
         var fighters = fightersIn(level, citadel, false);
         double[][] standing = new double[fighters.size()][];
         for (int i = 0; i < fighters.size(); i++)
@@ -336,7 +394,7 @@ public class Lamplighter extends Pilgrim
     protected void clearMoves(ServerLevel level)
     {
         kindleAll(level);
-        snuffing = -1;
+        snuffing.clear();
         lastSnuff = 0;
         inDark.clear();
     }

@@ -97,6 +97,19 @@ public class TallyMark extends Entity
         return mark;
     }
 
+    /** The blow alone, with no count before it: raised over a place for its beat, then brought down. */
+    public static TallyMark stroke(ServerLevel level, Tallyman keeper, Vec3 at)
+    {
+        var mark = new TallyMark(VoidHeartEntities.TALLY_MARK, level);
+        mark.keeper = keeper;
+        mark.entityData.set(DATA_STROKES, 0);
+        mark.seenStrokes = 0;
+        mark.setPos(at);
+        mark.fall(level);
+        level.addFreshEntity(mark);
+        return mark;
+    }
+
     /** A ledger's count of a carrier's blows on a foe, its first stroke laid. */
     public static TallyMark ledger(ServerLevel level, Player carrier, Entity foe)
     {
@@ -416,7 +429,7 @@ public class TallyMark extends Entity
             return;
         }
         var box = new AABB(position(), position()).inflate(TallymanPattern.BLOW_REACH, TallymanPattern.BLOW_ABOVE, TallymanPattern.BLOW_REACH);
-        DamageSource source = keeper != null && keeper.isAlive() ? level.damageSources().mobAttack(keeper) : level.damageSources().magic();
+        DamageSource source = keeper != null && keeper.isAlive() ? keeper.blow(this) : level.damageSources().magic();
         for (var player : level.getEntitiesOfClass(Player.class, box, player -> player.isAlive() && !player.isSpectator() && !player.isCreative()))
         {
             if (!TallymanPattern.hits(getX(), getY(), getZ(), player.getX(), player.getY(), player.getZ()))

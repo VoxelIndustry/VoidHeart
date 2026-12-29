@@ -318,6 +318,17 @@ public class MessGunsClientTest implements FabricClientGameTest
             read.load(TagValueInput.create(ProblemReporter.DISCARDING, minecraft.registryAccess(), output.buildResult()));
             expect(read.getMaxHealth() == HEALTH, "An old Mess should be brought up to " + HEALTH + " health, it has " + read.getMaxHealth());
             expect(Math.abs(read.getHealth() - HEALTH * 2 / 3) < 1, "It should stay as hurt as it was, it is at " + read.getHealth());
+
+            // Never fought, it was saved with its health but not its max health
+            var fresh = VoidHeartEntities.KERNACIAN_MESS.create(level, EntitySpawnReason.COMMAND);
+            fresh.setHealth(900);
+            var freshOutput = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, minecraft.registryAccess());
+            fresh.saveWithoutId(freshOutput);
+            var saved = freshOutput.buildResult();
+            saved.remove("guns_in");
+            var woken = VoidHeartEntities.KERNACIAN_MESS.create(level, EntitySpawnReason.COMMAND);
+            woken.load(TagValueInput.create(ProblemReporter.DISCARDING, minecraft.registryAccess(), saved));
+            expect(woken.getHealth() == HEALTH, "An old Mess nobody had fought should be whole, it is at " + woken.getHealth() + " of " + woken.getMaxHealth());
         });
     }
 

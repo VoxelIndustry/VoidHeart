@@ -382,6 +382,7 @@ final class ShoresCommands
         node.then(literal("mark").executes(ShoresCommands::markHere));
         node.then(literal("fling").executes(ShoresCommands::flingHere));
         node.then(literal("hymn").executes(ShoresCommands::hymnHere));
+        node.then(literal("beside").executes(ShoresCommands::besideHere));
         var echo = literal("echo");
         for (var first : PrecentorPattern.Echo.values())
         {
@@ -596,6 +597,23 @@ final class ShoresCommands
         }
         almoner.fling((ServerLevel) pilgrim.level(), player.getX(), player.getZ(), PilgrimRunes.step(almoner.broken()));
         context.getSource().sendSuccess(() -> Component.literal("The Almoner flings its coins round you"), true);
+        return 1;
+    }
+
+    /** Has the pilgrim of the hall the player stands in work its move against whoever keeps to its side now, whatever its fight is at. */
+    private static int besideHere(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var pilgrim = pilgrimHere(context);
+        if (pilgrim == null)
+            return 0;
+        if (!pilgrim.isAwake() || !(pilgrim.level() instanceof ServerLevel level))
+        {
+            context.getSource().sendFailure(Component.literal("The pilgrim sleeps: wake it first"));
+            return 0;
+        }
+        pilgrim.driveOff(level, player);
+        context.getSource().sendSuccess(() -> Component.literal("The pilgrim drives off whoever is at its side"), true);
         return 1;
     }
 

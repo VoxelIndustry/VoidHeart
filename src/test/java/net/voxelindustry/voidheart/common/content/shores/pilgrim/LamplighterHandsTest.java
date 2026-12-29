@@ -51,4 +51,20 @@ class LamplighterHandsTest
         assertThat(LamplighterHands.grasps(0, 64, 0, 0, 65.5, 0)).as("a jump over it doesn't").isTrue();
         assertThat(LamplighterHands.grasps(0, 64, 0, 0, 66, 0)).as("standing on a slab over it does").isFalse();
     }
+
+    @Test
+    void itsClutchLeavesNowhereToStandAtItsSide()
+    {
+        assertThat(LamplighterHands.CLUTCH_RADII).hasSameSizeAs(LamplighterHands.CLUTCH_HANDS);
+        for (int ring = 0; ring < LamplighterHands.CLUTCH_RADII.length; ring++)
+        {
+            double radius = LamplighterHands.CLUTCH_RADII[ring];
+            var hands = PilgrimRunes.ring(0, 0, radius, LamplighterHands.CLUTCH_HANDS[ring], 0);
+            // Midway between two hands of a ring is as far as anyone on it gets from one
+            double middle = Math.PI / hands.length;
+            double away = Math.hypot(Math.cos(middle) * radius - hands[0][0], Math.sin(middle) * radius - hands[0][1]);
+            assertThat(away).as("ring %d", ring).isLessThanOrEqualTo(LamplighterHands.REACH + 0.05);
+            assertThat(radius).isLessThan(PilgrimRunes.BESIDE);
+        }
+    }
 }

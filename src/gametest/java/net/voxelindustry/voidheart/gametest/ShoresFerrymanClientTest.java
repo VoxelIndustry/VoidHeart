@@ -156,22 +156,20 @@ public class ShoresFerrymanClientTest implements FabricClientGameTest
                 server.runCommand("effect give @a minecraft:invisibility 1000 0 true");
                 context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK));
                 double[] start = new double[3];
+                // Stood just ahead of it, so its oar reaches them, then swept at once: it rests too little to be sure of standing there before it sweeps
+                server.runOnServer(minecraft ->
+                {
+                    var ferryman = ferryman(minecraft, hall);
+                    var player = player(minecraft);
+                    double yaw = Math.toRadians(ferryman.getYRot());
+                    player.teleportTo(ferryman.getX() - Math.sin(yaw) * SWEEP_NEAR, ferryman.getY() - 1, ferryman.getZ() + Math.cos(yaw) * SWEEP_NEAR);
+                    player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, ferryman.position().add(0, 1.5, 0));
+                    ferryman.startMove(Ferryman.SWEEP, player);
+                });
                 waitFor(context, server, MOVE_WAIT_TICKS, "The Ferryman should draw its oar back to sweep", minecraft ->
                 {
                     var ferryman = ferryman(minecraft, hall);
                     var player = player(minecraft);
-                    if (ferryman.move() != Ferryman.SWEEP)
-                    {
-                        // Keep the player just ahead of it, so its oar reaches them whatever it picks
-                        double yaw = Math.toRadians(ferryman.getYRot());
-                        double x = ferryman.getX() - Math.sin(yaw) * SWEEP_NEAR, z = ferryman.getZ() + Math.cos(yaw) * SWEEP_NEAR;
-                        if (player.distanceToSqr(x, player.getY(), z) > 1)
-                        {
-                            player.teleportTo(x, ferryman.getY() - 1, z);
-                            player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, ferryman.position().add(0, 1.5, 0));
-                        }
-                        return false;
-                    }
                     start[0] = player.getX();
                     start[1] = player.getZ();
                     start[2] = ferryman.moveAge();

@@ -1,7 +1,6 @@
 package net.voxelindustry.voidheart.common.content.shores.pilgrim;
 
 import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -25,7 +24,7 @@ import org.jspecify.annotations.Nullable;
 /**
  * A current of the tide the Ferryman sends down its hall: a lane from where it hangs to the far wall, running over the floor toward it. Through its
  * telegraph the lane's floor runs with faint surf; then the tide rushes in from the far end, runs for a while, and drains back toward the Ferryman. Whoever
- * stands in it on the floor is drawn toward the Ferryman, by their own client as the coast's tide draws them, and hurt a little as the tide hurts.
+ * stands in it on the floor is drawn toward the Ferryman, by their own client as the coast's tide draws them, and hurt as often as the tide hurts, but harder.
  * <p>
  * It stands where the lane starts, on the hall's floor; the lane's heading, length and width are synced for drawing and drawing in.
  */
@@ -155,11 +154,11 @@ public class FerrymanCurrent extends Entity
         }
         if (tickCount % ShoresTideEffects.HURT_EVERY == 0)
         {
-            var tide = new DamageSource(level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(ShoresTideEffects.TIDE));
+            var tide = ferryman != null ? ferryman.rite(this) : level.damageSources().magic();
             for (var player : level.players())
             {
                 if (!player.isSpectator() && !player.isCreative() && player.isAlive() && drawsAt(player.getX(), player.getY(), player.getZ(), tickCount))
-                    player.hurtServer(level, tide, ShoresTideEffects.HURT);
+                    player.hurtServer(level, tide, FerrymanPattern.CURRENT_HURT);
             }
         }
         if (tickCount >= lifetime() || ferryman == null || !ferryman.isAlive())

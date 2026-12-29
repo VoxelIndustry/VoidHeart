@@ -21,11 +21,14 @@ public final class LamplighterHands
     public static final double REACH_BELOW = 0.5;
     public static final double REACH_ABOVE = 1.6;
     /** The blow it deals as it closes, and how long it slows whoever it caught. */
-    public static final float  DAMAGE      = 6;
+    public static final float  DAMAGE      = 38;
     public static final int    SLOWED      = 40;
     /** The farthest ahead of someone moving the first hand of a wave rises, and how far round them the others. */
     public static final double LEAD_MOST   = 2.5;
     public static final double RING        = 1.6;
+    /** Where hands rise round the Lamplighter itself at whoever keeps to its side: how far out each ring of them, and how many in it. */
+    public static final double[] CLUTCH_RADII = { 1.4, 3 };
+    public static final int[]    CLUTCH_HANDS = { 5, 9 };
 
     private LamplighterHands()
     {

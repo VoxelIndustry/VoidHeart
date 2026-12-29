@@ -23,14 +23,17 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The Almoner, who promised riches. A purse hangs from its right hand, and its one move is the fling: it raises its left hand at its target and flings a
+ * The Almoner, who promised riches. A purse hangs from its right hand, and its move is the fling: it raises its left hand at its target and flings a
  * handful of gold coins out of its purse over the floor round them, one where they stand. Each lies glinting a few seconds, then opens a mouth of teeth and
  * snaps shut on whoever stands on it. The handful grows and scatters wider as its pattern does. At each rune its hall fills with more coin: drifts of gold
  * heap over its floor ({@link AlmonerDrifts}) that slow whoever wades through them and hide the coins that land in them, so bare stone is the safe ground.
+ * At whoever keeps to its side it scatters coins in rings all round itself, that lie only a moment.
  */
 public class Almoner extends Pilgrim
 {
-    public static final byte FLING = 1;
+    public static final byte FLING   = 1;
+    /** Scatters coins in rings round itself, at whoever keeps to its side. */
+    public static final byte SCATTER = 2;
 
     /** How long its hand stays raised once the coins are flung. */
     private static final int AFTER = 10;
@@ -81,9 +84,46 @@ public class Almoner extends Pilgrim
         return FLING;
     }
 
+    /** Coins round itself as well while anyone is at its side, so they open between those of its handful. */
+    @Override
+    protected byte chooseSecond(ServerLevel level, int step, LivingEntity target)
+    {
+        return atSide(target) ? SCATTER : FLING;
+    }
+
+    @Override
+    protected byte chooseClose(ServerLevel level, LivingEntity target)
+    {
+        return SCATTER;
+    }
+
+    /** Scatters coins at everyone at its side, one under each, and in rings all round itself, to lie only a moment. */
+    private void scatter(ServerLevel level)
+    {
+        var citadel = citadel();
+        if (citadel == null)
+            return;
+        var places = new ArrayList<double[]>();
+        for (var fighter : fightersIn(level, citadel, false))
+            if (atSide(fighter) && AlmonerPattern.clear(places, fighter.getX(), fighter.getZ(), AlmonerPattern.SCATTER_SPACING))
+                places.add(new double[] { fighter.getX(), fighter.getZ() });
+        for (int ring = 0; ring < AlmonerPattern.SCATTER_RADII.length; ring++)
+            for (double[] at : PilgrimRunes.ring(getX(), getZ(), AlmonerPattern.SCATTER_RADII[ring], AlmonerPattern.SCATTER_COINS[ring],
+                    random.nextDouble() * Math.TAU))
+                if (AlmonerPattern.clear(places, at[0], at[1], AlmonerPattern.SCATTER_SPACING))
+                    places.add(at);
+        toss(this, level, places, purse(), AlmonerPattern.SCATTER_LIES, coins);
+    }
+
     @Override
     protected boolean tickMove(ServerLevel level, byte move, int ticks, @Nullable LivingEntity target)
     {
+        if (move == SCATTER)
+        {
+            if (ticks == TELEGRAPH)
+                scatter(level);
+            return ticks >= TELEGRAPH + AFTER;
+        }
         return flingTick(this, level, ticks, target, PilgrimRunes.step(broken()), coins);
     }
 
@@ -97,26 +137,48 @@ public class Almoner extends Pilgrim
     static boolean flingTick(Pilgrim pilgrim, ServerLevel level, int ticks, @Nullable LivingEntity target, int step, List<BitingCoin> into)
     {
         if (ticks == TELEGRAPH && target != null && target.isAlive())
-            fling(pilgrim, level, target.getX(), target.getZ(), step, purse(pilgrim), into);
+        {
+            var purse = purse(pilgrim);
+            var flung = new ArrayList<double[]>();
+            for (var aim : pilgrim.aims(level, target))
+                toss(pilgrim, level, handful(pilgrim, aim.getX(), aim.getZ(), step, flung), purse, AlmonerPattern.LIES, into);
+        }
         return ticks >= TELEGRAPH + AFTER;
     }
 
     /** Flings a handful of a pilgrim's coins from a place over its hall's floor round another, the first onto it, keeping them in a list. */
     static void fling(Pilgrim pilgrim, ServerLevel level, double x, double z, int step, Vec3 purse, List<BitingCoin> into)
     {
+        toss(pilgrim, level, handful(pilgrim, x, z, step, new ArrayList<>()), purse, AlmonerPattern.LIES, into);
+    }
+
+    /** Where a handful falls round a place, leaving room round the coins flung with it at others, which it joins. */
+    private static List<double[]> handful(Pilgrim pilgrim, double x, double z, int step, List<double[]> flung)
+    {
+        var places = new ArrayList<double[]>();
+        for (double[] offset : AlmonerPattern.scatter(pilgrim.getRandom().nextLong(), step))
+            if (AlmonerPattern.clear(flung, x + offset[0], z + offset[1], AlmonerPattern.SPACING))
+                places.add(new double[] { x + offset[0], z + offset[1] });
+        flung.addAll(places);
+        return places;
+    }
+
+    /** Tosses a coin from a pilgrim's purse onto each place its hall has floor at, to lie so many ticks before they snap. */
+    private static void toss(Pilgrim pilgrim, ServerLevel level, List<double[]> places, Vec3 purse, int lies, List<BitingCoin> into)
+    {
         var citadel = pilgrim.citadel();
         if (citadel == null)
             return;
         var random = pilgrim.getRandom();
         int order = 0;
-        for (double[] offset : AlmonerPattern.scatter(random.nextLong(), step))
+        for (double[] at : places)
         {
-            var floor = pilgrim.floorUnder(level, citadel, x + offset[0], z + offset[1]);
+            var floor = pilgrim.floorUnder(level, citadel, at[0], at[1]);
             if (floor == null)
                 continue;
-            var lands = new Vec3(x + offset[0], floor.getY() + lift(level, floor), z + offset[1]);
+            var lands = new Vec3(at[0], floor.getY() + lift(level, floor), at[1]);
             boolean hidden = level.getBlockState(floor).is(ShoresContent.COIN_DRIFT);
-            into.add(BitingCoin.fling(level, pilgrim, lands, purse, AlmonerPattern.flight(order++), hidden));
+            into.add(BitingCoin.fling(level, pilgrim, lands, purse, AlmonerPattern.flight(order++), lies, hidden));
         }
         if (order > 0)
             level.playSound(null, purse.x, purse.y, purse.z, VoidHeartSounds.ALMONER_FLING, SoundSource.HOSTILE, 1.5F, 0.9F + random.nextFloat() * 0.2F);

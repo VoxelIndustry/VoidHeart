@@ -72,10 +72,16 @@ public class BitingCoin extends Entity
     /** Flings a coin from the purse at a place to land on, flying so many ticks, to lie hidden there if it lands in a drift. */
     public static BitingCoin fling(ServerLevel level, Pilgrim keeper, Vec3 lands, Vec3 purse, int flight, boolean hidden)
     {
+        return fling(level, keeper, lands, purse, flight, AlmonerPattern.LIES, hidden);
+    }
+
+    /** Flings a coin from the purse to lie so many ticks before it snaps. */
+    public static BitingCoin fling(ServerLevel level, Pilgrim keeper, Vec3 lands, Vec3 purse, int flight, int lies, boolean hidden)
+    {
         var coin = new BitingCoin(VoidHeartEntities.BITING_COIN, level);
         coin.keeper = keeper;
         coin.entityData.set(DATA_HIDDEN, hidden);
-        coin.launch(level, lands, purse, flight, AlmonerPattern.snapsAt(flight), AlmonerPattern.OPENS);
+        coin.launch(level, lands, purse, flight, flight + lies, AlmonerPattern.OPENS);
         return coin;
     }
 
@@ -251,7 +257,7 @@ public class BitingCoin extends Entity
     /** Who its bite is from: the Almoner, or nobody once it is gone. */
     protected DamageSource biteSource(ServerLevel level)
     {
-        return keeper != null && keeper.isAlive() ? level.damageSources().mobAttack(keeper) : level.damageSources().magic();
+        return keeper != null && keeper.isAlive() ? keeper.blow(this) : level.damageSources().magic();
     }
 
     protected @Nullable Entity biter()
