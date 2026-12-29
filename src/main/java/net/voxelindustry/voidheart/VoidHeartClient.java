@@ -237,6 +237,7 @@ public class VoidHeartClient implements ClientModInitializer
     @Override
     public void onInitializeClient()
     {
+        net.voxelindustry.voidheart.client.render.VoidHeartPipelines.init();
         ModelLoadingPlugin.register(new VoidHeartModelLoadingPlugin());
         PictureInPictureRendererRegistry.register(context -> new ScenePictureRender());
         PictureInPictureRendererRegistry.register(context -> new net.voxelindustry.voidheart.client.render.star.StarWindowRender());
@@ -440,6 +441,7 @@ public class VoidHeartClient implements ClientModInitializer
         net.voxelindustry.voidheart.client.screen.HoardBagKey.register();
         net.voxelindustry.voidheart.client.scorpion.ScorpionHands.register();
         SkinGlints.register();
+        net.voxelindustry.voidheart.client.shadowflesh.ShadowCloud.register();
         ClientTickEvents.END_CLIENT_TICK.register(ClarityFog::tick);
         net.voxelindustry.voidheart.client.shores.ShoresClient.register();
         net.voxelindustry.voidheart.client.render.palatine.PalatineHorizon.register();

@@ -470,6 +470,12 @@ public class RecipesProvider extends FabricRecipeProvider
                     BoundlessContent.BOUNDLESS_MEMORIAM, CoalescenceContent.coalesced(VesselFill.SUFFERING),
                     Items.PHANTOM_MEMBRANE, Items.PHANTOM_MEMBRANE, VoidHeartItems.WRAITH_INK, VoidHeartItems.WRAITH_INK,
                     Items.LEATHER, Items.LEATHER);
+            // Flesh drunk through with dark, round the darkest thing the world keeps
+            offerAltarRecipe("shadow_flesh", VoidHeartItems.SHADOW_FLESH, Items.ECHO_SHARD,
+                    VoidHeartItems.WARP_SHARD, VoidHeartItems.VOID_AMALGAM,
+                    AlliciumContent.ALLICIUM_SHARD, AlliciumContent.ALLICIUM_SHARD,
+                    VoidHeartItems.WRAITH_INK, VoidHeartItems.WRAITH_INK,
+                    Items.PHANTOM_MEMBRANE, Items.PHANTOM_MEMBRANE);
             // The Avenging Reach, an arm grown at a time, each dearer than the last and each around a catalyst of its own
             offerAltarRecipe("avenging_reach_1", VoidHeartItems.AVENGING_REACH[0], Items.BONE,
                     VoidHeartItems.OBSIDIAN_SHARD, VoidHeartItems.OBSIDIAN_SHARD,

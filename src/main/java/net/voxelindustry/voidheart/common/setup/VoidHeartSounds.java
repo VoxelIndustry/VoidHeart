@@ -872,6 +872,11 @@ public final class VoidHeartSounds
     public static final SoundEvent MONSTRANCE_CRUMBLES = register("entity.monstrance.crumbles");
     public static final SoundEvent VERDURE_TURNS       = register("block.verdure.turns");
 
+    /** A body coming apart into smoke, the smoke rushing by, and the body gathering out of it. */
+    public static final SoundEvent SHADOW_FLESH_DISSOLVE = register("entity.shadow_flesh.dissolve");
+    public static final SoundEvent SHADOW_FLESH_RUSH     = register("entity.shadow_flesh.rush");
+    public static final SoundEvent SHADOW_FLESH_GATHER   = register("entity.shadow_flesh.gather");
+
     /** What a Kernacian Scorpion sounds like, all of it machinery. */
     public static final SoundEvent SCORPION_STEP           = register("entity.kernacian_scorpion.step");
     public static final SoundEvent SCORPION_HURT           = register("entity.kernacian_scorpion.hurt");

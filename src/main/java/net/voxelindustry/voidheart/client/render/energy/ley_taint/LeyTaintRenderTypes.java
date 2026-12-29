@@ -13,6 +13,7 @@ import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.resources.Identifier;
+import net.voxelindustry.voidheart.client.render.VoidHeartPipelines;
 
 import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
 
@@ -30,24 +31,24 @@ public final class LeyTaintRenderTypes
      * and without depth writes so its own layers never fight: the darkened ground, veins and motes are blended in the order
      * they are drawn, which never changes since nothing sorts them. The decal offset of entity shadows lifts it off the ground.
      */
-    private static final RenderPipeline GROUND_PIPELINE = RenderPipeline.builder(RenderPipelines.ENTITY_SNIPPET)
+    private static final RenderPipeline GROUND_PIPELINE = VoidHeartPipelines.register(RenderPipeline.builder(RenderPipelines.ENTITY_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/ley_taint_ground"))
             .withShaderDefine("PER_FACE_LIGHTING")
             .withBindGroupLayout(BindGroupLayouts.SAMPLER1)
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
             .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
             .withCull(false)
-            .build();
+            .build());
 
     /**
      * Vanilla's entity OIT set on a snippet without its alpha cutout, so the ground keeps its soft edges with Improved Transparency too.
      */
-    private static final OitPipelineSet OIT_GROUND = OitPipelineSet.builder(MODID + "_ley_taint_ground",
+    private static final OitPipelineSet OIT_GROUND = VoidHeartPipelines.registerOit(OitPipelineSet.builder(MODID + "_ley_taint_ground",
                     RenderPipeline.builder(VoidHeartRenderTypes.OIT_ENTITY_SOFT_SNIPPET).withCull(false))
             .withAccumulateModifier(accumulate -> accumulate.withShaderDefine("PER_FACE_LIGHTING")
                     .withBindGroupLayout(BindGroupLayouts.SAMPLER1)
                     .withBindGroupLayout(BindGroupLayouts.SAMPLER2))
-            .build();
+            .build());
 
     public static final RenderType GROUND = RenderType.create(MODID + "_ley_taint_ground", RenderSetup.builder(GROUND_PIPELINE)
             .setOitPipelines(OIT_GROUND)
@@ -61,12 +62,12 @@ public final class LeyTaintRenderTypes
      * Vanilla translucent blocks without depth writes, pulled toward the camera like decals, so a dormant Old Anchor's model can
      * be blended over the awake one it covers exactly.
      */
-    private static final RenderPipeline OVERLAY_BLOCK_PIPELINE = RenderPipeline.builder(RenderPipelines.BLOCK_SNIPPET)
+    private static final RenderPipeline OVERLAY_BLOCK_PIPELINE = VoidHeartPipelines.register(RenderPipeline.builder(RenderPipelines.BLOCK_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/ley_taint_overlay_block"))
             .withShaderDefine("ALPHA_CUTOUT", 0.1F)
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
             .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
-            .build();
+            .build());
 
     public static final RenderType OVERLAY_BLOCK = RenderType.create(MODID + "_ley_taint_overlay_block", RenderSetup.builder(OVERLAY_BLOCK_PIPELINE)
             .setOitPipelines(RenderPipelines.OIT_TRANSLUCENT_BLOCK)

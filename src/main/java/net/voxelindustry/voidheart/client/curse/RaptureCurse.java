@@ -27,6 +27,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.voxelindustry.voidheart.client.curse.sky.CurseSkyUniform;
 import net.voxelindustry.voidheart.client.curse.sky.SkyFrame;
 import net.voxelindustry.voidheart.client.curse.sky.StarField;
+import net.voxelindustry.voidheart.client.render.VoidHeartPipelines;
 import net.voxelindustry.voidheart.common.curse.RaptureLift;
 import org.joml.Vector4f;
 import org.jspecify.annotations.Nullable;
@@ -42,7 +43,7 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
  */
 public final class RaptureCurse extends ClientCurse
 {
-    private static final RenderPipeline EYES_PIPELINE = RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
+    private static final RenderPipeline EYES_PIPELINE = VoidHeartPipelines.register(RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/curse_rapture_field"))
             .withBindGroupLayout(BindGroupLayouts.PROJECTION)
             .withBindGroupLayout(CurseSkyUniform.BINDINGS)
@@ -53,7 +54,7 @@ public final class RaptureCurse extends ClientCurse
             // With alpha zero this adds up as the vanilla stars do, with alpha one it is solid, so one star can turn into the other
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA))
             .withCull(false)
-            .build();
+            .build());
 
     private static final float RUMBLE_VOLUME         = 1;
     // The sound engine doesn't go lower
