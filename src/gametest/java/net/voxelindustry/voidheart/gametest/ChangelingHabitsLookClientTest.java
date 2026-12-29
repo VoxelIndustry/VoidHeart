@@ -142,7 +142,7 @@ public class ChangelingHabitsLookClientTest implements FabricClientGameTest
                     mob.setAttached(ChangelingGraft.GRAFT, new ChangelingGraft(graft.strain().bent(yield), graft.seed(), Mood.WALKING, Mood.WALKING, 0));
             }
         });
-        told(context, graft -> graft.strain().expressed(yield.locus) == yield && graft.mood() == Mood.WALKING);
+        told(context, server, graft -> graft.strain().expressed(yield.locus) == yield && graft.mood() == Mood.WALKING);
     }
 
     /** One of each habit side by side, each of a temper of its own, held still. */

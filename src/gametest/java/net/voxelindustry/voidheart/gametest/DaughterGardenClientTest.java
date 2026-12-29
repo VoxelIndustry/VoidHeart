@@ -1,10 +1,12 @@
 package net.voxelindustry.voidheart.gametest;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -14,10 +16,12 @@ import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeContent;
 import net.voxelindustry.voidheart.common.invasion.InvasionContent;
 import net.voxelindustry.voidheart.common.invasion.overgrowth.DaughterFlower;
+import net.voxelindustry.voidheart.common.invasion.overgrowth.DaughterRules;
 import net.voxelindustry.voidheart.common.invasion.overgrowth.GardenBudHead;
 import net.voxelindustry.voidheart.common.invasion.overgrowth.OvergrowthReading;
 import net.voxelindustry.voidheart.common.invasion.overgrowth.OvergrowthTruce;
 import net.voxelindustry.voidheart.common.invasion.overgrowth.VerdureBlock;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 
@@ -91,6 +95,14 @@ public class DaughterGardenClientTest implements FabricClientGameTest
         return minecraft.overworld().getEntities(InvasionContent.DAUGHTER_FLOWER, any -> true);
     }
 
+    private static @Nullable DaughterFlower flower(Minecraft minecraft)
+    {
+        for (var entity : minecraft.level.entitiesForRendering())
+            if (entity instanceof DaughterFlower flower)
+                return flower;
+        return null;
+    }
+
     private static List<? extends Entity> pieces(MinecraftServer minecraft)
     {
         return minecraft.overworld().getEntities(InvasionContent.RUNNER, any -> true);
@@ -138,13 +150,8 @@ public class DaughterGardenClientTest implements FabricClientGameTest
             double away = Math.sqrt(flowers(minecraft).getFirst().blockPosition().distSqr(mother));
             expect(away >= 178 && away <= 256, "it rooted " + away + " blocks off");
         });
-        waitForClient(context, 100, "its flower never swells and opens for who is near", minecraft ->
-        {
-            for (var entity : minecraft.level.entitiesForRendering())
-                if (entity instanceof DaughterFlower flower)
-                    return flower.swollen(1) > 0.2F;
-            return false;
-        });
+        waitForClient(context, 100, "its flower never swells", minecraft -> flower(minecraft) != null && flower(minecraft).swollen(1) > 0.2F);
+        waitForClient(context, DaughterRules.SWELLS + 100, "its flower never opens for who is near", minecraft -> flower(minecraft) != null && flower(minecraft).open(1) >= 1);
         run(server, "daughter forget");
         tpFlying(server, mother.getX() + 4.5, G, mother.getZ() + 6.5);
         context.waitTicks(40);
@@ -174,8 +181,14 @@ public class DaughterGardenClientTest implements FabricClientGameTest
             var level = minecraft.overworld();
             var player = player(minecraft);
             expect(OvergrowthTruce.get(level).spares(player.getUUID()), "the player isn't spared to begin with");
-            tip(minecraft).hurtServer(level, level.damageSources().playerAttack(player), 12);
-            expect(!OvergrowthTruce.get(level).spares(player.getUUID()), "striking a runner leaves the truce");
+            player.getInventory().clearContent();
+        });
+        // By hand once, for 1
+        clickOn(context, server, minecraft -> tip(minecraft).getBoundingBox().getCenter(), new Vec3(0, 1.2, 2.4), 5, InputConstants.MOUSE_BUTTON_LEFT, "the runner's tip", entity -> entity instanceof GardenBudHead);
+        server.runOnServer(minecraft ->
+        {
+            expect(!OvergrowthTruce.get(minecraft.overworld()).spares(player(minecraft).getUUID()), "striking a runner leaves the truce");
+            tip(minecraft).hurtServer(minecraft.overworld(), minecraft.overworld().damageSources().playerAttack(player(minecraft)), 11);
         });
         context.waitTicks(5);
         server.runOnServer(minecraft ->
@@ -273,7 +286,11 @@ public class DaughterGardenClientTest implements FabricClientGameTest
         strike(server, 39);
         context.waitTicks(10);
         whorls(context, server, 3, "a whorl falls too soon");
-        strike(server, 1);
+        // The last of it by hand
+        server.runOnServer(minecraft -> player(minecraft).getInventory().clearContent());
+        clickOn(context, server, minecraft -> flowers(minecraft).getFirst().getBoundingBox().getCenter(), new Vec3(3, 1, 0), 10, InputConstants.MOUSE_BUTTON_LEFT, "the flower",
+                entity -> entity instanceof DaughterFlower);
+        tpFlying(server, spot.getX() + 5.5, G, spot.getZ() + 0.5);
         whorls(context, server, 2, "a whorl doesn't fall to 40");
         context.waitTicks(1180);
         whorls(context, server, 2, "it grows back before a minute is over");

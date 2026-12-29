@@ -5,8 +5,10 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
+import net.voxelindustry.voidheart.common.invasion.overgrowth.VerdureBlock;
 import net.voxelindustry.voidheart.common.invasion.overgrowth.Verdures;
 
 import java.util.ArrayList;
@@ -51,6 +53,7 @@ public class VerdurePerformanceClientTest implements FabricClientGameTest
                 server.runCommand("gamerule spawn_mobs false");
                 server.runCommand("gamemode spectator @a");
                 hideGui(context, true);
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
                 // As far as a player sees, so that all of it is drawn
                 distance = context.computeOnClient(minecraft -> minecraft.options.renderDistance().get());
                 sees(context, SEES);
@@ -72,12 +75,14 @@ public class VerdurePerformanceClientTest implements FabricClientGameTest
                 server.runCommand("gamerule random_tick_speed 0");
                 run(server, "verdure cover " + REACH);
                 context.waitTicks(20);
+                covered(server, true);
                 log(context, "covered " + REACH + " blocks out: " + drawn(context, world));
                 context.takeScreenshot("verdure-performance");
                 server.runCommand("gamerule random_tick_speed 3");
                 log(context, "covered, all ripe: " + ticked(context));
                 run(server, "verdure cover " + REACH + " 0");
                 context.waitTicks(20);
+                covered(server, false);
                 log(context, "covered, still ripening: " + ticked(context));
                 run(server, "verdure clear");
                 run(server, "verdure reach 0");
@@ -111,6 +116,26 @@ public class VerdurePerformanceClientTest implements FabricClientGameTest
     private static void run(TestServerContext server, String command)
     {
         server.runCommand("execute positioned 0 " + FLAT_FEET + " 0 run voidheart invasion overgrowth " + command);
+    }
+
+    /** Whether nearly all of the ground out to its reach is under it, ripe or freshly come up, so that no bare ground is measured for it. */
+    private static void covered(TestServerContext server, boolean ripe)
+    {
+        server.runOnServer(minecraft ->
+        {
+            int all = 0, lies = 0;
+            for (int x = -REACH; x <= REACH; x += 4)
+                for (int z = -REACH; z <= REACH; z += 4)
+                {
+                    if (x * x + z * z >= (REACH - 4) * (REACH - 4))
+                        continue;
+                    all++;
+                    var state = minecraft.overworld().getBlockState(new BlockPos(x, FLAT_FEET, z));
+                    if (state.is(Verdures.VERDURE) && state.getValue(VerdureBlock.STAGE) == (ripe ? VerdureBlock.RIPE : 0))
+                        lies++;
+                }
+            expect(lies > all * 0.9, "it covers " + lies + " of " + all + " places as it should");
+        });
     }
 
     /** How much of the ground in each ring of 8 blocks it lies on. */

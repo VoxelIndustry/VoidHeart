@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.gametest;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
@@ -11,6 +12,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeContent;
 import net.voxelindustry.voidheart.common.invasion.overgrowth.ChangelingGraft;
 import net.voxelindustry.voidheart.common.invasion.overgrowth.ChangelingGraft.Mood;
@@ -167,12 +169,12 @@ public class EspalierClientTest implements FabricClientGameTest
         tpFlying(server, 0.5, G + 2, -4);
         run(server, "espalier raise inert");
         context.waitTicks(10);
+        server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(GlebeContent.SICKLE)));
+        sickle(context, server);
         server.runOnServer(minecraft ->
         {
             var low = tree(minecraft).host(EspalierShape.LOW);
-            player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(GlebeContent.SICKLE));
-            Changelings.sickle(player(minecraft), low, InteractionHand.MAIN_HAND);
-            expect(mood(low) == Mood.BORNE, "a sickle cut one out of reach");
+            expect(mood(low) == Mood.BORNE, "a sickle cut one that wasn't beaten");
             blow(minecraft, low, 500);
             expect(low.isAlive() && mood(low) == Mood.DROOPING, "a hard blow left it " + mood(low) + ", alive " + low.isAlive());
             expect(tree(minecraft).boughs().arms().getFirst().bearing() == Bearing.DROOPING, "its arm is " + tree(minecraft).boughs().arms().getFirst().bearing());
@@ -195,10 +197,12 @@ public class EspalierClientTest implements FabricClientGameTest
         {
             var low = tree(minecraft).host(EspalierShape.LOW);
             blow(minecraft, low, 500);
-            Changelings.sickle(player(minecraft), low, InteractionHand.MAIN_HAND);
-            expect(mood(low) == Mood.CUT && !low.isPassenger(), "a sickle left it " + mood(low));
             return low;
         });
+        // Once it hangs
+        context.waitTicks(20);
+        sickle(context, server);
+        server.runOnServer(minecraft -> expect(mood(cow) == Mood.CUT && !cow.isPassenger(), "a sickle left it " + mood(cow)));
         waitFor(context, server, 80, () -> "the plant never fell off it", minecraft -> !cow.hasAttached(ChangelingGraft.GRAFT));
         server.runOnServer(minecraft ->
         {
@@ -222,6 +226,14 @@ public class EspalierClientTest implements FabricClientGameTest
         waitFor(context, server, 20, () -> "it didn't fall with its last arm: " + told(server), minecraft -> tree(minecraft).boughs().stage() == EspalierBoughs.Stage.FALLING);
         waitFor(context, server, EspalierShape.TOPPLES + EspalierShape.WITHERS + 20, () -> "it never withered: " + told(server), minecraft -> tree(minecraft) == null);
         clear(context, server);
+    }
+
+    /** By hand, on the host its lowest arm bears. */
+    private static void sickle(ClientGameTestContext context, TestServerContext server)
+    {
+        int id = server.computeOnServer(minecraft -> tree(minecraft).host(EspalierShape.LOW).getId());
+        clickOn(context, server, minecraft -> tree(minecraft).host(EspalierShape.LOW).getBoundingBox().getCenter(), new Vec3(0, 0.8, -2.8), 10, InputConstants.MOUSE_BUTTON_RIGHT, "the host it bears lowest",
+                entity -> entity.getId() == id);
     }
 
     /** Through a way two blocks wide between tall walls, which its arms are far too wide for. */

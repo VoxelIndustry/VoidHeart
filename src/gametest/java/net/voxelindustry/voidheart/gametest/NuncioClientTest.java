@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.gametest;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
@@ -20,6 +21,7 @@ import net.voxelindustry.voidheart.common.content.glebe.ScionItem;
 import net.voxelindustry.voidheart.common.content.kleinstar.KleinStarTargeting;
 import net.voxelindustry.voidheart.common.invasion.overgrowth.BarrenGraft;
 import net.voxelindustry.voidheart.common.invasion.overgrowth.Changelings;
+import net.voxelindustry.voidheart.common.invasion.overgrowth.GardenBudHead;
 import net.voxelindustry.voidheart.common.invasion.overgrowth.Nuncio;
 import net.voxelindustry.voidheart.common.invasion.overgrowth.NuncioBrood;
 import net.voxelindustry.voidheart.common.invasion.overgrowth.NuncioEgg;
@@ -202,11 +204,9 @@ public class NuncioClientTest implements FabricClientGameTest
         fresh(context, server, 8);
         run(server, "nuncio still");
         float whole = server.computeOnServer(minecraft -> nuncio(minecraft).getHealth());
-        server.runOnServer(minecraft ->
-        {
-            var one = nuncio(minecraft);
-            expect(!one.struckHead(minecraft.overworld(), player(minecraft).damageSources().playerAttack(player(minecraft)), 10) || one.eggs() == 8, "a blade reached its halo as it stood");
-        });
+        server.runOnServer(minecraft -> player(minecraft).getInventory().clearContent());
+        atHalo(context, server, 10);
+        server.runOnServer(minecraft -> expect(nuncio(minecraft).eggs() == 8, "a blade reached its halo as it stood"));
         float struck = server.computeOnServer(minecraft -> nuncio(minecraft).getHealth());
         expect(struck < whole, "a blow at its neck told on nothing");
         context.waitTicks(20);
@@ -226,11 +226,16 @@ public class NuncioClientTest implements FabricClientGameTest
         server.runOnServer(minecraft -> summoned(minecraft, EntityTypes.COW, 0.5, 2.6));
         run(server, "nuncio lay");
         waitFor(context, server, 200, () -> "it never bowed: " + told(server), minecraft -> nuncio(minecraft).move() == Move.LAYS && nuncio(minecraft).posture(0).bowed());
-        server.runOnServer(minecraft ->
-        {
-            nuncio(minecraft).struckHead(minecraft.overworld(), player(minecraft).damageSources().playerAttack(player(minecraft)), 10);
-            expect(nuncio(minecraft).eggs() == 6, "a blade broke none of them as it bowed: " + nuncio(minecraft).eggs());
-        });
+        run(server, "nuncio still");
+        atHalo(context, server, 5);
+        server.runOnServer(minecraft -> expect(nuncio(minecraft).posture(0).bowed() && nuncio(minecraft).eggs() == 6, "a blade broke none of them as it bowed: " + nuncio(minecraft).eggs()));
+        run(server, "nuncio free");
+    }
+
+    /** A blow by hand at its halo, from before it. */
+    private static void atHalo(ClientGameTestContext context, TestServerContext server, int settleTicks)
+    {
+        clickOn(context, server, minecraft -> nuncio(minecraft).headAt(), new Vec3(0, 0.5, 2.6), settleTicks, InputConstants.MOUSE_BUTTON_LEFT, "its halo", entity -> entity instanceof GardenBudHead || entity instanceof Nuncio);
     }
 
     private static void gives(ClientGameTestContext context, TestServerContext server)

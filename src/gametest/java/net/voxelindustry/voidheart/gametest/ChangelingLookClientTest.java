@@ -242,16 +242,18 @@ public class ChangelingLookClientTest implements FabricClientGameTest
                     mob.setAttached(ChangelingGraft.GRAFT, new ChangelingGraft(graft.strain(), graft.seed(), from, mood, now - ticks));
             }
         });
-        told(context, graft -> graft.from() == from && graft.mood() == mood && graft.since() == now - ticks);
+        told(context, server, graft -> graft.from() == from && graft.mood() == mood && graft.since() == now - ticks);
     }
 
     /** Until the client knows every host's strain to be as it was just made. */
-    static void told(ClientGameTestContext context, Predicate<ChangelingGraft> which)
+    static void told(ClientGameTestContext context, TestServerContext server, Predicate<ChangelingGraft> which)
     {
+        var about = new AABB(-20, FLAT_FEET - 2, -20, 20, FLAT_FEET + 5, 20);
+        var expected = server.computeOnServer(minecraft -> player(minecraft).level().getEntitiesOfClass(Mob.class, about, mob -> mob.hasAttached(ChangelingGraft.GRAFT)).stream().map(Mob::getUUID).toList());
+        expect(!expected.isEmpty(), "there are no hosts to be told of");
         waitForClient(context, 60, "the client is never told of its hosts' strains", minecraft ->
         {
-            var hosts = minecraft.level.getEntitiesOfClass(Mob.class, new AABB(-20, FLAT_FEET - 2, -20, 20, FLAT_FEET + 5, 20), mob -> mob.hasAttached(ChangelingGraft.GRAFT));
-            return !hosts.isEmpty() && hosts.stream().allMatch(mob -> which.test(mob.getAttached(ChangelingGraft.GRAFT)));
+            return expected.stream().map(minecraft.level::getEntity).allMatch(host -> host != null && host.hasAttached(ChangelingGraft.GRAFT) && which.test(host.getAttached(ChangelingGraft.GRAFT)));
         });
         // And drawn it so
         context.waitTicks(2);

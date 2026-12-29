@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.gametest;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
@@ -12,6 +13,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeContent;
 import net.voxelindustry.voidheart.common.invasion.overgrowth.Changelings;
 import net.voxelindustry.voidheart.common.invasion.overgrowth.Dusted;
@@ -21,6 +23,8 @@ import net.voxelindustry.voidheart.common.invasion.overgrowth.SleeperPod;
 import net.voxelindustry.voidheart.common.invasion.overgrowth.Suitor;
 import net.voxelindustry.voidheart.common.invasion.overgrowth.VerdureBlock;
 import org.jspecify.annotations.Nullable;
+
+import java.util.List;
 
 import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 
@@ -152,7 +156,7 @@ public class SuitorClientTest implements FabricClientGameTest
         // Freed before it shuts, so its kind doesn't count
         run(server, "pod part");
         context.waitTicks(30);
-        expect(!taken(context, "minecraft:cow") && server.computeOnServer(minecraft -> phase(cow(minecraft)) == null), "a kind freed in time counted, or its cow didn't wake: " + told(server));
+        expect(!taken(context, "minecraft:cow") && server.computeOnServer(minecraft -> cow(minecraft) != null && phase(cow(minecraft)) == null && !cow(minecraft).isPassenger()), "a kind freed in time counted, or its cow didn't wake: " + told(server));
         clear(context, server);
         // Left behind in there by one that walked out, it comes after it through the door, not against the wall over it
         server.runCommand("summon cow 13 " + G + " 0 {attributes:[{id:\"minecraft:movement_speed\",base:0}]}");
@@ -190,11 +194,12 @@ public class SuitorClientTest implements FabricClientGameTest
     {
         server.runCommand("execute as @a run voidheart invasion overgrowth truce forget");
         server.runCommand("execute as @a run voidheart invasion overgrowth truce spare");
+        server.runOnServer(minecraft -> player(minecraft).getInventory().clearContent());
         for (int blow = 0; blow < 3; blow++)
         {
             expect(server.computeOnServer(minecraft -> pod(minecraft, SleeperPod.Phase.SHUT)), "it opened after " + blow + " blows: " + told(server));
-            server.runOnServer(minecraft -> player(minecraft).attack(one(minecraft, SleeperPod.class)));
-            context.waitTicks(12);
+            atPod(context, server, InputConstants.MOUSE_BUTTON_LEFT);
+            context.waitTicks(7);
         }
         expect(server.computeOnServer(minecraft -> pod(minecraft, SleeperPod.Phase.PARTING)), "three blows didn't open it: " + told(server));
         expect(server.computeOnServer(minecraft -> !OvergrowthTruce.get(minecraft.overworld()).spares(player(minecraft).getUUID())), "beating a pod open didn't end the truce");
@@ -207,16 +212,16 @@ public class SuitorClientTest implements FabricClientGameTest
         server.runOnServer(minecraft -> cow(minecraft).snapTo(6.5, G, 9.5));
         server.runCommand("execute positioned 6 " + G + " 9 run voidheart invasion overgrowth pod lay");
         waitFor(context, server, 80, () -> "it wasn't laid in a pod: " + told(server), minecraft -> pod(minecraft, SleeperPod.Phase.SHUTTING));
-        server.runOnServer(minecraft ->
-        {
-            var player = player(minecraft);
-            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(GlebeContent.SICKLE));
-            var pod = one(minecraft, SleeperPod.class);
-            pod.interact(player, InteractionHand.MAIN_HAND, pod.position());
-            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-        });
+        server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(GlebeContent.SICKLE)));
+        atPod(context, server, InputConstants.MOUSE_BUTTON_RIGHT);
+        server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY));
         expect(server.computeOnServer(minecraft -> pod(minecraft, SleeperPod.Phase.PARTING)), "a sickle didn't cut it open: " + told(server));
         clear(context, server);
+    }
+
+    private static void atPod(ClientGameTestContext context, TestServerContext server, int button)
+    {
+        clickOn(context, server, minecraft -> one(minecraft, SleeperPod.class).getBoundingBox().getCenter(), new Vec3(0, 1.5, 2.8), 5, button, "the pod", entity -> entity instanceof SleeperPod);
     }
 
     private static void dropsItsCatch(ClientGameTestContext context, TestServerContext server)
@@ -230,7 +235,7 @@ public class SuitorClientTest implements FabricClientGameTest
             return suitor != null && suitor.errand() == Suitor.Errand.LEADS;
         });
         context.waitTicks(30);
-        server.runOnServer(minecraft -> one(minecraft, Suitor.class).hurtServer(minecraft.overworld(), minecraft.overworld().damageSources().playerAttack(player(minecraft)), 1));
+        clickOn(context, server, minecraft -> one(minecraft, Suitor.class).getBoundingBox().getCenter(), new Vec3(0, 0.8, 2.4), 2, InputConstants.MOUSE_BUTTON_LEFT, "the Suitor", entity -> entity instanceof Suitor);
         context.waitTicks(Dusted.WAKES + 5);
         expect(server.computeOnServer(minecraft ->
         {
@@ -264,7 +269,9 @@ public class SuitorClientTest implements FabricClientGameTest
             run(server, "suitor plant");
         expect(server.computeOnServer(minecraft -> minecraft.overworld().getEntitiesOfClass(Suitor.class, ALL).size()) == 3, "three didn't go out for three kinds");
         waitFor(context, server, 1500, () -> "the three never came home: " + told(server), minecraft -> one(minecraft, Suitor.class) == null);
-        expect(taken(context, "minecraft:poppy") && taken(context, "minecraft:dandelion") && taken(context, "minecraft:cornflower"), "three kinds' pollen didn't make a petal");
+        context.waitTicks(5);
+        expect(context.computeOnClient(minecraft -> minecraft.level.getEntitiesOfClass(Monstrance.class, ALL).stream().flatMap(monstrance -> monstrance.petals().stream())
+                .anyMatch(petal -> petal.kinds().containsAll(List.of("minecraft:poppy", "minecraft:dandelion", "minecraft:cornflower")))), "three kinds' pollen didn't make one petal");
         server.runOnServer(minecraft ->
         {
             for (var at : BlockPos.betweenClosed(36, G, -18, 44, G, 14))
