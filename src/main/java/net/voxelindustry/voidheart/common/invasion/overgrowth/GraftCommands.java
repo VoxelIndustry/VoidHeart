@@ -54,7 +54,8 @@ final class GraftCommands
                 .then(literal("pay").then(argument("amount", IntegerArgumentType.integer(1)).executes(context -> on(context, (level, overgrowth) ->
                 {
                     overgrowth.graft.held = Math.max(overgrowth.graft.held, GraftRules.TAKES);
-                    Grafts.pay(level, overgrowth, IntegerArgumentType.getInteger(context, "amount"));
+                    int lacks = Math.max(0, SutureRules.cost(overgrowth.tally.stage()) - overgrowth.graft.paid);
+                    Grafts.pay(level, overgrowth, Math.min(lacks, IntegerArgumentType.getInteger(context, "amount")));
                 }))))
                 .then(literal("sutured").then(argument("percent", IntegerArgumentType.integer(0, 100)).executes(context -> on(context, (level, overgrowth) ->
                 {

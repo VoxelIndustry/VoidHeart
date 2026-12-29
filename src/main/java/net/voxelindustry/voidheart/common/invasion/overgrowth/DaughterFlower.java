@@ -140,7 +140,7 @@ public class DaughterFlower extends Entity implements Headed
             return;
         if (DATA_AGE.equals(key) && (held() || Math.abs(age - entityData.get(DATA_AGE)) > 5))
             age = entityData.get(DATA_AGE);
-        if (DATA_WITHERS.equals(key) && Math.abs(withers - entityData.get(DATA_WITHERS)) > 3)
+        if (DATA_WITHERS.equals(key) && (withers < 0 || Math.abs(withers - entityData.get(DATA_WITHERS)) > 3))
             withers = entityData.get(DATA_WITHERS);
     }
 

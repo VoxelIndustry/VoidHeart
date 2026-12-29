@@ -236,7 +236,7 @@ public class Monstrance extends Entity implements Headed
         super.onSyncedDataUpdated(key);
         if (level().isClientSide() && DATA_AGE.equals(key) && (held() || Math.abs(age - entityData.get(DATA_AGE)) > 5))
             age = entityData.get(DATA_AGE);
-        if (level().isClientSide() && DATA_WITHERS.equals(key) && (held() || Math.abs(withers - entityData.get(DATA_WITHERS)) > 3))
+        if (level().isClientSide() && DATA_WITHERS.equals(key) && (held() || withers < 0 || Math.abs(withers - entityData.get(DATA_WITHERS)) > 3))
             withers = entityData.get(DATA_WITHERS);
     }
 

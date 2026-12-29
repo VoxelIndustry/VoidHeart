@@ -59,6 +59,7 @@ import net.voxelindustry.voidheart.common.invasion.overgrowth.VerdureBlock.Part;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.function.ToLongFunction;
@@ -289,11 +290,31 @@ public final class Verdures
             if (there.getBlock() instanceof DoublePlantBlock && level.getBlockState(pos.above()).is(there.getBlock()))
                 level.setBlock(pos.above(), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS);
         }
+        var hung = there.is(Blocks.VINE) ? vinesUnder(level, pos) : Map.<BlockPos, BlockState>of();
         // Where only a taken glebe stood in the air, as a canopy does, there is nothing for it to lie on
-        if (!clings(level, pos))
-            return level.removeBlock(pos, false);
-        sow(level, pos, overgrowth);
-        return level.setBlock(pos, VERDURE.defaultBlockState(), there.isAir() ? Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE : Block.UPDATE_CLIENTS | Block.UPDATE_SUPPRESS_DROPS);
+        boolean lies = clings(level, pos), changed;
+        if (lies)
+        {
+            sow(level, pos, overgrowth);
+            changed = level.setBlock(pos, VERDURE.defaultBlockState(), there.isAir() ? Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE : Block.UPDATE_CLIENTS | Block.UPDATE_SUPPRESS_DROPS);
+        }
+        else
+            changed = level.removeBlock(pos, false);
+        // Those that hung from the vine alone went with it, and come back with it
+        hung.forEach((at, vine) ->
+        {
+            if (level.isEmptyBlock(at))
+                level.getChunkAt(at).getAttachedOrCreate(VerdureSown.BENEATH).put(at, vine);
+        });
+        return changed;
+    }
+
+    private static Map<BlockPos, BlockState> vinesUnder(ServerLevel level, BlockPos pos)
+    {
+        var vines = new LinkedHashMap<BlockPos, BlockState>();
+        for (var at = pos.below(); level.getBlockState(at).is(Blocks.VINE); at = at.below())
+            vines.put(at.immutable(), level.getBlockState(at));
+        return vines;
     }
 
     /** The overgrowth whose Verdure lies at a place: the one its chunk is sown by, however near another stands, or the nearest that reaches there, or null. */
@@ -391,6 +412,7 @@ public final class Verdures
         level.removeBlock(pos, false);
         if (plant != null)
             putBack(level, pos, plant);
+        putBackUnder(level, pos);
     }
 
     /** The plant kept for a place, forgotten from there on, or null. */
@@ -404,14 +426,45 @@ public final class Verdures
         return plant;
     }
 
+    /** Stands a plant in its place again, or keeps it on for as long as what is over it isn't back or gone yet. */
     private static void putBack(ServerLevel level, BlockPos pos, BlockState plant)
     {
+        if (waits(level, pos, plant))
+        {
+            var chunk = level.getChunkAt(pos);
+            chunk.getAttachedOrCreate(VerdureSown.BENEATH).put(pos.immutable(), plant);
+            chunk.markUnsaved();
+            return;
+        }
         if (!plant.canSurvive(level, pos))
             return;
         if (!(plant.getBlock() instanceof DoublePlantBlock))
             level.setBlock(pos, plant, Block.UPDATE_ALL);
         else if (level.isEmptyBlock(pos.above()))
             DoublePlantBlock.placeAt(level, plant, pos, Block.UPDATE_ALL);
+    }
+
+    /** Whether a plant can't stand again only for a patch still lying over its upper half, or for a vine it hung from that isn't back. */
+    private static boolean waits(ServerLevel level, BlockPos pos, BlockState plant)
+    {
+        if (plant.getBlock() instanceof DoublePlantBlock)
+            return level.getBlockState(pos.above()).is(VERDURE);
+        var beneath = level.getChunkAt(pos).getAttached(VerdureSown.BENEATH);
+        return plant.is(Blocks.VINE) && beneath != null && beneath.containsKey(pos.above()) && !plant.canSurvive(level, pos);
+    }
+
+    /** Whatever waited under a place for it to be cleared, or for its vine to be back, all the way down. */
+    private static void putBackUnder(ServerLevel level, BlockPos pos)
+    {
+        for (var at = pos.below(); level.isEmptyBlock(at); at = at.below())
+        {
+            var beneath = level.getChunkAt(at).getAttached(VerdureSown.BENEATH);
+            var plant = beneath == null ? null : beneath.get(at);
+            if (plant == null || !plant.canSurvive(level, at) || waits(level, at, plant))
+                return;
+            beneath(level, at);
+            putBack(level, at, plant);
+        }
     }
 
     /** A patch is gone other than by itself: the ground stays bare a while, a crop it took gives its seeds, and any other plant stands there again. */
@@ -421,13 +474,12 @@ public final class Verdures
         if (empty && OvergrowthState.get(level).over(pos) != null)
             keepBare(level, pos);
         var plant = beneath(level, pos);
-        if (plant == null)
-            return;
-        if (crop(plant))
+        if (plant != null && crop(plant))
             for (var drop : Block.getDrops(plant.getBlock().defaultBlockState(), level, pos, null))
                 Block.popResource(level, pos, drop);
-        else if (empty)
+        else if (plant != null && empty)
             putBack(level, pos, plant);
+        putBackUnder(level, pos);
     }
 
     private static void keepBare(ServerLevel level, BlockPos pos)

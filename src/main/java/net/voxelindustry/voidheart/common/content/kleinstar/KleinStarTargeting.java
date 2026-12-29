@@ -34,7 +34,7 @@ public final class KleinStarTargeting
     }
 
     /** One seen before may have been freed since. */
-    private static boolean hostile(LivingEntity living)
+    static boolean hostile(LivingEntity living)
     {
         return living instanceof Enemy || Changelings.hostile(living);
     }
