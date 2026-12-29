@@ -135,6 +135,13 @@ public final class NuncioBrood
         return entity.hasAttached(HATCHED);
     }
 
+    /** Whether it is a Nuncio's own, after its foes, rather than one lent to a player. */
+    static boolean hunts(Entity entity)
+    {
+        var hatched = entity.getAttached(HATCHED);
+        return hatched != null && !hatched.lent();
+    }
+
     /**
      * Whether a creature gets up as two when it dies near one: any of the world's own animals and monsters, a strain's or not, but nobody, nobody's, and
      * nothing with a name.

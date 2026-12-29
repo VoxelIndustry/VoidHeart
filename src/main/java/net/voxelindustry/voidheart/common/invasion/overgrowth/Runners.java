@@ -36,6 +36,8 @@ final class Runners
     private static final int    SEEKS_EVERY = 20, SEEKS = 60;
     /** How far round a place open ground is looked for, in blocks, and how many chunks about it are loaded for that. */
     private static final int    ABOUT = 10, TICKET = 2;
+    /** How much nearer another overgrowth may stand once it roots than when it was thrown, both having been set down on the open ground nearest, in blocks. */
+    private static final int    NEARER = 30;
     /** How often what stands of one is gone over, and how often its tip is heard to creep, in ticks. */
     private static final int    GOES_OVER = 20, CREEPS = 50;
 
@@ -69,7 +71,7 @@ final class Runners
             if (offset == null)
                 return;
             var to = mother.spot.offset(offset[0], 0, offset[1]);
-            if (!level.getWorldBorder().isWithinBounds(to) || crowded(state, mother, to) || drowned(level, to))
+            if (!level.getWorldBorder().isWithinBounds(to) || crowded(state, mother, to, RunnerRules.NEAREST) || drowned(level, to))
                 return;
             mother.seeks = to;
             mother.sought = 0;
@@ -92,12 +94,12 @@ final class Runners
     }
 
     /** Whether another overgrowth or a bud stands too near a place, seen from above. */
-    private static boolean crowded(OvergrowthState state, OvergrowthState.Overgrowth mother, BlockPos to)
+    private static boolean crowded(OvergrowthState state, OvergrowthState.Overgrowth mother, BlockPos to, int within)
     {
         for (var other : state.overgrowths)
-            if (other != mother && beside(other.spot, to) < RunnerRules.NEAREST)
+            if (other != mother && beside(other.spot, to) < within)
                 return true;
-        return state.buds.stream().anyMatch(bud -> beside(bud.spot, to) < RunnerRules.NEAREST);
+        return state.buds.stream().anyMatch(bud -> beside(bud.spot, to) < within);
     }
 
     private static double beside(BlockPos one, BlockPos other)
@@ -144,10 +146,10 @@ final class Runners
         return new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
     }
 
-    /** Whether one roots at a place: level land as the world made it, nothing standing on it and no ward over it. */
+    /** Whether one roots at a place: level land inside the world's border as the world made it, nothing standing on it and no ward over it. */
     private static boolean roots(ServerLevel level, BlockPos at)
     {
-        return natural(level.getBlockState(at.below())) && Suitors.lies(level, at, 1) && !Verdures.barred(level, at);
+        return level.getWorldBorder().isWithinBounds(at) && natural(level.getBlockState(at.below())) && Suitors.lies(level, at, 1) && !Verdures.barred(level, at);
     }
 
     private static boolean natural(BlockState state)
@@ -217,11 +219,11 @@ final class Runners
         return BlockPos.containing(mother.spot.getX() + 0.5 + runner.way.x(along), mother.spot.getY(), mother.spot.getZ() + 0.5 + runner.way.z(along));
     }
 
-    /** At the end of its way: a daughter comes up there, unless it was built over since. */
+    /** At the end of its way: a daughter comes up there, unless it was built over since or another overgrowth came to stand there first. */
     private static void root(ServerLevel level, OvergrowthState.Overgrowth mother, OvergrowthState.Runner runner, BlockPos at)
     {
         var ground = top(level, at.getX(), at.getZ());
-        if (roots(level, ground))
+        if (roots(level, ground) && !crowded(OvergrowthState.get(level), mother, ground, RunnerRules.NEAREST - NEARER))
             Daughters.root(level, mother, runner, ground);
         else
             withers(level, mother, runner, 0);

@@ -128,7 +128,7 @@ public final class OculusEntityPayloads
     {
         if (entity instanceof Player)
             return Kind.PLAYER;
-        return entity instanceof Enemy || Changelings.holds(entity) ? Kind.HOSTILE : Kind.PASSIVE;
+        return entity instanceof Enemy || Changelings.hostile(entity) ? Kind.HOSTILE : Kind.PASSIVE;
     }
 
     /**

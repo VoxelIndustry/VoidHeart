@@ -33,6 +33,12 @@ public final class KleinStarTargeting
     {
     }
 
+    /** One seen before may have been freed since. */
+    private static boolean hostile(LivingEntity living)
+    {
+        return living instanceof Enemy || Changelings.hostile(living);
+    }
+
     /**
      * @return the enemies in range that either the star or its bearer can see
      */
@@ -42,7 +48,7 @@ public final class KleinStarTargeting
         var eyes = bearer.getEyePosition();
         var seen = new ArrayList<LivingEntity>();
         for (var living : level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(star, range * 2, range * 2, range * 2),
-                living -> (living instanceof Enemy || Changelings.holds(living)) && living != bearer && living.isAlive() && !living.isSpectator()))
+                living -> hostile(living) && living != bearer && living.isAlive() && !living.isSpectator()))
         {
             var middle = living.getBoundingBox().getCenter();
             if (middle.distanceTo(star) <= range && (sees(level, star, middle, bearer) || sees(level, eyes, middle, bearer)))
@@ -69,7 +75,7 @@ public final class KleinStarTargeting
         var marks = new ArrayList<KleinStarAim.Mark>();
         for (var candidate : candidates)
         {
-            if (!candidate.isAlive() || candidate.level() != level)
+            if (!candidate.isAlive() || candidate.level() != level || !hostile(candidate))
                 continue;
             var middle = candidate.getBoundingBox().getCenter();
             if (middle.distanceTo(star) > KleinStarBalance.SEARCH_RANGE)
@@ -91,7 +97,7 @@ public final class KleinStarTargeting
         var marks = new ArrayList<KleinStarAim.Mark>();
         marks.add(new KleinStarAim.Mark(middle, anchor.getHealth()));
         for (var living : level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(middle, radius * 4, radius * 4, radius * 4),
-                living -> (living instanceof Enemy || Changelings.holds(living)) && living != anchor && living.isAlive() && !living.isSpectator()))
+                living -> hostile(living) && living != anchor && living.isAlive() && !living.isSpectator()))
             marks.add(new KleinStarAim.Mark(living.getBoundingBox().getCenter(), living.getHealth()));
         return KleinStarAim.settle(marks, 0, radius, null);
     }

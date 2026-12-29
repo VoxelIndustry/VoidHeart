@@ -632,7 +632,7 @@ final class AbominationGoals
                 return;
             // Only its foe or a monster stops the run: a bystander it brushes past, a villager, a beast or a stranger, is no foe
             for (var foe : level.getEntitiesOfClass(LivingEntity.class, body.getBoundingBox().inflate(0.4),
-                    foe -> foe != body && foe.isAlive() && (foe == target || foe instanceof Enemy || Changelings.holds(foe)) && body.wantsToAttack(foe)))
+                    foe -> foe != body && foe.isAlive() && (foe == target || foe instanceof Enemy || Changelings.hostile(foe)) && body.wantsToAttack(foe)))
             {
                 body.ramInto(level, foe, heading);
                 done = true;

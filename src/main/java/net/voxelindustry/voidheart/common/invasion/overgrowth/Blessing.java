@@ -4,6 +4,7 @@ import io.netty.buffer.ByteBuf;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -70,6 +71,22 @@ public final class Blessing
     /** Loads the class, so what it attaches is registered with the rest at startup. */
     static void register()
     {
+        // Before what it leaves is worked out, which a first blow that kills would otherwise be too late for
+        ServerLivingEntityEvents.ALLOW_DEATH.register((entity, source, amount) ->
+        {
+            if (entity.level() instanceof ServerLevel level && source.getEntity() instanceof Mob mob)
+                credits(level, mob, entity);
+            return true;
+        });
+    }
+
+    /** What one lent to somebody strikes is theirs, as what a wolf strikes is. */
+    private static void credits(ServerLevel level, Mob mob, LivingEntity struck)
+    {
+        var hatched = mob.getAttached(NuncioBrood.HATCHED);
+        var lender = hatched == null || !hatched.lent() ? null : near(level, hatched.of());
+        if (lender != null)
+            struck.setLastHurtByPlayer(lender, BlessingRules.GRUDGE);
     }
 
     /**
@@ -157,10 +174,7 @@ public final class Blessing
         if (foe != null)
         {
             if (NuncioBrood.hunt(level, mob, foe, BlessingRules.blow(attack(mob))))
-            {
-                // Its kills are its lender's, as a wolf's are
-                foe.setLastHurtByPlayer(lender, BlessingRules.GRUDGE);
-            }
+                credits(level, mob, foe);
         }
         else if (mob.distanceTo(lender) > BlessingRules.KEEPS_BY)
             NuncioBrood.goTo(mob, lender);

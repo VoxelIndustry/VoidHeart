@@ -131,7 +131,7 @@ final class GlebeHarmonies
         var owner = state.ownerOf(planting.lineage());
         var habit = planting.genome().expressed(Locus.HABIT);
         level.getEntitiesOfClass(Mob.class, round(cells, GlebeBalance.GLOW_LIGHT),
-                        mob -> (mob instanceof Enemy || Changelings.holds(mob)) && mob.isAlive() && !TerrainFire.shrugsOff(mob) && lit(level, cells, habit, mob)
+                        mob -> (mob instanceof Enemy || Changelings.hostile(mob)) && mob.isAlive() && !TerrainFire.shrugsOff(mob) && lit(level, cells, habit, mob)
                                && GlebeTempers.harms(level, owner, mob))
                 .forEach(GlebeTempers::drowse);
     }

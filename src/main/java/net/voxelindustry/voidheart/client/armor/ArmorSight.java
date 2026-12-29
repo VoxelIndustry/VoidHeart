@@ -171,7 +171,7 @@ public final class ArmorSight
             return 0;
 
         var center = entity.getPosition(partialTicks).add(0, entity.getBbHeight() / 2, 0);
-        boolean hostile = entity instanceof Enemy || Changelings.holds(entity);
+        boolean hostile = entity instanceof Enemy || Changelings.hostile(entity);
         return color(center, hostile, partialTicks, InsightSight.breath(entity));
     }
 

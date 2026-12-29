@@ -254,6 +254,8 @@ public class Suitor extends Mob implements Enemy
     {
         if (about > TRIES || creature != null && !Sleepwalkers.courted(creature) || plant != null && !Suitors.bears(level.getBlockState(plant)))
         {
+            // Another overgrowth's may lead it by now, and isn't to lose it as this one goes in
+            creature = null;
             turn(Errand.HOME);
             return;
         }
