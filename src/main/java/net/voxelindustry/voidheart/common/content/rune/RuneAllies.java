@@ -7,9 +7,10 @@ import net.minecraft.world.entity.player.Player;
 import net.voxelindustry.voidheart.common.content.covenant.Covenants;
 
 import java.util.UUID;
+import net.voxelindustry.voidheart.common.invasion.overgrowth.Blessing;
 
 /**
- * Who a rune counts as standing with whoever let it go or laid it: themselves, their covenant's members, and the pets of either. A player in no covenant
+ * Who a rune counts as standing with whoever let it go or laid it: themselves, their covenant's members, and the pets of either and what a blessing lent them. A player in no covenant
  * stands alone with their pets.
  */
 public final class RuneAllies
@@ -34,6 +35,10 @@ public final class RuneAllies
     {
         if (user.equals(entity.getUUID()))
             return true;
+        // What got up for a player out of a creature they had blessed, first, as a horse or a cat among them has an owner of its own to have
+        var lent = Blessing.lentTo(entity);
+        if (lent != null)
+            return Covenants.allied(level.getServer(), user, lent);
         if (entity instanceof OwnableEntity pet)
         {
             // By the owner's id, so a pet stays allied while its owner is offline or elsewhere

@@ -36,10 +36,15 @@ public final class GeneClues
     private final LinkedHashMap<Genome, Map<Locus, List<Allele>>> narrowed = new LinkedHashMap<>(16, 0.75F, true);
     private final ArrayDeque<Graft>                               grafts   = new ArrayDeque<>();
 
-    /** Every gene a strain may hide at a locus for all it shows: the one it shows, and those breeding gives that the shown one hides. */
+    /**
+     * Every gene a strain may hide at a locus for all it shows: the one it shows, and those breeding gives that the shown one hides. One breeding never
+     * gives is told by any gardener's eye, though not what it is, so a strain that isn't seen to hide it doesn't.
+     */
     static List<Allele> hideable(Genome strain, Locus locus)
     {
         var shown = strain.expressed(locus);
+        if (!strain.hidden(locus).bred)
+            return List.of(strain.hidden(locus));
         return Allele.of(locus).stream().filter(allele -> allele == shown || allele.bred && shown.dominantOver(allele)).toList();
     }
 
@@ -72,6 +77,19 @@ public final class GeneClues
             // A forced gene fills both of the child's places
             narrow(graft.child(), graft.forced(), Set.of(graft.child().expressed(graft.forced())), learned);
         }
+        settle(learned);
+        return learned;
+    }
+
+    /**
+     * Takes it as proven that a strain hides a gene, and reads again every graft kept that it sheds light on.
+     *
+     * @return the strains something more is now known of
+     */
+    Set<Genome> prove(Genome strain, Allele hidden)
+    {
+        var learned = new LinkedHashSet<Genome>();
+        narrow(strain, hidden.locus, Set.of(hidden), learned);
         settle(learned);
         return learned;
     }

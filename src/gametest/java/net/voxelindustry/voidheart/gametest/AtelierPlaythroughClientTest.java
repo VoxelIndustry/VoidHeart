@@ -53,7 +53,7 @@ public class AtelierPlaythroughClientTest implements FabricClientGameTest
     private static final int STUCK_CHECK_TICKS = 30;
     private static final double STUCK_DISTANCE = 0.5;
     private static final double REACHED = 0.7;
-    private static final int FIGHT_TICKS = 4800, FINISH_TICKS = 400, SHOT_EVERY = 600;
+    private static final int FIGHT_TICKS = 7200, FINISH_TICKS = 400, SHOT_EVERY = 600;
     /** A netherite sword's full swing, the health of the player it counts deaths against, and how often a fed player heals a point. */
     private static final int SWING_TICKS = 13, REGEN_TICKS = 10;
     private static final float BAR = 20;
@@ -491,7 +491,8 @@ public class AtelierPlaythroughClientTest implements FabricClientGameTest
         server.runCommand("clear @a");
         for (var piece : new String[][] { { "armor.head", "netherite_helmet" }, { "armor.chest", "netherite_chestplate" }, { "armor.legs", "netherite_leggings" },
                 { "armor.feet", "netherite_boots" } })
-            server.runCommand("item replace entity @a " + piece[0] + " with minecraft:" + piece[1] + "[enchantments={\"minecraft:protection\":4}]");
+            // It takes far more blows than one life would, which would wear any armour out
+            server.runCommand("item replace entity @a " + piece[0] + " with minecraft:" + piece[1] + "[enchantments={\"minecraft:protection\":4},unbreakable={}]");
         server.runCommand("item replace entity @a hotbar.0 with voidheart:kernacian_core");
         server.runCommand("item replace entity @a hotbar.1 with minecraft:netherite_sword[enchantments={\"minecraft:sharpness\":5}]");
     }

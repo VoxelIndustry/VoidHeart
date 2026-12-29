@@ -362,6 +362,9 @@ public class RecipesProvider extends FabricRecipeProvider
                     1, 100, 5, 2500, Map.of(EssenceRegistry.STILLNESS, 4));
 
             // Tier 3: prestige transmutations, large structures, which draw void energy as they work
+            // Salt gone through with Contravoid, which makes a scion Barren
+            offerShatterForgeRecipe(VoidHeartItems.SALT, net.voxelindustry.voidheart.common.content.glebe.GlebeContent.FALLOW_SALT, 1, 1, 3, 100, 500,
+                    EssenceRegistry.CONTRAVOID);
             offerShatterForgeRecipe(Items.DIAMOND_BLOCK, Items.HEAVY_CORE, 1, 200, 7, 6000, Map.of(EssenceRegistry.STILLNESS, 6, EssenceRegistry.FIERY, 4));
 
             // Every sin metal at once, with the tide's glass to hold them, fused into one: the heaviest beam any forge is asked for. The glass is listed
@@ -470,6 +473,12 @@ public class RecipesProvider extends FabricRecipeProvider
                     BoundlessContent.BOUNDLESS_MEMORIAM, CoalescenceContent.coalesced(VesselFill.SUFFERING),
                     Items.PHANTOM_MEMBRANE, Items.PHANTOM_MEMBRANE, VoidHeartItems.WRAITH_INK, VoidHeartItems.WRAITH_INK,
                     Items.LEATHER, Items.LEATHER);
+            // Flesh drunk through with dark, round the darkest thing the world keeps
+            offerAltarRecipe("shadow_flesh", VoidHeartItems.SHADOW_FLESH, Items.ECHO_SHARD,
+                    VoidHeartItems.WARP_SHARD, VoidHeartItems.VOID_AMALGAM,
+                    AlliciumContent.ALLICIUM_SHARD, AlliciumContent.ALLICIUM_SHARD,
+                    VoidHeartItems.WRAITH_INK, VoidHeartItems.WRAITH_INK,
+                    Items.PHANTOM_MEMBRANE, Items.PHANTOM_MEMBRANE);
             // The Avenging Reach, an arm grown at a time, each dearer than the last and each around a catalyst of its own
             offerAltarRecipe("avenging_reach_1", VoidHeartItems.AVENGING_REACH[0], Items.BONE,
                     VoidHeartItems.OBSIDIAN_SHARD, VoidHeartItems.OBSIDIAN_SHARD,

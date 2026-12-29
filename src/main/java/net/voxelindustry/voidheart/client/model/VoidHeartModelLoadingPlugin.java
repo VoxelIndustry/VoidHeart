@@ -33,7 +33,8 @@ public class VoidHeartModelLoadingPlugin implements ModelLoadingPlugin
                 VoidHeartBlocks.PORTAL_INTERIOR, net.voxelindustry.voidheart.client.model.portalframe.PortalInteriorBakedModel::new,
                 VoidHeartBlocks.VOID_MONOLITH, VoidMonolithBakedModel::new,
                 VoidHeartBlocks.VOID_CONDUIT, ConduitBakedModel::new,
-                VoidHeartBlocks.VOID_LAMP, VoidLampModel::new
+                VoidHeartBlocks.VOID_LAMP, VoidLampModel::new,
+                net.voxelindustry.voidheart.common.invasion.overgrowth.Verdures.VERDURE, net.voxelindustry.voidheart.client.render.overgrowth.VerdureModel::new
         );
 
         var glebe = java.util.Set.of(GlebeContent.GLEBE_CARPET, GlebeContent.GLEBE_STALK, GlebeContent.GLEBE_CREEPER, GlebeContent.GLEBE_CANOPY,
@@ -64,6 +65,7 @@ public class VoidHeartModelLoadingPlugin implements ModelLoadingPlugin
         ConduitSpriteManager.loadSprites(materials);
         GlebeSheets.loadSprites(materials);
         VoidLampModel.loadSprites(materials);
+        net.voxelindustry.voidheart.client.render.overgrowth.VerdureModel.loadSprites(materials);
         spritesLoadedFrom = materials;
     }
 }

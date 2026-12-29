@@ -20,10 +20,10 @@ import org.jspecify.annotations.Nullable;
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * The tempers of a chunk's glebe cells, which no block state tells, so every client draws the marks of each cell's own. Inert cells, which bear none, are
- * left out, and a chunk with no others holds nothing. Never changed once made: a chunk whose cells change is given another.
+ * The tempers of a chunk's glebe cells and the lids on what they bear, which no block state tells, so every client draws each cell's own. Inert cells with
+ * no lids, which show neither, are left out, and a chunk with no others holds nothing. Never changed once made: a chunk whose cells change is given another.
  *
- * @param at each marked cell's temper, by its place in the chunk ({@link #key}), as the id both sides know it by
+ * @param at what each such cell shows, by its place in the chunk ({@link #key}): its temper as the id both sides know it by, and its lids ({@link #pack})
  */
 public record CellTempers(Int2IntMap at)
 {
@@ -65,11 +65,30 @@ public record CellTempers(Int2IntMap at)
         return (key >> 8) - LOWEST;
     }
 
+    /** What a cell of a temper and with such lids shows, as {@link #at} holds it. */
+    public static int pack(Allele temper, Lids lids)
+    {
+        return Alleles.rawId(temper) * Lids.ALL.length + lids.ordinal();
+    }
+
     /** The temper of the cell at a position of the chunk, or null for one that shows none. */
     public @Nullable Allele temper(int x, int y, int z)
     {
-        int id = at.getOrDefault(key(x, y, z), -1);
-        return id < 0 ? null : Alleles.byRawId(id);
+        int shown = at.getOrDefault(key(x, y, z), -1);
+        var temper = shown < 0 ? null : Alleles.byRawId(shown / Lids.ALL.length);
+        return temper == Allele.INERT ? null : temper;
+    }
+
+    public Lids lids(int x, int y, int z)
+    {
+        int shown = at.getOrDefault(key(x, y, z), -1);
+        return shown < 0 ? Lids.NONE : lids(shown);
+    }
+
+    /** The lids of what a cell shows, as {@link #at} holds it. */
+    public static Lids lids(int shown)
+    {
+        return Lids.ALL[shown % Lids.ALL.length];
     }
 
     // Each place is written as how far it lies past the one before, which is a byte for cells growing side by side
@@ -111,13 +130,13 @@ public record CellTempers(Int2IntMap at)
             return ChunkPos.pack(BlockPos.getX(position) >> 4, BlockPos.getZ(position) >> 4);
         }
 
-        /** Notes whose temper the cell at a position is of now, or that none stands there. */
-        void note(long position, @Nullable Allele temper)
+        /** Notes whose temper the cell at a position is of now and its lids, or that none stands there. */
+        void note(long position, @Nullable Allele temper, Lids lids)
         {
             long chunk = chunkOf(position);
             var cells = chunks.get(chunk);
             int key = key(position);
-            if (temper == null || temper == Allele.INERT)
+            if (temper == null || temper == Allele.INERT && lids == Lids.NONE)
             {
                 if (cells == null || !cells.containsKey(key))
                     return;
@@ -129,10 +148,10 @@ public record CellTempers(Int2IntMap at)
             {
                 if (cells == null)
                     chunks.put(chunk, cells = new Int2IntOpenHashMap());
-                int id = Alleles.rawId(temper);
-                if (cells.containsKey(key) && cells.get(key) == id)
+                int shown = pack(temper, lids);
+                if (cells.containsKey(key) && cells.get(key) == shown)
                     return;
-                cells.put(key, id);
+                cells.put(key, shown);
             }
             stale.add(chunk);
         }

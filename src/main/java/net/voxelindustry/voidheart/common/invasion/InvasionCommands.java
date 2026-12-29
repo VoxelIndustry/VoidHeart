@@ -12,6 +12,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.voxelindustry.voidheart.common.invasion.keep.KeepCommands;
+import net.voxelindustry.voidheart.common.invasion.overgrowth.OvergrowthCommands;
 import net.voxelindustry.voidheart.common.ley.LeyLattice;
 import org.jspecify.annotations.Nullable;
 
@@ -49,6 +50,7 @@ public final class InvasionCommands
         builder.then(literal("invasion")
                 .then(literal("break").executes(InvasionCommands::breakNearest))
                 .then(KeepCommands.keep())
+                .then(OvergrowthCommands.overgrowth())
                 .then(literal("where").executes(InvasionCommands::where))
                 .then(literal("tp").executes(InvasionCommands::teleport))
                 .then(literal("mass").then(argument("amount", DoubleArgumentType.doubleArg()).executes(InvasionCommands::mass)))
@@ -275,7 +277,7 @@ public final class InvasionCommands
     }
 
     /**
-     * Breaks the standing rib whose root lies nearest the caller, or every standing rib.
+     * Breaks the standing rib whose root lies nearest the caller, or every standing rib, those only partly risen or regrown included.
      */
     private static int breakRibs(CommandContext<CommandSourceStack> context, boolean all)
     {
@@ -295,9 +297,9 @@ public final class InvasionCommands
         int broken = 0;
         int nearest = -1;
         double nearestDistance = Double.MAX_VALUE;
-        for (int rib = 0; rib < breach.ribs(); rib++)
+        for (int rib = 0; rib < BreachRibs.mayStand(breach); rib++)
         {
-            if (breach.siege().isBroken(rib))
+            if (!BreachRibs.stands(level, breach, rib))
                 continue;
             if (all)
             {

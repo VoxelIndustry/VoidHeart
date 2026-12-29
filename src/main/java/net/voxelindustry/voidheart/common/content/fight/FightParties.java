@@ -24,7 +24,7 @@ public final class FightParties
     /** The one modifier a boss's health carries for its party, replaced as the party changes, and saved with the boss. */
     public static final Identifier HEALTH_ID = Identifier.fromNamespaceAndPath(MODID, "fight_party_health");
     /**
-     * How high any max health may go, past vanilla's 1024, so a party's share isn't cut off: the Kernacian Mess alone stands at 900. Raised by
+     * How high any max health may go, past vanilla's 1024, so a party's share isn't cut off: the Kernacian Mess alone stands at 2400. Raised by
      * {@code MixinRangedAttributeMaxHealth}.
      */
     public static final double MAX_HEALTH = 16384;

@@ -23,8 +23,8 @@ import java.util.function.Consumer;
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * Opens its holder's own hoard from wherever they stand, used in hand or, worn in its trinket slot, by a key. A Reckoning Bag opens it as a Reckoning,
- * with the works beside it.
+ * Opens its holder's own hoard, with their covenant's below it, from wherever they stand, used in hand or, worn in its trinket slot, by a key. A
+ * Reckoning Bag opens them as a Reckoning, with the works beside them.
  */
 public class HoardBagItem extends Item implements TrinketCallback
 {

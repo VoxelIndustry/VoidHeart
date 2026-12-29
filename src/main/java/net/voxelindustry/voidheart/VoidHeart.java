@@ -167,6 +167,7 @@ public class VoidHeart implements ModInitializer
     public static SimpleParticleType VOID_FLAME_PARTICLE;
     public static SimpleParticleType VOID_EMBER_PARTICLE;
     public static SimpleParticleType MARINE_SNOW_PARTICLE;
+    public static SimpleParticleType SUITOR_DUST_PARTICLE;
     public static SimpleParticleType PALATINE_MOTE_PARTICLE;
     public static SimpleParticleType DRIFTING_SAND_PARTICLE;
     public static SimpleParticleType SHOAL_SPECK_PARTICLE;
@@ -178,6 +179,7 @@ public class VoidHeart implements ModInitializer
     public static SimpleParticleType FUNERARY_FLAME_PARTICLE;
     public static SimpleParticleType SECOND_HEART_INFALL_PARTICLE;
     public static SimpleParticleType SKIN_GLINT_PARTICLE;
+    public static SimpleParticleType SHADOW_SMOKE_PARTICLE;
 
     public static PortalLinkCriterion PORTAL_LINK_CRITERION;
     public static MilestoneTrigger MILESTONE_TRIGGER;
@@ -314,6 +316,7 @@ public class VoidHeart implements ModInitializer
         RecollectionContent.register();
         CoalescenceContent.register();
         SkinOfTheVoid.register();
+        net.voxelindustry.voidheart.common.content.shadowflesh.ShadowFlesh.register();
         UseBlockCallback.EVENT.register(PlacedFlasksBlock::place);
         UseBlockCallback.EVENT.register(VoidKeyItem::useBeforeDoor);
 
@@ -551,6 +554,7 @@ public class VoidHeart implements ModInitializer
         VOID_FLAME_PARTICLE = registerSimpleParticle("void_flame", true);
         VOID_EMBER_PARTICLE = registerSimpleParticle("void_ember", true);
         MARINE_SNOW_PARTICLE = registerSimpleParticle("marine_snow", false);
+        SUITOR_DUST_PARTICLE = registerSimpleParticle("suitor_dust", false);
         PALATINE_MOTE_PARTICLE = registerSimpleParticle("palatine_mote", false);
         DRIFTING_SAND_PARTICLE = registerSimpleParticle("drifting_sand", false);
         SHOAL_SPECK_PARTICLE = registerSimpleParticle("shoal_speck", true);
@@ -562,6 +566,7 @@ public class VoidHeart implements ModInitializer
         FUNERARY_FLAME_PARTICLE = registerSimpleParticle("funerary_flame", true);
         SECOND_HEART_INFALL_PARTICLE = registerSimpleParticle("second_heart_infall", true);
         SKIN_GLINT_PARTICLE = registerSimpleParticle("skin_glint", false);
+        SHADOW_SMOKE_PARTICLE = registerSimpleParticle("shadow_smoke", true);
 
         EssenceRegistry.register();
         net.voxelindustry.voidheart.common.content.rune.Glyphs.register();

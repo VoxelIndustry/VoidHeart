@@ -20,6 +20,7 @@ import net.voxelindustry.voidheart.common.content.glebe.herbal.Herbals;
 import net.voxelindustry.voidheart.common.content.glebe.herbal.Origin;
 import net.voxelindustry.voidheart.common.content.palatine.boss.PalatineBoss;
 import net.voxelindustry.voidheart.common.content.palatine.boss.PalatineBossState;
+import net.voxelindustry.voidheart.common.content.blight.Blueprints;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.content.rune.FoughtLitanies;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimHalls;
@@ -83,6 +84,8 @@ public final class MilestoneCatchUp
             new CatchUp(Milestone.HARMONY, id("glebe_harmony"), player -> !herbal(player).found().isEmpty()
                     && Knowledge.of(player.level().getServer(), player.getUUID()).getCompleted().contains(GlebeContent.HIDDEN_SEED)),
             new CatchUp(Milestone.BOWER, id("glebe_bower"), player -> !herbal(player).bowers().isEmpty()),
+            new CatchUp(Milestone.MONSTRANCE_SEEN, id("monstrance"),
+                    player -> Knowledge.of(player.level().getServer(), player.getUUID()).knowsBlueprint(Blueprints.FALLOW_GROUND)),
             // From here on nothing else reaches them: each is only a state the player is found in
             new CatchUp(Milestone.COVENANT, id("covenant"),
                     player -> !Covenants.matesOf(player.level().getServer(), player.getUUID()).isEmpty()),

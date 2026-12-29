@@ -116,6 +116,7 @@ public final class ResearchScenes
         script("grafting", GlebeScenes::graft, "grafting_bench");
         scripts("climbing_things", List.of(GlebeScenes::habits, GlebeScenes::storeys));
         script("sport", GlebeScenes::sport, "rogation_ash", "sour_sap");
+        scripts("fallow_ground", List.of(OvergrowthScenes::barren, OvergrowthScenes::closing), "fallow_salt");
         scripts("thorns_and_thistles", List.of(GlebeArmedScenes::heads, GlebeArmedScenes::habits));
         script("walking_garden", GlebeArmedScenes::pots, "glebe_pot");
         script("the_bower", GlebeScenes::bower);

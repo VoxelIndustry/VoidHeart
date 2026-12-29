@@ -29,6 +29,16 @@ import net.voxelindustry.voidheart.common.invasion.keep.OutpostBeaconBlock;
 import net.voxelindustry.voidheart.common.invasion.keep.OutpostBeaconTile;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTiles;
+import net.voxelindustry.voidheart.common.invasion.overgrowth.BarrenGraft;
+import net.voxelindustry.voidheart.common.invasion.overgrowth.Changelings;
+import net.voxelindustry.voidheart.common.invasion.overgrowth.GardenBud;
+import net.voxelindustry.voidheart.common.invasion.overgrowth.GardenBudHead;
+import net.voxelindustry.voidheart.common.invasion.overgrowth.Monstrance;
+import net.voxelindustry.voidheart.common.invasion.overgrowth.SleeperPod;
+import net.voxelindustry.voidheart.common.invasion.overgrowth.StemCutBlock;
+import net.voxelindustry.voidheart.common.invasion.overgrowth.StemCutTile;
+import net.voxelindustry.voidheart.common.invasion.overgrowth.Espalier;
+import net.voxelindustry.voidheart.common.invasion.overgrowth.Suitor;
 
 import java.util.Set;
 
@@ -69,6 +79,8 @@ public final class InvasionContent
     public static BlockEntityType<BreachCoreTile> BREACH_CORE_TILE;
     public static BlockEntityType<FleshNexusTile> FLESH_NEXUS_TILE;
     public static BlockEntityType<KeepTearTile> KEEP_TEAR_TILE;
+    public static Block                         STEM_CUT;
+    public static BlockEntityType<StemCutTile>  STEM_CUT_TILE;
     public static BlockEntityType<OutpostBeaconTile> OUTPOST_BEACON_TILE;
 
     public static EntityType<Gorger> GORGER;
@@ -79,6 +91,16 @@ public final class InvasionContent
     public static EntityType<Skate> SKATE;
     public static EntityType<BileTentacle> BILE_TENTACLE;
     public static EntityType<Spreader> SPREADER;
+    public static EntityType<GardenBud> GARDEN_BUD;
+    public static EntityType<GardenBudHead> GARDEN_BUD_HEAD;
+    public static EntityType<Monstrance> MONSTRANCE;
+    public static EntityType<Suitor> SUITOR;
+    public static EntityType<SleeperPod> SLEEPER_POD;
+    public static EntityType<Espalier> ESPALIER;
+    public static EntityType<BarrenGraft> BARREN_GRAFT;
+    public static EntityType<net.voxelindustry.voidheart.common.invasion.overgrowth.NuncioEgg> NUNCIO_EGG;
+    public static EntityType<net.voxelindustry.voidheart.common.invasion.overgrowth.RunnerStretch> RUNNER;
+    public static EntityType<net.voxelindustry.voidheart.common.invasion.overgrowth.DaughterFlower> DAUGHTER_FLOWER;
     // A gnat of the swarm over infested ground, spawned by each client for its own clouds
     public static SimpleParticleType SWARM_GNAT;
     public static SimpleParticleType SPORE;
@@ -105,6 +127,8 @@ public final class InvasionContent
 
     public static void register()
     {
+        Changelings.register();
+        net.voxelindustry.voidheart.common.invasion.overgrowth.Verdures.register();
         SWARM_GNAT = Registry.register(BuiltInRegistries.PARTICLE_TYPE, Identifier.fromNamespaceAndPath(MODID, "swarm_gnat"), FabricParticleTypes.simple(true));
         SPORE = Registry.register(BuiltInRegistries.PARTICLE_TYPE, Identifier.fromNamespaceAndPath(MODID, "spore"), FabricParticleTypes.simple(false));
         SPORE_CLUMP = Registry.register(BuiltInRegistries.PARTICLE_TYPE, Identifier.fromNamespaceAndPath(MODID, "spore_clump"), FabricParticleTypes.simple(true));
@@ -258,6 +282,19 @@ public final class InvasionContent
         VoidHeartTiles.registerTile(KEEP_TEAR_TILE = FabricBlockEntityTypeBuilder.create(KeepTearTile::new, KEEP_TEAR).build(),
                 "keep_tear");
 
+        // Where a taken Barren graft is cut into its stem: seen and felt by nobody, there for relays alone
+        var stemCutId = Identifier.fromNamespaceAndPath(MODID, "stem_cut");
+        STEM_CUT = Registry.register(BuiltInRegistries.BLOCK, stemCutId, new StemCutBlock(BlockBehaviour.Properties.of()
+                .mapColor(MapColor.NONE)
+                .strength(-1, 3600000)
+                .noCollision()
+                .noOcclusion()
+                .noLootTable()
+                .randomTicks()
+                .pushReaction(PushReaction.IMMOVEABLE)
+                .setId(ResourceKey.create(Registries.BLOCK, stemCutId))));
+        VoidHeartTiles.registerTile(STEM_CUT_TILE = FabricBlockEntityTypeBuilder.create(StemCutTile::new, STEM_CUT).build(), "stem_cut");
+
         // An outpost's beacon: iron-hard, dropping nothing, its outpost falling as it breaks
         var beaconId = Identifier.fromNamespaceAndPath(MODID, "outpost_beacon");
         OUTPOST_BEACON = Registry.register(BuiltInRegistries.BLOCK, beaconId, new OutpostBeaconBlock(BlockBehaviour.Properties.of()
@@ -338,6 +375,86 @@ public final class InvasionContent
                 .updateInterval(1)
                 .fireImmune()
                 .build(tentacleKey));
+
+        var budKey = ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "garden_bud"));
+        GARDEN_BUD = Registry.register(BuiltInRegistries.ENTITY_TYPE, budKey, EntityType.Builder.<GardenBud>of(GardenBud::new, MobCategory.MISC)
+                .sized(0.8F, 1)
+                .clientTrackingRange(10)
+                .fireImmune()
+                .noSave()
+                .build(budKey));
+        var headKey = ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "garden_bud_head"));
+        GARDEN_BUD_HEAD = Registry.register(BuiltInRegistries.ENTITY_TYPE, headKey, EntityType.Builder.<GardenBudHead>of(GardenBudHead::new, MobCategory.MISC)
+                .sized(1, 1)
+                .clientTrackingRange(10)
+                .fireImmune()
+                .noSave()
+                .build(headKey));
+        var monstranceKey = ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "monstrance"));
+        MONSTRANCE = Registry.register(BuiltInRegistries.ENTITY_TYPE, monstranceKey, EntityType.Builder.<Monstrance>of(Monstrance::new, MobCategory.MISC)
+                .sized(0.8F, 4)
+                .clientTrackingRange(12)
+                .fireImmune()
+                .noSave()
+                .build(monstranceKey));
+        var suitorKey = ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "suitor"));
+        SUITOR = Registry.register(BuiltInRegistries.ENTITY_TYPE, suitorKey, EntityType.Builder.<Suitor>of(Suitor::new, MobCategory.MISC)
+                .sized(0.7F, 0.8F)
+                .eyeHeight(0.5F)
+                .clientTrackingRange(8)
+                .updateInterval(1)
+                .noSave()
+                .build(suitorKey));
+        FabricDefaultAttributeRegistry.register(SUITOR, Suitor.createAttributes());
+        var podKey = ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "sleeper_pod"));
+        SLEEPER_POD = Registry.register(BuiltInRegistries.ENTITY_TYPE, podKey, EntityType.Builder.<SleeperPod>of(SleeperPod::new, MobCategory.MISC)
+                .sized(1, 1)
+                .clientTrackingRange(10)
+                .passengerAttachments(0)
+                .fireImmune()
+                .build(podKey));
+        var espalierKey = ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "espalier"));
+        ESPALIER = Registry.register(BuiltInRegistries.ENTITY_TYPE, espalierKey, EntityType.Builder.<Espalier>of(Espalier::new, MobCategory.MISC)
+                .sized(1.4F, 3.4F)
+                .eyeHeight(3)
+                .clientTrackingRange(10)
+                .updateInterval(2)
+                .fireImmune()
+                .build(espalierKey));
+        FabricDefaultAttributeRegistry.register(ESPALIER, Espalier.createAttributes());
+        var graftKey = ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "barren_graft"));
+        BARREN_GRAFT = Registry.register(BuiltInRegistries.ENTITY_TYPE, graftKey, EntityType.Builder.<BarrenGraft>of(BarrenGraft::new, MobCategory.MISC)
+                .sized(1.4F, 1.15F)
+                .clientTrackingRange(10)
+                .fireImmune()
+                .noSave()
+                .build(graftKey));
+        FabricDefaultAttributeRegistry.register(BARREN_GRAFT, BarrenGraft.createAttributes());
+        var eggKey = ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "nuncio_egg"));
+        NUNCIO_EGG = Registry.register(BuiltInRegistries.ENTITY_TYPE, eggKey, EntityType.Builder.<net.voxelindustry.voidheart.common.invasion.overgrowth.NuncioEgg>of(
+                        net.voxelindustry.voidheart.common.invasion.overgrowth.NuncioEgg::new, MobCategory.MISC)
+                .sized(0.4F, 0.45F)
+                .clientTrackingRange(6)
+                .updateInterval(2)
+                .noSave()
+                .build(eggKey));
+        var runnerKey = ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "runner"));
+        RUNNER = Registry.register(BuiltInRegistries.ENTITY_TYPE, runnerKey, EntityType.Builder.<net.voxelindustry.voidheart.common.invasion.overgrowth.RunnerStretch>of(
+                        net.voxelindustry.voidheart.common.invasion.overgrowth.RunnerStretch::new, MobCategory.MISC)
+                .sized(0.4F, 0.4F)
+                .clientTrackingRange(12)
+                .updateInterval(20)
+                .fireImmune()
+                .noSave()
+                .build(runnerKey));
+        var daughterKey = ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "daughter_flower"));
+        DAUGHTER_FLOWER = Registry.register(BuiltInRegistries.ENTITY_TYPE, daughterKey, EntityType.Builder.<net.voxelindustry.voidheart.common.invasion.overgrowth.DaughterFlower>of(
+                        net.voxelindustry.voidheart.common.invasion.overgrowth.DaughterFlower::new, MobCategory.MISC)
+                .sized(2.4F, 1.4F)
+                .clientTrackingRange(10)
+                .fireImmune()
+                .noSave()
+                .build(daughterKey));
 
         Breaches.install();
         net.voxelindustry.voidheart.common.invasion.keep.KeepRising.install();

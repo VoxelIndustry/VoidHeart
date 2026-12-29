@@ -790,6 +790,93 @@ public final class VoidHeartSounds
         return new Ambience(register(prefix + "loop"), register(prefix + "mood"), register(prefix + "additions"));
     }
 
+    /** A patch of a garden bowing behind somebody's back. */
+    public static final SoundEvent GLEBE_LEANS = register("block.glebe.leans");
+
+    /** A garden's bud breaking the ground, swelling, and falling as its stem is cut. */
+    public static final SoundEvent GARDEN_BUD_BREAKS = register("entity.garden_bud.breaks");
+    public static final SoundEvent GARDEN_BUD_SWELLS = register("entity.garden_bud.swells");
+    public static final SoundEvent GARDEN_BUD_CUT    = register("entity.garden_bud.cut");
+    public static final SoundEvent MONSTRANCE_TEARS    = register("entity.monstrance.tears");
+    public static final SoundEvent MONSTRANCE_UNFURLS  = register("entity.monstrance.unfurls");
+    public static final SoundEvent MONSTRANCE_LOOKS    = register("entity.monstrance.looks");
+    public static final SoundEvent MONSTRANCE_FLINCHES = register("entity.monstrance.flinches");
+    /** A Suitor on the wing, shedding its dust, struck and coming apart, and the pod it leads to. */
+    public static final SoundEvent SUITOR_FLUTTERS = register("entity.suitor.flutters");
+    public static final SoundEvent SUITOR_DUSTS    = register("entity.suitor.dusts");
+    public static final SoundEvent SUITOR_STRUCK   = register("entity.suitor.struck");
+    public static final SoundEvent SUITOR_FALLS    = register("entity.suitor.falls");
+    public static final SoundEvent POD_UNFOLDS     = register("entity.sleeper_pod.unfolds");
+    public static final SoundEvent POD_SHUTS       = register("entity.sleeper_pod.shuts");
+    public static final SoundEvent POD_STRUCK      = register("entity.sleeper_pod.struck");
+    public static final SoundEvent POD_PARTS       = register("entity.sleeper_pod.parts");
+
+    /** What a strain walking a creature in its sleep sounds like: wood and leaf, never its host's voice. */
+    public static final SoundEvent CHANGELING_AMBIENT = register("entity.changeling.ambient");
+    public static final SoundEvent CHANGELING_ROUSE   = register("entity.changeling.rouse");
+    public static final SoundEvent CHANGELING_STRIKE  = register("entity.changeling.strike");
+    public static final SoundEvent CHANGELING_KNEEL   = register("entity.changeling.kneel");
+    public static final SoundEvent CHANGELING_CUT     = register("entity.changeling.cut");
+
+    /** An Espalier: old wood bent and let go, its root feet set down, and its fall. */
+    public static final SoundEvent ESPALIER_RISES   = register("entity.espalier.rises");
+    public static final SoundEvent ESPALIER_STEPS   = register("entity.espalier.steps");
+    public static final SoundEvent ESPALIER_DRAWS   = register("entity.espalier.draws");
+    public static final SoundEvent ESPALIER_STRIKES = register("entity.espalier.strikes");
+    public static final SoundEvent ESPALIER_STRUCK  = register("entity.espalier.struck");
+    public static final SoundEvent ESPALIER_FALLS   = register("entity.espalier.falls");
+
+    /** A Nuncio: how it goes about, its eggs and what gets up out of them, its hands, and its fall. */
+    public static final SoundEvent NUNCIO_COMES      = register("entity.nuncio.comes");
+    public static final SoundEvent NUNCIO_AMBIENT    = register("entity.nuncio.ambient");
+    public static final SoundEvent NUNCIO_DRAGS      = register("entity.nuncio.drags");
+    public static final SoundEvent NUNCIO_STRUCK     = register("entity.nuncio.struck");
+    public static final SoundEvent NUNCIO_LAYS       = register("entity.nuncio.lays");
+    public static final SoundEvent NUNCIO_RAISES     = register("entity.nuncio.raises");
+    public static final SoundEvent NUNCIO_GIVES      = register("entity.nuncio.gives");
+    public static final SoundEvent NUNCIO_BOWS       = register("entity.nuncio.bows");
+    public static final SoundEvent NUNCIO_PARTS      = register("entity.nuncio.parts");
+    public static final SoundEvent NUNCIO_HATCHES    = register("entity.nuncio.hatches");
+    public static final SoundEvent NUNCIO_EGG_BREAKS = register("entity.nuncio.egg_breaks");
+    public static final SoundEvent NUNCIO_CRUMBLES   = register("entity.nuncio.crumbles");
+    public static final SoundEvent NUNCIO_BLESSES    = register("entity.nuncio.blesses");
+    public static final SoundEvent NUNCIO_BLESSED    = register("entity.nuncio.blessed");
+    public static final SoundEvent NUNCIO_SPREADS    = register("entity.nuncio.spreads");
+    public static final SoundEvent NUNCIO_CLAPS      = register("entity.nuncio.claps");
+    public static final SoundEvent NUNCIO_LOBS       = register("entity.nuncio.lobs");
+    public static final SoundEvent NUNCIO_FALLS      = register("entity.nuncio.falls");
+
+    /** A runner setting out, creeping on, struck and cut through, and the flower of the daughter garden it ends in rooting, struck, peeled, going flat, snapping shut and drying. */
+    public static final SoundEvent RUNNER_THROWS      = register("entity.runner.throws");
+    public static final SoundEvent RUNNER_CREEPS      = register("entity.runner.creeps");
+    public static final SoundEvent RUNNER_STRUCK      = register("entity.runner.struck");
+    public static final SoundEvent RUNNER_CUT         = register("entity.runner.cut");
+    public static final SoundEvent DAUGHTER_ROOTS     = register("entity.daughter_flower.roots");
+    public static final SoundEvent DAUGHTER_STRUCK    = register("entity.daughter_flower.struck");
+    public static final SoundEvent DAUGHTER_PEELS     = register("entity.daughter_flower.peels");
+    public static final SoundEvent DAUGHTER_FLATTENS  = register("entity.daughter_flower.flattens");
+    public static final SoundEvent DAUGHTER_SNAPS     = register("entity.daughter_flower.snaps");
+    public static final SoundEvent DAUGHTER_FALLS     = register("entity.daughter_flower.falls");
+
+    /** A Barren graft: bound into a stem, beaten at, taken for good and coming off. */
+    public static final SoundEvent BARREN_GRAFT_SET    = register("entity.barren_graft.set");
+    public static final SoundEvent BARREN_GRAFT_STRUCK = register("entity.barren_graft.struck");
+    public static final SoundEvent BARREN_GRAFT_TAKES  = register("entity.barren_graft.takes");
+    public static final SoundEvent BARREN_GRAFT_LOST   = register("entity.barren_graft.lost");
+
+    /** A Monstrance as it is closed: its wound knitting a stretch at a time and shut, its petals letting go, its stem drying and falling apart, and its Verdure turning. */
+    public static final SoundEvent MONSTRANCE_KNITS    = register("entity.monstrance.knits");
+    public static final SoundEvent MONSTRANCE_SHUTS    = register("entity.monstrance.shuts");
+    public static final SoundEvent MONSTRANCE_SHEDS    = register("entity.monstrance.sheds");
+    public static final SoundEvent MONSTRANCE_DRIES    = register("entity.monstrance.dries");
+    public static final SoundEvent MONSTRANCE_CRUMBLES = register("entity.monstrance.crumbles");
+    public static final SoundEvent VERDURE_TURNS       = register("block.verdure.turns");
+
+    /** A body coming apart into smoke, the smoke rushing by, and the body gathering out of it. */
+    public static final SoundEvent SHADOW_FLESH_DISSOLVE = register("entity.shadow_flesh.dissolve");
+    public static final SoundEvent SHADOW_FLESH_RUSH     = register("entity.shadow_flesh.rush");
+    public static final SoundEvent SHADOW_FLESH_GATHER   = register("entity.shadow_flesh.gather");
+
     /** What a Kernacian Scorpion sounds like, all of it machinery. */
     public static final SoundEvent SCORPION_STEP           = register("entity.kernacian_scorpion.step");
     public static final SoundEvent SCORPION_HURT           = register("entity.kernacian_scorpion.hurt");

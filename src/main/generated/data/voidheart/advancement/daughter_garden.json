@@ -1,0 +1,30 @@
+{
+  "parent": "voidheart:monstrance",
+  "criteria": {
+    "daughter_garden": {
+      "conditions": {
+        "milestone": "daughter_garden_cut"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.daughter_garden.description"
+    },
+    "hidden": true,
+    "icon": {
+      "id": "voidheart:glebe_pot"
+    },
+    "title": {
+      "translate": "advancements.voidheart.daughter_garden.title"
+    }
+  },
+  "requirements": [
+    [
+      "daughter_garden"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

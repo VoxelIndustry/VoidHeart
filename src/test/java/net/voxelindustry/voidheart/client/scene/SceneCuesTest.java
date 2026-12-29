@@ -6,6 +6,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
 import net.voxelindustry.voidheart.common.content.glebe.Allele;
+import net.voxelindustry.voidheart.common.content.glebe.Genome;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeBalance;
 import net.voxelindustry.voidheart.common.content.glebe.HeadStrike;
 import net.voxelindustry.voidheart.common.content.sin.Sin;
@@ -201,5 +202,26 @@ class SceneCuesTest
         assertThat(shown.width(2, 140)).isZero();
         assertThat(shown.sinceFlare()).isEqualTo(10);
         assertThat(at(scene, 159).nurseries().getFirst().sinceFlare()).isNegative();
+    }
+
+    @Test
+    void flower_losesItsColourOpensAndWithersByItsChanges()
+    {
+        var strain = Genome.pure(Allele.CARPET, Allele.RUNNER, Allele.LIGHT, Allele.FRUIT, Allele.THORNED, Allele.YIELDS, Allele.FIXED);
+        var scene = scene().flower(new Scene.Flower(new Scene.Moment(0, 5), Scene.Moment.NEVER, BlockPos.ZERO, 0, 1, strain, List.of(), new Scene.Moment(0, 20), 0,
+                List.of(new Scene.Moment(0, 40)), List.of(new Scene.Change(new Scene.Moment(0, 20), new Scene.Moment(0, 60), 1)),
+                List.of(new Scene.Change(new Scene.Moment(0, 60), new Scene.Moment(0, 80), 1)), List.of(new Scene.Change(new Scene.Moment(1, 0), new Scene.Moment(1, 40), 1)),
+                List.of(new Scene.Beaming(new Scene.Moment(1, 0), new Scene.Moment(1, 40))), new Scene.Moment(1, 50)));
+
+        assertThat(at(scene, 4).flowers()).isEmpty();
+        assertThat(at(scene, 19).flowers().getFirst().grafted()).isFalse();
+        var takes = at(scene, 40).flowers().getFirst();
+        assertThat(takes.grafted()).isTrue();
+        assertThat(takes.dull()).isBetween(0.3F, 0.7F);
+        assertThat(takes.open()).isZero();
+        assertThat(at(scene, 90).flowers().getFirst().open()).isEqualTo(1);
+        assertThat(at(scene, 120).flowers().getFirst().knit()).isBetween(0.3F, 0.7F);
+        assertThat(at(scene, 120).flowers().getFirst().withers()).isNegative();
+        assertThat(at(scene, 170).flowers().getFirst().withers()).isEqualTo(20);
     }
 }

@@ -1,0 +1,34 @@
+{
+  "parent": "voidheart:palatine",
+  "criteria": {
+    "palatine_shadow_flesh": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:shadow_flesh"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.palatine_shadow_flesh.description"
+    },
+    "frame": "goal",
+    "hidden": true,
+    "icon": {
+      "id": "voidheart:shadow_flesh"
+    },
+    "title": {
+      "translate": "advancements.voidheart.palatine_shadow_flesh.title"
+    }
+  },
+  "requirements": [
+    [
+      "palatine_shadow_flesh"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

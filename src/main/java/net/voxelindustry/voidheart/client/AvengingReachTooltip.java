@@ -5,13 +5,14 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.voxelindustry.voidheart.common.content.avengingreach.AvengingReach;
+import net.voxelindustry.voidheart.common.content.shadowflesh.ShadowFlesh;
 
 import java.util.List;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * A graft of the Avenging Reach tells the player looking at it when its arm has grown in them already, since eating it again would be refused.
+ * A graft of the Avenging Reach, or a Shadow Flesh, tells the player looking at it when they bear it already, since eating it again would be refused.
  */
 public final class AvengingReachTooltip
 {
@@ -30,6 +31,8 @@ public final class AvengingReachTooltip
     {
         if (AvengingReach.bears(Minecraft.getInstance().player, stack))
             lines.add(taken());
+        else if (ShadowFlesh.bears(Minecraft.getInstance().player, stack))
+            lines.add(Component.translatable(MODID + ".shadow_flesh.already").withColor(TAKEN_COLOR));
     }
 
     public static Component taken()

@@ -12,6 +12,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import java.util.function.IntPredicate;
 import java.util.function.LongConsumer;
@@ -959,7 +960,8 @@ public final class Glebe
         var habit = genome.expressed(Locus.HABIT);
         var spread = genome.expressed(Locus.SPREAD);
         var feed = genome.expressed(Locus.FEED);
-        double pace = genome.pace();
+        double pace = acting(planting, ground).pace();
+        int turns = turns(planting, ground);
         var sides = sides(habit);
 
         sport(planting, ground, random, changes);
@@ -991,11 +993,14 @@ public final class Glebe
             else if ((fed || symbiontBeside(position, planting)) && cell.age < GlebeBalance.RIPE_STEPS)
             {
                 var before = cell.stage();
-                cell.age++;
-                // The ground is asked first, so a glebe nothing quickens draws the same numbers it always did
-                double quickening = fed && cell.age < GlebeBalance.RIPE_STEPS ? ground.quickening(position, feed) : 0;
-                if (quickening > 0 && random.nextDouble() < quickening)
+                for (int turn = 0; turn < turns && cell.age < GlebeBalance.RIPE_STEPS; turn++)
+                {
                     cell.age++;
+                    // The ground is asked first, so a glebe nothing quickens draws the same numbers it always did
+                    double quickening = fed && cell.age < GlebeBalance.RIPE_STEPS ? ground.quickening(position, feed) : 0;
+                    if (quickening > 0 && random.nextDouble() < quickening)
+                        cell.age++;
+                }
                 if (cell.stage() != before)
                 {
                     if (cell.stage() == Stage.RIPE)
@@ -1092,7 +1097,7 @@ public final class Glebe
         if (places.isEmpty())
             return null;
         var partners = places.keySet().toIntArray();
-        return raise(planting, partners[random.nextInt(partners.length)], places, random);
+        return raise(planting, partners[random.nextInt(partners.length)], places, ground, random);
     }
 
     /** Whether strains that would cross once ripe meet at a Trellis, one of theirs standing already or not. */
@@ -1159,14 +1164,15 @@ public final class Glebe
         }
         if (pair >= places.size())
             return null;
-        return raise(planting, places.keySet().toIntArray()[pair], places, random);
+        return raise(planting, places.keySet().toIntArray()[pair], places, ground, random);
     }
 
-    private Hedge raise(Planting planting, int partner, Int2ObjectAVLTreeMap<LongAVLTreeSet> places, RandomGenerator random)
+    private Hedge raise(Planting planting, int partner, Int2ObjectAVLTreeMap<LongAVLTreeSet> places, GlebeGround ground, RandomGenerator random)
     {
         var candidates = places.get(partner).toLongArray();
         long place = candidates[random.nextInt(candidates.length)];
-        var hedge = new Hedge(place, Genome.cross(planting.genome, plantings.get(partner).genome, random), planting.id, partner);
+        var cross = conceived(Genome.cross(planting.genome, plantings.get(partner).genome, random), planting.lineage, place, ground, random);
+        var hedge = new Hedge(place, cross, planting.id, partner);
         release(place, cells.get(place));
         hedges.put(place, hedge);
         return hedge;
@@ -1180,7 +1186,7 @@ public final class Glebe
 
     private static boolean differ(Planting planting, Planting other, GlebeGround ground)
     {
-        return planting.lineage != other.lineage && !planting.genome.equals(other.genome) && ground.sameSide(planting.lineage, other.lineage);
+        return planting.lineage != other.lineage && !planting.genome.barren() && !other.genome.barren() && !planting.genome.equals(other.genome) && ground.sameSide(planting.lineage, other.lineage);
     }
 
     /** Whether a cell is as far along as it comes: ripe, or one grown while another heads its planting. */
@@ -1198,10 +1204,68 @@ public final class Glebe
         return planting.cells.size() > 1 && !(headed(planting) && cell.stage() == Stage.RIPE) && ground.sprouts(position);
     }
 
+    /** Whether a planting shows Teeming where it doesn't lie dormant, and so reaches, ripens, yields and sports as it has a strain do. */
+    public boolean teems(Planting planting, GlebeGround ground)
+    {
+        return planting.genome.expressed(Locus.STEADINESS) == Allele.TEEMING && !ground.dormant(planting.origin);
+    }
+
+    /** How many times over a planting ripens and yields on a step. */
+    public int turns(Planting planting, GlebeGround ground)
+    {
+        return teems(planting, ground) ? GlebeBalance.TEEMING_TURNS : 1;
+    }
+
+    /** The strain a planting grows as where it was planted. */
+    private Genome acting(Planting planting, GlebeGround ground)
+    {
+        return teems(planting, ground) ? planting.genome : planting.genome.dormant();
+    }
+
+    /**
+     * A strain newly sprung at a position, now and then hiding Teeming once a garden stands round it. It never comes to show it so: only a cross of two
+     * that hide it does. The garden is counted before anything is rolled, so elsewhere a glebe draws the same numbers it always did.
+     */
+    private Genome conceived(Genome genome, int lineage, long position, GlebeGround ground, RandomGenerator random)
+    {
+        if (genome.hidden(Locus.STEADINESS) == Allele.TEEMING || !ground.conceives(lineage, position) || !inGarden(lineage, position, ground)
+            || random.nextDouble() >= GlebeBalance.TEEMING_ODDS)
+            return genome;
+        return genome.hiding(Allele.TEEMING);
+    }
+
+    /** Whether enough strains of a lineage's side, sports among them, told apart by what they show, stand ripe round a position for it to lie in a garden. */
+    boolean inGarden(int lineage, long position, GlebeGround ground)
+    {
+        var strains = new HashSet<Genome>();
+        for (var planting : plantings.values())
+        {
+            if (!ground.sameSide(lineage, planting.lineage) || strains.contains(planting.genome.shown()) || !ripeNear(planting, position))
+                continue;
+            strains.add(planting.genome.shown());
+            if (strains.size() >= GlebeBalance.GARDEN_STRAINS)
+                return true;
+        }
+        return false;
+    }
+
+    private boolean ripeNear(Planting planting, long position)
+    {
+        for (long at : planting.cells)
+        {
+            double dx = BlockPos.getX(at) - BlockPos.getX(position);
+            double dy = BlockPos.getY(at) - BlockPos.getY(position);
+            double dz = BlockPos.getZ(at) - BlockPos.getZ(position);
+            if (dx * dx + dy * dy + dz * dz <= GlebeBalance.GARDEN_RADIUS * GlebeBalance.GARDEN_RADIUS && cells.get(at).stage() == Stage.RIPE)
+                return true;
+        }
+        return false;
+    }
+
     /** Sends up one of a rhizome's lost cells now and then, where nothing stands, its ground holds and it is fed. */
     private void regrow(Planting planting, Lineage lineage, GlebeGround ground, RandomGenerator random, List<Change> changes)
     {
-        if (planting.roots.isEmpty() || lineage.full() || random.nextDouble() >= GlebeBalance.RHIZOME_REGROW_ODDS * planting.genome.pace())
+        if (planting.roots.isEmpty() || lineage.full() || random.nextDouble() >= GlebeBalance.RHIZOME_REGROW_ODDS * acting(planting, ground).pace())
             return;
         var roots = planting.roots.toLongArray();
         Arrays.sort(roots);
@@ -1382,10 +1446,10 @@ public final class Glebe
 
     private void sport(Planting planting, GlebeGround ground, RandomGenerator random, List<Change> changes)
     {
-        var steadiness = planting.genome.expressed(Locus.STEADINESS);
+        var steadiness = acting(planting, ground).expressed(Locus.STEADINESS);
         double odds = switch (steadiness.kind())
         {
-            case WILD -> GlebeBalance.WILD_SPORT_ODDS;
+            case WILD, TEEMING -> GlebeBalance.WILD_SPORT_ODDS;
             case DRIFTING -> GlebeBalance.DRIFT_SPORT_ODDS;
             default -> 0;
         };
@@ -1441,11 +1505,13 @@ public final class Glebe
         }
         if (pressure != null)
             shaped.add(pressure);
-        // The same sport thrown again joins the one already standing
+        // The same sport thrown again joins the one already standing, which may have come to hide Teeming as it sprang
         var sport = pressure == null ? null : planted(planting.lineage, genome, shaped);
+        if (pressure != null && sport == null && genome.hidden(Locus.STEADINESS) != Allele.TEEMING)
+            sport = planted(planting.lineage, genome.hiding(Allele.TEEMING), shaped);
         if (sport == null)
         {
-            sport = new Planting(nextPlanting++, planting.lineage, genome, shaped, position);
+            sport = new Planting(nextPlanting++, planting.lineage, conceived(genome, planting.lineage, position, ground, random), shaped, position);
             plantings.put(sport.id, sport);
         }
         till(planting.id, position, Tilling.SPORTED);

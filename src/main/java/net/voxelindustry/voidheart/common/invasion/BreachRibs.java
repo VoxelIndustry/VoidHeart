@@ -16,9 +16,13 @@ import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.phys.AABB;
 import org.jspecify.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * Blows on a breach's ribs. They can't be mined: each blow harms the rib it lands on by the striker's weapon, and the breach answers it, its gorgers
- * turning on the striker, its cocoons hearing it and its pus clusters swelling. A rib harmed past its health breaks and falls, shedding bone.
+ * turning on the striker, its cocoons hearing it and its pus clusters swelling. A rib harmed past its health breaks and falls, shedding bone. One that
+ * only partly stands, still rising or regrowing when the breach was struck, takes blows too, fewer the less of it stands.
  */
 public final class BreachRibs
 {
@@ -37,7 +41,7 @@ public final class BreachRibs
     }
 
     /**
-     * The breach rib this block is part of, among the ribs it grew, broken ones regrowing included, or null.
+     * The breach rib this block is part of, among the ribs it grew, broken ones and the one rising included, or null.
      */
     public static @Nullable Hit ribAt(ServerLevel level, BlockPos pos)
     {
@@ -49,22 +53,78 @@ public final class BreachRibs
             int dx = pos.getX() - core.getX(), dy = pos.getY() - core.getY(), dz = pos.getZ() - core.getZ();
             if (Math.abs(dx) > SEARCH || Math.abs(dz) > SEARCH || dy < -2 || dy > SEARCH + 4)
                 continue;
-            int grown = Math.min(InvasionBalance.RIBS, breach.ribs() + 1);
-            // A block two ribs share goes to the one still standing, so a blow on it isn't spent on a fallen rib
-            int fallen = -1;
+            int grown = mayStand(breach);
+            // A block two ribs share goes to the one that stands whole, then to the one rising, so a blow on it isn't spent on a fallen rib
+            int partial = -1;
             for (int rib = 0; rib < grown; rib++)
             {
                 if (!BreachShapes.inRib(breach, rib, dx, dy, dz))
                     continue;
-                if (!breach.siege().isBroken(rib))
+                if (isWhole(breach, rib))
                     return new Hit(breach, rib);
-                if (fallen < 0)
-                    fallen = rib;
+                if (partial < 0 || rib == breach.ribs() && breach.ribBlocks() > 0)
+                    partial = rib;
             }
-            if (fallen >= 0)
-                return new Hit(breach, fallen);
+            if (partial >= 0)
+                return new Hit(breach, partial);
         }
         return null;
+    }
+
+    /**
+     * How many ribs may stand, whole or in part: those grown, and the next one rising while it may grow another. Once it has grown all it may, what
+     * stands where the next would rise is its spire's.
+     */
+    static int mayStand(Breach breach)
+    {
+        return breach.ribs() < breach.siege().maxRibs() ? breach.ribs() + 1 : breach.ribs();
+    }
+
+    /**
+     * Whether a rib has grown and isn't broken. What stands of any other is one rising or regrowing.
+     */
+    private static boolean isWhole(Breach breach, int rib)
+    {
+        return rib < breach.ribs() && !breach.siege().isBroken(rib);
+    }
+
+    /**
+     * Whether a rib stands, whole or in part, so blows can bring it down.
+     */
+    static boolean stands(ServerLevel level, Breach breach, int rib)
+    {
+        return isWhole(breach, rib) || !standing(level, breach, rib).isEmpty();
+    }
+
+    /**
+     * The blocks of a rib standing over its mound, without those another rib holds: neighbouring ribs can cross near their tips.
+     */
+    private static List<BlockPos> standing(ServerLevel level, Breach breach, int rib)
+    {
+        var standing = new ArrayList<BlockPos>();
+        for (var block : BreachShapes.rib(breach, rib))
+        {
+            if (block.part() == RibPlan.Part.MOUND)
+                continue;
+            var at = breach.core().offset(block.dx(), block.dy(), block.dz());
+            if (!level.isLoaded(at))
+                continue;
+            var state = level.getBlockState(at);
+            if ((state.is(InvasionContent.RIB_BONE) || state.is(InvasionContent.RIB_SINEW)) && !heldByOther(breach, rib, block))
+                standing.add(at);
+        }
+        return standing;
+    }
+
+    /**
+     * How much harm brings a rib down: all its health if it stands whole, else as much of it as stands.
+     */
+    private static float health(ServerLevel level, Breach breach, int rib)
+    {
+        if (isWhole(breach, rib))
+            return InvasionBalance.RIB_HEALTH;
+        int planned = (int) BreachShapes.rib(breach, rib).stream().filter(block -> block.part() != RibPlan.Part.MOUND).count();
+        return BreachClosing.partialHealth(standing(level, breach, rib).size(), planned);
     }
 
     /**
@@ -94,7 +154,7 @@ public final class BreachRibs
         level.playSound(null, pos, SoundEvents.WARDEN_HURT, SoundSource.HOSTILE, 0.5F, 0.4F + level.getRandom().nextFloat() * 0.2F);
 
         answer(level, breach, pos, player);
-        if (hit.rib() < breach.ribs() && siege.harm(hit.rib(), damage))
+        if (siege.harm(hit.rib(), damage, health(level, breach, hit.rib())))
             collapse(level, breach, hit.rib());
     }
 
@@ -116,7 +176,7 @@ public final class BreachRibs
                         0.1);
             level.playSound(null, at, SoundType.BONE_BLOCK.getHitSound(), SoundSource.BLOCKS, 1.2F, 0.5F);
         }
-        if (siege.harm(rib, damage))
+        if (siege.harm(rib, damage, InvasionBalance.RIB_HEALTH))
             collapse(level, breach, rib);
     }
 
@@ -163,16 +223,20 @@ public final class BreachRibs
 
     /**
      * Breaks a rib: it falls, its bone shedding bones, and it stays down until the breach is left alone long enough to regrow it. Its mound of flesh stays,
-     * but its tether, over water, gives way.
+     * but its tether, over water, gives way. One that only partly stands falls the same way, and rises or regrows from its root.
      */
     public static void collapse(ServerLevel level, Breach breach, int rib)
     {
+        if (rib < 0 || rib >= mayStand(breach))
+            return;
         var siege = breach.siege();
-        if (!siege.isBroken(rib))
+        boolean whole = isWhole(breach, rib);
+        if (rib < breach.ribs())
+            siege.breakRib(rib);
+        else
         {
-            siege.harm(rib, InvasionBalance.RIB_HEALTH);
-            if (!siege.isBroken(rib))
-                return;
+            siege.clearHarm(rib);
+            breach.setRibBlocks(0);
         }
         siege.stir(level.getGameTime());
         // The regrowing count belongs to the lowest broken rib, which may now be this one: start it over, as relaying a block that stands does nothing
@@ -182,19 +246,9 @@ public final class BreachRibs
         var core = breach.core();
         var random = level.getRandom();
         int shown = 0;
-        for (var block : BreachShapes.rib(breach, rib))
+        for (var at : standing(level, breach, rib))
         {
-            if (block.part() == RibPlan.Part.MOUND)
-                continue;
-            var at = core.offset(block.dx(), block.dy(), block.dz());
-            if (!level.isLoaded(at))
-                continue;
             var state = level.getBlockState(at);
-            if (!state.is(InvasionContent.RIB_BONE) && !state.is(InvasionContent.RIB_SINEW))
-                continue;
-            // Neighbouring ribs can cross near their tips: a block another standing rib holds stays with it
-            if (heldByOther(breach, rib, block))
-                continue;
             level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
             if (state.is(InvasionContent.RIB_BONE) && random.nextFloat() < InvasionBalance.RIB_BONE_DROP)
                 Block.popResource(level, at, new ItemStack(Items.BONE));
@@ -206,7 +260,7 @@ public final class BreachRibs
         BreachTethers.dropRib(level, breach, rib);
         level.playSound(null, core, SoundType.BONE_BLOCK.getBreakSound(), SoundSource.HOSTILE, 3F, 0.5F);
         level.playSound(null, core, SoundEvents.WARDEN_DEATH, SoundSource.HOSTILE, 2F, 0.6F);
-        if (BreachClosing.allDown(breach.ribs(), siege.brokenMask()))
+        if (whole && BreachClosing.allDown(breach.ribs(), siege.brokenMask()))
             BreachWarnings.tellNear(level, core, BreachWarnings.BARED_KEY);
     }
 
@@ -217,6 +271,18 @@ public final class BreachRibs
             if (other != fallen && !breach.siege().isBroken(other) && BreachShapes.inRib(breach, other, block.dx(), block.dy(), block.dz()))
                 return true;
         }
-        return false;
+        return fallen != breach.ribs() && laidByRising(breach, block.dx(), block.dy(), block.dz());
+    }
+
+    /**
+     * Whether the rib now rising has already laid this block. It never lays one twice, so another rib's fall must leave it.
+     */
+    static boolean laidByRising(Breach breach, int dx, int dy, int dz)
+    {
+        int rising = breach.ribs();
+        if (breach.ribBlocks() <= 0 || rising >= mayStand(breach) || !BreachShapes.inRib(breach, rising, dx, dy, dz))
+            return false;
+        return BreachShapes.rib(breach, rising).stream().limit(breach.ribBlocks())
+                .anyMatch(block -> block.dx() == dx && block.dy() == dy && block.dz() == dz);
     }
 }

@@ -1,0 +1,30 @@
+{
+  "parent": "voidheart:monstrance",
+  "criteria": {
+    "espalier": {
+      "conditions": {
+        "milestone": "espalier_felled"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.espalier.description"
+    },
+    "hidden": true,
+    "icon": {
+      "id": "voidheart:trellis"
+    },
+    "title": {
+      "translate": "advancements.voidheart.espalier.title"
+    }
+  },
+  "requirements": [
+    [
+      "espalier"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

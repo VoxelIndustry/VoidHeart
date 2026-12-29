@@ -154,7 +154,8 @@ public class GlebeCellProvider implements IBlockComponentProvider
                     tag.putBoolean(SPORT, glebe.isSport(planting));
                     if (!planting.shaped().isEmpty())
                         tag.putString(SHAPED, planting.shaped().stream().distinct().map(Pressure::id).collect(java.util.stream.Collectors.joining(" ")));
-                    var leans = planting.genome().expressed(Locus.STEADINESS) == Allele.FIXED ? java.util.List.<Pressure>of()
+                    var steadiness = planting.genome().expressed(Locus.STEADINESS);
+                    var leans = steadiness == Allele.FIXED || steadiness == Allele.BARREN ? java.util.List.<Pressure>of()
                                 : GlebeState.get(level).pressures(level, accessor.getPosition());
                     if (!leans.isEmpty())
                         tag.putString(LEANS, leans.stream().map(pressure -> pressure.asks(planting.genome()).name()).collect(java.util.stream.Collectors.joining(" ")));

@@ -19,6 +19,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.render.VoidHeartPipelines;
 import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.invasion.keep.KeepBalance;
 import net.voxelindustry.voidheart.common.invasion.keep.KeepHold;
@@ -43,13 +44,13 @@ public class KeepTearRender implements BlockEntityRenderer<KeepTearTile, KeepTea
 {
     private static final Identifier IRON_TEXTURE = Identifier.fromNamespaceAndPath(MODID, "textures/block/atelier/prop/iron.png");
 
-    private static final RenderPipeline PIPELINE = RenderPipeline.builder(RenderPipelines.ENTITY_NO_LIGHTMAP_SNIPPET)
+    private static final RenderPipeline PIPELINE = VoidHeartPipelines.register(RenderPipeline.builder(RenderPipelines.ENTITY_NO_LIGHTMAP_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/keep_tear"))
             .withVertexShader(Identifier.fromNamespaceAndPath(MODID, "core/keep_tear"))
             .withFragmentShader(Identifier.fromNamespaceAndPath(MODID, "core/keep_tear"))
             .withColorTargetState(ColorTargetState.DEFAULT)
             .withCull(false)
-            .build();
+            .build());
 
     private static final RenderType SLIT = RenderType.create(MODID + "_keep_tear",
             RenderSetup.builder(PIPELINE).withTexture("Sampler0", IRON_TEXTURE).createRenderSetup());

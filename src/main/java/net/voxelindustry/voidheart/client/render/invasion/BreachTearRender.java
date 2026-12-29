@@ -16,6 +16,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.render.VoidHeartPipelines;
 import net.voxelindustry.voidheart.common.invasion.Breach;
 import net.voxelindustry.voidheart.common.invasion.BreachClosing;
 import net.voxelindustry.voidheart.common.invasion.BreachCoreTile;
@@ -34,13 +35,13 @@ public class BreachTearRender implements BlockEntityRenderer<BreachCoreTile, Bre
 {
     private static final Identifier WALL_TEXTURE = Identifier.fromNamespaceAndPath(MODID, "textures/block/vile_flesh_0.png");
 
-    private static final RenderPipeline PIPELINE = RenderPipeline.builder(RenderPipelines.ENTITY_NO_LIGHTMAP_SNIPPET)
+    private static final RenderPipeline PIPELINE = VoidHeartPipelines.register(RenderPipeline.builder(RenderPipelines.ENTITY_NO_LIGHTMAP_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/breach_tear"))
             .withVertexShader(Identifier.fromNamespaceAndPath(MODID, "core/breach_tear"))
             .withFragmentShader(Identifier.fromNamespaceAndPath(MODID, "core/breach_tear"))
             .withColorTargetState(ColorTargetState.DEFAULT)
             .withCull(false)
-            .build();
+            .build());
 
     private static final RenderType TEAR = RenderType.create(MODID + "_breach_tear",
             RenderSetup.builder(PIPELINE).withTexture("Sampler0", WALL_TEXTURE).createRenderSetup());

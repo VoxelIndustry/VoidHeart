@@ -53,8 +53,12 @@ public final class GlebeCommands
                 .then(literal("grow")
                         .then(argument("steps", IntegerArgumentType.integer(1, 2000)).executes(context ->
                                 grow(context, IntegerArgumentType.getInteger(context, "steps")))))
-                .then(literal("scion").executes(context -> scion(context, false))
-                        .then(literal("wild").executes(context -> scion(context, true))))
+                .then(literal("scion").executes(context -> scion(context, WildStock.PLAIN))
+                        .then(literal("wild").executes(context -> scion(context,
+                                WildStock.cut(new SplittableRandom(context.getSource().getLevel().getRandom().nextLong())))))
+                        .then(literal("barren").executes(context -> scion(context, WildStock.PLAIN.bent(Allele.BARREN))))
+                        .then(literal("teeming").executes(context -> scion(context, WildStock.PLAIN.bent(Allele.TEEMING)))
+                                .then(literal("hidden").executes(context -> scion(context, WildStock.PLAIN.hiding(Allele.TEEMING))))))
                 .then(literal("weed").executes(GlebeCommands::weed).then(literal("charged").executes(GlebeCommands::chargedWeed)))
                 .then(literal("hedge").executes(GlebeCommands::hedge))
                 .then(sports())
@@ -212,10 +216,9 @@ public final class GlebeCommands
         return changed;
     }
 
-    private static int scion(CommandContext<CommandSourceStack> context, boolean wild) throws CommandSyntaxException
+    private static int scion(CommandContext<CommandSourceStack> context, Genome genome) throws CommandSyntaxException
     {
         var player = context.getSource().getPlayerOrException();
-        var genome = wild ? WildStock.cut(new SplittableRandom(player.getRandom().nextLong())) : WildStock.PLAIN;
         give(player, ScionItem.of(genome));
         context.getSource().sendSuccess(() -> Component.literal("Gave a scion of " + genome), false);
         return 1;

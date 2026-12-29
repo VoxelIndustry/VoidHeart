@@ -150,6 +150,20 @@ public class BlockTagsProvider extends FabricTagsProvider.BlockTagsProvider
                 walls.add(family.get(Variant.WALL).builtInRegistryHolder().key());
         });
 
+        // What a Suitor carries the pollen of: what somebody grows or a land is known by, no grass
+        builder(net.voxelindustry.voidheart.common.invasion.overgrowth.Suitors.POLLEN)
+                .addOptionalTag(BlockTags.FLOWERS)
+                .addOptionalTag(BlockTags.SAPLINGS)
+                .addOptionalTag(BlockTags.LEAVES)
+                .addOptionalTag(BlockTags.CROPS)
+                .addOptionalTag(BlockTags.BEE_GROWABLES)
+                .add(Blocks.CACTUS.builtInRegistryHolder().key())
+                .add(Blocks.SUGAR_CANE.builtInRegistryHolder().key())
+                .add(Blocks.BAMBOO.builtInRegistryHolder().key())
+                .add(Blocks.PUMPKIN.builtInRegistryHolder().key())
+                .add(Blocks.MELON.builtInRegistryHolder().key())
+                .add(Blocks.LILY_PAD.builtInRegistryHolder().key());
+
         var aspectStillness = builder(VoidHeartTags.ASPECT_STILLNESS_TAG)
                 .setReplace(false);
         aspectStillness.add(Blocks.WATER.builtInRegistryHolder().key());
@@ -187,6 +201,8 @@ public class BlockTagsProvider extends FabricTagsProvider.BlockTagsProvider
             glebeGround.add(block.builtInRegistryHolder().key());
         // Soil still, whatever runs through it, so what a root feeds can grow over it
         glebeGround.add(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_ROOT.builtInRegistryHolder().key());
+        // So that the field under a crop it took is a field still once it goes
+        builder(BlockTags.MAINTAINS_FARMLAND).setReplace(false).add(net.voxelindustry.voidheart.common.invasion.overgrowth.Verdures.VERDURE.builtInRegistryHolder().key());
         var earthGround = builder(VoidHeartTags.EARTH_GROUND);
         var masonry = java.util.regex.Pattern.compile("voidstone|rock|ashlar|flagstone|concrete|marble|sandstone|stone|brick|tile|plaster");
         var notGround = java.util.regex.Pattern.compile("bookshelf|creative|lamp|glass|door|ore$|button|pressure|ley_stone$|tally_stone|mosaic");

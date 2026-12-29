@@ -3,6 +3,8 @@ package net.voxelindustry.voidheart.client.render.mob;
 import net.fabricmc.fabric.api.client.rendering.v1.FabricRenderState;
 import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.voxelindustry.voidheart.client.render.overgrowth.ChangelingBudModel;
+import net.voxelindustry.voidheart.client.render.overgrowth.ChangelingLayer;
 import net.voxelindustry.voidheart.client.render.blight.HarvestWraithRender;
 import net.voxelindustry.voidheart.client.render.blight.ThrownBlightSpearRender;
 import net.voxelindustry.voidheart.client.render.blight.EclipseBoltRender;
@@ -155,6 +157,7 @@ public final class VoidMobRenderers
         ModelLayerRegistry.registerModelLayer(PendulumModel.LAYER, PendulumModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(PendulumModel.WINCH, PendulumModel::createWinchLayer);
         ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.render.atelier.KernacianMessModel.LAYER, net.voxelindustry.voidheart.client.render.atelier.KernacianMessModel::createBodyLayer);
+        ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.render.atelier.AtelierGunModel.LAYER, net.voxelindustry.voidheart.client.render.atelier.AtelierGunModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.render.atelier.MessWreckModel.BULWARK, net.voxelindustry.voidheart.client.render.atelier.MessWreckModel::createBulwark);
         ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.render.atelier.MessWreckModel.SAPPER, net.voxelindustry.voidheart.client.render.atelier.MessWreckModel::createSapper);
         ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.render.atelier.MessWreckModel.BOMBARD, net.voxelindustry.voidheart.client.render.atelier.MessWreckModel::createBombard);
@@ -266,6 +269,18 @@ public final class VoidMobRenderers
         EntityRenderers.register(net.voxelindustry.voidheart.common.invasion.InvasionContent.COCOON, CocoonRender::new);
         EntityRenderers.register(net.voxelindustry.voidheart.common.invasion.InvasionContent.TENTACLE_VALVE, ValveRender::new);
         EntityRenderers.register(net.voxelindustry.voidheart.common.invasion.InvasionContent.BILE_TENTACLE, BileTentacleRender::new);
+        EntityRenderers.register(net.voxelindustry.voidheart.common.invasion.InvasionContent.GARDEN_BUD, net.voxelindustry.voidheart.client.render.overgrowth.GardenBudRender::new);
+        EntityRenderers.register(net.voxelindustry.voidheart.common.invasion.InvasionContent.GARDEN_BUD_HEAD, net.minecraft.client.renderer.entity.NoopRenderer::new);
+        EntityRenderers.register(net.voxelindustry.voidheart.common.invasion.InvasionContent.MONSTRANCE, net.voxelindustry.voidheart.client.render.overgrowth.MonstranceRender::new);
+        net.voxelindustry.voidheart.client.render.overgrowth.MonstranceRender.register();
+        EntityRenderers.register(net.voxelindustry.voidheart.common.invasion.InvasionContent.SUITOR, net.voxelindustry.voidheart.client.render.overgrowth.SuitorRender::new);
+        EntityRenderers.register(net.voxelindustry.voidheart.common.invasion.InvasionContent.SLEEPER_POD, net.voxelindustry.voidheart.client.render.overgrowth.SleeperPodRender::new);
+        EntityRenderers.register(net.voxelindustry.voidheart.common.invasion.InvasionContent.BARREN_GRAFT, net.voxelindustry.voidheart.client.render.overgrowth.BarrenGraftRender::new);
+        EntityRenderers.register(VoidHeartEntities.NUNCIO, net.voxelindustry.voidheart.client.render.overgrowth.NuncioRender::new);
+        EntityRenderers.register(net.voxelindustry.voidheart.common.invasion.InvasionContent.NUNCIO_EGG, net.voxelindustry.voidheart.client.render.overgrowth.NuncioEggRender::new);
+        EntityRenderers.register(net.voxelindustry.voidheart.common.invasion.InvasionContent.RUNNER, net.voxelindustry.voidheart.client.render.overgrowth.RunnerRender::new);
+        EntityRenderers.register(net.voxelindustry.voidheart.common.invasion.InvasionContent.DAUGHTER_FLOWER, net.voxelindustry.voidheart.client.render.overgrowth.DaughterFlowerRender::new);
+        EntityRenderers.register(net.voxelindustry.voidheart.common.invasion.InvasionContent.ESPALIER, net.voxelindustry.voidheart.client.render.overgrowth.EspalierRender::new);
         EntityRenderers.register(net.voxelindustry.voidheart.common.invasion.InvasionContent.SPREADER, SpreaderRender::new);
         EntityRenderers.register(VoidHeartEntities.DULLAHAN, DullahanRender::new);
         EntityRenderers.register(VoidHeartEntities.MALEFICENT_WISP, MaleficentWispRender::new);
@@ -290,6 +305,7 @@ public final class VoidMobRenderers
         EntityRenderers.register(VoidHeartEntities.ARMORED_CONVOY, ArmoredConvoyRender::new);
         EntityRenderers.register(net.voxelindustry.voidheart.common.content.underway.UnderwayTools.JAMMING_SPOOL_ENTITY, net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
         EntityRenderers.register(VoidHeartEntities.KERNACIAN_MESS, net.voxelindustry.voidheart.client.render.atelier.KernacianMessRender::new);
+        EntityRenderers.register(VoidHeartEntities.ATELIER_GUN, net.voxelindustry.voidheart.client.render.atelier.AtelierGunRender::new);
         EntityRenderers.register(VoidHeartEntities.TREANT, TreantRender::new);
         EntityRenderers.register(VoidHeartEntities.MARIONETTE_SOLDIER,
                 context -> new MarionetteRender<>(context, MarionetteSoldierModel.LAYER, MarionetteSoldierModel::new, "marionette_soldier", 0.4F));
@@ -331,8 +347,12 @@ public final class VoidMobRenderers
         EntityRenderers.register(net.voxelindustry.voidheart.common.content.trawler.TrawlerContent.SET_ANCHOR, net.voxelindustry.voidheart.client.render.TrawlAnchorRender::new);
         UnderwaySecurityRenderers.register();
 
+        ModelLayerRegistry.registerModelLayer(ChangelingBudModel.LAYER, ChangelingBudModel::createBodyLayer);
         LivingEntityRenderLayerRegistrationCallback.EVENT.register((type, renderer, helper, context) ->
         {
+            var changeling = ChangelingLayer.of(type, renderer, context.bakeLayer(ChangelingBudModel.LAYER), context.getModelSet());
+            if (changeling != null)
+                helper.register(changeling);
             if (renderer instanceof AvatarRenderer<?> avatar)
             {
                 helper.register(new BarnacleGrowthLayer(avatar, context.bakeLayer(BarnacleGrowthModel.LAYER)));

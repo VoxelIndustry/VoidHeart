@@ -13147,6 +13147,1222 @@
       }
     ]
   },
+  "block.glebe.leans": {
+    "subtitle": "subtitles.voidheart.block.glebe.leans",
+    "sounds": [
+      {
+        "name": "minecraft:block.azalea_leaves.step",
+        "type": "event",
+        "volume": 0.9,
+        "pitch": 0.7
+      },
+      {
+        "name": "minecraft:block.cave_vines.step",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:block.big_dripleaf.tilt_down",
+        "type": "event",
+        "volume": 0.4,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.garden_bud.breaks": {
+    "subtitle": "subtitles.voidheart.entity.garden_bud.breaks",
+    "sounds": [
+      {
+        "name": "minecraft:block.rooted_dirt.break",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:block.roots.break",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.garden_bud.swells": {
+    "subtitle": "subtitles.voidheart.entity.garden_bud.swells",
+    "sounds": [
+      {
+        "name": "minecraft:block.big_dripleaf.tilt_down",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 0.4
+      },
+      {
+        "name": "minecraft:block.bamboo_wood.step",
+        "type": "event",
+        "volume": 0.9,
+        "pitch": 0.4
+      },
+      {
+        "name": "minecraft:block.big_dripleaf.tilt_up",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 0.4
+      }
+    ]
+  },
+  "entity.garden_bud.cut": {
+    "subtitle": "subtitles.voidheart.entity.garden_bud.cut",
+    "sounds": [
+      {
+        "name": "minecraft:block.big_dripleaf.break",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.4
+      },
+      {
+        "name": "minecraft:block.bamboo.break",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.monstrance.tears": {
+    "subtitle": "subtitles.voidheart.entity.monstrance.tears",
+    "sounds": [
+      {
+        "name": "minecraft:block.big_dripleaf.break",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.35
+      },
+      {
+        "name": "minecraft:item.crop.plant",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:block.roots.break",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.4
+      }
+    ]
+  },
+  "entity.monstrance.unfurls": {
+    "subtitle": "subtitles.voidheart.entity.monstrance.unfurls",
+    "sounds": [
+      {
+        "name": "minecraft:block.big_dripleaf.tilt_up",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.55
+      },
+      {
+        "name": "minecraft:block.hanging_roots.step",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.monstrance.looks": {
+    "subtitle": "subtitles.voidheart.entity.monstrance.looks",
+    "sounds": [
+      {
+        "name": "minecraft:entity.sniffer.idle",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 0.4
+      },
+      {
+        "name": "minecraft:block.honey_block.slide",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.45
+      }
+    ]
+  },
+  "entity.monstrance.flinches": {
+    "subtitle": "subtitles.voidheart.entity.monstrance.flinches",
+    "sounds": [
+      {
+        "name": "minecraft:block.big_dripleaf.tilt_down",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.8
+      },
+      {
+        "name": "minecraft:block.honey_block.break",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.monstrance.knits": {
+    "subtitle": "subtitles.voidheart.entity.monstrance.knits",
+    "sounds": [
+      {
+        "name": "minecraft:block.tripwire.attach",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:item.lead.tied",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:block.amethyst_block.chime",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.monstrance.shuts": {
+    "subtitle": "subtitles.voidheart.entity.monstrance.shuts",
+    "sounds": [
+      {
+        "name": "minecraft:item.lead.tied",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.4
+      },
+      {
+        "name": "minecraft:block.big_dripleaf.tilt_down",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.3
+      },
+      {
+        "name": "minecraft:block.amethyst_block.resonate",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.monstrance.sheds": {
+    "subtitle": "subtitles.voidheart.entity.monstrance.sheds",
+    "sounds": [
+      {
+        "name": "minecraft:block.big_dripleaf.fall",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.7
+      },
+      {
+        "name": "minecraft:block.cherry_leaves.break",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.monstrance.dries": {
+    "subtitle": "subtitles.voidheart.entity.monstrance.dries",
+    "sounds": [
+      {
+        "name": "minecraft:block.bamboo_wood.hit",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.4
+      },
+      {
+        "name": "minecraft:block.hanging_roots.break",
+        "type": "event",
+        "volume": 0.9,
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.monstrance.crumbles": {
+    "subtitle": "subtitles.voidheart.entity.monstrance.crumbles",
+    "sounds": [
+      {
+        "name": "minecraft:block.bamboo_wood.break",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:block.azalea_leaves.break",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:block.gravel.break",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "block.verdure.turns": {
+    "subtitle": "subtitles.voidheart.block.verdure.turns",
+    "sounds": [
+      {
+        "name": "minecraft:block.azalea_leaves.step",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:block.cherry_leaves.fall",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.barren_graft.set": {
+    "subtitle": "subtitles.voidheart.entity.barren_graft.set",
+    "sounds": [
+      {
+        "name": "minecraft:block.cave_vines.break",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:item.lead.tied",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.7
+      },
+      {
+        "name": "minecraft:block.wood.break",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 0.7
+      }
+    ]
+  },
+  "entity.barren_graft.struck": {
+    "subtitle": "subtitles.voidheart.entity.barren_graft.struck",
+    "sounds": [
+      {
+        "name": "minecraft:block.cherry_wood.hit",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.7
+      },
+      {
+        "name": "minecraft:block.cave_vines.break",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 0.9
+      }
+    ]
+  },
+  "entity.barren_graft.takes": {
+    "subtitle": "subtitles.voidheart.entity.barren_graft.takes",
+    "sounds": [
+      {
+        "name": "minecraft:block.sand.place",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.4
+      },
+      {
+        "name": "minecraft:block.big_dripleaf.tilt_down",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.35
+      },
+      {
+        "name": "minecraft:entity.sniffer.death",
+        "type": "event",
+        "volume": 0.5,
+        "pitch": 0.45
+      }
+    ]
+  },
+  "entity.barren_graft.lost": {
+    "subtitle": "subtitles.voidheart.entity.barren_graft.lost",
+    "sounds": [
+      {
+        "name": "minecraft:block.wood.break",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:item.lead.untied",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.8
+      },
+      {
+        "name": "minecraft:block.honey_block.break",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.suitor.flutters": {
+    "subtitle": "subtitles.voidheart.entity.suitor.flutters",
+    "sounds": [
+      {
+        "name": "minecraft:entity.phantom.flap",
+        "type": "event",
+        "volume": 0.35,
+        "pitch": 1.7
+      },
+      {
+        "name": "minecraft:entity.parrot.fly",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 0.75
+      }
+    ]
+  },
+  "entity.suitor.dusts": {
+    "subtitle": "subtitles.voidheart.entity.suitor.dusts",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_cluster.step",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 1.5
+      },
+      {
+        "name": "minecraft:block.amethyst_cluster.step",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 1.8
+      },
+      {
+        "name": "minecraft:block.sand.fall",
+        "type": "event",
+        "volume": 0.5,
+        "pitch": 1.7
+      }
+    ]
+  },
+  "entity.suitor.struck": {
+    "subtitle": "subtitles.voidheart.entity.suitor.struck",
+    "sounds": [
+      {
+        "name": "minecraft:block.azalea_leaves.break",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 1.3
+      },
+      {
+        "name": "minecraft:block.honey_block.hit",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 1.6
+      }
+    ]
+  },
+  "entity.suitor.falls": {
+    "subtitle": "subtitles.voidheart.entity.suitor.falls",
+    "sounds": [
+      {
+        "name": "minecraft:block.azalea_leaves.break",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.8
+      },
+      {
+        "name": "minecraft:block.flowering_azalea.break",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.7
+      }
+    ]
+  },
+  "entity.sleeper_pod.unfolds": {
+    "subtitle": "subtitles.voidheart.entity.sleeper_pod.unfolds",
+    "sounds": [
+      {
+        "name": "minecraft:block.big_dripleaf.tilt_up",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.8
+      },
+      {
+        "name": "minecraft:block.big_dripleaf.place",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.sleeper_pod.shuts": {
+    "subtitle": "subtitles.voidheart.entity.sleeper_pod.shuts",
+    "sounds": [
+      {
+        "name": "minecraft:block.big_dripleaf.tilt_down",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:block.honey_block.slide",
+        "type": "event",
+        "volume": 0.9,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.sleeper_pod.struck": {
+    "subtitle": "subtitles.voidheart.entity.sleeper_pod.struck",
+    "sounds": [
+      {
+        "name": "minecraft:block.big_dripleaf.hit",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.7
+      },
+      {
+        "name": "minecraft:block.azalea_leaves.hit",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.7
+      }
+    ]
+  },
+  "entity.sleeper_pod.parts": {
+    "subtitle": "subtitles.voidheart.entity.sleeper_pod.parts",
+    "sounds": [
+      {
+        "name": "minecraft:block.big_dripleaf.break",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:block.roots.break",
+        "type": "event",
+        "volume": 0.9,
+        "pitch": 0.7
+      }
+    ]
+  },
+  "entity.changeling.ambient": {
+    "subtitle": "subtitles.voidheart.entity.changeling.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:block.hanging_roots.step",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:block.bamboo_wood.step",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:block.azalea_leaves.step",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.changeling.rouse": {
+    "subtitle": "subtitles.voidheart.entity.changeling.rouse",
+    "sounds": [
+      {
+        "name": "minecraft:block.bamboo.place",
+        "type": "event",
+        "volume": 0.9,
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:block.big_dripleaf.tilt_down",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.changeling.strike": {
+    "subtitle": "subtitles.voidheart.entity.changeling.strike",
+    "sounds": [
+      {
+        "name": "minecraft:entity.fishing_bobber.throw",
+        "type": "event",
+        "volume": 0.9,
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:block.cave_vines.break",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.changeling.kneel": {
+    "subtitle": "subtitles.voidheart.entity.changeling.kneel",
+    "sounds": [
+      {
+        "name": "minecraft:block.big_dripleaf.break",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:block.hanging_roots.break",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.changeling.cut": {
+    "subtitle": "subtitles.voidheart.entity.changeling.cut",
+    "sounds": [
+      {
+        "name": "minecraft:block.bamboo.break",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.nuncio.comes": {
+    "subtitle": "subtitles.voidheart.entity.nuncio.comes",
+    "sounds": [
+      {
+        "name": "minecraft:block.big_dripleaf.tilt_up",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:entity.allay.ambient_without_item",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:block.moss.break",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.nuncio.ambient": {
+    "subtitle": "subtitles.voidheart.entity.nuncio.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:block.sniffer_egg.crack",
+        "type": "event",
+        "volume": 0.3,
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:entity.allay.ambient_without_item",
+        "type": "event",
+        "volume": 0.4,
+        "pitch": 0.55
+      }
+    ]
+  },
+  "entity.nuncio.drags": {
+    "subtitle": "subtitles.voidheart.entity.nuncio.drags",
+    "sounds": [
+      {
+        "name": "minecraft:block.moss_carpet.step",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:block.azalea_leaves.step",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 0.7
+      }
+    ]
+  },
+  "entity.nuncio.struck": {
+    "subtitle": "subtitles.voidheart.entity.nuncio.struck",
+    "sounds": [
+      {
+        "name": "minecraft:block.pink_petals.break",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:block.moss.hit",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.nuncio.lays": {
+    "subtitle": "subtitles.voidheart.entity.nuncio.lays",
+    "sounds": [
+      {
+        "name": "minecraft:block.sniffer_egg.plop",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.8
+      }
+    ]
+  },
+  "entity.nuncio.raises": {
+    "subtitle": "subtitles.voidheart.entity.nuncio.raises",
+    "sounds": [
+      {
+        "name": "minecraft:block.big_dripleaf.tilt_up",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.4
+      },
+      {
+        "name": "minecraft:block.bell.resonate",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 1.3
+      }
+    ]
+  },
+  "entity.nuncio.gives": {
+    "subtitle": "subtitles.voidheart.entity.nuncio.gives",
+    "sounds": [
+      {
+        "name": "minecraft:block.cave_vines.break",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.7
+      },
+      {
+        "name": "minecraft:block.sniffer_egg.plop",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.nuncio.bows": {
+    "subtitle": "subtitles.voidheart.entity.nuncio.bows",
+    "sounds": [
+      {
+        "name": "minecraft:block.moss.step",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.4
+      },
+      {
+        "name": "minecraft:entity.allay.item_given",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.nuncio.parts": {
+    "subtitle": "subtitles.voidheart.entity.nuncio.parts",
+    "sounds": [
+      {
+        "name": "minecraft:block.honey_block.break",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.7
+      },
+      {
+        "name": "minecraft:block.sniffer_egg.hatch",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 0.8
+      }
+    ]
+  },
+  "entity.nuncio.hatches": {
+    "subtitle": "subtitles.voidheart.entity.nuncio.hatches",
+    "sounds": [
+      {
+        "name": "minecraft:entity.turtle.egg_hatch",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.8
+      },
+      {
+        "name": "minecraft:block.sniffer_egg.hatch",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 1.1
+      }
+    ]
+  },
+  "entity.nuncio.egg_breaks": {
+    "subtitle": "subtitles.voidheart.entity.nuncio.egg_breaks",
+    "sounds": [
+      {
+        "name": "minecraft:entity.turtle.egg_break",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.7
+      },
+      {
+        "name": "minecraft:block.honey_block.break",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 1.2
+      }
+    ]
+  },
+  "entity.nuncio.crumbles": {
+    "subtitle": "subtitles.voidheart.entity.nuncio.crumbles",
+    "sounds": [
+      {
+        "name": "minecraft:block.moss_carpet.break",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.9
+      }
+    ]
+  },
+  "entity.nuncio.blesses": {
+    "subtitle": "subtitles.voidheart.entity.nuncio.blesses",
+    "sounds": [
+      {
+        "name": "minecraft:entity.allay.item_taken",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:block.candle.extinguish",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.nuncio.blessed": {
+    "subtitle": "subtitles.voidheart.entity.nuncio.blessed",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.chime",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:block.sniffer_egg.crack",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 1.2
+      }
+    ]
+  },
+  "entity.nuncio.spreads": {
+    "subtitle": "subtitles.voidheart.entity.nuncio.spreads",
+    "sounds": [
+      {
+        "name": "minecraft:block.big_dripleaf.tilt_down",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.nuncio.claps": {
+    "subtitle": "subtitles.voidheart.entity.nuncio.claps",
+    "sounds": [
+      {
+        "name": "minecraft:item.mace.smash_ground",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 1.2
+      },
+      {
+        "name": "minecraft:block.cherry_wood.break",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.nuncio.lobs": {
+    "subtitle": "subtitles.voidheart.entity.nuncio.lobs",
+    "sounds": [
+      {
+        "name": "minecraft:entity.egg.throw",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.nuncio.falls": {
+    "subtitle": "subtitles.voidheart.entity.nuncio.falls",
+    "sounds": [
+      {
+        "name": "minecraft:block.big_dripleaf.tilt_down",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.35
+      },
+      {
+        "name": "minecraft:block.azalea_leaves.fall",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:entity.allay.death",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.runner.throws": {
+    "subtitle": "subtitles.voidheart.entity.runner.throws",
+    "sounds": [
+      {
+        "name": "minecraft:block.hanging_roots.place",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:block.cave_vines.place",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:entity.llama.spit",
+        "type": "event",
+        "volume": 0.35,
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.runner.creeps": {
+    "subtitle": "subtitles.voidheart.entity.runner.creeps",
+    "sounds": [
+      {
+        "name": "minecraft:block.hanging_roots.step",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 0.8
+      },
+      {
+        "name": "minecraft:block.azalea_leaves.step",
+        "type": "event",
+        "volume": 0.4,
+        "pitch": 1.2
+      }
+    ]
+  },
+  "entity.runner.struck": {
+    "subtitle": "subtitles.voidheart.entity.runner.struck",
+    "sounds": [
+      {
+        "name": "minecraft:block.hanging_roots.hit",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.9
+      },
+      {
+        "name": "minecraft:block.cave_vines.break",
+        "type": "event",
+        "volume": 0.5,
+        "pitch": 1.1
+      }
+    ]
+  },
+  "entity.runner.cut": {
+    "subtitle": "subtitles.voidheart.entity.runner.cut",
+    "sounds": [
+      {
+        "name": "minecraft:entity.sheep.shear",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 0.7
+      },
+      {
+        "name": "minecraft:block.hanging_roots.break",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.daughter_flower.roots": {
+    "subtitle": "subtitles.voidheart.entity.daughter_flower.roots",
+    "sounds": [
+      {
+        "name": "minecraft:block.mangrove_roots.place",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:block.azalea.place",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 0.7
+      }
+    ]
+  },
+  "entity.daughter_flower.struck": {
+    "subtitle": "subtitles.voidheart.entity.daughter_flower.struck",
+    "sounds": [
+      {
+        "name": "minecraft:block.cherry_leaves.hit",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.8
+      },
+      {
+        "name": "minecraft:block.big_dripleaf.hit",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 0.8
+      }
+    ]
+  },
+  "entity.daughter_flower.peels": {
+    "subtitle": "subtitles.voidheart.entity.daughter_flower.peels",
+    "sounds": [
+      {
+        "name": "minecraft:block.big_dripleaf.break",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.7
+      },
+      {
+        "name": "minecraft:block.cherry_leaves.break",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.7
+      }
+    ]
+  },
+  "entity.daughter_flower.flattens": {
+    "subtitle": "subtitles.voidheart.entity.daughter_flower.flattens",
+    "sounds": [
+      {
+        "name": "minecraft:block.big_dripleaf.tilt_down",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 1.1
+      },
+      {
+        "name": "minecraft:block.azalea_leaves.place",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 0.7
+      }
+    ]
+  },
+  "entity.daughter_flower.snaps": {
+    "subtitle": "subtitles.voidheart.entity.daughter_flower.snaps",
+    "sounds": [
+      {
+        "name": "minecraft:block.big_dripleaf.tilt_up",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 1.3
+      },
+      {
+        "name": "minecraft:entity.evoker_fangs.attack",
+        "type": "event",
+        "volume": 0.5,
+        "pitch": 1.3
+      }
+    ]
+  },
+  "entity.daughter_flower.falls": {
+    "subtitle": "subtitles.voidheart.entity.daughter_flower.falls",
+    "sounds": [
+      {
+        "name": "minecraft:block.big_dripleaf.tilt_down",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:block.azalea_leaves.fall",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.7
+      }
+    ]
+  },
+  "entity.espalier.rises": {
+    "subtitle": "subtitles.voidheart.entity.espalier.rises",
+    "sounds": [
+      {
+        "name": "minecraft:block.hanging_roots.break",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:block.mangrove_roots.place",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:block.bamboo_wood.place",
+        "type": "event",
+        "volume": 0.9,
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.espalier.steps": {
+    "subtitle": "subtitles.voidheart.entity.espalier.steps",
+    "sounds": [
+      {
+        "name": "minecraft:block.mangrove_roots.step",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:block.hanging_roots.step",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.espalier.draws": {
+    "subtitle": "subtitles.voidheart.entity.espalier.draws",
+    "sounds": [
+      {
+        "name": "minecraft:block.wooden_trapdoor.open",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:block.bamboo_wood.place",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:block.big_dripleaf.tilt_down",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.espalier.strikes": {
+    "subtitle": "subtitles.voidheart.entity.espalier.strikes",
+    "sounds": [
+      {
+        "name": "minecraft:entity.fishing_bobber.throw",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:block.cherry_wood.break",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:block.azalea_leaves.break",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.espalier.struck": {
+    "subtitle": "subtitles.voidheart.entity.espalier.struck",
+    "sounds": [
+      {
+        "name": "minecraft:block.mangrove_roots.hit",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:block.wood.hit",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.espalier.falls": {
+    "subtitle": "subtitles.voidheart.entity.espalier.falls",
+    "sounds": [
+      {
+        "name": "minecraft:block.cherry_wood.break",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:block.mangrove_roots.break",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:block.wooden_door.close",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.shadow_flesh.dissolve": {
+    "subtitle": "subtitles.voidheart.entity.shadow_flesh.dissolve",
+    "sounds": [
+      {
+        "name": "minecraft:entity.breeze.slide",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.shadow_flesh.rush": {
+    "subtitle": "subtitles.voidheart.entity.shadow_flesh.rush",
+    "sounds": [
+      {
+        "name": "minecraft:item/elytra/elytra_loop",
+        "pitch": 0.6,
+        "volume": 0.5,
+        "stream": true
+      }
+    ]
+  },
+  "entity.shadow_flesh.gather": {
+    "subtitle": "subtitles.voidheart.entity.shadow_flesh.gather",
+    "sounds": [
+      {
+        "name": "minecraft:entity.breeze.inhale",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 0.7
+      }
+    ]
+  },
   "entity.kernacian_scorpion.step": {
     "subtitle": "subtitles.voidheart.entity.kernacian_scorpion.step",
     "sounds": [

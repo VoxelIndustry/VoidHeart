@@ -96,6 +96,7 @@ public class VoidHeartItems
     public static Item VOID_VEIN;
     public static Item VOID_MARROW;
     public static Item SKIN_OF_THE_VOID;
+    public static Item SHADOW_FLESH;
     public static Item[] AVENGING_REACH = new Item[4];
     public static Item IDEA_ABOUT_THE_VOID;
     public static Item SPARK_OF_UNDERSTANDING;
@@ -235,6 +236,7 @@ public class VoidHeartItems
         VOID_VEIN = registerItem("void_vein", properties -> new VoidGraftItem(properties, VoidGrafts.VEIN, "void_vein"));
         VOID_MARROW = registerItem("void_marrow", properties -> new VoidGraftItem(properties, VoidGrafts.MARROW, "void_marrow"));
         SKIN_OF_THE_VOID = registerItem("skin_of_the_void", properties -> new VoidGraftItem(properties, VoidGrafts.SKIN, "skin_of_the_void"));
+        SHADOW_FLESH = registerItem("shadow_flesh", net.voxelindustry.voidheart.common.content.shadowflesh.ShadowFleshItem::new);
         for (int arm = 0; arm < AVENGING_REACH.length; arm++)
         {
             int number = arm + 1;

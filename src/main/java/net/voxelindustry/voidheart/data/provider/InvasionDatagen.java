@@ -72,6 +72,8 @@ public final class InvasionDatagen
                 plainVariant(Identifier.fromNamespaceAndPath(MODID, "block/breach_core"))));
         generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(InvasionContent.KEEP_TEAR,
                 plainVariant(Identifier.fromNamespaceAndPath(MODID, "block/keep_tear"))));
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(InvasionContent.STEM_CUT,
+                plainVariant(Identifier.fromNamespaceAndPath(MODID, "block/stem_cut"))));
         generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(InvasionContent.OUTPOST_BEACON,
                 plainVariant(Identifier.fromNamespaceAndPath(MODID, "block/outpost_beacon"))));
         veins(generator);

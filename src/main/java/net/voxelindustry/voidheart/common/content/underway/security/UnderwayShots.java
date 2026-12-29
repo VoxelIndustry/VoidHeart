@@ -7,6 +7,8 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -130,9 +132,19 @@ public final class UnderwayShots
             return end;
         }
 
-        // The armour piercing type also passes shields, so a shield gets its say with an ordinary hit first
-        if (struck.applyItemBlocking(level, shooter.damageSources().mobAttack(shooter), damage) <= 0)
-            struck.hurtServer(level, shooter.damageSources().source(DAMAGE, shooter), damage);
+        strike(level, shooter, shooter, struck, DAMAGE, damage);
         return end;
+    }
+
+    /**
+     * Has a bullet of an armour piercing type strike a body, unless a shield raised toward the gun stops it.
+     *
+     * @param gun what fired it, which is the shooter itself unless it works guns that stand apart from it
+     */
+    public static void strike(ServerLevel level, LivingEntity shooter, Entity gun, LivingEntity struck, ResourceKey<DamageType> type, float damage)
+    {
+        // The armour piercing type also passes shields, so a shield gets its say with an ordinary hit first
+        if (struck.applyItemBlocking(level, shooter.damageSources().source(DamageTypes.MOB_ATTACK, gun, shooter), damage) <= 0)
+            struck.hurtServer(level, shooter.damageSources().source(type, gun, shooter), damage);
     }
 }

@@ -18,6 +18,7 @@ import net.voxelindustry.voidheart.client.render.state.AbominationRenderState;
 import net.voxelindustry.voidheart.client.render.state.CenturionRenderState;
 import net.voxelindustry.voidheart.client.render.state.LegionaryRenderState;
 import net.voxelindustry.voidheart.client.render.blight.FoldLook;
+import net.voxelindustry.voidheart.client.render.overgrowth.ChangelingLayer;
 import net.voxelindustry.voidheart.client.render.state.UnderwayKeyRenderState;
 import net.voxelindustry.voidheart.client.scene.Scene;
 import net.voxelindustry.voidheart.client.scene.SceneFrame;
@@ -174,6 +175,8 @@ final class SceneCreaturesRender
             state.setData(FoldLook.FOLDED, true);
             state.hasRedOverlay = false;
         }
+        if (shown.strain() != null)
+            ChangelingLayer.stage(shown.type(), state, shown.strain().graft(), shown.strain().ticks(), shown.age());
         strike(state, shown.strike());
     }
 

@@ -5,11 +5,13 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
+import net.voxelindustry.voidheart.VoidHeart;
 import net.voxelindustry.voidheart.common.content.covenant.Covenants;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.content.salt.SaltWard;
 import net.voxelindustry.voidheart.common.energy.fissure.VoidFissures;
 import net.voxelindustry.voidheart.common.energy.ley.LeyGrowers;
+import net.voxelindustry.voidheart.common.invasion.overgrowth.OvergrowthState;
 import net.voxelindustry.voidheart.common.ley.flow.LeyTopology;
 import org.jspecify.annotations.Nullable;
 
@@ -285,6 +287,25 @@ final class LevelGlebeGround implements GlebeGround
     {
         var owner = state.ownerOf(lineage);
         return owner == null || Knowledge.of(level.getServer(), owner).getCompleted().contains(GlebeStudies.SPORT);
+    }
+
+    @Override
+    public boolean dormant(long position)
+    {
+        return dormant(level, BlockPos.of(position));
+    }
+
+    /** Teeming lies dormant in a pocket, so none is a safe farm for it, and for good round where an overgrowth was closed. */
+    static boolean dormant(ServerLevel level, BlockPos at)
+    {
+        return level.dimension() == VoidHeart.VOID_WORLD_KEY || OvergrowthState.get(level).scarred(at);
+    }
+
+    /** Only in a garden somebody who has studied Sport planted. */
+    @Override
+    public boolean conceives(int lineage, long position)
+    {
+        return !dormant(position) && state.ownerOf(lineage) != null && shapes(lineage);
     }
 
     private int light(BlockPos pos)

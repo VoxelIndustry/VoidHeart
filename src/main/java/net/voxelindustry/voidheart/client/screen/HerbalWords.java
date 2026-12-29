@@ -13,6 +13,7 @@ import net.voxelindustry.voidheart.common.content.glebe.Harmony;
 import net.voxelindustry.voidheart.common.content.glebe.Locus;
 import net.voxelindustry.voidheart.common.content.glebe.herbal.Herbal;
 import net.voxelindustry.voidheart.common.content.glebe.herbal.Origin;
+import net.voxelindustry.voidheart.common.util.VoidVoice;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -35,7 +36,16 @@ final class HerbalWords
 
     static Component gene(Allele gene)
     {
-        return Component.translatable(gene.nameKey());
+        return Component.translatable(ClientHerbal.named(gene) ? gene.nameKey() : MODID + ".herbal.unnamed");
+    }
+
+    /** What was written by a strain that its gardener never wrote, or null for nothing. */
+    static @Nullable Component margin(Genome strain)
+    {
+        var note = ClientHerbal.get().margins().get(strain);
+        if (note == null)
+            return null;
+        return note.gene() == null ? VoidVoice.line(note.line().key()) : VoidVoice.line(note.line().key(), gene(note.gene()));
     }
 
     static Component locus(Locus locus)
@@ -133,6 +143,8 @@ final class HerbalWords
         var hidden = ClientHerbal.get().hidden(strain, locus, ClientHerbal.seesHidden());
         if (hidden.gene() == strain.expressed(locus))
             return Component.translatable(MODID + ".herbal.true");
+        if (hidden.gene() != null && !ClientHerbal.named(hidden.gene()))
+            return Component.translatable(MODID + ".herbal.hides_unnamed");
         if (hidden.gene() != null)
             return Component.translatable(MODID + ".herbal.hides", gene(hidden.gene()));
         if (hidden.sure())

@@ -1,7 +1,10 @@
 package net.voxelindustry.voidheart.common.content.glebe;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
@@ -45,7 +48,7 @@ public final class GlebeState extends SavedData
                          List<Glebe.Hedge> hedges, List<Poured> poured, List<Long> widenedAt, List<UUID> widenedTo, List<Long> odd,
                          List<SavedLarder> larders, List<Bowers.Saved> bowers)
     {
-        static final Codec<Saved> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+        static final MapCodec<Saved> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 Codec.INT.optionalFieldOf("next_planting", 0).forGetter(Saved::nextPlanting),
                 Codec.INT.optionalFieldOf("next_lineage", 0).forGetter(Saved::nextLineage),
                 GlebeCodecs.LINEAGE.listOf().optionalFieldOf("lineages", List.of()).forGetter(Saved::lineages),
@@ -65,7 +68,11 @@ public final class GlebeState extends SavedData
         ).apply(instance, Saved::new));
     }
 
-    public static final Codec<GlebeState> CODEC = Saved.CODEC.xmap(GlebeState::new, GlebeState::save);
+    /** One group of fields holds no more than what {@link Saved} does. */
+    public static final Codec<GlebeState> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+            Saved.CODEC.forGetter(GlebeState::save),
+            Leanings.Saved.CODEC.listOf().optionalFieldOf("leanings", List.of()).forGetter(state -> state.leanings.save())
+    ).apply(instance, GlebeState::new));
 
     public static final SavedDataType<GlebeState> TYPE = new SavedDataType<>(Identifier.fromNamespaceAndPath(MODID, "glebes"), GlebeState::new, CODEC, null);
 
@@ -109,6 +116,13 @@ public final class GlebeState extends SavedData
     private       boolean                      scheduled;
     /** What each chunk's cells show of their tempers, told to whoever sees them. */
     private final CellTempers.Ledger           tempers   = new CellTempers.Ledger();
+    /** The lids of each planting that has any, unsaved, and what the glebe's revision was when they were last worked out. */
+    private Int2ObjectMap<Lids>                lids      = Int2ObjectMaps.emptyMap();
+    private int                                gardensSeen = -1;
+    /** Every garden some of whose strains show Teeming, as last looked over. Unsaved. */
+    private List<TeemingGarden>                gardens   = List.of();
+    /** The gardens whose plants bow to a spot. */
+    private final Leanings                     leanings  = new Leanings();
 
     public GlebeState()
     {
@@ -120,17 +134,50 @@ public final class GlebeState extends SavedData
     {
         var cell = glebe.cell(position);
         var planting = cell == null ? null : glebe.planting(cell.planting());
-        tempers.note(position, planting == null ? null : planting.genome().expressed(Locus.TEMPER));
+        tempers.note(position, planting == null ? null : planting.genome().expressed(Locus.TEMPER), planting == null ? Lids.NONE : lidsOf(planting));
+    }
+
+    /** The lids on what a planting bears. */
+    public Lids lidsOf(Glebe.Planting planting)
+    {
+        return lids.getOrDefault(planting.id(), Lids.NONE);
+    }
+
+    /** Counts again how far along each garden is, and tells the cells of whichever plantings' lids changed for it. */
+    private void lookOverGardens(ServerLevel level, long now)
+    {
+        // A covenant joined or left changes a garden with nothing of the glebe changing
+        if (now % GlebeBalance.GARDEN_LOOKS != 0 || gardensSeen == glebe.revision() && now % (GlebeBalance.GARDEN_LOOKS * 30L) != 0)
+            return;
+        gardensSeen = glebe.revision();
+        var before = lids;
+        gardens = TeemingGarden.in(glebe, new LevelGlebeGround(level, this));
+        var bowed = leanings.save();
+        leanings.look(gardens, cell -> GardenWatch.spotOver(level, this, cell), now);
+        if (!leanings.save().equals(bowed))
+            setDirty();
+        lids = TeemingGarden.lidsOf(gardens);
+        if (lids.equals(before))
+            return;
+        for (var planting : glebe.standing())
+        {
+            if (lidsOf(planting) != before.getOrDefault(planting.id(), Lids.NONE))
+                for (long cell : planting.cells())
+                    noteTemper(cell);
+        }
     }
 
     /** A chunk that loads is told its cells' tempers again, which it never saves. */
     static void chunkLoaded(ServerLevel level, LevelChunk chunk)
     {
-        if (growsIn(level))
-            get(level).tempers.loaded(chunk.getPos().pack());
+        if (!growsIn(level))
+            return;
+        var state = get(level);
+        state.tempers.loaded(chunk.getPos().pack());
+        state.leanings.loaded(chunk.getPos().pack());
     }
 
-    private GlebeState(Saved saved)
+    private GlebeState(Saved saved, List<Leanings.Saved> leaned)
     {
         glebe = Glebe.restore(saved.nextPlanting(), saved.nextLineage(), saved.lineages(), saved.plantings(), saved.cells(), saved.hedges(),
                 saved.odd());
@@ -161,6 +208,7 @@ public final class GlebeState extends SavedData
         for (var larder : saved.larders())
             larders.put(larder.at(), new TrunkStorage(this, larder.holds()));
         bowers.restore(saved.bowers().stream().filter(bower -> trellises.containsKey(bower.at())).toList());
+        leanings.restore(leaned);
         // What was still to be laid when it was saved is laid from the model as it stands, so blocks and cells agree again
         for (long position : saved.unlaid())
             pending.add(reconciling(position));
@@ -216,6 +264,93 @@ public final class GlebeState extends SavedData
     GlebeVoidDraw voidDraw()
     {
         return voidDraw;
+    }
+
+    /** The spot the bowing garden nearest a place bows to, or null with none. */
+    public @Nullable BlockPos bowsTo(BlockPos near)
+    {
+        var spot = leanings.nearest(near.asLong());
+        return spot == null ? null : BlockPos.of(spot);
+    }
+
+    /** Has the garden nearest a place bow so many steps and stay so, for review. */
+    public void holdBowed(BlockPos near, int step)
+    {
+        leanings.hold(near.asLong(), step);
+        setDirty();
+    }
+
+    /** Has the garden nearest a place bow from upright of its own accord, as if it had been about to for so many ticks. */
+    public void freeBowed(ServerLevel level, BlockPos near, long ago)
+    {
+        leanings.free(near.asLong(), level.getGameTime(), ago);
+        setDirty();
+    }
+
+    /**
+     * A garden that has bowed as far as it goes.
+     *
+     * @param ripe    how many ripe cells of it show Teeming
+     * @param strains the strain of each of its three ripest lineages, the ripest first
+     */
+    public record Ready(BlockPos spot, int ripe, List<Genome> strains)
+    {
+    }
+
+    /** Every garden some of whose strains show Teeming, as it stood a moment ago. */
+    public List<TeemingGarden> teemingGardens()
+    {
+        return gardens;
+    }
+
+    /** The gardens that may bud. */
+    public List<Ready> gardensReady(ServerLevel level)
+    {
+        return leanings.bowed(level.getGameTime()).stream().map(bowed -> new Ready(BlockPos.of(bowed.spot()),
+                bowed.garden().teeming().stream().mapToInt(planting -> glebe.ripe(planting.id()).length).sum(), strains(bowed.garden()))).toList();
+    }
+
+    /** The strains of the garden that bows to a spot, as {@link Ready#strains}, or none where none does. */
+    public List<Genome> strainsAt(BlockPos spot)
+    {
+        var garden = leanings.bowingTo(spot.asLong());
+        return garden == null ? List.of() : strains(garden);
+    }
+
+    /** Whoever planted what shows Teeming in the garden that bows to a spot. */
+    public java.util.Set<UUID> plantersAt(BlockPos spot)
+    {
+        var garden = leanings.bowingTo(spot.asLong());
+        return garden == null ? java.util.Set.of() : garden.lineages().stream().map(this::ownerOf).filter(java.util.Objects::nonNull).collect(java.util.stream.Collectors.toSet());
+    }
+
+    private List<Genome> strains(TeemingGarden garden)
+    {
+        var ripest = new Int2ObjectOpenHashMap<Glebe.Planting>();
+        var ripe = new Int2ObjectOpenHashMap<Integer>();
+        for (var planting : garden.teeming())
+        {
+            int cells = glebe.ripe(planting.id()).length;
+            if (cells == 0)
+                continue;
+            var best = ripest.get(planting.lineage());
+            if (best == null || glebe.ripe(best.id()).length < cells)
+                ripest.put(planting.lineage(), planting);
+            ripe.merge(planting.lineage(), Integer.valueOf(cells), Integer::sum);
+        }
+        return ripest.values().stream().sorted(java.util.Comparator.comparing((Glebe.Planting planting) -> -ripe.get(planting.lineage())).thenComparing(Glebe.Planting::id))
+                .limit(Leanings.READY).map(Glebe.Planting::genome).toList();
+    }
+
+    /** Beats every cell showing Teeming down to a sprout in the garden that bows to a spot. */
+    public void setBackTeeming(ServerLevel level, BlockPos spot)
+    {
+        var garden = leanings.bowingTo(spot.asLong());
+        if (garden == null)
+            return;
+        for (var planting : garden.teeming())
+            for (long cell : planting.cells())
+                hew(level, BlockPos.of(cell));
     }
 
     /** What stands as a bower round this level's Trellises. */
@@ -358,7 +493,7 @@ public final class GlebeState extends SavedData
     /** Founds a planting, its first cell laid at once. */
     public Glebe.Planting plant(ServerLevel level, Genome genome, BlockPos pos, @Nullable UUID owner)
     {
-        var planting = glebe.plant(genome, pos.asLong());
+        var planting = glebe.plant(genome, pos.asLong(), (LevelGlebeGround.dormant(level, pos) ? genome.dormant() : genome).reach());
         if (owner != null)
             owners.put(planting.lineage(), owner);
         schedule.add(planting.id(), level.getGameTime());
@@ -659,6 +794,24 @@ public final class GlebeState extends SavedData
         return false;
     }
 
+    /**
+     * Whether a cell gives way to something growing over it from outside every glebe, by its rivalry against that one's as between two strains. One that does
+     * is forgotten, its block left to what took it. A strain that is itself among those given never holds.
+     */
+    public boolean yieldsTo(ServerLevel level, BlockPos pos, Genome invader, List<Genome> own)
+    {
+        long position = pos.asLong();
+        var cell = glebe.cell(position);
+        if (cell == null)
+            return true;
+        if (!own.contains(glebe.planting(cell.planting()).genome()) && random.nextDouble() >= glebe.invadeOdds(position, invader, new LevelGlebeGround(level, this)))
+            return false;
+        glebe.remove(position);
+        forgetGoneLineages();
+        setDirty();
+        return true;
+    }
+
     /** Forgets a cell whose block went, and looks again round it. A ripe one cut away leaves its mark on the ground. */
     public void lost(ServerLevel level, BlockPos pos)
     {
@@ -865,7 +1018,10 @@ public final class GlebeState extends SavedData
         long now = level.getGameTime();
         gatherTillages(level, now);
         bowers.tick(level, this, trellises.keySet());
+        lookOverGardens(level, now);
         tempers.tell(level);
+        if (GardenWatch.tick(level, leanings, now))
+            setDirty();
         if (glebe.isEmpty() && pending.isEmpty() && parked.isEmpty())
             return;
         if (!parked.isEmpty() && now % 20 == 0)
@@ -907,7 +1063,7 @@ public final class GlebeState extends SavedData
             var wanting = GlebeYields.pour(level, this, planting, ground).wanting();
             var filling = GlebeHarmonies.larder(level, this, planting, ground);
             voidDraw.refresh(level, glebe, planting, ground, filling.isEmpty() ? wanting : filling);
-            GlebeTempers.puff(level, this, planting);
+            GlebeTempers.puff(level, this, planting, ground);
             hedge(level, id, ground);
             for (long cell : glebe.reclaimers(id, ground, random::nextDouble))
                 reclaiming.add(cell);
@@ -976,7 +1132,7 @@ public final class GlebeState extends SavedData
     }
 
     /** Steps the plantings of these ids at once, for review. */
-    int grow(ServerLevel level, int steps, IntPredicate which)
+    public int grow(ServerLevel level, int steps, IntPredicate which)
     {
         var ground = new LevelGlebeGround(level, this);
         int changed;
@@ -1006,7 +1162,7 @@ public final class GlebeState extends SavedData
                 var changes = glebe.step(planting.id(), ground, random);
                 GlebeYields.pour(level, this, planting, ground);
                 GlebeHarmonies.larder(level, this, planting, ground);
-                GlebeTempers.puff(level, this, planting);
+                GlebeTempers.puff(level, this, planting, ground);
                 for (long cell : glebe.reclaimers(planting.id(), ground, random::nextDouble))
                     GlebeReclaiming.reclaim(level, this, cell);
                 GlebeYields.tend(level, this, planting, ground);

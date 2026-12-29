@@ -10,6 +10,7 @@ import com.mojang.renderpearl.api.pipeline.UniformType;
 import com.mojang.renderpearl.api.vertex.VertexFormat;
 import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.resources.Identifier;
+import net.voxelindustry.voidheart.client.render.VoidHeartPipelines;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
@@ -38,7 +39,7 @@ public final class HorizonPipeline
             .withUniform(DRAW_UNIFORM, UniformType.UNIFORM_BUFFER)
             .build();
 
-    public static final RenderPipeline PIPELINE = RenderPipeline.builder()
+    public static final RenderPipeline PIPELINE = VoidHeartPipelines.register(RenderPipeline.builder()
             .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/palatine_horizon"))
             .withBindGroupLayout(BindGroupLayouts.PROJECTION)
             .withBindGroupLayout(BINDINGS)
@@ -49,7 +50,7 @@ public final class HorizonPipeline
             .withDepthStencilState(DepthStencilState.DEFAULT)
             .withColorTargetState(ColorTargetState.DEFAULT)
             .withCull(false)
-            .build();
+            .build());
 
     private HorizonPipeline()
     {

@@ -11,6 +11,7 @@ import net.voxelindustry.voidheart.common.content.glebe.Genome;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeContent;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeStudies;
 import net.voxelindustry.voidheart.common.content.glebe.Harmony;
+import net.voxelindustry.voidheart.common.content.glebe.Locus;
 import net.voxelindustry.voidheart.common.content.glebe.ScionItem;
 import net.voxelindustry.voidheart.common.content.glebe.herbal.Herbal;
 import net.voxelindustry.voidheart.common.content.glebe.herbal.HerbalItem;
@@ -19,6 +20,7 @@ import net.voxelindustry.voidheart.common.content.glebe.herbal.Lookalikes;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -44,6 +46,8 @@ public final class ClientHerbal
     private static int revision;
     private static Lookalikes lookalikes = Lookalikes.NONE;
     private static int lookalikesAt = -1;
+    private static final Map<Locus, List<Allele>> genes = new EnumMap<>(Locus.class);
+    private static int genesAt = -1;
 
     private ClientHerbal()
     {
@@ -141,6 +145,23 @@ public final class ClientHerbal
             lookalikesAt = revision;
         }
         return lookalikes;
+    }
+
+    /** The genes of a locus the Herbal has a place for, worked out again once something was written. */
+    public static List<Allele> genes(Locus locus)
+    {
+        if (genesAt != revision)
+        {
+            genes.clear();
+            genesAt = revision;
+        }
+        return genes.computeIfAbsent(locus, any -> get().genes(locus));
+    }
+
+    /** Whether a gene goes by a name yet: one breeding never gives has none until a strain is seen to bear it, but for Barren, which its mutagen names. */
+    public static boolean named(Allele gene)
+    {
+        return gene.bred || gene == Allele.BARREN || get().met().containsKey(gene);
     }
 
     public static @Nullable String nameOf(Genome strain)

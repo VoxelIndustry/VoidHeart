@@ -104,6 +104,28 @@ class GlebeHedgeTest
                     .containsExactlyInAnyOrder(THORNS.expressed(locus), SNARES.expressed(locus));
     }
 
+    /** Two ripe strains of one planter side by side, three by three each, however the second would have grown. */
+    private static Glebe.Hedge beside(Genome second)
+    {
+        var bed = new Bed(6, 3);
+        bed.planters.put(0, "one");
+        bed.planters.put(1, "one");
+        var cells = new java.util.ArrayList<Glebe.SavedCell>();
+        for (int x = 0; x < 6; x++)
+            for (int z = 0; z < 3; z++)
+                cells.add(new Glebe.SavedCell(at(x, z), x < 3 ? 0 : 1, GlebeBalance.RIPE_STEPS));
+        var glebe = Glebe.restore(2, 2, List.of(new Glebe.SavedLineage(0, 256), new Glebe.SavedLineage(1, 256)),
+                List.of(new Glebe.SavedPlanting(0, 0, THORNS), new Glebe.SavedPlanting(1, 1, second)), cells);
+        return glebe.hedge(0, 0, bed, new SplittableRandom(1));
+    }
+
+    @Test
+    void aBarrenStrainRaisesNone()
+    {
+        assertThat(beside(SNARES)).isNotNull();
+        assertThat(beside(SNARES.bent(BARREN))).isNull();
+    }
+
     @Test
     void strangersKinAndTheSameStrainRaiseNone()
     {

@@ -34,6 +34,9 @@ import net.voxelindustry.voidheart.common.content.mob.DragoonAdaptation;
 import net.voxelindustry.voidheart.common.content.mob.KernacianDragoon;
 import net.voxelindustry.voidheart.common.content.armor.ArmorWear;
 import net.voxelindustry.voidheart.common.content.mob.MalignantBoulder;
+import net.voxelindustry.voidheart.common.content.rune.RuneAllies;
+import net.voxelindustry.voidheart.common.invasion.overgrowth.Blessing;
+import net.voxelindustry.voidheart.common.invasion.overgrowth.Changelings;
 import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
 import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
@@ -282,6 +285,9 @@ public final class ShieldingApparatus
             return false;
         if (other instanceof OwnableEntity ownable && ownable.getOwner() == player)
             return false;
+        // Nor what got up for somebody of their side out of a creature they had blessed
+        if (Blessing.lent(other) && RuneAllies.allied(player.level(), player.getUUID(), other))
+            return false;
         return !(other instanceof Player);
     }
 
@@ -289,7 +295,7 @@ public final class ShieldingApparatus
     {
         var area = player.getBoundingBox().inflate(PULSE_RADIUS);
         // Monsters only, so villagers and animals are spared and an iron golem is never turned on its wearer
-        for (var other : level.getEntitiesOfClass(LivingEntity.class, area, other -> other instanceof Enemy && isFoe(player, other)))
+        for (var other : level.getEntitiesOfClass(LivingEntity.class, area, other -> (other instanceof Enemy || Changelings.hostile(other)) && isFoe(player, other)))
         {
             var away = center(other).subtract(center);
             if (away.lengthSqr() > PULSE_RADIUS * PULSE_RADIUS)
@@ -329,7 +335,7 @@ public final class ShieldingApparatus
     private static void stasis(ServerLevel level, ServerPlayer player, Vec3 center)
     {
         var area = player.getBoundingBox().inflate(STASIS_RADIUS);
-        for (var other : level.getEntitiesOfClass(LivingEntity.class, area, other -> other instanceof Enemy && isFoe(player, other)))
+        for (var other : level.getEntitiesOfClass(LivingEntity.class, area, other -> (other instanceof Enemy || Changelings.hostile(other)) && isFoe(player, other)))
         {
             other.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, STASIS_TICKS, 2), player);
             other.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, STASIS_TICKS, 0), player);

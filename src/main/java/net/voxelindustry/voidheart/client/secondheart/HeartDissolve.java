@@ -18,6 +18,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.VoidHeart;
+import net.voxelindustry.voidheart.client.render.VoidHeartPipelines;
 import net.voxelindustry.voidheart.common.content.secondheart.HeartRules;
 import net.voxelindustry.voidheart.common.content.secondheart.SecondHeart;
 import net.voxelindustry.voidheart.compat.iris.IrisCompat;
@@ -63,14 +64,14 @@ public final class HeartDissolve
     private static final double MOTE_SPREAD   = 0.025;
     private static final double MOTE_INFALL   = 0.45;
 
-    private static final RenderPipeline PIPELINE = RenderPipeline.builder(RenderPipelines.ENTITY_SNIPPET)
+    private static final RenderPipeline PIPELINE = VoidHeartPipelines.register(RenderPipeline.builder(RenderPipelines.ENTITY_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/second_heart_dissolve"))
             .withVertexShader(Identifier.fromNamespaceAndPath(MODID, "core/second_heart_dissolve"))
             .withFragmentShader(Identifier.fromNamespaceAndPath(MODID, "core/second_heart_dissolve"))
             .withBindGroupLayout(net.minecraft.client.renderer.BindGroupLayouts.SAMPLER1)
             .withCull(false)
             .withColorTargetState(ColorTargetState.DEFAULT)
-            .build();
+            .build());
 
     private static final Matrix4f[]         SLOT_MATRICES   = new Matrix4f[SLOTS];
     private static final TextureTransform[] SLOT_TRANSFORMS = new TextureTransform[SLOTS];

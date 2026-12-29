@@ -214,4 +214,49 @@ class MessTacticsTest
         assertThat(Action.STIRRING.ordinal()).isEqualTo(12);
         assertThat(Action.SPIN_CUT.ordinal()).isEqualTo(13);
     }
+
+    /** With its target kept near, it chains blow on blow: three, five once its core is bare, never the hammer twice running, the last a hammer. */
+    @Test
+    void itChainsItsBlowsWhileItsTargetKeepsNear()
+    {
+        assertThat(chain(3, false)).containsExactly(Action.TWIN_CUT, Action.TWIN_CUT, Action.HAMMER);
+        assertThat(chain(3, true)).containsExactly(Action.TWIN_CUT, Action.TWIN_CUT, Action.HAMMER, Action.TWIN_CUT, Action.HAMMER);
+        assertThat(chain(1, true)).as("too near for the hammer").containsOnly(Action.TWIN_CUT).hasSize(CHAIN_MOST_BARE);
+        assertThat(chain(CHAIN_REACH + 1, true)).as("its target got away").hasSize(1);
+    }
+
+    private static java.util.List<Action> chain(double distance, boolean coreOpen)
+    {
+        var struck = new java.util.ArrayList<Action>();
+        for (var next = Action.TWIN_CUT; next != Action.STALKING; next = MessTactics.follow(next, struck.size() - 1, distance, true, coreOpen, false))
+            struck.add(next);
+        return struck;
+    }
+
+    @Test
+    void aChainEndsOffTheChartOrInASpin()
+    {
+        assertThat(MessTactics.follow(Action.TWIN_CUT, 0, 2, false, true, false)).isEqualTo(Action.STALKING);
+        assertThat(MessTactics.follow(Action.TWIN_CUT, 0, 2, true, true, true)).isEqualTo(Action.SPIN_CUT);
+        assertThat(MessTactics.follow(Action.SPIN_CUT, 1, 2, true, true, true)).isEqualTo(Action.STALKING);
+        assertThat(MessTactics.isBackhand(0)).isFalse();
+        assertThat(MessTactics.isBackhand(1)).isTrue();
+    }
+
+    /** A linked blow winds up quicker than a first, but both of a cut's blades are through before the next may start. */
+    @Test
+    void linkedBlowsComeQuickerAndNeverCutTheLastShort()
+    {
+        for (boolean bare : new boolean[] { false, true })
+            for (var action : new Action[] { Action.TWIN_CUT, Action.HAMMER })
+            {
+                assertThat(MessTactics.windup(action, bare, true)).isLessThan(MessTactics.windup(action, bare, false));
+                for (boolean linked : new boolean[] { false, true })
+                {
+                    int at = MessTactics.linksAt(action, bare, linked);
+                    assertThat(at).isLessThanOrEqualTo(MessTactics.duration(action, bare, linked));
+                    assertThat(at).isGreaterThan(MessTactics.windup(action, bare, linked) + (action == Action.TWIN_CUT ? TWIN_CUT_SECOND_BLADE : 0));
+                }
+            }
+    }
 }

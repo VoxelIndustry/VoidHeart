@@ -629,6 +629,10 @@ public class ModelsProvider extends FabricModelProvider
         var thicket = net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_THICKET;
         generator.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(thicket,
                 plainVariant(ModelTemplates.PARTICLE_ONLY.create(thicket, TextureMapping.particle(thicket), generator.modelOutput))));
+        // Drawn by VerdureModel, by its strain and what it lies on
+        var verdure = net.voxelindustry.voidheart.common.invasion.overgrowth.Verdures.VERDURE;
+        generator.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(verdure,
+                plainVariant(ModelTemplates.PARTICLE_ONLY.create(verdure, TextureMapping.particle(verdure), generator.modelOutput))));
         crossOr(generator, net.voxelindustry.voidheart.common.content.glebe.GlebeContent.VOID_WEED,
                 net.voxelindustry.voidheart.common.content.glebe.VoidWeedBlock.CHARGED, "_charged");
         var hedge = net.voxelindustry.voidheart.common.content.glebe.GlebeContent.HEDGE_CROSS;
@@ -1378,6 +1382,7 @@ public class ModelsProvider extends FabricModelProvider
                         .toList()));
         generateGlebeSap(generator);
         generator.generateFlatItem(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.ROGATION_ASH, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.FALLOW_SALT, ModelTemplates.FLAT_ITEM);
         generateFlask(generator, net.voxelindustry.voidheart.common.content.glebe.GlebeContent.SOUR_SAP, "sap");
         var glebePot = net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_POT;
         generator.itemModelOutput.accept(glebePot, net.minecraft.client.data.models.model.ItemModelUtils.conditional(
@@ -1522,6 +1527,7 @@ public class ModelsProvider extends FabricModelProvider
         generator.generateFlatItem(VoidHeartItems.VOID_VEIN, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.VOID_MARROW, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.SKIN_OF_THE_VOID, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(VoidHeartItems.SHADOW_FLESH, ModelTemplates.FLAT_ITEM);
         for (var arm : VoidHeartItems.AVENGING_REACH)
             generator.generateFlatItem(arm, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.IDEA_ABOUT_THE_VOID, ModelTemplates.FLAT_ITEM);

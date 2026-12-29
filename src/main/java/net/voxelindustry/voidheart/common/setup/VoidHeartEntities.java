@@ -103,6 +103,7 @@ public class VoidHeartEntities
     public static EntityType<net.voxelindustry.voidheart.common.invasion.keep.army.FallenKnight>       FALLEN_KNIGHT;
     public static EntityType<net.voxelindustry.voidheart.common.invasion.keep.apostle.Apostle>          APOSTLE;
     public static EntityType<net.voxelindustry.voidheart.common.invasion.keep.wyvern.Wyvern>            WYVERN;
+    public static EntityType<net.voxelindustry.voidheart.common.invasion.overgrowth.Nuncio>             NUNCIO;
     public static EntityType<net.voxelindustry.voidheart.common.invasion.keep.army.KeepBallista>       KEEP_BALLISTA;
     public static EntityType<net.voxelindustry.voidheart.common.invasion.keep.army.KeepTurret>         KEEP_TURRET;
     public static EntityType<net.voxelindustry.voidheart.common.invasion.keep.army.BallistaBolt>       BALLISTA_BOLT;
@@ -145,6 +146,7 @@ public class VoidHeartEntities
     public static EntityType<net.voxelindustry.voidheart.common.content.mob.Pendulum> PENDULUM;
     public static EntityType<net.voxelindustry.voidheart.common.content.underway.convoy.ArmoredConvoy> ARMORED_CONVOY;
     public static EntityType<net.voxelindustry.voidheart.common.content.atelier.mess.KernacianMess> KERNACIAN_MESS;
+    public static EntityType<net.voxelindustry.voidheart.common.content.atelier.mess.AtelierGun> ATELIER_GUN;
     public static EntityType<Treant> TREANT;
     public static EntityType<UnderwayKeyEntity> UNDERWAY_KEY;
     public static EntityType<SentinelEye> SENTINEL_EYE;
@@ -681,6 +683,16 @@ public class VoidHeartEntities
                 .clientTrackingRange(16));
         FabricDefaultAttributeRegistry.register(WYVERN, net.voxelindustry.voidheart.common.invasion.keep.wyvern.Wyvern.createAttributes());
 
+        // The overgrowth's headless saint, its body to the cut end of its neck: its halo over that is struck apart
+        NUNCIO = register("nuncio", EntityType.Builder.of(net.voxelindustry.voidheart.common.invasion.overgrowth.Nuncio::new, MobCategory.MONSTER)
+                .sized(1.3F, 2.95F)
+                .eyeHeight(2.2F)
+                .fireImmune()
+                .updateInterval(2)
+                .noSave()
+                .clientTrackingRange(10));
+        FabricDefaultAttributeRegistry.register(NUNCIO, net.voxelindustry.voidheart.common.invasion.overgrowth.Nuncio.createAttributes());
+
         KEEP_BALLISTA = register("keep_ballista", EntityType.Builder.of(net.voxelindustry.voidheart.common.invasion.keep.army.KeepBallista::new, MobCategory.MONSTER)
                 .sized(1.3F, 1.4F)
                 .eyeHeight(1.3F)
@@ -1073,6 +1085,14 @@ public class VoidHeartEntities
                 .clientTrackingRange(10)
                 .updateInterval(1));
         FabricDefaultAttributeRegistry.register(KERNACIAN_MESS, net.voxelindustry.voidheart.common.content.atelier.mess.KernacianMess.createAttributes());
+        // Never moves once it is out: its line and its age are synced in its data
+        ATELIER_GUN = register("atelier_gun", EntityType.Builder.<net.voxelindustry.voidheart.common.content.atelier.mess.AtelierGun>of(
+                        net.voxelindustry.voidheart.common.content.atelier.mess.AtelierGun::new, MobCategory.MISC)
+                .sized(0.5F, 0.5F)
+                .clientTrackingRange(10)
+                .updateInterval(20)
+                .noSave()
+                .noSummon());
     }
 
     private static void registerMarionettes()

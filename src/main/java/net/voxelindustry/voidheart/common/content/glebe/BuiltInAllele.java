@@ -53,7 +53,11 @@ public enum BuiltInAllele
 
     DRIFTING(Locus.STEADINESS, 0),
     WILD(Locus.STEADINESS, 0),
-    FIXED(Locus.STEADINESS, 1);
+    FIXED(Locus.STEADINESS, 1),
+    /** One plant and no more, which Fallow Salt alone forces; see {@link Genome#barren}. */
+    BARREN(Locus.STEADINESS, 0, 0, 0, false),
+    /** What a garden of many strains slips into its sports and hedge crosses, and nothing else gives; see {@link Glebe#teems}. */
+    TEEMING(Locus.STEADINESS, -4, 0, 0, false);
 
     final Locus   locus;
     final int     weight;
