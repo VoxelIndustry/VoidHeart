@@ -52,7 +52,7 @@ public final class ResearchMapPlan
     private static final int    NAME_STEP   = 2;
     private static final double NAME_CLEAR  = 2;
     /** How much further a name taller than a research would rather sit aside than stick out over or under the researches, where a small screen cuts it off. */
-    private static final int    TALL_ASIDE  = 4;
+    private static final int    TALL_ASIDE  = 8;
     /** A research with this many branches or more hangs them as a bunch of grapes. */
     private static final int    GRAPE_FAN   = 6;
     /** How far apart two grapes of a bunch sit, middle to middle: enough for the branch to an outer grape to pass between the two nearer ones. */

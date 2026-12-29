@@ -21,6 +21,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.render.VoidHeartPipelines;
 import net.voxelindustry.voidheart.client.shores.ShoresClient;
 import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.world.shores.ShoresTerrain;
@@ -68,12 +69,12 @@ public final class TideRender
     public static final Identifier EDGE_TEXTURE  = Identifier.fromNamespaceAndPath(MODID, "textures/environment/shores_surf_edge.png");
     public static final Identifier CREST_TEXTURE = Identifier.fromNamespaceAndPath(MODID, "textures/environment/shores_surf.png");
 
-    private static final RenderPipeline TIDE_PIPELINE = RenderPipeline.builder(RenderPipelines.END_PORTAL_SNIPPET)
+    private static final RenderPipeline TIDE_PIPELINE = VoidHeartPipelines.register(RenderPipeline.builder(RenderPipelines.END_PORTAL_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/shores_tide"))
             .withVertexShader(Identifier.fromNamespaceAndPath(MODID, "core/shores_tide"))
             .withFragmentShader(Identifier.fromNamespaceAndPath(MODID, "core/shores_tide"))
             .withCull(false)
-            .build();
+            .build());
 
     /** The tide's sheet, positions only, opaque and unculled; the Ferryman's current is drawn in it too. */
     public static final RenderType TIDE = RenderType.create(MODID + "_shores_tide", RenderSetup.builder(TIDE_PIPELINE)

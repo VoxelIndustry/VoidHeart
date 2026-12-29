@@ -48,13 +48,13 @@ public class VoidHeartRenderTypes
     private static final OitPipelineSet OIT_GLOW            = lightningOit("glow", true, false);
     private static final OitPipelineSet OIT_GLOW_THROUGH    = lightningOit("glow_through", true, true);
     private static final OitPipelineSet OIT_MARKER          = lightningOit("marker", false, false);
-    private static final OitPipelineSet OIT_RADIANT         = eyesOit("radiant", true, false).build();
-    private static final OitPipelineSet OIT_RADIANT_THROUGH = eyesOit("radiant_through", true, false).withoutDepthTest().build();
-    private static final OitPipelineSet OIT_TINT            = eyesOit("tint", false, false).build();
-    private static final OitPipelineSet OIT_SHIELD_RUNES    = eyesOit("shield_runes", true, true).build();
-    private static final OitPipelineSet OIT_SILHOUETTE      = withDepth(eyesOit("silhouette", true, true),
-            new DepthStencilState(CompareOp.LESS_THAN, false, 3.0F, 30.0F)).build();
-    private static final OitPipelineSet OIT_SILHOUETTE_SEEN = eyesOit("silhouette_seen", false, true).withoutDepthTest().build();
+    private static final OitPipelineSet OIT_RADIANT         = VoidHeartPipelines.registerOit(eyesOit("radiant", true, false).build());
+    private static final OitPipelineSet OIT_RADIANT_THROUGH = VoidHeartPipelines.registerOit(eyesOit("radiant_through", true, false).withoutDepthTest().build());
+    private static final OitPipelineSet OIT_TINT            = VoidHeartPipelines.registerOit(eyesOit("tint", false, false).build());
+    private static final OitPipelineSet OIT_SHIELD_RUNES    = VoidHeartPipelines.registerOit(eyesOit("shield_runes", true, true).build());
+    private static final OitPipelineSet OIT_SILHOUETTE      = VoidHeartPipelines.registerOit(withDepth(eyesOit("silhouette", true, true),
+            new DepthStencilState(CompareOp.LESS_THAN, false, 3.0F, 30.0F)).build());
+    private static final OitPipelineSet OIT_SILHOUETTE_SEEN = VoidHeartPipelines.registerOit(eyesOit("silhouette_seen", false, true).withoutDepthTest().build());
 
     public static OitPipelineSet lightningOit(String name, boolean additive, boolean throughTerrain)
     {
@@ -64,7 +64,7 @@ public class VoidHeartRenderTypes
         var builder = OitPipelineSet.builder(MODID + "_" + name, base);
         if (throughTerrain)
             builder.withoutDepthTest();
-        return builder.build();
+        return VoidHeartPipelines.registerOit(builder.build());
     }
 
     private static OitPipelineSet.Builder eyesOit(String name, boolean additive, boolean cull)
@@ -86,12 +86,12 @@ public class VoidHeartRenderTypes
      * Additive blending is order independent, so overlapping glow can't flicker as the camera moves
      * and quads re-sort, while terrain still hides it through the depth test.
      */
-    private static final RenderPipeline GLOW_PIPELINE = RenderPipeline.builder(RenderPipelines.LIGHTNING_SNIPPET)
+    private static final RenderPipeline GLOW_PIPELINE = VoidHeartPipelines.register(RenderPipeline.builder(RenderPipelines.LIGHTNING_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/glow"))
             .withColorTargetState(new ColorTargetState(BlendFunction.LIGHTNING))
             .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
             .withCull(false)
-            .build();
+            .build());
 
     public static final RenderType GLOW = RenderType.create(MODID + "_glow", RenderSetup.builder(GLOW_PIPELINE).setOitPipelines(OIT_GLOW).createRenderSetup());
 
@@ -100,15 +100,15 @@ public class VoidHeartRenderTypes
      * Colony, followed by its glow down a fogged trench. The render distance's fog still ends it.
      */
     private static final Identifier FOG_PIERCING_SHADER = Identifier.fromNamespaceAndPath(MODID, "core/fog_piercing_glow");
-    private static final RenderPipeline FOG_PIERCING_GLOW_PIPELINE = RenderPipeline.builder(RenderPipelines.LIGHTNING_SNIPPET)
+    private static final RenderPipeline FOG_PIERCING_GLOW_PIPELINE = VoidHeartPipelines.register(RenderPipeline.builder(RenderPipelines.LIGHTNING_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/fog_piercing_glow"))
             .withFragmentShader(FOG_PIERCING_SHADER)
             .withColorTargetState(new ColorTargetState(BlendFunction.LIGHTNING))
             .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
             .withCull(false)
-            .build();
-    private static final OitPipelineSet OIT_FOG_PIERCING_GLOW = OitPipelineSet.builder(MODID + "_fog_piercing_glow",
-            RenderPipeline.builder(RenderPipelines.LIGHTNING_SNIPPET).withFragmentShader(FOG_PIERCING_SHADER).withCull(false).withShaderDefine("OIT_ADDITIVE")).build();
+            .build());
+    private static final OitPipelineSet OIT_FOG_PIERCING_GLOW = VoidHeartPipelines.registerOit(OitPipelineSet.builder(MODID + "_fog_piercing_glow",
+            RenderPipeline.builder(RenderPipelines.LIGHTNING_SNIPPET).withFragmentShader(FOG_PIERCING_SHADER).withCull(false).withShaderDefine("OIT_ADDITIVE")).build());
 
     public static final RenderType FOG_PIERCING_GLOW = RenderType.create(MODID + "_fog_piercing_glow",
             RenderSetup.builder(FOG_PIERCING_GLOW_PIPELINE).setOitPipelines(OIT_FOG_PIERCING_GLOW).createRenderSetup());
@@ -118,15 +118,15 @@ public class VoidHeartRenderTypes
      * past the land that is drawn, as the Shores' thrones' sight is from the strand. The far plane, four times the render distance, still ends it.
      */
     private static final Identifier THRONE_LIGHT_SHADER = Identifier.fromNamespaceAndPath(MODID, "core/throne_light");
-    private static final RenderPipeline THRONE_LIGHT_PIPELINE = RenderPipeline.builder(RenderPipelines.LIGHTNING_SNIPPET)
+    private static final RenderPipeline THRONE_LIGHT_PIPELINE = VoidHeartPipelines.register(RenderPipeline.builder(RenderPipelines.LIGHTNING_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/throne_light"))
             .withFragmentShader(THRONE_LIGHT_SHADER)
             .withColorTargetState(new ColorTargetState(BlendFunction.LIGHTNING))
             .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
             .withCull(false)
-            .build();
-    private static final OitPipelineSet OIT_THRONE_LIGHT = OitPipelineSet.builder(MODID + "_throne_light",
-            RenderPipeline.builder(RenderPipelines.LIGHTNING_SNIPPET).withFragmentShader(THRONE_LIGHT_SHADER).withCull(false).withShaderDefine("OIT_ADDITIVE")).build();
+            .build());
+    private static final OitPipelineSet OIT_THRONE_LIGHT = VoidHeartPipelines.registerOit(OitPipelineSet.builder(MODID + "_throne_light",
+            RenderPipeline.builder(RenderPipelines.LIGHTNING_SNIPPET).withFragmentShader(THRONE_LIGHT_SHADER).withCull(false).withShaderDefine("OIT_ADDITIVE")).build());
 
     public static final RenderType THRONE_LIGHT = RenderType.create(MODID + "_throne_light",
             RenderSetup.builder(THRONE_LIGHT_PIPELINE).setOitPipelines(OIT_THRONE_LIGHT).createRenderSetup());
@@ -135,36 +135,36 @@ public class VoidHeartRenderTypes
      * Particles added to what is behind them instead of laid over it, so a cloud of them glows brighter where it is thick, as burning gas does,
      * and needs no sorting. They test depth without writing it.
      */
-    private static final RenderPipeline GLOW_PARTICLE_PIPELINE = RenderPipeline.builder(RenderPipelines.PARTICLE_SNIPPET)
+    private static final RenderPipeline GLOW_PARTICLE_PIPELINE = VoidHeartPipelines.register(RenderPipeline.builder(RenderPipelines.PARTICLE_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/glow_particle"))
             .withColorTargetState(new ColorTargetState(BlendFunction.LIGHTNING))
             .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
-            .build();
-    private static final OitPipelineSet OIT_GLOW_PARTICLE = OitPipelineSet.builder(MODID + "_glow_particle",
-            RenderPipeline.builder(RenderPipelines.OIT_PARTICLE_SNIPPET).withShaderDefine("OIT_ADDITIVE")).build();
+            .build());
+    private static final OitPipelineSet OIT_GLOW_PARTICLE = VoidHeartPipelines.registerOit(OitPipelineSet.builder(MODID + "_glow_particle",
+            RenderPipeline.builder(RenderPipelines.OIT_PARTICLE_SNIPPET).withShaderDefine("OIT_ADDITIVE")).build());
 
     public static final net.minecraft.client.particle.SingleQuadParticle.Layer GLOW_PARTICLES = new net.minecraft.client.particle.SingleQuadParticle.Layer(true,
             net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_PARTICLES, GLOW_PARTICLE_PIPELINE, OIT_GLOW_PARTICLE);
 
     /** Same glow, seen through terrain: for what is hidden by definition, such as a relay link a wall blocks. */
-    private static final RenderPipeline GLOW_THROUGH_PIPELINE = RenderPipeline.builder(RenderPipelines.LIGHTNING_SNIPPET)
+    private static final RenderPipeline GLOW_THROUGH_PIPELINE = VoidHeartPipelines.register(RenderPipeline.builder(RenderPipelines.LIGHTNING_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/glow_through"))
             .withColorTargetState(new ColorTargetState(BlendFunction.LIGHTNING))
             .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false))
             .withCull(false)
-            .build();
+            .build());
 
     public static final RenderType GLOW_THROUGH = RenderType.create(MODID + "_glow_through", RenderSetup.builder(GLOW_THROUGH_PIPELINE).setOitPipelines(OIT_GLOW_THROUGH).createRenderSetup());
 
     /**
      * Same quads blended over what is behind instead of added to it, so their hue survives on bright backgrounds.
      */
-    private static final RenderPipeline MARKER_PIPELINE = RenderPipeline.builder(RenderPipelines.LIGHTNING_SNIPPET)
+    private static final RenderPipeline MARKER_PIPELINE = VoidHeartPipelines.register(RenderPipeline.builder(RenderPipelines.LIGHTNING_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/marker"))
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
             .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
             .withCull(false)
-            .build();
+            .build());
 
     public static final RenderType MARKER = RenderType.create(MODID + "_marker", RenderSetup.builder(MARKER_PIPELINE).setOitPipelines(OIT_MARKER).sortOnUpload().createRenderSetup());
 
@@ -172,14 +172,14 @@ public class VoidHeartRenderTypes
      * Vanilla's emissive entity translucency, but writing depth: the walls of a Wraith Veil tunnel stand in for the stone they hide, so whatever is
      * behind them is hidden too and shows only as an Insight silhouette. Nearly opaque, so sorting barely matters.
      */
-    private static final RenderPipeline SHADOW_REALM_PIPELINE = RenderPipeline.builder(RenderPipelines.ENTITY_EMISSIVE_SNIPPET)
+    private static final RenderPipeline SHADOW_REALM_PIPELINE = VoidHeartPipelines.register(RenderPipeline.builder(RenderPipelines.ENTITY_EMISSIVE_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/shadow_realm"))
             .withShaderDefine("ALPHA_CUTOUT", 0.1F)
             .withShaderDefine("PER_FACE_LIGHTING")
             .withBindGroupLayout(BindGroupLayouts.SAMPLER1)
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
             .withCull(false)
-            .build();
+            .build());
 
     public static RenderType shadowRealm(Identifier texture)
     {
@@ -191,14 +191,14 @@ public class VoidHeartRenderTypes
      * it, where without it the silhouette is drawn over the wall afterwards. Fully shown walls use this instead: drawn in the solid pass, they write the
      * depth the silhouette tests against and leave it in front of them in the blend.
      */
-    private static final RenderPipeline SHADOW_REALM_SOLID_PIPELINE = RenderPipeline.builder(RenderPipelines.ENTITY_EMISSIVE_SNIPPET)
+    private static final RenderPipeline SHADOW_REALM_SOLID_PIPELINE = VoidHeartPipelines.register(RenderPipeline.builder(RenderPipelines.ENTITY_EMISSIVE_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/shadow_realm_solid"))
             .withShaderDefine("ALPHA_CUTOUT", 0.1F)
             .withShaderDefine("PER_FACE_LIGHTING")
             .withBindGroupLayout(BindGroupLayouts.SAMPLER1)
             .withColorTargetState(ColorTargetState.DEFAULT)
             .withCull(false)
-            .build();
+            .build());
 
     public static RenderType shadowRealmSolid(Identifier texture)
     {
@@ -209,11 +209,11 @@ public class VoidHeartRenderTypes
      * Vanilla eyes, added rather than blended and drawn only where something nearer already covers it, so a mob shows through stone and nowhere else.
      * Depth is reversed in 26.3, so "behind" is LESS_THAN. The bias pulls the fragments toward the camera, so the mob's own body doesn't let its copy through.
      */
-    private static final RenderPipeline SILHOUETTE_PIPELINE = RenderPipeline.builder(RenderPipelines.ENTITY_NO_LIGHTMAP_SNIPPET, RenderPipelines.EYES_SNIPPET)
+    private static final RenderPipeline SILHOUETTE_PIPELINE = VoidHeartPipelines.register(RenderPipeline.builder(RenderPipelines.ENTITY_NO_LIGHTMAP_SNIPPET, RenderPipelines.EYES_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/silhouette"))
             .withColorTargetState(new ColorTargetState(BlendFunction.LIGHTNING))
             .withDepthStencilState(new DepthStencilState(CompareOp.LESS_THAN, false, 3.0F, 30.0F))
-            .build();
+            .build());
 
     /**
      * Wraith ink, a mark that spreads by time rather than by scale, see {@code wraith_ink.fsh}. Vanilla's entity vertex stage, opaque and
@@ -243,7 +243,7 @@ public class VoidHeartRenderTypes
                 .withCull(false);
         if (mouth)
             builder.withShaderDefine("MOUTH");
-        return builder.build();
+        return VoidHeartPipelines.register(builder.build());
     }
 
     public static RenderType wraithInk(Identifier texture, Identifier mask)
@@ -262,28 +262,28 @@ public class VoidHeartRenderTypes
      * The view through a temple door's hole into its sanctum, see {@code sanctum_window.fsh}. Its own vertex stage hands the fragments their view ray
      * and place on the door; the ink's mask keeps it to the hole. Opaque and writing depth, lit by its own braziers rather than the world.
      */
-    private static final RenderPipeline SANCTUM_WINDOW_PIPELINE = RenderPipeline.builder(RenderPipelines.ENTITY_NO_LIGHTMAP_SNIPPET)
+    private static final RenderPipeline SANCTUM_WINDOW_PIPELINE = VoidHeartPipelines.register(RenderPipeline.builder(RenderPipelines.ENTITY_NO_LIGHTMAP_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/sanctum_window"))
             .withVertexShader(Identifier.fromNamespaceAndPath(MODID, "core/sanctum_window"))
             .withFragmentShader(Identifier.fromNamespaceAndPath(MODID, "core/sanctum_window"))
             .withBindGroupLayout(BindGroupLayouts.DISSOLVE_MASK_SAMPLER)
             .withColorTargetState(ColorTargetState.DEFAULT)
             .withCull(false)
-            .build();
+            .build());
 
     /**
      * A raised wraith's husk, see {@code wraith_husk.fsh}: any mob's model and texture refilled with wraith ink, smoke from the Wraith Veil's realm
      * drifting inside. Opaque cutout writing depth, ignoring world light. Its own vertex stage hands the fragments the view, the normal and the body's
      * feet and height, the last two carried in the overlay coordinates.
      */
-    private static final RenderPipeline WRAITH_HUSK_PIPELINE = RenderPipeline.builder(RenderPipelines.ENTITY_NO_LIGHTMAP_SNIPPET)
+    private static final RenderPipeline WRAITH_HUSK_PIPELINE = VoidHeartPipelines.register(RenderPipeline.builder(RenderPipelines.ENTITY_NO_LIGHTMAP_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/wraith_husk"))
             .withVertexShader(Identifier.fromNamespaceAndPath(MODID, "core/wraith_husk"))
             .withFragmentShader(Identifier.fromNamespaceAndPath(MODID, "core/wraith_husk"))
             .withBindGroupLayout(BindGroupLayouts.DISSOLVE_MASK_SAMPLER)
             .withColorTargetState(ColorTargetState.DEFAULT)
             .withCull(false)
-            .build();
+            .build());
 
     private static final Map<Identifier, RenderType> WRAITH_HUSK = new HashMap<>();
 
@@ -298,7 +298,7 @@ public class VoidHeartRenderTypes
      * Drawn over the armour's own pass on the same model, so it tests depth without writing it, and takes the armour's view offset so the two meet
      * exactly. Opaque and lit by no world light; unculled, as armour is.
      */
-    private static final RenderPipeline ARMOUR_VOID_PIPELINE = RenderPipeline.builder(RenderPipelines.ENTITY_NO_LIGHTMAP_SNIPPET)
+    private static final RenderPipeline ARMOUR_VOID_PIPELINE = VoidHeartPipelines.register(RenderPipeline.builder(RenderPipelines.ENTITY_NO_LIGHTMAP_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/armour_void"))
             .withVertexShader(Identifier.fromNamespaceAndPath(MODID, "core/armour_void"))
             .withFragmentShader(Identifier.fromNamespaceAndPath(MODID, "core/armour_void"))
@@ -306,7 +306,7 @@ public class VoidHeartRenderTypes
             .withColorTargetState(ColorTargetState.DEFAULT)
             .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
             .withCull(false)
-            .build();
+            .build());
 
     private static final Map<Identifier, RenderType> ARMOUR_VOID = new HashMap<>();
 
@@ -322,14 +322,14 @@ public class VoidHeartRenderTypes
      * What grows at the Seat's foot, see {@code quickening_void.fsh}: its body a hole of stars held to the screen with a pale rim along its edges, its crystal
      * black facets with a sheen. Both light themselves, since it is fought in the dark; opaque and unculled, its dissolving cut out.
      */
-    private static final RenderPipeline QUICKENING_PIPELINE = RenderPipeline.builder(RenderPipelines.ENTITY_NO_LIGHTMAP_SNIPPET)
+    private static final RenderPipeline QUICKENING_PIPELINE = VoidHeartPipelines.register(RenderPipeline.builder(RenderPipelines.ENTITY_NO_LIGHTMAP_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/quickening_void"))
             .withVertexShader(Identifier.fromNamespaceAndPath(MODID, "core/quickening_void"))
             .withFragmentShader(Identifier.fromNamespaceAndPath(MODID, "core/quickening_void"))
             .withBindGroupLayout(BindGroupLayouts.DISSOLVE_MASK_SAMPLER)
             .withColorTargetState(ColorTargetState.DEFAULT)
             .withCull(false)
-            .build();
+            .build());
 
     public static final RenderType QUICKENING = RenderType.create(MODID + "_quickening_void",
             RenderSetup.builder(QUICKENING_PIPELINE).withTexture("Sampler0", Identifier.fromNamespaceAndPath(MODID, "textures/entity/palatine/quickening.png"))
@@ -348,14 +348,14 @@ public class VoidHeartRenderTypes
      * An Abyss Well's mirror, see {@code abyss_well.fsh}: the abyss traced behind it, the picture drawn on it, and once open the threshold it leads to.
      * The window's own vertex stage hands the fragments their view ray and place from the mirror's middle. Opaque, writing depth and lit by nothing.
      */
-    private static final RenderPipeline ABYSS_WELL_PIPELINE = RenderPipeline.builder(RenderPipelines.ENTITY_NO_LIGHTMAP_SNIPPET)
+    private static final RenderPipeline ABYSS_WELL_PIPELINE = VoidHeartPipelines.register(RenderPipeline.builder(RenderPipelines.ENTITY_NO_LIGHTMAP_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/abyss_well"))
             .withVertexShader(Identifier.fromNamespaceAndPath(MODID, "core/sanctum_window"))
             .withFragmentShader(Identifier.fromNamespaceAndPath(MODID, "core/abyss_well"))
             .withBindGroupLayout(BindGroupLayouts.DISSOLVE_MASK_SAMPLER)
             .withColorTargetState(ColorTargetState.DEFAULT)
             .withCull(false)
-            .build();
+            .build());
 
     private static final Identifier PALATINE_VIEW = Identifier.fromNamespaceAndPath(MODID, "textures/misc/palatine_threshold.png");
 
@@ -371,37 +371,37 @@ public class VoidHeartRenderTypes
      * meanings none of it keeps, so it reads no texture. Opaque, writing depth and lit by nothing.
      */
     public static final RenderType STAR_MOUTH = RenderType.create(MODID + "_star_mouth", RenderSetup.builder(
-            RenderPipeline.builder(RenderPipelines.ENTITY_NO_LIGHTMAP_SNIPPET)
+            VoidHeartPipelines.register(RenderPipeline.builder(RenderPipelines.ENTITY_NO_LIGHTMAP_SNIPPET)
                     .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/star_mouth"))
                     .withVertexShader(Identifier.fromNamespaceAndPath(MODID, "core/star_mouth"))
                     .withFragmentShader(Identifier.fromNamespaceAndPath(MODID, "core/star_mouth"))
                     .withColorTargetState(ColorTargetState.DEFAULT)
                     .withCull(false)
-                    .build()).withTexture("Sampler0", AbstractEndPortalRenderer.END_PORTAL_LOCATION).createRenderSetup());
+                    .build())).withTexture("Sampler0", AbstractEndPortalRenderer.END_PORTAL_LOCATION).createRenderSetup());
 
     /** {@link #STAR_MOUTH} torn open in the air, standing any way round and seen from both sides. */
     public static final RenderType STAR_MOUTH_TORN = RenderType.create(MODID + "_star_mouth_torn", RenderSetup.builder(
-            RenderPipeline.builder(RenderPipelines.ENTITY_NO_LIGHTMAP_SNIPPET)
+            VoidHeartPipelines.register(RenderPipeline.builder(RenderPipelines.ENTITY_NO_LIGHTMAP_SNIPPET)
                     .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/star_mouth_torn"))
                     .withVertexShader(Identifier.fromNamespaceAndPath(MODID, "core/star_mouth"))
                     .withFragmentShader(Identifier.fromNamespaceAndPath(MODID, "core/star_mouth"))
                     .withShaderDefine("TORN")
                     .withColorTargetState(ColorTargetState.DEFAULT)
                     .withCull(false)
-                    .build()).withTexture("Sampler0", AbstractEndPortalRenderer.END_PORTAL_LOCATION).createRenderSetup());
+                    .build())).withTexture("Sampler0", AbstractEndPortalRenderer.END_PORTAL_LOCATION).createRenderSetup());
 
     /**
      * What runs under a nursery's glass, see {@code star_thread.vsh}: solid, at the depth of the glass it is seen through, so it shows over {@link #STAR_MOUTH}
      * whichever of the two is drawn first.
      */
     public static final RenderType STAR_THREAD = RenderType.create(MODID + "_star_thread", RenderSetup.builder(
-            RenderPipeline.builder(RenderPipelines.ENTITY_NO_LIGHTMAP_SNIPPET)
+            VoidHeartPipelines.register(RenderPipeline.builder(RenderPipelines.ENTITY_NO_LIGHTMAP_SNIPPET)
                     .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/star_thread"))
                     .withVertexShader(Identifier.fromNamespaceAndPath(MODID, "core/star_thread"))
                     .withFragmentShader(Identifier.fromNamespaceAndPath(MODID, "core/star_thread"))
                     .withColorTargetState(ColorTargetState.DEFAULT)
                     .withCull(false)
-                    .build()).withTexture("Sampler0", AbstractEndPortalRenderer.END_PORTAL_LOCATION).createRenderSetup());
+                    .build())).withTexture("Sampler0", AbstractEndPortalRenderer.END_PORTAL_LOCATION).createRenderSetup());
 
     /** Where the eye stands from the middle of the glass {@link #STAR_MOUTH_STAGED} draws next. */
     private static final Vector3f STAR_STAGE_EYE = new Vector3f();
@@ -411,14 +411,14 @@ public class VoidHeartRenderTypes
      * transform's translation, set by {@link #stageStar} for each picture before it is drawn.
      */
     public static final RenderType STAR_MOUTH_STAGED = RenderType.create(MODID + "_star_mouth_staged", RenderSetup.builder(
-            RenderPipeline.builder(RenderPipelines.ENTITY_NO_LIGHTMAP_SNIPPET)
+            VoidHeartPipelines.register(RenderPipeline.builder(RenderPipelines.ENTITY_NO_LIGHTMAP_SNIPPET)
                     .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/star_mouth_staged"))
                     .withVertexShader(Identifier.fromNamespaceAndPath(MODID, "core/star_mouth"))
                     .withFragmentShader(Identifier.fromNamespaceAndPath(MODID, "core/star_mouth"))
                     .withShaderDefine("STAGED")
                     .withColorTargetState(ColorTargetState.DEFAULT)
                     .withCull(false)
-                    .build()).withTexture("Sampler0", AbstractEndPortalRenderer.END_PORTAL_LOCATION)
+                    .build())).withTexture("Sampler0", AbstractEndPortalRenderer.END_PORTAL_LOCATION)
             .setTextureTransform(new TextureTransform(MODID + "_star_stage", () -> new Matrix4f().translation(STAR_STAGE_EYE))).createRenderSetup());
 
     /** Has {@link #STAR_MOUTH_STAGED} seen from here, in blocks from the middle of its glass. One picture is drawn before the next is laid out. */
@@ -432,11 +432,11 @@ public class VoidHeartRenderTypes
     public static final RenderType SILHOUETTE = RenderType.create(MODID + "_silhouette",
             RenderSetup.builder(SILHOUETTE_PIPELINE).setOitPipelines(OIT_SILHOUETTE).withTexture("Sampler0", SILHOUETTE_TEXTURE).createRenderSetup());
 
-    private static final RenderPipeline SILHOUETTE_SEEN_PIPELINE = RenderPipeline.builder(RenderPipelines.ENTITY_NO_LIGHTMAP_SNIPPET, RenderPipelines.EYES_SNIPPET)
+    private static final RenderPipeline SILHOUETTE_SEEN_PIPELINE = VoidHeartPipelines.register(RenderPipeline.builder(RenderPipelines.ENTITY_NO_LIGHTMAP_SNIPPET, RenderPipelines.EYES_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/silhouette_seen"))
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
             .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false))
-            .build();
+            .build());
 
     /** {@link #SILHOUETTE} wherever the mob stands, walls or not, for one the game draws nothing of, as an invisible one: blended, so the sky can't wash it white. */
     public static final RenderType SILHOUETTE_SEEN = RenderType.create(MODID + "_silhouette_seen",
@@ -446,22 +446,22 @@ public class VoidHeartRenderTypes
      * Vanilla eyes added rather than blended: vanilla's translucent eyes darken what is behind a tile's faint ground, where runes should only ever brighten.
      * Back faces stay culled, so a convex hull of these never overlaps itself.
      */
-    private static final RenderPipeline SHIELD_RUNES_PIPELINE = RenderPipeline.builder(RenderPipelines.ENTITY_NO_LIGHTMAP_SNIPPET, RenderPipelines.EYES_SNIPPET)
+    private static final RenderPipeline SHIELD_RUNES_PIPELINE = VoidHeartPipelines.register(RenderPipeline.builder(RenderPipelines.ENTITY_NO_LIGHTMAP_SNIPPET, RenderPipelines.EYES_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/shield_runes"))
             .withColorTargetState(new ColorTargetState(BlendFunction.LIGHTNING))
             .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
-            .build();
+            .build());
 
     /**
      * A texture added to what is behind it, never writing depth and never culled: the corona, halo and cover of a Klein Star. Like {@link #GLOW} with a
      * texture, so its layers cross and overlap in any order without flicker, and its vertex alpha fades it.
      */
-    private static final RenderPipeline RADIANT_PIPELINE = RenderPipeline.builder(RenderPipelines.ENTITY_NO_LIGHTMAP_SNIPPET, RenderPipelines.EYES_SNIPPET)
+    private static final RenderPipeline RADIANT_PIPELINE = VoidHeartPipelines.register(RenderPipeline.builder(RenderPipelines.ENTITY_NO_LIGHTMAP_SNIPPET, RenderPipelines.EYES_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/radiant"))
             .withColorTargetState(new ColorTargetState(BlendFunction.LIGHTNING))
             .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
             .withCull(false)
-            .build();
+            .build());
 
     private static final Map<Identifier, RenderType> RADIANT = new HashMap<>();
 
@@ -474,12 +474,12 @@ public class VoidHeartRenderTypes
     /**
      * {@link #radiant} seen through terrain, for what shows faintly behind walls, such as ley lines revealed by a divining rod.
      */
-    private static final RenderPipeline RADIANT_THROUGH_PIPELINE = RenderPipeline.builder(RenderPipelines.ENTITY_NO_LIGHTMAP_SNIPPET, RenderPipelines.EYES_SNIPPET)
+    private static final RenderPipeline RADIANT_THROUGH_PIPELINE = VoidHeartPipelines.register(RenderPipeline.builder(RenderPipelines.ENTITY_NO_LIGHTMAP_SNIPPET, RenderPipelines.EYES_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/radiant_through"))
             .withColorTargetState(new ColorTargetState(BlendFunction.LIGHTNING))
             .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false))
             .withCull(false)
-            .build();
+            .build());
 
     private static final Map<Identifier, RenderType> RADIANT_THROUGH = new HashMap<>();
 
@@ -492,12 +492,12 @@ public class VoidHeartRenderTypes
     /**
      * {@link #radiant} blended over what is behind instead of added to it, so a dark tint under a glow keeps its hue against a bright sky.
      */
-    private static final RenderPipeline TINT_PIPELINE = RenderPipeline.builder(RenderPipelines.ENTITY_NO_LIGHTMAP_SNIPPET, RenderPipelines.EYES_SNIPPET)
+    private static final RenderPipeline TINT_PIPELINE = VoidHeartPipelines.register(RenderPipeline.builder(RenderPipelines.ENTITY_NO_LIGHTMAP_SNIPPET, RenderPipelines.EYES_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/tint"))
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
             .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
             .withCull(false)
-            .build();
+            .build());
 
     private static final Map<Identifier, RenderType> TINT = new HashMap<>();
 
@@ -530,7 +530,7 @@ public class VoidHeartRenderTypes
                 .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
                 .withCull(false);
         visionLayer(builder, layer);
-        return builder.build();
+        return VoidHeartPipelines.register(builder.build());
     }
 
     private static OitPipelineSet throneVisionOit(String name, VisionLayer layer)
@@ -541,7 +541,7 @@ public class VoidHeartRenderTypes
         visionLayer(base, layer);
         if (layer == VisionLayer.LIGHT)
             base.withShaderDefine("OIT_ADDITIVE");
-        return OitPipelineSet.builder(MODID + "_" + name, base).build();
+        return VoidHeartPipelines.registerOit(OitPipelineSet.builder(MODID + "_" + name, base).build());
     }
 
     private static void visionLayer(RenderPipeline.Builder builder, VisionLayer layer)

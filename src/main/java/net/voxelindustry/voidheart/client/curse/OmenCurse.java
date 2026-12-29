@@ -26,6 +26,7 @@ import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.curse.sky.CurseSkyUniform;
 import net.voxelindustry.voidheart.client.curse.sky.SkyFrame;
 import net.voxelindustry.voidheart.client.curse.sky.StarField;
+import net.voxelindustry.voidheart.client.render.VoidHeartPipelines;
 import org.joml.Vector4f;
 import org.jspecify.annotations.Nullable;
 
@@ -40,7 +41,7 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
  */
 public final class OmenCurse extends ClientCurse
 {
-    private static final RenderPipeline STARS_PIPELINE = RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
+    private static final RenderPipeline STARS_PIPELINE = VoidHeartPipelines.register(RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/curse_omen"))
             .withBindGroupLayout(BindGroupLayouts.PROJECTION)
             .withBindGroupLayout(CurseSkyUniform.BINDINGS)
@@ -49,9 +50,9 @@ public final class OmenCurse extends ClientCurse
             .withVertexBinding(0, StarField.VERTEX_FORMAT)
             .withPrimitiveTopology(PrimitiveTopology.QUADS)
             .withColorTargetState(new ColorTargetState(BlendFunction.OVERLAY))
-            .build();
+            .build());
 
-    private static final RenderPipeline RIPPLE_PIPELINE = RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
+    private static final RenderPipeline RIPPLE_PIPELINE = VoidHeartPipelines.register(RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/curse_omen_ripple"))
             .withBindGroupLayout(BindGroupLayouts.PROJECTION)
             .withBindGroupLayout(CurseSkyUniform.BINDINGS)
@@ -61,7 +62,7 @@ public final class OmenCurse extends ClientCurse
             .withPrimitiveTopology(PrimitiveTopology.QUADS)
             .withColorTargetState(new ColorTargetState(BlendFunction.OVERLAY))
             .withCull(false)
-            .build();
+            .build());
 
     // In ticks from the start. The very first frames still show the vanilla sky
     private static final int TURN_START   = 2;

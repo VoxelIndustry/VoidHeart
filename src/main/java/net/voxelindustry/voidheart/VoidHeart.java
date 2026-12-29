@@ -179,6 +179,7 @@ public class VoidHeart implements ModInitializer
     public static SimpleParticleType FUNERARY_FLAME_PARTICLE;
     public static SimpleParticleType SECOND_HEART_INFALL_PARTICLE;
     public static SimpleParticleType SKIN_GLINT_PARTICLE;
+    public static SimpleParticleType SHADOW_SMOKE_PARTICLE;
 
     public static PortalLinkCriterion PORTAL_LINK_CRITERION;
     public static MilestoneTrigger MILESTONE_TRIGGER;
@@ -315,6 +316,7 @@ public class VoidHeart implements ModInitializer
         RecollectionContent.register();
         CoalescenceContent.register();
         SkinOfTheVoid.register();
+        net.voxelindustry.voidheart.common.content.shadowflesh.ShadowFlesh.register();
         UseBlockCallback.EVENT.register(PlacedFlasksBlock::place);
         UseBlockCallback.EVENT.register(VoidKeyItem::useBeforeDoor);
 
@@ -564,6 +566,7 @@ public class VoidHeart implements ModInitializer
         FUNERARY_FLAME_PARTICLE = registerSimpleParticle("funerary_flame", true);
         SECOND_HEART_INFALL_PARTICLE = registerSimpleParticle("second_heart_infall", true);
         SKIN_GLINT_PARTICLE = registerSimpleParticle("skin_glint", false);
+        SHADOW_SMOKE_PARTICLE = registerSimpleParticle("shadow_smoke", true);
 
         EssenceRegistry.register();
         net.voxelindustry.voidheart.common.content.rune.Glyphs.register();
