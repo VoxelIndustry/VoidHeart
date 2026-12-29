@@ -865,7 +865,9 @@ public class KernacianMessClientTest implements FabricClientGameTest
             expect(records != null && records.of(site).fallen() && records.of(site).witnessed(player(minecraft).getUUID()), "The atelier does not remember the player saw the Mess fall");
             for (var event : AtelierWaking.get().afterTheFight())
             {
-                if (event.kind() != AtelierWaking.Kind.LAMP)
+                // The vault's window hangs where some lamps did
+                if (event.kind() != AtelierWaking.Kind.LAMP
+                    || AtelierPlan.get().prop(event.x(), event.y(), event.z()) == AtelierPlan.NO_PROP)
                     continue;
                 var lamp = level.getBlockState(AtelierArena.world(site, event.x(), event.y(), event.z()));
                 expect(lamp.hasProperty(AtelierPropBlock.LIT) && lamp.getValue(AtelierPropBlock.LIT), "A lamp of the vault or the study stayed dark at " + event);

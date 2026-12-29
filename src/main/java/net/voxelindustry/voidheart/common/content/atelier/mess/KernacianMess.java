@@ -83,6 +83,8 @@ public class KernacianMess extends Automaton implements PartyBoss
 {
     /** Scalding steam from a broken tile: armour doesn't stop it, Protection does. */
     public static final ResourceKey<DamageType> STEAM = ResourceKey.create(Registries.DAMAGE_TYPE, Identifier.fromNamespaceAndPath(MODID, "atelier_steam"));
+    /** Its blades, its hammer and its landings, which a worn frame soaks far less of than other blows. */
+    public static final ResourceKey<DamageType> BLOW = ResourceKey.create(Registries.DAMAGE_TYPE, Identifier.fromNamespaceAndPath(MODID, "mess_blow"));
     public static final ResourceKey<DamageType> BOLT = ResourceKey.create(Registries.DAMAGE_TYPE, Identifier.fromNamespaceAndPath(MODID, "mess_bolt"));
 
     /** The entity event that tells clients a bolt flew, to the spot synced with it. */
@@ -90,6 +92,7 @@ public class KernacianMess extends Automaton implements PartyBoss
     /** As {@link #LOOSED}, for a bolt loosed aside at a second fighter while its other arms were at work. */
     public static final byte LOOSED_ASIDE = 73;
 
+    /** What it does, and past the first byte its place in a chain of blows, so that a cut following a cut is still told to clients. */
     private static final EntityDataAccessor<Integer> DATA_ACTION = SynchedEntityData.defineId(KernacianMess.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Vector3fc> DATA_SPOT = SynchedEntityData.defineId(KernacianMess.class, EntityDataSerializers.VECTOR3);
     private static final EntityDataAccessor<Integer> DATA_RELOAD = SynchedEntityData.defineId(KernacianMess.class, EntityDataSerializers.INT);
@@ -101,6 +104,7 @@ public class KernacianMess extends Automaton implements PartyBoss
     private static final EntityDataAccessor<Boolean> DATA_ASIDE = SynchedEntityData.defineId(KernacianMess.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Vector3fc> DATA_ASIDE_SPOT = SynchedEntityData.defineId(KernacianMess.class, EntityDataSerializers.VECTOR3);
     private static final Vector3f UNKNOWN_CHART = new Vector3f(0, -10000, 0);
+    private static final int LINK_SHIFT = 8, ACTION_MASK = 0xFF;
     /** The entity event that tells clients a landing set every broken tile venting at once. */
     public static final byte BURST = 72;
     /** Where on it sparks fly from as it falls, as right, up and forward from its feet. */
@@ -150,8 +154,10 @@ public class KernacianMess extends Automaton implements PartyBoss
     private int actionTicks;
     private @Nullable Vec3 centre;
     private int floorY = Integer.MIN_VALUE;
-    private int twinCutCooldown;
-    private int hammerCooldown;
+    /** How long it still stands spent after a chain of blows, neither its blades nor its hammer ready. */
+    private int rest;
+    /** How long until the hall's guns next come out. */
+    private int gunsIn = GUNS_FIRST;
     private int sinceLeap;
     private int leapInterval = LEAP_INTERVAL_MIN;
     private int outOfReach;
@@ -194,6 +200,8 @@ public class KernacianMess extends Automaton implements PartyBoss
     /** When it saw a hammer blow or a landing end, from which its hammer cools. */
     public int cooledSeenAt = -100_000;
     private Action seenAction = Action.DORMANT;
+    /** The blow its present one follows in a chain, which its pose starts from. */
+    public Action linkedFrom = Action.STALKING;
 
     public KernacianMess(EntityType<? extends KernacianMess> type, Level level)
     {
@@ -261,7 +269,13 @@ public class KernacianMess extends Automaton implements PartyBoss
 
     public Action action()
     {
-        return Action.values()[entityData.get(DATA_ACTION)];
+        return Action.values()[entityData.get(DATA_ACTION) & ACTION_MASK];
+    }
+
+    /** @return its blow's place in a chain, 0 for the first and for whatever isn't one */
+    public int link()
+    {
+        return entityData.get(DATA_ACTION) >> LINK_SHIFT;
     }
 
     /** @return where its hammer will fall, where it will land, or where it aims, as the action it is in has it */
@@ -358,10 +372,21 @@ public class KernacianMess extends Automaton implements PartyBoss
         return floorY;
     }
 
+    /** @return how long the blow it is in winds up, in its place in the chain */
+    private int blowWindup()
+    {
+        return MessTactics.windup(action(), coreOpen(), link() > 0);
+    }
+
     private void act(Action action)
     {
+        act(action, 0);
+    }
+
+    private void act(Action action, int link)
+    {
         actionTicks = 0;
-        entityData.set(DATA_ACTION, action.ordinal());
+        entityData.set(DATA_ACTION, action.ordinal() | link << LINK_SHIFT);
     }
 
     private void spot(Vec3 spot)
@@ -379,6 +404,7 @@ public class KernacianMess extends Automaton implements PartyBoss
         {
             if (seenAction == Action.HAMMER || seenAction == Action.WEDGED)
                 cooledSeenAt = tickCount;
+            linkedFrom = link() > 0 ? seenAction : Action.STALKING;
             seenAction = action();
             actionSeenAt = tickCount;
         }
@@ -520,10 +546,8 @@ public class KernacianMess extends Automaton implements PartyBoss
         if (entityData.get(DATA_CHART).y() < -1000)
             entityData.set(DATA_CHART, new Vector3f((float) centre.x, floorY + 1, (float) centre.z));
         crackOnward(level);
-        if (twinCutCooldown > 0)
-            twinCutCooldown--;
-        if (hammerCooldown > 0)
-            hammerCooldown--;
+        if (rest > 0)
+            rest--;
         if (reloadTicks() > 0)
             entityData.set(DATA_RELOAD, reloadTicks() - 1);
         if (beamCooldown > 0)
@@ -569,7 +593,7 @@ public class KernacianMess extends Automaton implements PartyBoss
             case STALKING -> stalk(level, target);
             case TWIN_CUT -> twinCut(level, target);
             case SPIN_CUT -> spinCut(level, target);
-            case HAMMER -> hammer(level);
+            case HAMMER -> hammer(level, target);
             case ARBALEST -> arbalest(level, target);
             case CROUCH -> crouch(level, target);
             case LEAP -> leap(level);
@@ -583,6 +607,7 @@ public class KernacianMess extends Automaton implements PartyBoss
             case RETURNING -> returning();
         }
         shootAside(level, target);
+        workTheGuns(level);
         watchTheChart(level);
         keepOnTheChart();
         FightParties.tick(this);
@@ -648,12 +673,12 @@ public class KernacianMess extends Automaton implements PartyBoss
             return;
         }
         getLookControl().setLookAt(target, 30, 30);
-        boolean onFloor = onTheChart(target.position()) && target.getY() < floorY + 4;
+        boolean onFloor = isOnFloor(target);
         double distance = horizontal(target);
         noteHeld(target);
         boolean reachable = onFloor && distance <= LEAP_FAR && target.getY() < getY() + 2;
         outOfReach = reachable ? 0 : outOfReach + 1;
-        var next = MessTactics.choose(new MessTactics.Situation(distance, onFloor, sinceLeap, leapInterval, outOfReach, twinCutCooldown == 0, hammerCooldown == 0,
+        var next = MessTactics.choose(new MessTactics.Situation(distance, onFloor, sinceLeap, leapInterval, outOfReach, rest == 0, rest == 0,
                 reloadTicks() == 0, favourHammer, coreOpen(), beamCooldown == 0, venting() > 0, underGantry(), isBarred(level, target), held >= SHUT_IN_TICKS));
         if (next == Action.TWIN_CUT && isSurrounded(level, target))
             next = Action.SPIN_CUT;
@@ -674,6 +699,11 @@ public class KernacianMess extends Automaton implements PartyBoss
             getNavigation().moveTo(goal.x, floorY + 1, goal.z, 1);
         else
             getNavigation().stop();
+    }
+
+    private boolean isOnFloor(LivingEntity target)
+    {
+        return onTheChart(target.position()) && target.getY() < floorY + 4;
     }
 
     /** @return whether it stands under its gantry's beam, where a leap would carry it up through it, so it walks out first */
@@ -789,17 +819,22 @@ public class KernacianMess extends Automaton implements PartyBoss
 
     private void start(ServerLevel level, Action action, LivingEntity target)
     {
+        start(level, action, target, 0);
+    }
+
+    private void start(ServerLevel level, Action action, LivingEntity target, int link)
+    {
         getNavigation().stop();
         cutsRound = held >= HELD_TICKS || action == Action.SPIN_CUT;
         // A shot or a beam gets it no further out of what holds it, and a hammer blow only clears what lies ahead, so the next cut still goes all round
         if (action != Action.ARBALEST && action != Action.BEAM && action != Action.HAMMER)
             held = 0;
-        act(action);
+        act(action, link);
         switch (action)
         {
             case HAMMER ->
             {
-                favourHammer = false;
+                favourHammer = link > 0 && favourHammer;
                 var way = new Vec3(target.getX() - getX(), 0, target.getZ() - getZ());
                 way = way.lengthSqr() < 1.0E-4 ? getLookAngle() : way.normalize();
                 spot(clamp(position().add(way.scale(HAMMER_SPOT))).with(net.minecraft.core.Direction.Axis.Y, floorY + 1));
@@ -808,12 +843,13 @@ public class KernacianMess extends Automaton implements PartyBoss
             }
             case TWIN_CUT ->
             {
-                favourHammer = true;
+                // Its chains open with the hammer and the blades by turns
+                favourHammer = link == 0 || favourHammer;
                 faceTowards(target);
             }
             case SPIN_CUT ->
             {
-                favourHammer = true;
+                favourHammer = link == 0 || favourHammer;
                 faceTowards(target);
                 level.playSound(null, blockPosition(), SoundEvents.PISTON_CONTRACT, SoundSource.HOSTILE, 2, 0.4F);
             }
@@ -831,11 +867,46 @@ public class KernacianMess extends Automaton implements PartyBoss
         }
     }
 
+    /** Goes from the blow it has struck into the next of its chain, if its target still keeps near. @return whether it did */
+    private boolean goOn(ServerLevel level, @Nullable LivingEntity target)
+    {
+        // While its core vents it is worn out, and strikes one blow at a time
+        if (actionTicks != MessTactics.linksAt(action(), coreOpen(), link() > 0) || target == null || venting() > 0)
+            return false;
+        var next = MessTactics.follow(action(), link(), horizontal(target), isOnFloor(target), coreOpen(), isSurrounded(level, target));
+        if (next == Action.STALKING)
+            return false;
+        start(level, next, target, link() + 1);
+        return true;
+    }
+
+    /** The chain is over: it stands spent a moment before its blades or its hammer are ready again. */
+    private void endChain()
+    {
+        rest = CHAIN_REST;
+        act(Action.STALKING);
+    }
+
+    /** A blow of its own arms. None of them is lost to the moment of grace after another, nor after a round of the hall's guns. */
+    private boolean strike(ServerLevel level, LivingEntity body, float damage)
+    {
+        body.damageCooldownTime = 0;
+        return body.hurtServer(level, damageSources().source(BLOW, this), damage);
+    }
+
     private void twinCut(ServerLevel level, @Nullable LivingEntity target)
     {
-        int windup = windup(Action.TWIN_CUT);
-        if (actionTicks < windup && target != null)
+        int windup = blowWindup();
+        boolean linked = link() > 0;
+        if (actionTicks < windup - (linked ? CHAIN_LOCK : 0) && target != null)
+        {
             faceTowards(target);
+            if (linked && horizontal(target) > CHAIN_NEAR)
+            {
+                var way = new Vec3(target.getX() - getX(), 0, target.getZ() - getZ()).normalize().scale(CHAIN_STRIDE);
+                setDeltaMovement(way.x, getDeltaMovement().y, way.z);
+            }
+        }
         if (actionTicks == windup || actionTicks == windup + TWIN_CUT_SECOND_BLADE)
         {
             level.playSound(null, blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 1.5F, 0.6F);
@@ -844,16 +915,11 @@ public class KernacianMess extends Automaton implements PartyBoss
             {
                 if (!MessTactics.inCut(getYRot(), body.getX() - getX(), body.getZ() - getZ()))
                     continue;
-                // Both blades can land: the second isn't lost to the moment of grace after the first
-                body.damageCooldownTime = 0;
-                body.hurtServer(level, damageSources().mobAttack(this), TWIN_CUT_DAMAGE);
+                strike(level, body, TWIN_CUT_DAMAGE);
             }
         }
-        if (actionTicks >= MessTactics.duration(Action.TWIN_CUT, coreOpen()))
-        {
-            twinCutCooldown = TWIN_CUT_COOLDOWN;
-            act(Action.STALKING);
-        }
+        if (!goOn(level, target) && actionTicks >= MessTactics.duration(Action.TWIN_CUT, coreOpen(), linked))
+            endChain();
     }
 
     /**
@@ -872,7 +938,7 @@ public class KernacianMess extends Automaton implements PartyBoss
     /** Swords held straight out, it turns all the way round at the waist. It faces where it did as it began, so stepping back is the way out. */
     private void spinCut(ServerLevel level, @Nullable LivingEntity target)
     {
-        int turning = actionTicks - windup(Action.SPIN_CUT);
+        int turning = actionTicks - blowWindup();
         if (turning == 1)
             fell(level, target);
         if (turning >= 1 && turning <= SPIN_TICKS)
@@ -886,15 +952,11 @@ public class KernacianMess extends Automaton implements PartyBoss
             {
                 if (!MessTactics.passedBySpin(getYRot(), body.getX() - getX(), body.getZ() - getZ(), turning) || !cutThisHalfTurn.add(body.getUUID()))
                     continue;
-                body.damageCooldownTime = 0;
-                body.hurtServer(level, damageSources().mobAttack(this), TWIN_CUT_DAMAGE);
+                strike(level, body, TWIN_CUT_DAMAGE);
             }
         }
-        if (actionTicks >= MessTactics.duration(Action.SPIN_CUT, coreOpen()))
-        {
-            twinCutCooldown = TWIN_CUT_COOLDOWN;
-            act(Action.STALKING);
-        }
+        if (actionTicks >= MessTactics.duration(Action.SPIN_CUT, coreOpen(), link() > 0))
+            endChain();
     }
 
     /**
@@ -950,10 +1012,10 @@ public class KernacianMess extends Automaton implements PartyBoss
         entityData.set(DATA_ASIDE_SPOT, new Vector3f((float) spot.x, (float) spot.y, (float) spot.z));
     }
 
-    private void hammer(ServerLevel level)
+    private void hammer(ServerLevel level, @Nullable LivingEntity target)
     {
         var spot = spot();
-        int windup = windup(Action.HAMMER);
+        int windup = blowWindup();
         if (actionTicks == windup)
         {
             level.playSound(null, BlockPos.containing(spot), SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 2, 0.5F);
@@ -962,7 +1024,7 @@ public class KernacianMess extends Automaton implements PartyBoss
             {
                 if (horizontal(body, spot) <= HAMMER_HIT_RADIUS)
                 {
-                    if (body.hurtServer(level, damageSources().mobAttack(this), HAMMER_DAMAGE))
+                    if (strike(level, body, HAMMER_DAMAGE))
                         body.igniteForSeconds(HAMMER_BURN_SECONDS);
                     caughtByRing.add(body.getUUID());
                 }
@@ -978,15 +1040,12 @@ public class KernacianMess extends Automaton implements PartyBoss
                 if (body.onGround() && !caughtByRing.contains(body.getUUID()) && MessTactics.caughtByRing(horizontal(body, spot), sinceSlam))
                 {
                     caughtByRing.add(body.getUUID());
-                    body.hurtServer(level, damageSources().mobAttack(this), SHOCKWAVE_DAMAGE);
+                    strike(level, body, SHOCKWAVE_DAMAGE);
                 }
             }
         }
-        if (actionTicks >= MessTactics.duration(Action.HAMMER, coreOpen()))
-        {
-            hammerCooldown = HAMMER_COOLDOWN;
-            act(Action.STALKING);
-        }
+        if (!goOn(level, target) && actionTicks >= MessTactics.duration(Action.HAMMER, coreOpen(), link() > 0))
+            endChain();
     }
 
     private void arbalest(ServerLevel level, @Nullable LivingEntity target)
@@ -1105,6 +1164,32 @@ public class KernacianMess extends Automaton implements PartyBoss
         act(Action.WEDGED);
     }
 
+    /** The hall's guns come out of the drum's wall at regular intervals while it fights, more of them the more players there are to rake. */
+    private void workTheGuns(ServerLevel level)
+    {
+        if (!worksGuns() || action() == Action.OPENING || --gunsIn > 0)
+            return;
+        // With no one in sight of a port it tries again shortly rather than let the volley go
+        gunsIn = volley(level) > 0 ? GunStrafe.interval(coreOpen()) : GUNS_RETRY;
+    }
+
+    /** @return whether it is awake and fighting, which keeps the hall's guns out */
+    public boolean worksGuns()
+    {
+        var action = action();
+        return isAlive() && action != Action.DORMANT && action != Action.STIRRING && action != Action.WAKING && action != Action.RETURNING;
+    }
+
+    /** Has a volley of the hall's guns come out at the players in it. @return how many did */
+    public int volley(ServerLevel level)
+    {
+        if (centre == null || site(level) == null)
+            return 0;
+        var players = level.getEntitiesOfClass(Player.class,
+                new AABB(centre, centre).inflate(AtelierPlan.BALCONY_RADIUS + 2, TARGET_REACH, AtelierPlan.BALCONY_RADIUS + 2), this::valid);
+        return AtelierGun.volley(level, this, centre.with(net.minecraft.core.Direction.Axis.Y, floorY + 1), players);
+    }
+
     private @Nullable AtelierSite site(ServerLevel level)
     {
         if (site == null && centre != null)
@@ -1138,7 +1223,8 @@ public class KernacianMess extends Automaton implements PartyBoss
         entityData.set(DATA_CORE_OPEN, false);
         entityData.set(DATA_VENTING, 0);
         entityData.set(DATA_RELOAD, 0);
-        twinCutCooldown = hammerCooldown = beamCooldown = 0;
+        rest = beamCooldown = 0;
+        gunsIn = GUNS_FIRST;
         sinceLeap = 0;
         broken.clear();
         pendingCracks.clear();
@@ -1352,9 +1438,9 @@ public class KernacianMess extends Automaton implements PartyBoss
             double distance = horizontal(body);
             if (distance > LEAP_KNOCKBACK_RADIUS)
                 continue;
-            if (distance <= LEAP_HIT_RADIUS && body.hurtServer(level, damageSources().mobAttack(this), LEAP_DAMAGE))
+            if (distance <= LEAP_HIT_RADIUS && strike(level, body, LEAP_DAMAGE))
                 body.igniteForSeconds(HAMMER_BURN_SECONDS);
-            body.knockback(LEAP_KNOCKBACK, getX() - body.getX(), getZ() - body.getZ(), damageSources().mobAttack(this), LEAP_DAMAGE);
+            body.knockback(LEAP_KNOCKBACK, getX() - body.getX(), getZ() - body.getZ(), damageSources().source(BLOW, this), LEAP_DAMAGE);
             if (body instanceof ServerPlayer player)
                 player.connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket(player));
         }
@@ -1480,9 +1566,10 @@ public class KernacianMess extends Automaton implements PartyBoss
         return FightParties.target(this, players);
     }
 
-    private boolean valid(Player player)
+    /** @return whether a player is in its hall to be fought */
+    boolean valid(Player player)
     {
-        return player.isAlive() && !player.isCreative() && !player.isSpectator() && centre != null
+        return player.isAlive() && !player.isRemoved() && player.level() == level() && !player.isCreative() && !player.isSpectator() && centre != null
                && Math.hypot(player.getX() - centre.x, player.getZ() - centre.z) <= AtelierPlan.BALCONY_RADIUS + 2 && player.getY() >= floorY;
     }
 
@@ -1654,6 +1741,7 @@ public class KernacianMess extends Automaton implements PartyBoss
             output.putInt("floor_y", floorY);
         }
         output.putInt("since_leap", sinceLeap);
+        output.putInt("guns_in", gunsIn);
         output.putFloat("dormant_yaw", dormantYaw);
         output.putBoolean("core_open", coreOpen());
         output.putInt("beam_cooldown", beamCooldown);
@@ -1665,6 +1753,19 @@ public class KernacianMess extends Automaton implements PartyBoss
             for (long part : crack)
                 spreading.add(part);
         output.store("pending_cracks", com.mojang.serialization.Codec.LONG.listOf(), spreading);
+    }
+
+    /** Brings one saved when it was weaker up to what it is now, as hurt as it was. */
+    private void rebuild()
+    {
+        float share = getHealth() / getMaxHealth();
+        var health = getAttribute(Attributes.MAX_HEALTH);
+        var speed = getAttribute(Attributes.MOVEMENT_SPEED);
+        if (health == null || speed == null || health.getBaseValue() == HEALTH && speed.getBaseValue() == SPEED)
+            return;
+        health.setBaseValue(HEALTH);
+        speed.setBaseValue(SPEED);
+        setHealth(getMaxHealth() * share);
     }
 
     @Override
@@ -1683,6 +1784,8 @@ public class KernacianMess extends Automaton implements PartyBoss
             centre = new Vec3(input.getDoubleOr("centre_x", getX()), input.getDoubleOr("centre_y", getY()), input.getDoubleOr("centre_z", getZ()));
         sinceLeap = input.getIntOr("since_leap", 0);
         dormantYaw = input.getFloatOr("dormant_yaw", getYRot());
+        gunsIn = input.getIntOr("guns_in", GUNS_FIRST);
+        rebuild();
         entityData.set(DATA_CORE_OPEN, input.getBooleanOr("core_open", false));
         beamCooldown = input.getIntOr("beam_cooldown", 0);
         leapInterval = input.getIntOr("leap_interval", LEAP_INTERVAL_MIN);

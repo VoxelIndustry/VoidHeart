@@ -78,7 +78,13 @@ public class KernacianMessModel extends EntityModel<KernacianMessRenderState>
     /** Fallen: which arm lets its weapon go first, how its arms hang slack after, and how deep it kneels and bows. */
     private static final int[] DROP_ORDER = { UPPER_RIGHT, UPPER_LEFT, LOWER_LEFT, LOWER_RIGHT };
     private static final float[][] SLACK = { { 0.05F, 0.12F, 0 }, { 0.05F, -0.12F, 0 }, { 0.05F, 0.18F, 0 }, { 0.05F, -0.18F, 0 } };
+    /** Where a cut leaves its swords, as {upper arm forward, upper arm out} of the right one: spread wide after a forehand, crossed low after a backhand. */
+    private static final float[] SPREAD = { -0.6F, 1.1F }, CROSSED = { -0.75F, -0.55F };
+    /** How long the swords take to come back from a cut while another weapon strikes the next blow. */
+    private static final float SWORDS_BACK_TICKS = 8;
     private static final float SLACKEN_TICKS = 6, KNEEL_TICKS = 10;
+    /** Where its swords are drawn back to before a backhand, and raised to before a forehand. */
+    private static final float[] DRAWN_WIDE = { -1.35F, 1.75F }, RAISED = { -2.9F, -0.45F };
     private static final float SLUMP_TICKS = 10, SLUMPED_BOW = 1.15F, SLUMPED_HEAD = 0.9F, SLUMP_DROP = 9;
     private static final float BAND_EASE = 10;
     private static final float FALLEN_KNEEL = 0.9F, FALLEN_BOW = 0.45F, FALLEN_HEAD = 0.75F;
@@ -289,12 +295,14 @@ public class KernacianMessModel extends EntityModel<KernacianMessRenderState>
         rightLeg.xRot = swing;
         leftLeg.xRot = -swing;
         ready();
+        if (state.linkedFrom == Action.TWIN_CUT && state.link > 0 && state.action != Action.TWIN_CUT)
+            swords(cutEnd(state), READY[UPPER_RIGHT][2], 1 - eased(t / SWORDS_BACK_TICKS));
 
         switch (state.action)
         {
             case DORMANT, STIRRING -> dormant();
             case WAKING -> waking(t);
-            case TWIN_CUT -> twinCut(t, state.cutWindup);
+            case TWIN_CUT -> twinCut(state, t, state.cutWindup);
             case SPIN_CUT -> spinCut(t, state.spinWindup);
             case HAMMER -> hammer(t, state.hammerWindup);
             case ARBALEST -> aim(t, state.xRot);
@@ -481,12 +489,50 @@ public class KernacianMessModel extends EntityModel<KernacianMessRenderState>
             pose(arm, BARED[arm], 1);
     }
 
-    /** Both swords rise crossed over its head, then scissor forward and out. */
-    private void twinCut(float t, float windup)
+    /** @return where the cut its present blow follows left its swords */
+    private static float[] cutEnd(KernacianMessRenderState state)
+    {
+        return MessTactics.isBackhand(state.link - 1) ? CROSSED : SPREAD;
+    }
+
+    /** Eases both swords' arms, one the mirror of the other, towards a pose of {upper arm forward, upper arm out} and the forearm's bend. */
+    private void swords(float[] to, float fore, float amount)
+    {
+        rightUpper.xRot = Mth.lerp(amount, rightUpper.xRot, to[0]);
+        rightUpper.zRot = Mth.lerp(amount, rightUpper.zRot, to[1]);
+        rightUpperFore.xRot = Mth.lerp(amount, rightUpperFore.xRot, fore);
+        leftUpper.xRot = rightUpper.xRot;
+        leftUpper.zRot = -rightUpper.zRot;
+        leftUpperFore.xRot = rightUpperFore.xRot;
+    }
+
+    /**
+     * Both swords rise crossed over its head, then scissor forward and out. Every other cut of a chain is a backhand: from there they draw back wide
+     * and cross in before it. Each starts from where the blow before left them.
+     */
+    private void twinCut(KernacianMessRenderState state, float t, float windup)
+    {
+        boolean backhand = MessTactics.isBackhand(state.link);
+        if (state.link > 0 && state.linkedFrom == Action.TWIN_CUT)
+            swords(cutEnd(state), READY[UPPER_RIGHT][2], 1);
+        if (!backhand && state.link == 0)
+        {
+            forehand(t, windup);
+            return;
+        }
+        float rise = eased(t / windup), strike = eased((t - windup) / 4), recover = eased((t - windup - TWIN_CUT_SECOND_BLADE - TWIN_CUT_GAP) / 6);
+        float fore = READY[UPPER_RIGHT][2];
+        swords(backhand ? DRAWN_WIDE : RAISED, 0, rise);
+        swords(backhand ? CROSSED : SPREAD, fore, strike);
+        swords(READY[UPPER_RIGHT], fore, recover);
+        chest.xRot = Mth.lerp(recover, Mth.lerp(strike, Mth.lerp(rise, 0.2F, -0.08F), 0.24F), HUNCH);
+    }
+
+    private void forehand(float t, float windup)
     {
         float rise = eased(t / windup);
         float strike = eased((t - windup) / 4);
-        float recover = eased((t - windup - TWIN_CUT_SECOND_BLADE - 4) / 8);
+        float recover = eased((t - windup - TWIN_CUT_SECOND_BLADE - TWIN_CUT_GAP) / 6);
         float x = Mth.lerp(rise, READY[UPPER_RIGHT][0], -2.9F);
         x = Mth.lerp(strike, x, -0.6F);
         x = Mth.lerp(recover, x, READY[UPPER_RIGHT][0]);

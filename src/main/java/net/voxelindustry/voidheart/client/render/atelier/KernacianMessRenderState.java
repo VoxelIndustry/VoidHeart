@@ -11,6 +11,9 @@ public class KernacianMessRenderState extends LivingEntityRenderState
 {
     public Action action = Action.DORMANT;
     public float actionTicks;
+    /** Its blow's place in a chain, and the blow it follows there. */
+    public int link;
+    public Action linkedFrom = Action.STALKING;
     public int reloadTicks;
     public Vec3 spot = Vec3.ZERO;
     public Vec3 muzzle = Vec3.ZERO;

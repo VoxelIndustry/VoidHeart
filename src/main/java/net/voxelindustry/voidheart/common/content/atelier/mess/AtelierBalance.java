@@ -3,12 +3,12 @@ package net.voxelindustry.voidheart.common.content.atelier.mess;
 /** The Kernacian Mess's numbers, in ticks. Raw damage is set against netherite with Protection IV: 28 takes about 4 hearts, 50 about 10. */
 public final class AtelierBalance
 {
-    public static final float HEALTH = 900;
+    public static final float HEALTH = 2400;
     /** Share of its health it gains for each player past the first who fights it. */
     public static final double HEALTH_PER_MATE = 0.5;
     public static final double ARMOR = 12;
     public static final double TOUGHNESS = 4;
-    public static final double SPEED = 0.2;
+    public static final double SPEED = 0.24;
     public static final int EXPERIENCE = 500;
     public static final double RIM_MARGIN = 1.5;
 
@@ -18,20 +18,36 @@ public final class AtelierBalance
     public static final int ALARM_BELL = 20, ALARM_BELL_HURRIED = 10, ALARM_HURRIES = 40;
     public static final int WAKE_TICKS = 80;
 
-    public static final int TWIN_CUT_WINDUP = 16;
+    /**
+     * Its blows chain while its target keeps in reach: at most so many, more once its core is bare. A linked blow's windup is far shorter than the
+     * first's, which is the warning the whole chain gives, and it strides after its target through it. After a chain it stands spent for a moment, with
+     * neither blade nor hammer ready, which is when to strike back.
+     */
+    public static final int CHAIN_MOST = 3, CHAIN_MOST_BARE = 5;
+    public static final int CHAIN_REST = 24;
+    /** How far off its target may be for the next cut to go after it, how fast it strides at them, and how near is near enough. */
+    public static final double CHAIN_REACH = 8, CHAIN_STRIDE = 0.3, CHAIN_NEAR = 2.2;
+    /** How long before a linked cut lands it stops turning, so whoever steps round it then is missed. */
+    public static final int CHAIN_LOCK = 3;
+
+    public static final int TWIN_CUT_WINDUP = 13;
+    public static final int TWIN_CUT_LINKED = 9;
+    /** How long after a cut's second blade the next blow of its chain begins. */
+    public static final int TWIN_CUT_GAP = 5;
     public static final int TWIN_CUT_SECOND_BLADE = 3;
     public static final int TWIN_CUT_RECOVER = 12;
     public static final float TWIN_CUT_DAMAGE = 28;
     public static final double TWIN_CUT_REACH = 4.5;
     public static final double TWIN_CUT_ARC = 150;
-    public static final int TWIN_CUT_COOLDOWN = 30;
 
     /** Against a party: with someone else at its back it turns its swords all the way round at the waist instead, each blade passing everyone in reach once a half turn. */
-    public static final int SPIN_WINDUP = 24;
+    public static final int SPIN_WINDUP = 20;
+    public static final int SPIN_LINKED = 16;
     public static final int SPIN_TICKS = 10;
     public static final int SPIN_RECOVER = 18;
 
-    public static final int HAMMER_WINDUP = 24;
+    public static final int HAMMER_WINDUP = 20;
+    public static final int HAMMER_LINKED = 16;
     public static final int HAMMER_RECOVER = 16;
     public static final float HAMMER_DAMAGE = 50;
     public static final double HAMMER_MIN = 2;
@@ -39,7 +55,6 @@ public final class AtelierBalance
     public static final double HAMMER_SPOT = 3;
     public static final double HAMMER_HIT_RADIUS = 1.5;
     public static final float HAMMER_BURN_SECONDS = 2;
-    public static final int HAMMER_COOLDOWN = 60;
     public static final double SHOCKWAVE_RADIUS = 8;
     public static final double SHOCKWAVE_SPEED = 0.5;
     public static final double SHOCKWAVE_BAND = 0.6;
@@ -48,9 +63,9 @@ public final class AtelierBalance
     public static final double ARBALEST_MIN = 8;
     public static final double ARBALEST_MAX = 30;
     public static final double ARBALEST_OFF_FLOOR_MIN = 3;
-    public static final int ARBALEST_AIM = 20;
+    public static final int ARBALEST_AIM = 16;
     public static final int ARBALEST_RECOVER = 8;
-    public static final int ARBALEST_RELOAD = 40;
+    public static final int ARBALEST_RELOAD = 30;
     public static final float ARBALEST_DAMAGE = 24;
     public static final float ARBALEST_SHIELD_SECONDS = 3;
     public static final double ARBALEST_BOLT_WIDTH = 0.3;
@@ -61,12 +76,12 @@ public final class AtelierBalance
     /** How far its arbalest arm turns out to its own side and across its front, in degrees from where it faces. */
     public static final double ASIDE_OUT = 150, ASIDE_ACROSS = 50;
 
-    public static final int LEAP_INTERVAL_MIN = 280;
-    public static final int LEAP_INTERVAL_SPREAD = 80;
+    public static final int LEAP_INTERVAL_MIN = 220;
+    public static final int LEAP_INTERVAL_SPREAD = 60;
     /** A target out of reach or farther than {@link #LEAP_FAR} for this long draws a leap at once. */
     public static final int LEAP_OUT_OF_REACH = 60;
     public static final double LEAP_FAR = 12;
-    public static final int LEAP_CROUCH = 20;
+    public static final int LEAP_CROUCH = 18;
     public static final int LEAP_FLIGHT = 24;
     public static final double LEAP_APEX = 7;
     public static final float LEAP_DAMAGE = 40;
@@ -110,9 +125,25 @@ public final class AtelierBalance
     public static final double CORE_HALF = 0.45;
     public static final float PHASE_TWO_WINDUP = 0.8F;
     public static final double BEAM_MIN = 8;
-    public static final int BEAM_COOLDOWN = 160;
+    public static final int BEAM_COOLDOWN = 120;
     /** After each beam the core glows dim and the chest steams this long, and it can neither beam nor leap. */
     public static final int VENTING_TICKS = 40;
+
+    /**
+     * The hall's guns: how long after it wakes the first volley comes out of the drum's wall, and how long between two, shorter once its core is bare.
+     * A volley is one gun more than there are players to shoot at, up to the most, each starting a moment after the one before.
+     */
+    public static final int GUNS_FIRST = 200, GUNS_RETRY = 20, GUNS_EVERY = 300, GUNS_EVERY_BARE = 200, GUNS_MOST = 6, GUN_STAGGER = 14;
+    /** A gun's own time: coming out, showing the line it will rake, the end of that with the line held still, and drawing back in. */
+    public static final int GUN_DEPLOY = 12, GUN_WARNING = 30, GUN_LOCK = 18, GUN_FOLD = 12;
+    /** How long a line it rakes, how fast its rounds walk down it in blocks a tick, and how often one lands. */
+    public static final double GUN_LINE = 16, GUN_PACE = 0.6;
+    public static final int GUN_ROUND_EVERY = 2;
+    /** How near a round's spot a body must stand to be struck, and how far off square to its aim a line may lie, in degrees. */
+    public static final double GUN_HIT_RADIUS = 0.8, GUN_TURN = 35;
+    public static final float GUN_DAMAGE = 10;
+    /** How high over the star chart the guns' ports are, over the tube gates and under the balcony, and how many there are round the drum. */
+    public static final int GUN_HEIGHT = 8, GUN_PORTS = 8;
 
     /** With no one on the star chart this long, it walks back to where it stood, heals and the fight is laid out again. */
     public static final int RESET_TICKS = 1200;

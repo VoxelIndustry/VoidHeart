@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Vanilla caps max health at 1024, which would cut off the health a boss gains for its party: the Kernacian Mess stands at 900 alone. Only the cap is
+ * Vanilla caps max health at 1024, which would cut off the health a boss gains for its party: the Kernacian Mess stands at 2400 alone. Only the cap is
  * raised, to {@link FightParties#MAX_HEALTH}; nothing else's health changes.
  */
 @Mixin(RangedAttribute.class)

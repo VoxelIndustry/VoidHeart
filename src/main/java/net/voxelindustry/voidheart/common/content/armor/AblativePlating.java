@@ -75,7 +75,7 @@ public final class AblativePlating
         var under = UnderFrames.of(server);
         long now = server.level().getGameTime();
         var window = ArmorWear.platingWindow(server);
-        float taken = ArmorDrain.platingTaken(damage, window.room(now), ArmorWear.charge(server), under);
+        float taken = ArmorDrain.platingTaken(damage, window.room(now), ArmorWear.charge(server), under, source.is(FrameGuard.RENDS_FRAMES));
         window.lose(now, damage - taken);
         if (taken <= 0)
             return damage;

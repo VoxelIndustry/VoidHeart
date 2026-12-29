@@ -203,4 +203,20 @@ class ArmorDrainTest
         assertThat(ArmorDrain.assaultReserve(heavy)).isEqualTo(ArmorBalance.ASSAULT_RESERVE_CASTS
                 * ArmorDrain.assaultCost(RuneBalance.castCost(heavy)));
     }
+
+    /** A blow that rends frames gets through one that would hold any other, charged as it may be, but neither ever takes more than there is. */
+    @Test
+    void aRendingBlowGoesThroughTheFrame()
+    {
+        float blow = 10;
+        assertThat(ArmorDrain.guardTaken(blow, CAPACITY, true)).isEqualTo(blow * ArmorBalance.RENT_GUARD_SHARE).isLessThan(ArmorDrain.guardTaken(blow, CAPACITY));
+        assertThat(ArmorDrain.guardTaken(blow, 0, true)).isZero();
+        assertThat(ArmorDrain.guardTaken(blow, 150, true)).as("half a point's charge").isEqualTo(0.5F);
+        float held = ArmorDrain.platingTaken(blow, 0, CAPACITY, UnderFrame.NONE, true);
+        assertThat(held).isEqualTo(blow * ArmorBalance.RENT_PLATING_SHARE).isLessThan(ArmorDrain.platingTaken(blow, 0, CAPACITY));
+        assertThat(ArmorDrain.platingTaken(2, 3, CAPACITY, UnderFrame.NONE, true)).isZero();
+        assertThat(ArmorDrain.platingTaken(blow, 3, CAPACITY, UnderFrame.NONE, true)).as("a share of what lies past the room").isEqualTo(1.4F);
+        assertThat(ArmorDrain.platingTaken(blow, 0, 1_500, UnderFrame.NONE, true)).as("one point's charge").isEqualTo(1);
+        assertThat(ArmorDrain.platingTaken(blow, -5, CAPACITY, UnderFrame.NONE, true)).as("a window already past its room").isLessThanOrEqualTo(blow);
+    }
 }

@@ -130,9 +130,15 @@ public final class ArmorDrain
      */
     public static float guardTaken(float damage, long charge)
     {
+        return guardTaken(damage, charge, false);
+    }
+
+    /** @param rends whether the blow rends frames, which it takes far less of */
+    public static float guardTaken(float damage, long charge, boolean rends)
+    {
         if (damage <= 0 || charge <= 0)
             return 0;
-        return Math.min(damage * ArmorBalance.GUARD_SHARE, charge / (float) ArmorBalance.GUARD_DRAIN_PER_POINT);
+        return Math.min(damage * (rends ? ArmorBalance.RENT_GUARD_SHARE : ArmorBalance.GUARD_SHARE), charge / (float) ArmorBalance.GUARD_DRAIN_PER_POINT);
     }
 
     public static long guardCost(float taken)
@@ -154,9 +160,17 @@ public final class ArmorDrain
     /** How much of a blow the plating takes over this armour, whose chestplate lines it so each point costs less. */
     public static float platingTaken(float damage, float room, long charge, UnderFrame under)
     {
-        float past = damage - room;
+        return platingTaken(damage, room, charge, under, false);
+    }
+
+    /** @param rends whether the blow rends frames, only a share of which the plating catches however much charge there is */
+    public static float platingTaken(float damage, float room, long charge, UnderFrame under, boolean rends)
+    {
+        float past = damage - Math.max(0, room);
         if (past <= 0 || charge <= 0)
             return 0;
+        if (rends)
+            past *= ArmorBalance.RENT_PLATING_SHARE;
         return Math.min(past, charge / (float) under.platingDrainPerPoint());
     }
 
