@@ -11,6 +11,7 @@ import com.mojang.renderpearl.api.vertex.VertexFormat;
 import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
+import net.voxelindustry.voidheart.client.render.VoidHeartPipelines;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
@@ -41,7 +42,7 @@ public final class OculusHologramPipeline
             .withUniform(FOOTPRINT_SAMPLER, UniformType.COMBINED_IMAGE_SAMPLER)
             .build();
 
-    public static final RenderPipeline PIPELINE = RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
+    public static final RenderPipeline PIPELINE = VoidHeartPipelines.register(RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/oculus_hologram"))
             .withBindGroupLayout(BindGroupLayouts.PROJECTION)
             .withBindGroupLayout(BINDINGS)
@@ -52,7 +53,7 @@ public final class OculusHologramPipeline
             .withDepthStencilState(DepthStencilState.DEFAULT)
             .withColorTargetState(ColorTargetState.DEFAULT)
             .withCull(false)
-            .build();
+            .build());
 
     private OculusHologramPipeline()
     {

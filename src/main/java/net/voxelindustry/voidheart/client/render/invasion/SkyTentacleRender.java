@@ -19,6 +19,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.render.VoidHeartPipelines;
 import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.invasion.Breach;
 import net.voxelindustry.voidheart.common.invasion.BreachSkies;
@@ -43,13 +44,13 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
  */
 public final class SkyTentacleRender
 {
-    private static final RenderPipeline PIPELINE = RenderPipeline.builder(RenderPipelines.ENTITY_NO_LIGHTMAP_SNIPPET)
+    private static final RenderPipeline PIPELINE = VoidHeartPipelines.register(RenderPipeline.builder(RenderPipelines.ENTITY_NO_LIGHTMAP_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/sky_tentacle"))
             .withVertexShader(Identifier.fromNamespaceAndPath(MODID, "core/sky_tentacle"))
             .withFragmentShader(Identifier.fromNamespaceAndPath(MODID, "core/sky_tentacle"))
             .withColorTargetState(ColorTargetState.DEFAULT)
             .withCull(true)
-            .build();
+            .build());
 
     private static final RenderType TYPE = RenderType.create(MODID + "_sky_tentacle",
             RenderSetup.builder(PIPELINE).withTexture("Sampler0", TextureAtlas.LOCATION_BLOCKS).createRenderSetup());
