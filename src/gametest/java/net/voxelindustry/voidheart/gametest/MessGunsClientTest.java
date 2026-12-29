@@ -4,6 +4,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
+import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.ProblemReporter;
@@ -48,8 +49,10 @@ public class MessGunsClientTest implements FabricClientGameTest
     @Override
     public void runTest(ClientGameTestContext context)
     {
+        var camera = context.computeOnClient(minecraft -> minecraft.options.getCameraType());
         try (var world = context.worldBuilder().create())
         {
+            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
             var server = world.getServer();
             world.getConnection().waitForChunksRender();
             server.runCommand("difficulty normal");
@@ -86,16 +89,18 @@ public class MessGunsClientTest implements FabricClientGameTest
             savedWhenWeaker(server);
             server.runCommand("effect clear @a");
         }
+        finally
+        {
+            context.runOnClient(minecraft -> minecraft.options.setCameraType(camera));
+        }
     }
 
     /** With its target kept before it, at least three blows follow one another, the second a backhand. */
     private static void chains(ClientGameTestContext context, TestServerContext server, Vec3 middle)
     {
-        var links = new HashSet<Integer>();
-        until(context, server, middle, CHAIN_MOST - 1, links);
-        expect(links.contains(CHAIN_MOST - 1), "The Mess never chained " + CHAIN_MOST + " blows, only links " + links);
-        until(context, server, middle, 0, new HashSet<>());
-        until(context, server, middle, 1, new HashSet<>());
+        until(context, server, middle, CHAIN_MOST - 1);
+        until(context, server, middle, 0);
+        until(context, server, middle, 1);
         // From in front, as it goes on with the cut it has started
         var from = server.computeOnServer(minecraft ->
         {
@@ -113,8 +118,9 @@ public class MessGunsClientTest implements FabricClientGameTest
     }
 
     /** Keeps the player before the Mess until it is at a blow of its chain. */
-    private static void until(ClientGameTestContext context, TestServerContext server, Vec3 middle, int wanted, HashSet<Integer> links)
+    private static void until(ClientGameTestContext context, TestServerContext server, Vec3 middle, int wanted)
     {
+        var links = new HashSet<Integer>();
         for (int tick = 0; tick < 200; tick++)
         {
             if (tick % 5 == 0)
@@ -130,6 +136,7 @@ public class MessGunsClientTest implements FabricClientGameTest
             if (link == wanted)
                 return;
         }
+        throw new AssertionError("The Mess never came to link " + wanted + " of its chain, only to " + links);
     }
 
     private static void comeOutByThemselves(ClientGameTestContext context, TestServerContext server, Vec3 middle)

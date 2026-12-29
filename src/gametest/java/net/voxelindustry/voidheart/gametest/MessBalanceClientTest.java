@@ -139,10 +139,6 @@ public class MessBalanceClientTest implements FabricClientGameTest
             server.runOnServer(minecraft ->
             {
                 var player = player(minecraft);
-                expect(player.isAlive(), outfit + " died at once on tick " + at);
-                lost[at] = player.getMaxHealth() - player.getHealth();
-                heal(minecraft);
-                player.clearFire();
                 if (outfit.framed)
                     ArmorWear.setCharge(player, Long.MAX_VALUE);
                 var mess = first(minecraft, VoidHeartEntities.KERNACIAN_MESS);
@@ -159,6 +155,14 @@ public class MessBalanceClientTest implements FabricClientGameTest
             if (tick % 10 == 9)
                 server.runCommand("execute as @a at @e[type=voidheart:kernacian_mess,limit=1] run tp @s ^ ^ ^2.5 facing entity @e[type=voidheart:kernacian_mess,limit=1]");
             context.waitTick();
+            server.runOnServer(minecraft ->
+            {
+                var player = player(minecraft);
+                expect(player.isAlive(), outfit + " died at once on tick " + at);
+                lost[at] = player.getMaxHealth() - player.getHealth();
+                heal(minecraft);
+                player.clearFire();
+            });
         }
         server.runCommand("gamemode creative @a");
         server.runOnServer(minecraft -> first(minecraft, VoidHeartEntities.KERNACIAN_MESS).discard());
