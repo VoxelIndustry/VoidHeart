@@ -20,6 +20,7 @@ import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.model.portalframe.PortalFrameVeinModel;
+import net.voxelindustry.voidheart.client.render.VoidHeartPipelines;
 import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
 import net.voxelindustry.voidheart.common.content.portalframe.PortalFormerState;
 import net.voxelindustry.voidheart.common.content.portalframe.PortalFrameBlock;
@@ -47,19 +48,19 @@ public final class PortalSurfaceRender
 {
     private static final Identifier NO_SIGHT = Identifier.fromNamespaceAndPath(MODID, "textures/block/portal/portal_backface.png");
 
-    private static final RenderPipeline PIPELINE = RenderPipeline.builder(RenderPipelines.ENTITY_NO_LIGHTMAP_SNIPPET)
+    private static final RenderPipeline PIPELINE = VoidHeartPipelines.register(RenderPipeline.builder(RenderPipelines.ENTITY_NO_LIGHTMAP_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/portal_surface"))
             .withVertexShader(Identifier.fromNamespaceAndPath(MODID, "core/portal_surface"))
             .withFragmentShader(Identifier.fromNamespaceAndPath(MODID, "core/portal_surface"))
             .withColorTargetState(ColorTargetState.DEFAULT)
             .withCull(false)
-            .build();
+            .build());
 
     /**
      * A door's surface is seen from both sides, each showing what lies out of the far door that way, so each side is its own quad. They share a plane,
      * so each is culled from behind, never fighting the other.
      */
-    private static final RenderPipeline DOOR_PIPELINE = RenderPipeline.builder(RenderPipelines.ENTITY_NO_LIGHTMAP_SNIPPET)
+    private static final RenderPipeline DOOR_PIPELINE = VoidHeartPipelines.register(RenderPipeline.builder(RenderPipelines.ENTITY_NO_LIGHTMAP_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/door_surface"))
             // A thinner rim and fainter inner glow, to suit a doorway's size
             .withShaderDefine("DOOR")
@@ -67,7 +68,7 @@ public final class PortalSurfaceRender
             .withFragmentShader(Identifier.fromNamespaceAndPath(MODID, "core/portal_surface"))
             .withColorTargetState(ColorTargetState.DEFAULT)
             .withCull(true)
-            .build();
+            .build());
 
     private static final RenderType BLIND = surfaceType(NO_SIGHT);
     static final RenderType DOOR_BLIND = doorSurfaceType(NO_SIGHT);

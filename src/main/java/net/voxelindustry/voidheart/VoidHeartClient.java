@@ -237,6 +237,7 @@ public class VoidHeartClient implements ClientModInitializer
     @Override
     public void onInitializeClient()
     {
+        net.voxelindustry.voidheart.client.render.VoidHeartPipelines.init();
         ModelLoadingPlugin.register(new VoidHeartModelLoadingPlugin());
         PictureInPictureRendererRegistry.register(context -> new ScenePictureRender());
         PictureInPictureRendererRegistry.register(context -> new net.voxelindustry.voidheart.client.render.star.StarWindowRender());

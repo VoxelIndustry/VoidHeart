@@ -30,6 +30,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
 import net.voxelindustry.voidheart.client.curse.sky.CurseSkyUniform;
+import net.voxelindustry.voidheart.client.render.VoidHeartPipelines;
 import net.voxelindustry.voidheart.common.curse.RaptureLift;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
@@ -68,7 +69,7 @@ public final class RaptureMass implements AutoCloseable
             .addAttribute("Params", GpuFormat.RGBA8_UNORM)
             .build();
 
-    private static final RenderPipeline MASS_PIPELINE = RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
+    private static final RenderPipeline MASS_PIPELINE = VoidHeartPipelines.register(RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/curse_rapture_mass"))
             .withBindGroupLayout(BindGroupLayouts.PROJECTION)
             .withBindGroupLayout(CurseSkyUniform.BINDINGS)
@@ -82,9 +83,9 @@ public final class RaptureMass implements AutoCloseable
             .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, true))
             // Only faces turned to the camera are in the mesh
             .withCull(false)
-            .build();
+            .build());
 
-    private static final RenderPipeline DEEP_PIPELINE = RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
+    private static final RenderPipeline DEEP_PIPELINE = VoidHeartPipelines.register(RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/curse_rapture_deep"))
             .withBindGroupLayout(BindGroupLayouts.PROJECTION)
             .withBindGroupLayout(CurseSkyUniform.BINDINGS)
@@ -98,7 +99,7 @@ public final class RaptureMass implements AutoCloseable
             // Drawn after the cubes and only where none stands, at the very far end of the depth range
             .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
             .withCull(false)
-            .build();
+            .build());
 
     private static final Identifier DEEP_TEXTURE = Identifier.fromNamespaceAndPath(MODID, "textures/environment/curse_rapture_deep.png");
     private static final Identifier CORE_TEXTURE = Identifier.fromNamespaceAndPath(MODID, "textures/environment/curse_rapture_core.png");

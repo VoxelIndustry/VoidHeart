@@ -18,6 +18,7 @@ import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.render.ForgePreviewRender;
+import net.voxelindustry.voidheart.client.render.VoidHeartPipelines;
 import net.voxelindustry.voidheart.compat.iris.IrisCompat;
 
 import java.util.List;
@@ -37,14 +38,14 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
  */
 public final class DoorGuiseRender
 {
-    private static final RenderPipeline PIPELINE = RenderPipeline.builder(RenderPipelines.ENTITY_SNIPPET)
+    private static final RenderPipeline PIPELINE = VoidHeartPipelines.register(RenderPipeline.builder(RenderPipelines.ENTITY_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/door_guise"))
             .withVertexShader(Identifier.fromNamespaceAndPath(MODID, "core/door_guise"))
             .withFragmentShader(Identifier.fromNamespaceAndPath(MODID, "core/door_guise"))
             .withBindGroupLayout(net.minecraft.client.renderer.BindGroupLayouts.SAMPLER1)
             .withCull(true)
             .withColorTargetState(ColorTargetState.DEFAULT)
-            .build();
+            .build());
 
     private static final RenderType TYPE = RenderType.create(MODID + "_door_guise", RenderSetup.builder(PIPELINE)
             .withTexture("Sampler0", TextureAtlas.LOCATION_BLOCKS)

@@ -538,7 +538,8 @@
       "net.voxelindustry.voidheart.gametest.WorldgenEntityIdClientTest",
       "net.voxelindustry.voidheart.gametest.PotionImmunityClientTest",
       "net.voxelindustry.voidheart.gametest.BlockOutlineClientTest",
-      "net.voxelindustry.voidheart.gametest.ImprovedTransparencyClientTest"
+      "net.voxelindustry.voidheart.gametest.ImprovedTransparencyClientTest",
+      "net.voxelindustry.voidheart.gametest.PipelinesAtLoadClientTest"
     ]
   },
   "depends": {
