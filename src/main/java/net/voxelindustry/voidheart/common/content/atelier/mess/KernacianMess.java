@@ -2027,7 +2027,7 @@ public class KernacianMess extends Automaton implements PartyBoss, StarCatcher
     /**
      * Brings one saved when it was weaker up to what it is now, as hurt as it was.
      *
-     * @param beforeGuns whether it was saved before the hall had guns
+     * @param beforeGuns whether its health is still from before the hall had guns
      */
     private void rebuild(boolean beforeGuns)
     {
@@ -2066,7 +2066,8 @@ public class KernacianMess extends Automaton implements PartyBoss, StarCatcher
             catching(Phase.HOLDING, Arm.UPPER_LEFT);
         dormantYaw = input.getFloatOr("dormant_yaw", getYRot());
         gunsIn = input.getIntOr("guns_in", GUNS_FIRST);
-        rebuild(input.getInt("guns_in").isEmpty());
+        // One nobody had fought was once loaded and saved again at the health it stood at before the guns
+        rebuild(input.getInt("guns_in").isEmpty() || action == Action.DORMANT && getHealth() == HEALTH_BEFORE_GUNS);
         entityData.set(DATA_CORE_OPEN, input.getBooleanOr("core_open", false));
         beamCooldown = input.getIntOr("beam_cooldown", 0);
         leapInterval = input.getIntOr("leap_interval", LEAP_INTERVAL_MIN);
