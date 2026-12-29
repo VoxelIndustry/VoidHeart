@@ -17,15 +17,17 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The Thurifer, who promised heaven. A censer hangs on its chain from its right hand, smoking, and its one move is the hymn: it raises its left hand,
+ * The Thurifer, who promised heaven. A censer hangs on its chain from its right hand, smoking, and its move is the hymn: it raises its left hand,
  * swings its censer in time, and at each end of each swing a ring of false light runs out from it along its hall's floor ({@link HymnRing}), burning whoever
  * doesn't jump it. Its hymns grow longer and quicker as its pattern does ({@link ThuriferPattern}). Its move's byte carries the step its hymn was sung at,
- * so the client swings its censer in time.
+ * so the client swings its censer in time. Whoever keeps to its side it throws back with a quick peal of rings.
  */
 public class Thurifer extends Pilgrim
 {
     /** Its hymn, at each step of its pattern: {@code HYMN + step}. */
     public static final byte HYMN = 1;
+    /** A quick peal of rings that throws back whoever it burns, at whoever keeps to its side. */
+    public static final byte PEAL = HYMN + PilgrimRunes.STEPS;
 
     /** The hymn's notes, as pitches, one a ring, round again for longer hymns. */
     private static final float[] TUNE      = { 1.0F, 1.189F, 1.335F, 1.189F, 1.498F, 1.335F };
@@ -77,8 +79,30 @@ public class Thurifer extends Pilgrim
     }
 
     @Override
+    protected byte chooseClose(ServerLevel level, LivingEntity target)
+    {
+        return PEAL;
+    }
+
+    /** Works its peal a tick, its rings sent close on one another; whether it is done. */
+    private boolean pealTick(ServerLevel level, int ticks)
+    {
+        int since = ticks - TELEGRAPH;
+        if (since >= 0 && since % ThuriferPattern.PEAL_BEAT == 0 && since / ThuriferPattern.PEAL_BEAT < ThuriferPattern.PEAL)
+        {
+            int sent = rings.size();
+            sing(level, since / ThuriferPattern.PEAL_BEAT);
+            if (rings.size() > sent)
+                rings.getLast().throwsBack();
+        }
+        return since >= (ThuriferPattern.PEAL - 1) * ThuriferPattern.PEAL_BEAT + ThuriferPattern.AFTER;
+    }
+
+    @Override
     protected boolean tickMove(ServerLevel level, byte move, int ticks, @Nullable LivingEntity target)
     {
+        if (move == PEAL)
+            return pealTick(level, ticks);
         int step = hymnStep(move);
         if (step < 0)
             return true;

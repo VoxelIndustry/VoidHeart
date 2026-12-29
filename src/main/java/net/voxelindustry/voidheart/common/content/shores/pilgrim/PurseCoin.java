@@ -119,6 +119,12 @@ public class PurseCoin extends BitingCoin
         return PurseCoins.REACH;
     }
 
+    @Override
+    protected float biteDamage()
+    {
+        return PurseCoins.BITE;
+    }
+
     /** Its bite is its carrier's, as their blow would be. */
     @Override
     protected DamageSource biteSource(ServerLevel level)

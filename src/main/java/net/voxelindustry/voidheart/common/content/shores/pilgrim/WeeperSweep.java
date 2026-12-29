@@ -36,7 +36,7 @@ public class WeeperSweep extends Entity
 {
     /** How fast it moves down the hall, in blocks a tick. */
     public static final double SPEED   = 0.3;
-    public static final float  DAMAGE  = 8;
+    public static final float  DAMAGE  = 20;
     public static final int    SLOWED  = 3 * 20;
     private static final int   SLOWNESS = 1;
     public static final int    TAINT   = 2;
@@ -153,7 +153,7 @@ public class WeeperSweep extends Entity
     /** Players it passed over this tick outside its gaps, each once. */
     private void strike(ServerLevel level, double fromZ, double toZ)
     {
-        DamageSource source = level.damageSources().indirectMagic(this, weeper);
+        DamageSource source = weeper != null ? weeper.rite(this) : level.damageSources().magic();
         for (var player : level.players())
         {
             if (player.isSpectator() || player.isCreative() || !player.isAlive() || struck.contains(player.getUUID()))

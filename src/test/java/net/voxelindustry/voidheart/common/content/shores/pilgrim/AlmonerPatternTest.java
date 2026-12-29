@@ -105,4 +105,15 @@ class AlmonerPatternTest
         assertThat(AlmonerPattern.flight(4)).isGreaterThan(AlmonerPattern.flight(0));
         assertThat(AlmonerPattern.arc(4)).isGreaterThan(AlmonerPattern.arc(1));
     }
+
+    @Test
+    void coinsScatteredAtItsSideStillOpenInSight()
+    {
+        assertThat(AlmonerPattern.SCATTER_RADII).hasSameSizeAs(AlmonerPattern.SCATTER_COINS);
+        assertThat(AlmonerPattern.SCATTER_LIES).isGreaterThanOrEqualTo(AlmonerPattern.OPENS + REACT);
+        // Jaws a spacing apart never close on the same feet
+        assertThat(AlmonerPattern.SCATTER_SPACING).isGreaterThanOrEqualTo(2 * AlmonerPattern.BITE_REACH);
+        for (double radius : AlmonerPattern.SCATTER_RADII)
+            assertThat(radius).isLessThan(PilgrimRunes.BESIDE);
+    }
 }

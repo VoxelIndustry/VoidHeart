@@ -45,6 +45,8 @@ public class HymnRing extends Entity
 
     private @Nullable Pilgrim keeper;
     private final Set<UUID>    burned = new HashSet<>();
+    /** Whether it throws back whoever it burns. */
+    private boolean            throwsBack;
 
     public HymnRing(EntityType<? extends HymnRing> type, Level level)
     {
@@ -62,6 +64,12 @@ public class HymnRing extends Entity
         ring.bound(low, high);
         level.addFreshEntity(ring);
         return ring;
+    }
+
+    /** Has it throw back whoever it burns, as a peal's rings do. */
+    public void throwsBack()
+    {
+        throwsBack = true;
     }
 
     /** Sets the box it is clipped to, corner to corner, both inclusive: the floor it runs on lies under the low corner's height. */
@@ -178,8 +186,14 @@ public class HymnRing extends Entity
     private void burn(ServerLevel level, Player player)
     {
         burned.add(player.getUUID());
-        DamageSource source = keeper != null ? level.damageSources().mobAttack(keeper) : level.damageSources().magic();
+        DamageSource source = keeper != null ? keeper.blow(this) : level.damageSources().magic();
         player.hurtServer(level, source, ThuriferPattern.DAMAGE);
+        if (throwsBack)
+        {
+            double dx = player.getX() - getX(), dz = player.getZ() - getZ(), away = Math.max(0.01, Math.hypot(dx, dz));
+            player.push(dx / away * ThuriferPattern.PEAL_THROW, ThuriferPattern.PEAL_UP, dz / away * ThuriferPattern.PEAL_THROW);
+            player.syncVelocity = true;
+        }
         level.sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 0.3, player.getZ(), SPARKS, 0.25, 0.15, 0.25, 0.04);
         level.playSound(null, player.getX(), player.getY(), player.getZ(), VoidHeartSounds.HYMN_RING_BURN, SoundSource.HOSTILE, 1, 0.9F + random.nextFloat() * 0.2F);
     }

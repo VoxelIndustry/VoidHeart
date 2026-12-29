@@ -29,11 +29,13 @@ import java.util.stream.LongStream;
  * brings down the stroke across it where they stand: a heavy blow, raised for a beat first, that whoever moves in time steps out from under. Marking
  * someone already marked runs their count on. A marked player strikes their count off by standing a moment at one of the tally stones lit in its hall,
  * which then goes dark a while. As runes break, the count runs faster, it marks more often, the stones stay dark longer, and at each rune it marks every
- * fighter not yet marked.
+ * fighter not yet marked. On whoever keeps to its side, and right after a mark once enough runes are broken, it brings the stroke down with no count.
  */
 public class Tallyman extends Pilgrim
 {
-    public static final byte MARK = 1;
+    public static final byte MARK   = 1;
+    /** Brings its stroke down with no count: on whoever keeps to its side, or on whoever it fights right after a mark. */
+    public static final byte STROKE = 2;
 
     /** How long its hand stays raised once the mark is made. */
     private static final int    AFTER       = 10;
@@ -50,7 +52,8 @@ public class Tallyman extends Pilgrim
     /** When each dark stone lights again. */
     private long[]                darkUntil = new long[0];
     private final List<TallyMark> marks = new ArrayList<>();
-    private @Nullable Player      marking;
+    /** Those it is about to mark. */
+    private final List<Player>    marking = new ArrayList<>();
     private long                  lastMark;
 
     public Tallyman(EntityType<? extends Tallyman> type, Level level)
@@ -121,18 +124,51 @@ public class Tallyman extends Pilgrim
     {
         if (!(target instanceof Player player) || level.getGameTime() - lastMark < TallymanPattern.markGap(broken()))
             return RESTING;
-        marking = player;
+        marking.clear();
+        for (var aim : aims(level, player))
+            if (aim instanceof Player marked)
+                marking.add(marked);
         return MARK;
+    }
+
+    @Override
+    protected byte chooseSecond(ServerLevel level, int step, LivingEntity target)
+    {
+        return STROKE;
+    }
+
+    @Override
+    protected byte chooseClose(ServerLevel level, LivingEntity target)
+    {
+        return STROKE;
+    }
+
+    /** Raises its stroke over everyone at its side, or over each it aims at with nobody there. */
+    private void strokes(ServerLevel level, @Nullable LivingEntity target)
+    {
+        var citadel = citadel();
+        if (citadel == null)
+            return;
+        List<? extends LivingEntity> under = fightersIn(level, citadel, false).stream().filter(this::atSide).toList();
+        for (var fighter : under.isEmpty() ? aims(level, target) : under)
+            marks.add(TallyMark.stroke(level, this, fighter.position()));
     }
 
     @Override
     protected boolean tickMove(ServerLevel level, byte move, int ticks, @Nullable LivingEntity target)
     {
+        if (move == STROKE)
+        {
+            if (ticks == TELEGRAPH)
+                strokes(level, target);
+            return ticks >= TELEGRAPH + AFTER;
+        }
         if (ticks == TELEGRAPH)
         {
-            if (marking != null && marking.isAlive() && !marking.isSpectator())
-                mark(level, marking);
-            marking = null;
+            for (var player : marking)
+                if (player.isAlive() && !player.isSpectator())
+                    mark(level, player);
+            marking.clear();
             lastMark = level.getGameTime();
         }
         return ticks >= TELEGRAPH + AFTER;
@@ -264,7 +300,7 @@ public class Tallyman extends Pilgrim
     {
         clearMarks();
         relightAll(level);
-        marking = null;
+        marking.clear();
         lastMark = 0;
     }
 

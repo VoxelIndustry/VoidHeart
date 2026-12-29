@@ -3,10 +3,11 @@ package net.voxelindustry.voidheart.common.content.shores.pilgrim;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 
 class PilgrimRunesTest
 {
-    private static final float[] HEALTHS = { 660, 990, 1320, 371.5F };
+    private static final float[] HEALTHS = { 1800, 2700, 2600, 371.5F };
 
     @Test
     void oneRuneBreaksAtEachEleventhOfItsHealth()
@@ -30,7 +31,7 @@ class PilgrimRunesTest
     void healthGrownByAPartyKeepsTheRunesItBroke()
     {
         // A mate joining grows its health by a share, keeping the share it had left, so its runes don't mend
-        float max = 660;
+        float max = 1800;
         for (int rune = 0; rune <= PilgrimRunes.RUNES; rune++)
         {
             float share = PilgrimRunes.healthAt(rune, max) / max;
@@ -90,5 +91,49 @@ class PilgrimRunesTest
         assertThat(PilgrimRunes.hallWave(0, 100)).isZero();
         assertThat(PilgrimRunes.hallWave(3, 3)).isEqualTo(3);
         assertThat(PilgrimRunes.hallWave(3, 0)).isZero();
+    }
+
+    @Test
+    void aMoveFollowsAnotherOnlyOnceEnoughRunesAreBroken()
+    {
+        assertThat(PilgrimRunes.chains(0)).isFalse();
+        assertThat(PilgrimRunes.chains(PilgrimRunes.CHAINS_FROM - 1)).isFalse();
+        for (int rune = PilgrimRunes.CHAINS_FROM; rune < PilgrimRunes.RUNES; rune++)
+            assertThat(PilgrimRunes.chains(rune)).isTrue();
+    }
+
+    @Test
+    void aMoveIsAimedAtOneMoreForEveryTwoThere()
+    {
+        int[] aims = { 0, 1, 2, 2, 3, 3, 4 };
+        for (int fighters = 0; fighters < aims.length; fighters++)
+            assertThat(PilgrimRunes.aims(fighters)).as("%d fighters", fighters).isEqualTo(aims[fighters]);
+    }
+
+    @Test
+    void keepingToItsSideIsCountedAndForgottenTwiceAsFast()
+    {
+        int ticks = 0;
+        for (int i = 0; i < PilgrimRunes.LINGERS; i++)
+            ticks = PilgrimRunes.beside(ticks, true);
+        assertThat(ticks).isEqualTo(PilgrimRunes.LINGERS);
+        for (int i = 0; i < PilgrimRunes.LINGERS / 2; i++)
+            ticks = PilgrimRunes.beside(ticks, false);
+        assertThat(ticks).isZero();
+        assertThat(PilgrimRunes.beside(0, false)).isZero();
+    }
+
+    @Test
+    void aRingSpreadsEvenly()
+    {
+        var ring = PilgrimRunes.ring(10, -4, 2.5, 5, 0.3);
+        assertThat(ring).hasNumberOfRows(5);
+        double apart = 2 * 2.5 * Math.sin(Math.PI / 5);
+        for (int i = 0; i < ring.length; i++)
+        {
+            double[] next = ring[(i + 1) % ring.length];
+            assertThat(Math.hypot(ring[i][0] - 10, ring[i][1] + 4)).isCloseTo(2.5, within(1e-9));
+            assertThat(Math.hypot(ring[i][0] - next[0], ring[i][1] - next[1])).isCloseTo(apart, within(1e-9));
+        }
     }
 }

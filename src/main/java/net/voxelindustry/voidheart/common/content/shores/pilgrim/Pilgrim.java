@@ -3,10 +3,13 @@ package net.voxelindustry.voidheart.common.content.shores.pilgrim;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -15,6 +18,7 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
@@ -31,13 +35,13 @@ import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.fight.FightParties;
 import net.voxelindustry.voidheart.common.content.fight.FightParty;
 import net.voxelindustry.voidheart.common.content.fight.PartyBoss;
+import net.voxelindustry.voidheart.common.content.mob.VoidMonster;
 import net.voxelindustry.voidheart.common.content.shores.BlackBloodPoolBlock;
 import net.voxelindustry.voidheart.common.content.shores.ShoresClocks;
 import net.voxelindustry.voidheart.common.content.shores.ShoresContent;
 import net.voxelindustry.voidheart.common.content.shores.army.MusterState;
 import net.voxelindustry.voidheart.common.content.shores.army.MusterWaves;
 import net.voxelindustry.voidheart.common.content.shores.army.Taken;
-import net.voxelindustry.voidheart.common.content.mob.VoidMonster;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import net.voxelindustry.voidheart.common.world.shores.ShoresCitadel;
@@ -49,13 +53,19 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
  * A pilgrim on its throne. It never walks: it hangs in the air before its seat until someone strikes it, then a veil of black blood falls over its hall's
  * way in and it drifts between stations in the hall. It raises its left hand before every move it makes, which each pilgrim makes its own. Its eleven chest
  * runes are its life ({@link PilgrimRunes}): each eleventh of its health breaks one dark in a gout of blood, black blood pools where it hangs faster with
- * each, and every few its muster stands up out of the blood. If nobody is left alive in its hall the fight lays itself out again; when it falls, its muster's
+ * each, and every few its muster stands up out of the blood. Whoever keeps to its side too long it drives off, and once enough runes are broken a second
+ * move follows each at once. If nobody is left alive in its hall the fight lays itself out again; when it falls, its muster's
  * risen sink back into the blood, the veil lifts, everyone who fought it is owed its relic and its dominion goes quiet until it re-forms.
  */
 public abstract class Pilgrim extends VoidMonster implements PartyBoss
@@ -75,7 +85,11 @@ public abstract class Pilgrim extends VoidMonster implements PartyBoss
     /** How long its left hand is raised before every move takes effect. */
     public static final int  TELEGRAPH = 25;
 
-    public static final double HEALTH          = 660;
+    /** What its blows and its rites, blood and tide among them, hurt as: both cut through a Void Armor's frame, and no armour turns a rite. */
+    public static final ResourceKey<DamageType> BLOW = ResourceKey.create(Registries.DAMAGE_TYPE, Identifier.fromNamespaceAndPath(MODID, "pilgrim_blow"));
+    public static final ResourceKey<DamageType> RITE = ResourceKey.create(Registries.DAMAGE_TYPE, Identifier.fromNamespaceAndPath(MODID, "pilgrim_rite"));
+
+    public static final double HEALTH          = 1800;
     public static final double HEALTH_PER_MATE = 0.5;
     private static final double ARMOR          = 12;
     private static final double TOUGHNESS     = 4;
@@ -90,6 +104,9 @@ public abstract class Pilgrim extends VoidMonster implements PartyBoss
     private static final int    DRIFT_EVERY = 20 * 20;
     /** How far a turn toward whom it faces goes each tick, in degrees. */
     private static final float  TURN        = 5;
+
+    /** How far over or under it a fighter may stand and still be at its side. */
+    private static final double BESIDE_HIGH = 6;
 
     private static final int  HALL_CHECK  = 20;
     /** How long the fight keeps the blood in its hall from drying after its last tick. */
@@ -120,6 +137,11 @@ public abstract class Pilgrim extends VoidMonster implements PartyBoss
     private final Deque<BlockPos> pools = new ArrayDeque<>();
     /** Whom a move started by a review command acts on until it is done, rather than whom it would pick. */
     private @Nullable LivingEntity forcedOn;
+    /** Whether its next move follows the last without a rest, and whether its last drove off whoever kept to its side. */
+    private boolean second;
+    private boolean droveOff;
+    /** How long each fighter has kept to its side. */
+    private final Map<UUID, Integer> beside = new HashMap<>();
 
     /** On the client, how long it has been at its move, counted from when it saw it start. */
     private int moveAge;
@@ -137,9 +159,9 @@ public abstract class Pilgrim extends VoidMonster implements PartyBoss
         bossEvent.setVisible(false);
     }
 
-    public static AttributeSupplier.Builder createAttributes()
+    public static AttributeSupplier.Builder createAttributes(double health)
     {
-        return attributes(HEALTH, 0, 0.2)
+        return attributes(health, 0, 0.2)
                 .add(Attributes.ARMOR, ARMOR)
                 .add(Attributes.ARMOR_TOUGHNESS, TOUGHNESS)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 1)
@@ -151,6 +173,63 @@ public abstract class Pilgrim extends VoidMonster implements PartyBoss
 
     /** Picks its next move by how far its pattern has grown. */
     protected abstract byte chooseMove(ServerLevel level, int step, LivingEntity target);
+
+    /** Picks the move that follows another at once once enough runes have broken. */
+    protected byte chooseSecond(ServerLevel level, int step, LivingEntity target)
+    {
+        return chooseMove(level, step, target);
+    }
+
+    /** Its move that drives off whoever keeps to its side. */
+    protected abstract byte chooseClose(ServerLevel level, LivingEntity target);
+
+    /** How much health it has with one fighter in its hall. */
+    protected double health()
+    {
+        return HEALTH;
+    }
+
+    /** What a blow of its own hurts as, struck by itself or through something it sent. */
+    DamageSource blow(@Nullable Entity through)
+    {
+        return damageSources().source(BLOW, through == null ? this : through, this);
+    }
+
+    /** What its blood, or the tide it calls, hurts as. */
+    DamageSource rite(@Nullable Entity through)
+    {
+        return damageSources().source(RITE, through == null ? this : through, this);
+    }
+
+    /** Whom a move is aimed at: its target first, then others in its hall, more of them the more there are. */
+    List<LivingEntity> aims(ServerLevel level, @Nullable LivingEntity target)
+    {
+        var aims = new ArrayList<LivingEntity>();
+        if (target != null)
+            aims.add(target);
+        var citadel = citadel();
+        if (citadel == null)
+            return aims;
+        var fighters = fightersIn(level, citadel, false);
+        int most = PilgrimRunes.aims(fighters.size());
+        Collections.shuffle(fighters, new java.util.Random(random.nextLong()));
+        for (var fighter : fighters)
+            if (aims.size() < most && fighter != target)
+                aims.add(fighter);
+        return aims;
+    }
+
+    /** Whether a fighter stands at its side. */
+    boolean atSide(Entity fighter)
+    {
+        return Math.hypot(fighter.getX() - getX(), fighter.getZ() - getZ()) <= PilgrimRunes.BESIDE && Math.abs(fighter.getY() - getY()) <= BESIDE_HIGH;
+    }
+
+    /** Starts its move that drives off whoever keeps to its side now, as a review command does. */
+    public void driveOff(ServerLevel level, LivingEntity target)
+    {
+        startMove(chooseClose(level, target), target);
+    }
 
     /**
      * Works a move a tick, shown for {@link #TELEGRAPH} ticks first, by its raised left hand unless {@link #pointsWhile} says otherwise.
@@ -413,28 +492,27 @@ public abstract class Pilgrim extends VoidMonster implements PartyBoss
             bleed(level, citadel);
         }
 
+        var fighters = fightersIn(level, citadel, false);
+        beside.keySet().removeIf(id -> fighters.stream().noneMatch(fighter -> fighter.getUUID().equals(id)));
+        for (var fighter : fighters)
+            beside.put(fighter.getUUID(), PilgrimRunes.beside(beside.getOrDefault(fighter.getUUID(), 0), atSide(fighter)));
+
         byte move = move();
         if (move != RESTING)
         {
             moveTicks++;
             if (tickMove(level, move, moveTicks, actsOn(target)))
             {
+                // A move called for review stands alone
+                second = !second && forcedOn == null && PilgrimRunes.chains(broken());
                 forcedOn = null;
                 entityData.set(DATA_MOVE, RESTING);
                 entityData.set(DATA_AIM, -1);
-                restUntil = now + PilgrimRunes.rest(broken());
+                restUntil = second ? now : now + PilgrimRunes.rest(broken());
             }
         }
         else if (now >= restUntil && target != null)
-        {
-            byte next = chooseMove(level, PilgrimRunes.step(broken()), target);
-            if (next != RESTING)
-            {
-                moveTicks = 0;
-                entityData.set(DATA_MOVE, next);
-                entityData.set(DATA_AIM, target.getId());
-            }
-        }
+            startNext(level, target, fighters, now);
 
         if (move() == RESTING && now - stationSince > DRIFT_EVERY)
             driftOn(stations, now);
@@ -443,6 +521,42 @@ public abstract class Pilgrim extends VoidMonster implements PartyBoss
         var facing = aimed != null ? aimed : target;
         if (facing != null)
             turnTo((float) (Mth.atan2(facing.getZ() - getZ(), facing.getX() - getX()) * Mth.RAD_TO_DEG) - 90);
+    }
+
+    /** Turns to its next move: one that drives off whoever has kept to its side too long, never twice running, or the next of its pattern. */
+    private void startNext(ServerLevel level, LivingEntity target, List<Player> fighters, long now)
+    {
+        byte next = RESTING;
+        LivingEntity at = target;
+        if (!droveOff)
+        {
+            for (var fighter : fighters)
+                if (atSide(fighter) && beside.getOrDefault(fighter.getUUID(), 0) >= PilgrimRunes.LINGERS)
+                {
+                    at = fighter;
+                    next = chooseClose(level, fighter);
+                    break;
+                }
+        }
+        droveOff = next != RESTING;
+        if (droveOff)
+            beside.clear();
+        else
+        {
+            int step = PilgrimRunes.step(broken());
+            next = second ? chooseSecond(level, step, target) : chooseMove(level, step, target);
+        }
+        if (next == RESTING)
+        {
+            // Nothing to follow with, so it rests after all
+            if (second)
+                restUntil = now + PilgrimRunes.rest(broken());
+            second = false;
+            return;
+        }
+        moveTicks = 0;
+        entityData.set(DATA_MOVE, next);
+        entityData.set(DATA_AIM, at.getId());
     }
 
     /** Players alive in its hall, nearest first; with {@code all}, creative ones too, who keep the fight going but are never set upon. */
@@ -689,6 +803,9 @@ public abstract class Pilgrim extends VoidMonster implements PartyBoss
         var citadel = citadel();
         entityData.set(DATA_AWAKE, false);
         forcedOn = null;
+        second = false;
+        droveOff = false;
+        beside.clear();
         entityData.set(DATA_MOVE, RESTING);
         entityData.set(DATA_AIM, -1);
         entityData.set(DATA_BROKEN, 0);
@@ -807,10 +924,22 @@ public abstract class Pilgrim extends VoidMonster implements PartyBoss
         output.putInt("veil_course", veilCourse);
     }
 
+    /** Brings one saved when it was weaker up to what it is now, as hurt as it was. */
+    private void rebuild()
+    {
+        var health = getAttribute(Attributes.MAX_HEALTH);
+        if (health == null || health.getBaseValue() == health())
+            return;
+        float share = getHealth() / getMaxHealth();
+        health.setBaseValue(health());
+        setHealth(getMaxHealth() * share);
+    }
+
     @Override
     protected void readAdditionalSaveData(ValueInput input)
     {
         super.readAdditionalSaveData(input);
+        rebuild();
         input.read("fight_party", FightParty.CODEC).ifPresent(fightParty::copyFrom);
         dominion = input.getIntOr("dominion", -1);
         entityData.set(DATA_AWAKE, input.getBooleanOr("awake", false));

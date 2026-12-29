@@ -68,7 +68,7 @@ final class OarSweep
     {
         double reach = FerrymanPattern.REACH;
         double below = pilgrim.getY() - FerrymanPattern.SWEEP_BELOW, above = pilgrim.getY() + FerrymanPattern.SWEEP_ABOVE;
-        var source = level.damageSources().mobAttack(pilgrim);
+        var source = pilgrim.blow(null);
         for (Player player : level.getEntitiesOfClass(Player.class, pilgrim.getBoundingBox().inflate(reach + 1, 3, reach + 1)))
         {
             if (player.isSpectator() || player.isCreative() || !player.isAlive() || struck.contains(player.getUUID()))
