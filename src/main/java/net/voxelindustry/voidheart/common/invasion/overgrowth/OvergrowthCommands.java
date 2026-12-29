@@ -142,7 +142,7 @@ public final class OvergrowthCommands
                 .then(GraftCommands.autumn())
                 .then(GraftCommands.scar())
                 .then(literal("truce")
-                        .then(literal("spare").executes(context -> truce(context, "It spares you", (truce, source) -> truce.spare(source.getPlayerOrException().getUUID()))))
+                        .then(literal("spare").executes(OvergrowthCommands::spare))
                         .then(literal("break").executes(context -> truce(context, "It no longer spares you", (truce, source) -> truce.breaks(source.getPlayerOrException()))))
                         .then(literal("forget").executes(context -> truce(context, "It never knew you", (truce, source) -> truce.forget(source.getPlayerOrException().getUUID())))));
     }
@@ -427,6 +427,21 @@ public final class OvergrowthCommands
     private interface Turn
     {
         void on(OvergrowthTruce truce, CommandSourceStack source) throws CommandSyntaxException;
+    }
+
+    /** Refused to whoever broke it once, as in play. */
+    private static int spare(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var truce = OvergrowthTruce.get(context.getSource().getLevel());
+        var player = context.getSource().getPlayerOrException().getUUID();
+        truce.spare(player);
+        if (!truce.spares(player))
+        {
+            context.getSource().sendFailure(Component.literal("You broke its truce once: have it forget you first"));
+            return 0;
+        }
+        context.getSource().sendSuccess(() -> Component.literal("It spares you"), false);
+        return 1;
     }
 
     private static int truce(CommandContext<CommandSourceStack> context, String told, Turn turn) throws CommandSyntaxException

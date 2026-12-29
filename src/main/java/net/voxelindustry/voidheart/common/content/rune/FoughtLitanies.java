@@ -16,6 +16,7 @@ import net.minecraft.world.entity.OwnableEntity;
 import net.voxelindustry.voidheart.common.content.blight.BlessedContraptionItem;
 import net.voxelindustry.voidheart.common.content.blight.Blueprints;
 import net.voxelindustry.voidheart.common.invasion.InvasionContent;
+import net.voxelindustry.voidheart.common.invasion.overgrowth.Blessing;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 import org.jspecify.annotations.Nullable;
 
@@ -124,6 +125,10 @@ public final class FoughtLitanies
         var by = source.getEntity();
         if (by instanceof ServerPlayer player)
             return player.getUUID();
+        // What got up for a player strikes for them, as a pet does
+        var lent = by == null ? null : Blessing.lentTo(by);
+        if (lent != null)
+            return lent;
         if (by instanceof OwnableEntity owned && owned.getOwnerReference() != null)
             return owned.getOwnerReference().getUUID();
         return null;

@@ -1,12 +1,14 @@
 package net.voxelindustry.voidheart.common.invasion.overgrowth;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.util.Prediction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.glebe.ScionItem;
+import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import org.jspecify.annotations.Nullable;
 
@@ -74,7 +76,18 @@ final class Nuncios
     {
         var at = Vec3.atBottomCenterOf(spot).add(Vec3.directionFromRotation(0, yaw).scale(before));
         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, BlockPos.containing(at).getX(), BlockPos.containing(at).getZ());
-        return new Vec3(at.x, Math.abs(y - spot.getY()) > RISES ? spot.getY() : y, at.z);
+        if (Math.abs(y - spot.getY()) <= RISES)
+            return at.with(Direction.Axis.Y, y);
+        // Under a roof or in a hillside: the floor nearest the flower's own with room to stand on, or failing one the flower's foot
+        for (int off = 0; off <= RISES; off++)
+            for (int side : off == 0 ? new int[] { 0 } : new int[] { off, -off })
+            {
+                var stands = at.with(Direction.Axis.Y, spot.getY() + side);
+                var under = BlockPos.containing(stands).below();
+                if (level.getBlockState(under).isFaceSturdy(level, under, Direction.UP) && level.noCollision(VoidHeartEntities.NUNCIO.getDimensions().makeBoundingBox(stands)))
+                    return stands;
+            }
+        return Vec3.atBottomCenterOf(spot);
     }
 
     /** The kinds its overgrowth has taken, as the flower wears them. */

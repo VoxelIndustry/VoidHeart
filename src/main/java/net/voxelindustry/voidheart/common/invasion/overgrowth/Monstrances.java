@@ -191,7 +191,12 @@ public final class Monstrances
         overgrowth.age = MonstranceOpening.ENDS;
         Verdures.comesOn(overgrowth, missed);
         if (overgrowth.daughter != null)
+        {
             overgrowth.daughter.body = overgrowth.daughter.body.mended(missed / DaughterRules.MENDS);
+            // Whoever had cut it had no hand in what comes after
+            if (overgrowth.daughter.body.equals(DaughterRules.Body.WHOLE))
+                overgrowth.daughter.cutters.clear();
+        }
         else
             overgrowth.size = room(level, overgrowth.spot, overgrowth.size, overgrowth.tally.stage().ordinal());
     }

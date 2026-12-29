@@ -365,6 +365,13 @@ public class KleinStar extends Entity
     {
         if (anchor == null || !anchor.isAlive() || anchor.level() != level)
             return;
+        // Freed of what made it a foe, it is let go for another, if there is one
+        if (!KleinStarTargeting.hostile(anchor))
+        {
+            anchor = owner != null && owner.isAlive() && owner.level() == level ? lookFor(level).anchor() : null;
+            if (anchor == null)
+                return;
+        }
         // Taken far away, by a portal or a command, it is let go: the star keeps to where it was last headed
         if (anchor.getBoundingBox().getCenter().distanceTo(from) > KleinStarBalance.SEARCH_RANGE * 2)
         {

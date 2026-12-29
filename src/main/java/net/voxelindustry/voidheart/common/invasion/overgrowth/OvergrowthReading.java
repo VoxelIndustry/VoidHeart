@@ -31,6 +31,6 @@ public record OvergrowthReading(OvergrowthStage stage, int kinds, List<String> t
         return new OvergrowthReading(overgrowth.tally.stage(), overgrowth.tally.kinds(), overgrowth.tally.taken().stream().map(KindTally.Kind::id).toList(), overgrowth.spread,
                 (int) overgrowth.out.stream().filter(suitor -> !suitor.isRemoved()).count(), Suitors.pods(level, overgrowth).size(), Suitors.changelings(level, overgrowth),
                 level.getEntitiesOfClass(Espalier.class, over).size(), overgrowth.nuncio != null && overgrowth.nuncio.isAlive(),
-                overgrowth.runners.size() - daughters, daughters);
+                (int) overgrowth.runners.stream().filter(runner -> runner.rooted == null).count(), daughters);
     }
 }

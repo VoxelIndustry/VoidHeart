@@ -82,8 +82,15 @@ public class RunnerRender extends EntityRenderer<RunnerStretch, RunnerRender.Sta
     @Override
     protected AABB getBoundingBoxForCulling(RunnerStretch stretch, float partialTicks)
     {
+        // Over every foot and the top of every arch, which may stand far over both its ends
         var from = stretch.position();
-        return new AABB(from, from.add(stretch.off(stretch.land().length()))).inflate(3, 4, 3);
+        var box = new AABB(from, from);
+        for (float along = 0; along <= stretch.land().length(); along += RunnerWay.HOP / 2F)
+        {
+            var at = from.add(stretch.off(along));
+            box = box.minmax(new AABB(at, at));
+        }
+        return box.inflate(3, 4, 3);
     }
 
     @Override

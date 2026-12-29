@@ -34,6 +34,8 @@ import net.voxelindustry.voidheart.common.content.mob.DragoonAdaptation;
 import net.voxelindustry.voidheart.common.content.mob.KernacianDragoon;
 import net.voxelindustry.voidheart.common.content.armor.ArmorWear;
 import net.voxelindustry.voidheart.common.content.mob.MalignantBoulder;
+import net.voxelindustry.voidheart.common.content.rune.RuneAllies;
+import net.voxelindustry.voidheart.common.invasion.overgrowth.Blessing;
 import net.voxelindustry.voidheart.common.invasion.overgrowth.Changelings;
 import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
 import org.joml.Vector3f;
@@ -282,6 +284,9 @@ public final class ShieldingApparatus
         if (other == player || !other.isAlive() || other.isAlliedTo(player))
             return false;
         if (other instanceof OwnableEntity ownable && ownable.getOwner() == player)
+            return false;
+        // Nor what got up for somebody of their side out of a creature they had blessed
+        if (Blessing.lent(other) && RuneAllies.allied(player.level(), player.getUUID(), other))
             return false;
         return !(other instanceof Player);
     }
