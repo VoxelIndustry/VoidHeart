@@ -57,20 +57,31 @@ public final class BreachSiege
     }
 
     /**
-     * Harms a rib that stands.
+     * Harms a rib, whole or only partly standing.
      *
-     * @return whether that broke it
+     * @param health how much harm it bears before it falls
+     * @return whether it bore its last, for the caller to bring it down
      */
-    boolean harm(int rib, float amount)
+    boolean harm(int rib, float amount, float health)
     {
-        if (rib < 0 || rib >= harm.length || isBroken(rib) || !(amount > 0))
+        if (rib < 0 || rib >= harm.length || !(amount > 0))
             return false;
         harm[rib] = Math.min(InvasionBalance.RIB_HEALTH, harm[rib] + amount);
-        if (harm[rib] < InvasionBalance.RIB_HEALTH)
-            return false;
+        return harm[rib] >= health;
+    }
+
+    void breakRib(int rib)
+    {
+        if (rib < 0 || rib >= harm.length)
+            return;
         brokenMask |= 1 << rib;
         harm[rib] = 0;
-        return true;
+    }
+
+    void clearHarm(int rib)
+    {
+        if (rib >= 0 && rib < harm.length)
+            harm[rib] = 0;
     }
 
     /**

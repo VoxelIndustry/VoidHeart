@@ -275,7 +275,7 @@ public final class InvasionCommands
     }
 
     /**
-     * Breaks the standing rib whose root lies nearest the caller, or every standing rib.
+     * Breaks the standing rib whose root lies nearest the caller, or every standing rib, those only partly risen or regrown included.
      */
     private static int breakRibs(CommandContext<CommandSourceStack> context, boolean all)
     {
@@ -295,9 +295,9 @@ public final class InvasionCommands
         int broken = 0;
         int nearest = -1;
         double nearestDistance = Double.MAX_VALUE;
-        for (int rib = 0; rib < breach.ribs(); rib++)
+        for (int rib = 0; rib < BreachRibs.mayStand(breach); rib++)
         {
-            if (breach.siege().isBroken(rib))
+            if (!BreachRibs.stands(level, breach, rib))
                 continue;
             if (all)
             {
