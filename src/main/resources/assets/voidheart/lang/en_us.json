@@ -1715,6 +1715,7 @@
   "voidheart.jade.void_furnace.officiant": "Smelting a batch for the Officiant below",
   "voidheart.void_furnace.whisper.empty": "Empty",
   "voidheart.void_furnace.whisper.stuck": "Can't smelt this",
+  "voidheart.void_furnace.whisper.output_full": "Output full",
   "voidheart.void_furnace.whisper.unpowered": "No void field",
   "voidheart.void_furnace.whisper.weak": "Weak field",
   "voidheart.void_furnace.whisper.void": "Smelting",

@@ -242,7 +242,7 @@ public class VoidFurnaceScreen extends AbstractContainerScreen<VoidFurnaceMenu>
             key = "empty";
         else if (!menu.cooking())
         {
-            key = "stuck";
+            key = menu.outputFull() ? "output_full" : "stuck";
             color = LACK_COLOR;
         }
         else if (power == MachinePower.UNPOWERED)
