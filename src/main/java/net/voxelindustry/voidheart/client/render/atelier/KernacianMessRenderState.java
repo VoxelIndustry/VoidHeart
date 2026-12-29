@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.client.render.atelier;
 
+import net.minecraft.client.renderer.block.MovingBlockRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.atelier.mess.AtelierBalance;
@@ -23,6 +24,17 @@ public class KernacianMessRenderState extends LivingEntityRenderState
     public Vec3 asideSpot = Vec3.ZERO, asideMuzzle = Vec3.ZERO;
     public float asideYaw, asidePitch;
     public boolean tracerAside;
+    /**
+     * How far its catching arm is out of its own pose, which arm it is by the model's order, which way it points, the middle of what its hand holds,
+     * and the anvil there or null.
+     */
+    public float catching;
+    public int catchArm = 1;
+    public Vec3 catchWay = new Vec3(0, 1, 0), hand = Vec3.ZERO;
+    public @Nullable MovingBlockRenderState anvil;
+    /** Where what it holds will strike and how wide, drawn in from a little more as it winds back, or a radius of 0. */
+    public Vec3 thrownTo = Vec3.ZERO;
+    public float thrownRadius, thrownThrough;
     public boolean eyeLit;
     public float heat;
     /** Each sword's blade over the last moments, newest first, as {base x, y, z, tip x, y, z} in the model's frame. */

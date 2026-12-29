@@ -32,6 +32,7 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.voxelindustry.voidheart.common.content.underway.security.UnderwayShots;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 import net.voxelindustry.voidheart.common.world.atelier.AtelierPlan;
+import net.voxelindustry.voidheart.mixin.LivingEntityLastHurtAccessor;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
 import org.jspecify.annotations.Nullable;
@@ -80,7 +81,8 @@ public class AtelierGun extends Entity
     }
 
     /**
-     * Has a volley come out at players from ports that can see them, each player drawing one before any draws two.
+     * Has a volley come out at players from ports that can see them, each player drawing one before any draws two. Whoever no port sees isn't counted,
+     * so a mate under cover takes no gun off those in the open.
      *
      * @param middle the star chart's middle, on its floor
      * @return how many guns came out
@@ -97,9 +99,10 @@ public class AtelierGun extends Entity
         var random = level.getRandom();
         Collections.shuffle(ports, new java.util.Random(random.nextLong()));
         var marks = new ArrayList<>(players);
+        marks.removeIf(player -> ports.stream().noneMatch(at -> sees(level, mess, muzzle(at, middle, player.position()), player)));
         Collections.shuffle(marks, new java.util.Random(random.nextLong()));
         int out = 0;
-        for (int gun = 0; gun < GunStrafe.guns(players.size()); gun++)
+        for (int gun = 0; gun < GunStrafe.guns(marks.size()); gun++)
         {
             var mark = marks.get(gun % marks.size());
             var port = ports.stream().filter(at -> sees(level, mess, muzzle(at, middle, mark.position()), mark)).findFirst().orElse(null);
@@ -179,6 +182,19 @@ public class AtelierGun extends Entity
         return (float) (GunStrafe.GONE - out * GUN_FOLD + age - calledIn);
     }
 
+    /** @return the age its aim and its barrels are at: its own, or the one it was called in at, as it stops where it was */
+    public float workedTo(float age)
+    {
+        int calledIn = entityData.get(DATA_CALLED_IN);
+        return calledIn < 0 ? age : calledIn;
+    }
+
+    /** @return whether it fired a round at an age, which one called in before it was through its line didn't */
+    public boolean fired(int age)
+    {
+        return entityData.get(DATA_CALLED_IN) < 0 && GunStrafe.shoots(age);
+    }
+
     /** @return where the line it rakes starts and ends */
     public Vec3 lineFrom()
     {
@@ -193,7 +209,7 @@ public class AtelierGun extends Entity
     /** @return where on its line it aims at an age: its start until it fires, then wherever its rounds have walked to */
     public Vec3 aim(float age)
     {
-        return lineFrom().lerp(lineTo(), GunStrafe.along(age));
+        return lineFrom().lerp(lineTo(), GunStrafe.along(workedTo(age)));
     }
 
     /** @return the point it turns about once it is so far out of its port, from 0 to 1 */
@@ -297,9 +313,12 @@ public class AtelierGun extends Entity
             if (!GunStrafe.strikes(body.getX() - spot.x, body.getZ() - spot.z, body.getY() - spot.y, body.getBbWidth() / 2, body.getBbHeight()))
                 continue;
             // A round gives no moment of grace, or being raked would shelter a body from the Mess's bolt and beam and from the steam
+            var last = (LivingEntityLastHurtAccessor) body;
             int grace = body.damageCooldownTime;
+            float worst = last.voidheart$getLastHurt();
             UnderwayShots.strike(level, mess, this, body, ROUND, GUN_DAMAGE);
             body.damageCooldownTime = grace;
+            last.voidheart$setLastHurt(worst);
         }
     }
 

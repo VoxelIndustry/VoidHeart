@@ -90,13 +90,13 @@ public class AtelierGunRender extends EntityRenderer<AtelierGun, AtelierGunRende
         float aimed = Mth.clamp((state.out - 0.75F) / 0.25F, 0, 1);
         state.yaw = Mth.wrapDegrees((float) (Mth.atan2(way.z, way.x) * Mth.RAD_TO_DEG) - 90 - state.wallYaw) * Mth.DEG_TO_RAD * aimed;
         state.pitch = (float) -Mth.atan2(way.y, way.horizontalDistance()) * aimed;
-        float winding = Mth.clamp(age - GUN_DEPLOY, 0, GUN_WARNING);
-        state.spin = SPIN * (winding * winding / (2 * GUN_WARNING) + Mth.clamp(age - GunStrafe.FIRES, 0, GunStrafe.RAKES + GUN_FOLD / 2F));
+        float worked = gun.workedTo(age), winding = Mth.clamp(worked - GUN_DEPLOY, 0, GUN_WARNING);
+        state.spin = SPIN * (winding * winding / (2 * GUN_WARNING) + Mth.clamp(worked - GunStrafe.FIRES, 0, GunStrafe.RAKES + GUN_FOLD / 2F));
         state.kick = 0;
         for (int back = 0; back < TRACER_TICKS; back++)
         {
             int fired = Mth.floor(age) - back;
-            boolean flew = GunStrafe.shoots(fired);
+            boolean flew = gun.fired(fired);
             state.fades[back] = flew ? Math.max(0, 1 - (age - fired) / TRACER_TICKS) : 0;
             if (!flew)
                 continue;

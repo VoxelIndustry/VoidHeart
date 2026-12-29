@@ -305,6 +305,7 @@ public final class VoidMobRenderers
         EntityRenderers.register(VoidHeartEntities.ARMORED_CONVOY, ArmoredConvoyRender::new);
         EntityRenderers.register(net.voxelindustry.voidheart.common.content.underway.UnderwayTools.JAMMING_SPOOL_ENTITY, net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
         EntityRenderers.register(VoidHeartEntities.KERNACIAN_MESS, net.voxelindustry.voidheart.client.render.atelier.KernacianMessRender::new);
+        EntityRenderers.register(VoidHeartEntities.HURLED_ANVIL, context -> new net.voxelindustry.voidheart.client.render.TumblingBlockRender<>(context, net.voxelindustry.voidheart.common.content.atelier.mess.HurledAnvil::state));
         EntityRenderers.register(VoidHeartEntities.ATELIER_GUN, net.voxelindustry.voidheart.client.render.atelier.AtelierGunRender::new);
         EntityRenderers.register(VoidHeartEntities.TREANT, TreantRender::new);
         EntityRenderers.register(VoidHeartEntities.MARIONETTE_SOLDIER,

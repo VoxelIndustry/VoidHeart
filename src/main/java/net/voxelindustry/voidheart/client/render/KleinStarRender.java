@@ -155,6 +155,8 @@ public final class KleinStarRender
     private static final double CANNON_VIEW_AHEAD  = 2.6;
     // Ticks it takes to ease from there onto its curve once it leaves
     private static final float  VIEW_EASE_TICKS    = 5;
+    // Ticks it takes to settle into the hand that caught it
+    private static final float  CATCH_EASE_TICKS   = 3;
 
     // Its arcs
     private static final int    MAX_ARCS           = 4;
@@ -281,6 +283,8 @@ public final class KleinStarRender
         // Where it was last drawn, and how far that was from where its path starts when it took it
         Vec3                    drawn;
         Vec3                    offset = Vec3.ZERO;
+        // Its age when it was seen caught, and how far from the hand it was drawn then, or -1 while no hand holds it
+        int                     heldAge = -1;
         // Where it was drawn lately while flying, newest last: the streak it leaves
         final ArrayDeque<Trace> trail  = new ArrayDeque<>();
 
@@ -304,6 +308,20 @@ public final class KleinStarRender
          */
         Vec3 center(float partialTicks)
         {
+            var holder = star.holder();
+            if (holder != null)
+            {
+                var hand = holder.hand(partialTicks);
+                if (heldAge < 0)
+                {
+                    heldAge = star.tickCount;
+                    offset = drawn.subtract(hand);
+                }
+                float off = Math.max(0, 1 - (star.tickCount - heldAge + partialTicks) / CATCH_EASE_TICKS);
+                drawn = hand.add(offset.scale(off * off));
+                return drawn;
+            }
+            heldAge = -1;
             if (path == null)
             {
                 var inView = star.launched() ? null : heldInView(star, partialTicks);

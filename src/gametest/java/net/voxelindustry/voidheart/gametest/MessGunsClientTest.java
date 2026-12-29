@@ -199,7 +199,12 @@ public class MessGunsClientTest implements FabricClientGameTest
         shot(context, "guns-line");
         context.waitTicks(8);
         shot(context, "guns-raking");
-        context.waitTicks(GunStrafe.RAKES + GUN_STAGGER);
+        for (int tick = 0; tick < GunStrafe.RAKES + GUN_STAGGER; tick++)
+        {
+            context.waitTick();
+            int grace = server.computeOnServer(minecraft -> player(minecraft).damageCooldownTime);
+            expect(grace == 0, "A round should leave no moment of grace, the player has " + grace + " ticks of it");
+        }
         float lost = server.computeOnServer(minecraft -> player(minecraft).getMaxHealth() - player(minecraft).getHealth());
         System.out.println("MESS guns took " + lost + " from a player in netherite who stood still");
         expect(lost > 2, "The guns should strike a player standing on their lines, they lost " + lost);
@@ -325,10 +330,15 @@ public class MessGunsClientTest implements FabricClientGameTest
             var freshOutput = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, minecraft.registryAccess());
             fresh.saveWithoutId(freshOutput);
             var saved = freshOutput.buildResult();
-            saved.remove("guns_in");
-            var woken = VoidHeartEntities.KERNACIAN_MESS.create(level, EntitySpawnReason.COMMAND);
-            woken.load(TagValueInput.create(ProblemReporter.DISCARDING, minecraft.registryAccess(), saved));
-            expect(woken.getHealth() == HEALTH, "An old Mess nobody had fought should be whole, it is at " + woken.getHealth() + " of " + woken.getMaxHealth());
+            // As it was saved before the guns, and as it was if loaded and saved again since
+            for (boolean savedSince : new boolean[] { true, false })
+            {
+                if (!savedSince)
+                    saved.remove("guns_in");
+                var woken = VoidHeartEntities.KERNACIAN_MESS.create(level, EntitySpawnReason.COMMAND);
+                woken.load(TagValueInput.create(ProblemReporter.DISCARDING, minecraft.registryAccess(), saved));
+                expect(woken.getHealth() == HEALTH, "An old Mess nobody had fought should be whole, it is at " + woken.getHealth() + " of " + woken.getMaxHealth());
+            }
         });
     }
 

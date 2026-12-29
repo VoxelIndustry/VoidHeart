@@ -9,6 +9,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.item.FallingBlockEntity;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierContent;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierLattices;
@@ -17,6 +19,7 @@ import net.voxelindustry.voidheart.common.content.atelier.AtelierArena;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierRecords;
 import net.voxelindustry.voidheart.common.content.atelier.mess.KernacianMess;
 import net.voxelindustry.voidheart.common.content.atelier.mess.MessTactics;
+import net.voxelindustry.voidheart.common.content.kleinstar.KleinStar;
 import net.voxelindustry.voidheart.common.content.atelier.TubeLatticeBlock;
 import net.voxelindustry.voidheart.common.util.TeleportUtil;
 import net.voxelindustry.voidheart.common.world.atelier.AtelierPlan;
@@ -63,6 +66,8 @@ final class AtelierCommands
                         .then(literal("reset").executes(context -> mess(context, "reset")))
                         .then(literal("cut").executes(context -> mess(context, "cut")))
                         .then(literal("guns").executes(context -> mess(context, "guns")))
+                        .then(literal("star").executes(context -> mess(context, "star")))
+                        .then(literal("anvil").executes(context -> mess(context, "anvil")))
                         .then(literal("spin").executes(context -> mess(context, "spin")))
                         .then(literal("hammer").executes(context -> mess(context, "hammer")))
                         .then(literal("arbalest").executes(context -> mess(context, "arbalest")))
@@ -115,7 +120,8 @@ final class AtelierCommands
 
     /**
      * Works the atelier's Mess for review: stands a fresh one dormant, wakes it, brings it to half health, slays it, or puts it back dormant
-     * with the star chart relaid; or has it strike at once with its swords, hammer or arbalest, or leap, or the hall's guns come out.
+     * with the star chart relaid; or has it strike at once with its swords, hammer or arbalest, or leap, or the hall's guns come out; or sends it a
+     * Klein Star from the caller or drops an anvil on it, for it to catch.
      */
     private static int mess(CommandContext<CommandSourceStack> context, String what) throws CommandSyntaxException
     {
@@ -181,6 +187,15 @@ final class AtelierCommands
             case "spin" -> mess.perform(MessTactics.Action.SPIN_CUT);
             case "hammer" -> mess.perform(MessTactics.Action.HAMMER);
             case "arbalest" -> mess.perform(MessTactics.Action.ARBALEST);
+            case "star" -> level.addFreshEntity(new KleinStar(level, context.getSource().getPlayerOrException(), true, false));
+            case "anvil" ->
+            {
+                var over = mess.blockPosition().above(ANVIL_DROP);
+                if (!level.getBlockState(over).isAir())
+                    yield false;
+                FallingBlockEntity.fall(level, over, Blocks.ANVIL.defaultBlockState()).setHurtsEntities(2, 40);
+                yield true;
+            }
             case "beam" -> mess.perform(MessTactics.Action.BEAM);
             default -> mess.perform(MessTactics.Action.CROUCH);
         };
@@ -192,6 +207,8 @@ final class AtelierCommands
         context.getSource().sendSuccess(() -> Component.literal("The Kernacian Mess: " + what), true);
         return 1;
     }
+
+    private static final int ANVIL_DROP = 14;
 
     private enum Lights
     {

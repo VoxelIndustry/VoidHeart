@@ -486,6 +486,7 @@
       "net.voxelindustry.voidheart.gametest.PilgrimBalanceClientTest",
       "net.voxelindustry.voidheart.gametest.PilgrimPartyClientTest",
       "net.voxelindustry.voidheart.gametest.MessGunsClientTest",
+      "net.voxelindustry.voidheart.gametest.MessCatchClientTest",
       "net.voxelindustry.voidheart.gametest.WalledAnchorClientTest",
       "net.voxelindustry.voidheart.gametest.WalledMessClientTest",
       "net.voxelindustry.voidheart.gametest.WalledWavesClientTest",

@@ -12,6 +12,12 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerBossEvent;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.FallingBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.voxelindustry.voidheart.common.content.atelier.mess.MessCatch.Arm;
+import net.voxelindustry.voidheart.common.content.atelier.mess.MessCatch.Phase;
 import net.voxelindustry.voidheart.common.content.fight.FightParties;
 import net.voxelindustry.voidheart.common.content.fight.FightParty;
 import net.voxelindustry.voidheart.common.content.fight.PartyBoss;
@@ -43,6 +49,8 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.voxelindustry.voidheart.VoidHeart;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierArena;
+import net.voxelindustry.voidheart.common.content.kleinstar.KleinStar;
+import net.voxelindustry.voidheart.common.content.kleinstar.StarCatcher;
 import net.voxelindustry.voidheart.common.content.underway.security.BreachPath;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierDrawnPropTile;
@@ -66,6 +74,7 @@ import org.joml.Vector3fc;
 import org.jspecify.annotations.Nullable;
 
 import java.util.HashSet;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -77,9 +86,10 @@ import static net.voxelindustry.voidheart.common.content.atelier.mess.AtelierBal
  * different build, holding two swords, a steam arbalest and a steam hammer. It stands dormant on the star chart until someone has stayed on it
  * through the hall's alarm ({@link MessAlarm}), and never leaves it. At half its health its chest opens on its core, which fires the Dragoon's
  * beam and takes double damage from blows that find it while its iris stands open: as it beams and vents, and wedged after a leap. Its choices
- * come from {@link MessTactics}, the floor's breaking from {@link MessFloor} and its core's place from {@link MessCore}; this plays them out.
+ * come from {@link MessTactics}, the floor's breaking from {@link MessFloor} and its core's place from {@link MessCore}; this plays them out. A Klein
+ * Star sent at it or an anvil dropped on it, one at a time, it takes out of the air with a free arm and throws, see {@link MessCatch}.
  */
-public class KernacianMess extends Automaton implements PartyBoss
+public class KernacianMess extends Automaton implements PartyBoss, StarCatcher
 {
     /** Scalding steam from a broken tile: armour doesn't stop it, Protection does. */
     public static final ResourceKey<DamageType> STEAM = ResourceKey.create(Registries.DAMAGE_TYPE, Identifier.fromNamespaceAndPath(MODID, "atelier_steam"));
@@ -103,6 +113,18 @@ public class KernacianMess extends Automaton implements PartyBoss
     /** Whether its arbalest is out aside at a second fighter, and where that line ends. */
     private static final EntityDataAccessor<Boolean> DATA_ASIDE = SynchedEntityData.defineId(KernacianMess.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Vector3fc> DATA_ASIDE_SPOT = SynchedEntityData.defineId(KernacianMess.class, EntityDataSerializers.VECTOR3);
+    /** Which of its arms is at catching something and how far it is with it, as {@link MessCatch} has them. */
+    private static final EntityDataAccessor<Integer> DATA_CATCH = SynchedEntityData.defineId(KernacianMess.class, EntityDataSerializers.INT);
+    /** The way what it catches came from, from that arm's shoulder, and the place it throws it at. */
+    private static final EntityDataAccessor<Vector3fc> DATA_CATCH_FROM = SynchedEntityData.defineId(KernacianMess.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<Vector3fc> DATA_CATCH_TO = SynchedEntityData.defineId(KernacianMess.class, EntityDataSerializers.VECTOR3);
+    /** The anvil in its hand. A star there is still the star's own to draw. */
+    private static final EntityDataAccessor<Optional<BlockState>> DATA_HELD_ANVIL = SynchedEntityData.defineId(KernacianMess.class, EntityDataSerializers.OPTIONAL_BLOCK_STATE);
+    private static final int ARM_SHIFT = 4, PHASE_MASK = 0xF;
+    /** How far off it looks for stars, how high over it for anvils, and how far past its sides one may fall and still be on it. */
+    private static final double STARS_WITHIN = 24, ANVILS_WITHIN = 16, ANVIL_ASIDE = 0.6;
+    /** Where it throws what it caught with no one to throw it at, in blocks from it. */
+    private static final double THROWN_AWAY = 12;
     private static final Vector3f UNKNOWN_CHART = new Vector3f(0, -10000, 0);
     private static final int LINK_SHIFT = 8, ACTION_MASK = 0xFF;
     /** The health it stood at before the hall had guns. */
@@ -172,6 +194,10 @@ public class KernacianMess extends Automaton implements PartyBoss
     /** Whom its arbalest is out aside at, and for how many ticks it has been. */
     private @Nullable Player asideTarget;
     private int asideTicks;
+    /** What its arm is out for, a star or an anvil, and then the star in its hand; whom it throws it at; and how long it has been at it. */
+    private @Nullable Entity incoming;
+    private @Nullable LivingEntity thrownAt;
+    private int catchTicks;
     private Vec3 leapFrom = Vec3.ZERO;
     private Vec3 leapTo = Vec3.ZERO;
     private int beamCooldown;
@@ -199,9 +225,15 @@ public class KernacianMess extends Automaton implements PartyBoss
     /** Whether the bolt it last saw fly went aside, and when it saw the arbalest go out aside, by its own tick count. */
     public boolean loosedAside;
     public int asideSeenAt;
+    /** When it saw an arm go out to catch, and when it saw that arm's phase last change, by its own tick count. */
+    public int catchSeenAt, catchPhaseSeenAt;
+    /** Where its renderer last drew the middle of what its hand holds, and when, so that a star held there is drawn in it. */
+    public @Nullable Vec3 handDrawn;
+    public int handDrawnAt;
     /** When it saw a hammer blow or a landing end, from which its hammer cools. */
     public int cooledSeenAt = -100_000;
     private Action seenAction = Action.DORMANT;
+    private Phase seenCatching = Phase.NONE;
     /** The blow its present one follows in a chain, which its pose starts from. */
     public Action linkedFrom = Action.STALKING;
 
@@ -235,6 +267,8 @@ public class KernacianMess extends Automaton implements PartyBoss
         this.floorY = floorY;
         dormantYaw = yaw;
         entityData.set(DATA_CHART, new Vector3f((float) centre.x, floorY + 1, (float) centre.z));
+        if (level() instanceof ServerLevel server)
+            letGo(server);
         if (level() instanceof ServerLevel level && gantry(level) instanceof AtelierMachineTile gantry)
             gantry.sleep();
         alarm = 0;
@@ -256,6 +290,10 @@ public class KernacianMess extends Automaton implements PartyBoss
         builder.define(DATA_CHART, UNKNOWN_CHART);
         builder.define(DATA_ASIDE, false);
         builder.define(DATA_ASIDE_SPOT, new Vector3f());
+        builder.define(DATA_CATCH, 0);
+        builder.define(DATA_CATCH_FROM, new Vector3f(0, 1, 0));
+        builder.define(DATA_CATCH_TO, new Vector3f());
+        builder.define(DATA_HELD_ANVIL, Optional.empty());
     }
 
     @Override
@@ -402,6 +440,14 @@ public class KernacianMess extends Automaton implements PartyBoss
         super.onSyncedDataUpdated(accessor);
         if (DATA_ASIDE.equals(accessor) && aimsAside())
             asideSeenAt = tickCount;
+        if (DATA_CATCH.equals(accessor))
+        {
+            // What is already in its grasp as it comes is held without its arm having been seen to go out for it
+            if (catching() == Phase.REACHING || catching() == Phase.HOLDING && seenCatching != Phase.REACHING)
+                catchSeenAt = tickCount;
+            seenCatching = catching();
+            catchPhaseSeenAt = tickCount;
+        }
         if (DATA_ACTION.equals(accessor))
         {
             if (seenAction == Action.HAMMER || seenAction == Action.WEDGED)
@@ -609,6 +655,7 @@ public class KernacianMess extends Automaton implements PartyBoss
             case RETURNING -> returning();
         }
         shootAside(level, target);
+        workItsCatch(level);
         workTheGuns(level);
         watchTheChart(level);
         keepOnTheChart();
@@ -680,8 +727,8 @@ public class KernacianMess extends Automaton implements PartyBoss
         noteHeld(target);
         boolean reachable = onFloor && distance <= LEAP_FAR && target.getY() < getY() + 2;
         outOfReach = reachable ? 0 : outOfReach + 1;
-        var next = MessTactics.choose(new MessTactics.Situation(distance, onFloor, sinceLeap, leapInterval, outOfReach, rest == 0, rest == 0,
-                reloadTicks() == 0, favourHammer, coreOpen(), beamCooldown == 0, venting() > 0, underGantry(), isBarred(level, target), held >= SHUT_IN_TICKS));
+        var next = MessTactics.choose(new MessTactics.Situation(distance, onFloor, sinceLeap, leapInterval, outOfReach, rest == 0, rest == 0 && !isCatchingWith(Arm.LOWER_RIGHT),
+                reloadTicks() == 0 && !isCatchingWith(Arm.LOWER_LEFT), favourHammer, coreOpen(), beamCooldown == 0, venting() > 0, underGantry(), isBarred(level, target), held >= SHUT_IN_TICKS));
         if (next == Action.TWIN_CUT && isSurrounded(level, target))
             next = Action.SPIN_CUT;
         if (next != Action.STALKING)
@@ -878,6 +925,8 @@ public class KernacianMess extends Automaton implements PartyBoss
         var next = MessTactics.follow(action(), link(), horizontal(target), isOnFloor(target), coreOpen(), isSurrounded(level, target));
         if (next == Action.STALKING)
             return false;
+        if (next == Action.HAMMER && isCatchingWith(Arm.LOWER_RIGHT))
+            next = Action.TWIN_CUT;
         start(level, next, target, link() + 1);
         return true;
     }
@@ -909,7 +958,8 @@ public class KernacianMess extends Automaton implements PartyBoss
                 setDeltaMovement(way.x, getDeltaMovement().y, way.z);
             }
         }
-        if (actionTicks == windup || actionTicks == windup + TWIN_CUT_SECOND_BLADE)
+        // With an arm still at what it caught it cuts with the other blade alone
+        if (actionTicks == windup || actionTicks == windup + TWIN_CUT_SECOND_BLADE && !isCatchingWith(Arm.UPPER_LEFT))
         {
             level.playSound(null, blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 1.5F, 0.6F);
             fell(level, target);
@@ -926,11 +976,11 @@ public class KernacianMess extends Automaton implements PartyBoss
 
     /**
      * @return whether someone else fighting it stands in its blades' reach where a cut at its target would miss them. While its core vents it is
-     * worn out, and only cuts ahead.
+     * worn out, and only cuts ahead, as it does with a hand full.
      */
     private boolean isSurrounded(ServerLevel level, LivingEntity target)
     {
-        if (venting() > 0)
+        if (venting() > 0 || catching() != Phase.NONE)
             return false;
         float yaw = yawTo(target);
         return !level.getEntitiesOfClass(Player.class, getBoundingBox().inflate(TWIN_CUT_REACH, 1, TWIN_CUT_REACH), player -> player != target && valid(player)
@@ -971,7 +1021,7 @@ public class KernacianMess extends Automaton implements PartyBoss
         boolean striking = action() == Action.TWIN_CUT || action() == Action.HAMMER;
         if (asideTicks == 0)
         {
-            if (!striking || actionTicks > 1 || target == null || reloadTicks() > 0 || fightParty().size() < ASIDE_PARTY)
+            if (!striking || actionTicks > 1 || target == null || reloadTicks() > 0 || fightParty().size() < ASIDE_PARTY || isCatchingWith(Arm.LOWER_LEFT))
                 return;
             asideTarget = asideTarget(level, target);
             if (asideTarget == null)
@@ -1012,6 +1062,220 @@ public class KernacianMess extends Automaton implements PartyBoss
     private void asideSpot(Vec3 spot)
     {
         entityData.set(DATA_ASIDE_SPOT, new Vector3f((float) spot.x, (float) spot.y, (float) spot.z));
+    }
+
+    /** @return how far it is with catching something */
+    public Phase catching()
+    {
+        return Phase.values()[entityData.get(DATA_CATCH) & PHASE_MASK];
+    }
+
+    /** @return the arm that is at it, or was last */
+    public Arm catchArm()
+    {
+        return Arm.values()[entityData.get(DATA_CATCH) >> ARM_SHIFT];
+    }
+
+    private boolean isCatchingWith(Arm arm)
+    {
+        return catching() != Phase.NONE && catchArm() == arm;
+    }
+
+    /** @return the anvil in its hand, or null */
+    public @Nullable BlockState heldAnvil()
+    {
+        return entityData.get(DATA_HELD_ANVIL).orElse(null);
+    }
+
+    /** @return the place it throws what it holds at */
+    public Vec3 catchTo()
+    {
+        var to = entityData.get(DATA_CATCH_TO);
+        return new Vec3(to.x(), to.y(), to.z());
+    }
+
+    /** @return which way its catching arm points, so many ticks into the phase it is in, facing {@code yaw} from {@code at} */
+    public Vec3 catchWay(Vec3 at, float yaw, double ticks)
+    {
+        var from = entityData.get(DATA_CATCH_FROM);
+        var to = catchTo().subtract(at.add(MessCatch.shoulder(yaw, catchArm())));
+        return MessCatch.way(catching(), ticks, new Vec3(from.x(), from.y(), from.z()), to.lengthSqr() < 1.0E-4 ? new Vec3(0, 1, 0) : to.normalize());
+    }
+
+    @Override
+    public Vec3 hand(float partialTicks)
+    {
+        if (handDrawn != null && level().isClientSide() && tickCount - handDrawnAt <= 1)
+            return handDrawn;
+        var at = getPosition(partialTicks);
+        float yaw = Mth.rotLerp(partialTicks, yBodyRotO, yBodyRot);
+        double ticks = level().isClientSide() ? tickCount - catchPhaseSeenAt + partialTicks : catchTicks;
+        return at.add(MessCatch.shoulder(yaw, catchArm())).add(catchWay(at, yaw, ticks).scale(MessCatch.REACH));
+    }
+
+    private void catching(Phase phase, Arm arm)
+    {
+        catchTicks = 0;
+        entityData.set(DATA_CATCH, phase.ordinal() | arm.ordinal() << ARM_SHIFT);
+    }
+
+    /** Points its catching arm at something, or turns it back up if that is on its very shoulder. */
+    private void reachFor(Vec3 thing)
+    {
+        var way = thing.subtract(position().add(MessCatch.shoulder(yBodyRot, catchArm())));
+        way = way.lengthSqr() < 0.01 ? new Vec3(0, 1, 0) : way.normalize();
+        entityData.set(DATA_CATCH_FROM, way.toVector3f());
+    }
+
+    /**
+     * An arm of its own for what is thrown at it, beside whatever the rest of it does: it goes out for a Klein Star that will come within its reach or
+     * an anvil falling on it, takes it, winds back and throws it, a star back at whoever sent it, an anvil at the nearest player. It has one hand for
+     * this, so whatever comes while that is full gets through.
+     */
+    private void workItsCatch(ServerLevel level)
+    {
+        catchTicks++;
+        switch (catching())
+        {
+            case NONE -> watchTheAir(level);
+            case REACHING ->
+            {
+                if (incoming == null || incoming.isRemoved() || catchTicks > MessCatch.GIVE_UP)
+                {
+                    incoming = null;
+                    catching(Phase.NONE, catchArm());
+                }
+                else if (incoming instanceof FallingBlockEntity anvil)
+                    grab(level, anvil);
+            }
+            case HOLDING ->
+            {
+                if (heldAnvil() == null && (incoming == null || incoming.isRemoved()))
+                    catching(Phase.NONE, catchArm());
+                else
+                    windBack(level);
+            }
+            case THROWN ->
+            {
+                if (catchTicks >= MessCatch.RECOVER)
+                    catching(Phase.NONE, catchArm());
+            }
+        }
+    }
+
+    private void watchTheAir(ServerLevel level)
+    {
+        if (!MessCatch.catches(action(), venting() > 0))
+            return;
+        var arm = MessCatch.arm(action(), aimsAside());
+        var shoulder = position().add(MessCatch.shoulder(yBodyRot, arm));
+        for (var star : level.getEntitiesOfClass(KleinStar.class, getBoundingBox().inflate(STARS_WITHIN), KleinStar::catchable))
+        {
+            if (star.comesWithin(shoulder, MessCatch.GRASP, MessCatch.LEAD) < 0)
+                continue;
+            incoming = star;
+            catching(Phase.REACHING, arm);
+            reachFor(star.center());
+            star.divert(level, this);
+            return;
+        }
+        var over = getBoundingBox().inflate(ANVIL_ASIDE, 0, ANVIL_ASIDE).setMinY(getY() + getBbHeight() / 2).expandTowards(0, ANVILS_WITHIN, 0);
+        for (var anvil : level.getEntitiesOfClass(FallingBlockEntity.class, over, falling -> falling.getBlockState().is(BlockTags.ANVIL)))
+        {
+            double fall = -anvil.getDeltaMovement().y;
+            if (fall <= 0 || anvil.getY() - fall * MessCatch.LEAD > shoulder.y + MessCatch.REACH)
+                continue;
+            incoming = anvil;
+            catching(Phase.REACHING, arm);
+            grab(level, anvil);
+            return;
+        }
+    }
+
+    /** Follows a falling anvil with its hand and takes it once it has come down to it. */
+    private void grab(ServerLevel level, FallingBlockEntity anvil)
+    {
+        var middle = anvil.getBoundingBox().getCenter();
+        reachFor(middle);
+        double off = middle.distanceTo(position().add(MessCatch.shoulder(yBodyRot, catchArm())));
+        if (off > MessCatch.REACH + Math.max(0.3, -anvil.getDeltaMovement().y / 2))
+            return;
+        entityData.set(DATA_HELD_ANVIL, Optional.of(anvil.getBlockState()));
+        anvil.discard();
+        incoming = null;
+        thrownAt = null;
+        catching(Phase.HOLDING, catchArm());
+        level.playSound(null, BlockPos.containing(middle), SoundEvents.ANVIL_PLACE, SoundSource.HOSTILE, 1.5F, 0.6F);
+        level.sendParticles(ParticleTypes.CRIT, middle.x, middle.y - 0.4, middle.z, 10, 0.3, 0.1, 0.3, 0.2);
+    }
+
+    @Override
+    public boolean takes(KleinStar star)
+    {
+        if (star != incoming || catching() != Phase.REACHING || isDeadOrDying())
+            return false;
+        thrownAt = star.owner();
+        catching(Phase.HOLDING, catchArm());
+        level().playSound(null, BlockPos.containing(star.center()), SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.HOSTILE, 2, 0.7F);
+        return true;
+    }
+
+    @Override
+    public boolean holds(KleinStar star)
+    {
+        return star == incoming && catching() == Phase.HOLDING && isAlive();
+    }
+
+    /** With something in its hand: settles on where to throw it, and once its arm has swung throws it there, or sooner if it is about to be in the air. */
+    private void windBack(ServerLevel level)
+    {
+        var star = incoming instanceof KleinStar held ? held : null;
+        if (catchTicks <= (star != null ? MessCatch.STAR_LOCK : MessCatch.ANVIL_LOCK))
+        {
+            if (thrownAt == null || !mayThrowAt(thrownAt))
+                thrownAt = nearestToThrowAt(level);
+            var to = thrownAt == null ? position().add(getLookAngle().multiply(1, 0, 1).normalize().scale(THROWN_AWAY))
+                                      : star != null ? thrownAt.getBoundingBox().getCenter() : thrownAt.position();
+            entityData.set(DATA_CATCH_TO, to.toVector3f());
+        }
+        if (catchTicks < MessCatch.HOLD && action() != Action.LEAP)
+            return;
+        var hand = hand(1);
+        if (star != null)
+            star.hurl(level, this, catchTo());
+        else
+        {
+            HurledAnvil.hurl(level, this, heldAnvil(), hand, catchTo());
+            level.playSound(null, BlockPos.containing(hand), SoundEvents.TRIDENT_THROW.value(), SoundSource.HOSTILE, 2, 0.5F);
+        }
+        entityData.set(DATA_HELD_ANVIL, Optional.empty());
+        incoming = null;
+        thrownAt = null;
+        catching(Phase.THROWN, catchArm());
+    }
+
+    private boolean mayThrowAt(LivingEntity body)
+    {
+        return body != this && body.isAlive() && !body.isSpectator() && body.level() == level() && distanceToSqr(body) < TARGET_REACH * TARGET_REACH;
+    }
+
+    /** @return the player nearest it that it fights, or failing any the nearest who only looks on, or null */
+    private @Nullable LivingEntity nearestToThrowAt(ServerLevel level)
+    {
+        return level.getEntitiesOfClass(Player.class, getBoundingBox().inflate(TARGET_REACH), this::mayThrowAt).stream()
+                .min(java.util.Comparator.<Player, Boolean>comparing(player -> !valid(player)).thenComparingDouble(this::distanceToSqr)).orElse(null);
+    }
+
+    /** What its hand holds falls out of it: an anvil to the floor, while a star bursts where it is. */
+    private void letGo(ServerLevel level)
+    {
+        var anvil = heldAnvil();
+        if (anvil != null && level.getGameRules().get(GameRules.ENTITY_DROPS))
+            spawnAtLocation(level, anvil.getBlock());
+        entityData.set(DATA_HELD_ANVIL, Optional.empty());
+        incoming = null;
+        thrownAt = null;
+        catching(Phase.NONE, catchArm());
     }
 
     private void hammer(ServerLevel level, @Nullable LivingEntity target)
@@ -1268,6 +1532,8 @@ public class KernacianMess extends Automaton implements PartyBoss
         // Struck down mid-leap it must still land on the floor rather than fall through it
         noPhysics = false;
         super.die(source);
+        if (level() instanceof ServerLevel server)
+            letGo(server);
         if (!(level() instanceof ServerLevel level) || centre == null || site(level) == null)
             return;
         // Its witnesses are those who fought it: a mate who fell and came back keeps their share, and one who only watched from the balcony has none
@@ -1743,6 +2009,7 @@ public class KernacianMess extends Automaton implements PartyBoss
             output.putInt("floor_y", floorY);
         }
         output.putInt("since_leap", sinceLeap);
+        output.storeNullable("held_anvil", BlockState.CODEC, heldAnvil());
         output.putInt("guns_in", gunsIn);
         output.putFloat("dormant_yaw", dormantYaw);
         output.putBoolean("core_open", coreOpen());
@@ -1760,7 +2027,7 @@ public class KernacianMess extends Automaton implements PartyBoss
     /**
      * Brings one saved when it was weaker up to what it is now, as hurt as it was.
      *
-     * @param beforeGuns whether it was saved before the hall had guns
+     * @param beforeGuns whether its health is still from before the hall had guns
      */
     private void rebuild(boolean beforeGuns)
     {
@@ -1794,9 +2061,13 @@ public class KernacianMess extends Automaton implements PartyBoss
         if (floorY != Integer.MIN_VALUE)
             centre = new Vec3(input.getDoubleOr("centre_x", getX()), input.getDoubleOr("centre_y", getY()), input.getDoubleOr("centre_z", getZ()));
         sinceLeap = input.getIntOr("since_leap", 0);
+        entityData.set(DATA_HELD_ANVIL, input.read("held_anvil", BlockState.CODEC));
+        if (heldAnvil() != null)
+            catching(Phase.HOLDING, Arm.UPPER_LEFT);
         dormantYaw = input.getFloatOr("dormant_yaw", getYRot());
         gunsIn = input.getIntOr("guns_in", GUNS_FIRST);
-        rebuild(input.getInt("guns_in").isEmpty());
+        // One nobody had fought was once loaded and saved again at the health it stood at before the guns
+        rebuild(input.getInt("guns_in").isEmpty() || action == Action.DORMANT && getHealth() == HEALTH_BEFORE_GUNS);
         entityData.set(DATA_CORE_OPEN, input.getBooleanOr("core_open", false));
         beamCooldown = input.getIntOr("beam_cooldown", 0);
         leapInterval = input.getIntOr("leap_interval", LEAP_INTERVAL_MIN);

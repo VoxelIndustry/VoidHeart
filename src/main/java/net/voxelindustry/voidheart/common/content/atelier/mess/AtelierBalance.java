@@ -76,6 +76,14 @@ public final class AtelierBalance
     /** How far its arbalest arm turns out to its own side and across its front, in degrees from where it faces. */
     public static final double ASIDE_OUT = 150, ASIDE_ACROSS = 50;
 
+    /**
+     * An anvil dropped on it, which it catches and throws: what it does to whoever it strikes, how far from where it lands, how fast it crosses the
+     * hall in blocks a tick, and the least time it is in the air.
+     */
+    public static final float ANVIL_DAMAGE = 36;
+    public static final double ANVIL_HIT_RADIUS = 1.2, ANVIL_PACE = 1.4;
+    public static final int ANVIL_FLIGHT_LEAST = 7;
+
     public static final int LEAP_INTERVAL_MIN = 220;
     public static final int LEAP_INTERVAL_SPREAD = 60;
     /** A target out of reach or farther than {@link #LEAP_FAR} for this long draws a leap at once. */
