@@ -30,7 +30,12 @@ public final class HurlArc
     /** The velocity that lands a piece thrown from one place on another: after n ticks it has risen n·vy − g·n(n+1)/2. */
     public static Vec3 launch(Vec3 from, Vec3 to)
     {
-        int ticks = ticks(from, to);
+        return launch(from, to, ticks(from, to));
+    }
+
+    /** The velocity that lands a piece on another place in so many ticks. */
+    public static Vec3 launch(Vec3 from, Vec3 to, int ticks)
+    {
         double vy = (to.y - from.y + GRAVITY * ticks * (ticks + 1) / 2) / ticks;
         return new Vec3((to.x - from.x) / ticks, vy, (to.z - from.z) / ticks);
     }

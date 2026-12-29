@@ -12,6 +12,7 @@ import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.model.mob.ModelBoxes;
 import net.voxelindustry.voidheart.common.content.atelier.mess.MessTactics;
 import net.voxelindustry.voidheart.common.content.atelier.mess.MessTactics.Action;
@@ -46,6 +47,8 @@ public class KernacianMessModel extends EntityModel<KernacianMessRenderState>
     private static final float UPPER_ARM = 13, FOREARM = 11;
     /** How far the swords are turned in the hand from the forearm's line, so they point ahead rather than at the floor. */
     private static final float SWORD_TILT = -0.7F;
+    /** How far behind the forearm a weapon lies turned back along it, out of the way of what the hand catches, and what the arm holds past its hand. */
+    private static final float STOWED_BEHIND = 3, HELD_MIDDLE = 11;
     private static final float BAND_SPIN = 0.05F;
     private static final float WALK_SWING = 0.5F;
     private static final float WALK_RATE = 0.45F;
@@ -328,6 +331,8 @@ public class KernacianMessModel extends EntityModel<KernacianMessRenderState>
             leftLowerFore.xRot = -1.1F;
             crank.xRot = state.ageInTicks * 0.6F;
         }
+        if (state.catching > 0)
+            reach(state.catchArm, state.catchWay, state.bodyRot, state.catching);
         bolt.visible = boltHead.visible = state.reloadTicks == 0 && !(state.action == Action.ARBALEST && state.actionTicks >= ARBALEST_AIM);
     }
 
@@ -361,6 +366,33 @@ public class KernacianMessModel extends EntityModel<KernacianMessRenderState>
         if (state.action == Action.BEAM)
             swell += state.actionTicks <= VoidFireBeam.CHARGE_TICKS ? CHARGED_SWELL * state.actionTicks / VoidFireBeam.CHARGE_TICKS : FIRING_SWELL;
         core.xScale = core.yScale = core.zScale = swell;
+    }
+
+    /** The middle of what one of its hands holds past its palm, in blocks in the model's own frame, as posed for {@code state}. */
+    public void hand(KernacianMessRenderState state, Vector3f at)
+    {
+        setupAnim(state);
+        var pose = new PoseStack();
+        for (var part : new ModelPart[] { coreChain[0], coreChain[1], coreChain[2], coreChain[3], uppers[state.catchArm], fores[state.catchArm] })
+            part.translateAndRotate(pose);
+        pose.last().pose().transformPosition(0, (FOREARM + HELD_MIDDLE) / 16, 0, at);
+    }
+
+    /**
+     * Holds one arm out straight along a way in the world, whatever its chest does, its weapon turned back along the forearm so its hand is free.
+     */
+    private void reach(int arm, Vec3 way, float bodyRot, float amount)
+    {
+        float yaw = (bodyRot - 180) * Mth.DEG_TO_RAD;
+        double x = way.x * Math.cos(yaw) + way.z * Math.sin(yaw), z = -way.x * Math.sin(yaw) + way.z * Math.cos(yaw);
+        var held = new Quaternionf().rotationZYX(chest.zRot, chest.yRot, chest.xRot);
+        var out = held.conjugate().mul(new Quaternionf().rotationTo(0, 1, 0, (float) -x, (float) -way.y, (float) z));
+        var upper = uppers[arm];
+        var angles = new Quaternionf().rotationZYX(upper.zRot, upper.yRot, upper.xRot).slerp(out, amount).getEulerAnglesZYX(new Vector3f());
+        upper.setRotation(angles.x, angles.y, angles.z);
+        fores[arm].xRot = Mth.lerp(amount, fores[arm].xRot, 0);
+        weapons[arm].xRot = Mth.lerp(amount, weapons[arm].xRot, -Mth.PI);
+        weapons[arm].z += STOWED_BEHIND * amount;
     }
 
     /** Where its core's middle is, in blocks in the model's own frame, as posed for {@code state}. */

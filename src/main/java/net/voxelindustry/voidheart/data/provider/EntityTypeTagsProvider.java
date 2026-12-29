@@ -183,7 +183,7 @@ public class EntityTypeTagsProvider extends FabricTagsProvider.EntityTypeTagsPro
                 .add(vanilla("breeze"))
                 .add(vanilla("armor_stand"));
         // What flies into the warp spear's hole without being a projectile
-        tag(ThrownBlightSpear.SWALLOWED, WRECK_DEBRIS, KICKED_BLOCK, BALLISTA_BOLT);
+        tag(ThrownBlightSpear.SWALLOWED, WRECK_DEBRIS, KICKED_BLOCK, BALLISTA_BOLT, HURLED_ANVIL);
     }
 
     private TagAppender<EntityType<?>> tag(TagKey<EntityType<?>> tag, EntityType<?>... types)

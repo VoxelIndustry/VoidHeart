@@ -3,7 +3,9 @@ package net.voxelindustry.voidheart.client.render.atelier;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.block.MovingBlockRenderState;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
@@ -11,6 +13,8 @@ import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.LightCoordsUtil;
@@ -20,14 +24,17 @@ import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.world.phys.AABB;
 import net.voxelindustry.voidheart.client.render.SecurityBeams;
 import net.voxelindustry.voidheart.client.render.VoidFireBeamRender;
+import net.voxelindustry.voidheart.common.content.kleinstar.KleinStarSettings;
 import net.voxelindustry.voidheart.common.content.mob.VoidFireBeam;
 import net.voxelindustry.voidheart.common.world.atelier.AtelierPlan;
 import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
 import net.voxelindustry.voidheart.client.render.mob.VoidGlowLayer;
 import net.voxelindustry.voidheart.common.content.atelier.mess.KernacianMess;
+import net.voxelindustry.voidheart.common.content.atelier.mess.MessCatch;
 import net.voxelindustry.voidheart.common.content.atelier.mess.MessFloor;
 import net.voxelindustry.voidheart.common.content.atelier.mess.MessTactics;
 import net.voxelindustry.voidheart.common.content.atelier.mess.MessTactics.Action;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
@@ -69,6 +76,8 @@ public class KernacianMessRender extends MobRenderer<KernacianMess, KernacianMes
     private static final float MARK_LIFT = 0.04F;
     private static final int RING_SEGMENTS = 48;
     private static final int HAMMER_MARK = ARGB.color(150, 0xFFB43C);
+    /** How much a held anvil is shrunk, as one in flight is, and how far wide of where a throw will strike its mark starts. */
+    private static final float ANVIL_SIZE = 0.85F, THROW_MARK_WIDE = 0.8F;
     private static final int SHOCKWAVE = ARGB.color(170, 0xE6D2A0);
     private static final int SHADOW = ARGB.color(170, 0x0A0612);
     private static final float RING_WIDTH = 0.25F;
@@ -177,6 +186,7 @@ public class KernacianMessRender extends MobRenderer<KernacianMess, KernacianMes
             state.asideYaw = Mth.wrapDegrees((float) (Mth.atan2(way.z, way.x) * Mth.RAD_TO_DEG) - 90 - state.bodyRot);
             state.asidePitch = (float) (-Mth.atan2(way.y, way.horizontalDistance()) * Mth.RAD_TO_DEG);
         }
+        catching(mess, state, origin, partialTicks);
         state.eyeLit = !asleep(state.action) && (state.action != Action.WAKING || state.actionTicks >= EYE_LIGHTS) && state.deathTime < DEATH_KNEELS;
         // Falling it doesn't flash red as the hurt do
         if (state.deathTime > 0)
@@ -189,6 +199,15 @@ public class KernacianMessRender extends MobRenderer<KernacianMess, KernacianMes
         state.spinWindup = MessTactics.windup(Action.SPIN_CUT, state.coreOpen, state.link > 0);
         state.crouchTicks = MessTactics.windup(Action.CROUCH, state.coreOpen);
         state.heat = heat(state, mess.tickCount - mess.cooledSeenAt + partialTicks);
+        // Posed as everything else has it, for where its hand really is
+        if (state.catching > 0)
+        {
+            var hand = new Vector3f();
+            sampler.hand(state, hand);
+            state.hand = new Vec3(-hand.x, 1.501 - hand.y, hand.z).yRot((180 - state.bodyRot) * Mth.DEG_TO_RAD);
+            mess.handDrawn = origin.add(state.hand);
+            mess.handDrawnAt = mess.tickCount;
+        }
         state.swish = state.action == Action.TWIN_CUT || state.action == Action.SPIN_CUT ? swish(state) : new float[0][][];
         float open = state.action == Action.OPENING ? eased((state.actionTicks - FIRST_LEAF) / (CORE_FULL - FIRST_LEAF)) : state.coreOpen ? Mth.lerp(eased(state.iris), SHUT_GLOW, 1) : 0;
         state.coreGlow = open * (state.venting > 0 ? Mth.lerp(state.venting, 1, VENTING_GLOW) : 1);
@@ -210,6 +229,43 @@ public class KernacianMessRender extends MobRenderer<KernacianMess, KernacianMes
         {
             int drop = DEATH_DROPS[DROP_RANK[arm]];
             state.drops[arm] = state.deathTime >= drop ? Math.min(1, (state.deathTime - drop) / KernacianMess.DROP_FALL_TICKS) : -1;
+        }
+    }
+
+    private static void catching(KernacianMess mess, KernacianMessRenderState state, Vec3 origin, float partialTicks)
+    {
+        var phase = mess.catching();
+        float ticks = mess.tickCount - mess.catchPhaseSeenAt + partialTicks;
+        state.catching = state.deathTime > 0 ? 0 : (float) MessCatch.out(phase, mess.tickCount - mess.catchSeenAt + partialTicks, ticks);
+        boolean holds = phase == MessCatch.Phase.HOLDING && state.deathTime == 0;
+        var anvil = holds ? mess.heldAnvil() : null;
+        state.anvil = null;
+        state.thrownRadius = 0;
+        if (state.catching <= 0)
+            return;
+        state.catchArm = mess.catchArm().ordinal();
+        state.catchWay = mess.catchWay(origin, state.bodyRot, ticks);
+        if (!holds)
+            return;
+        // On the star chart it is drawn on its floor, however high whoever it is thrown at is over it
+        var to = mess.catchTo();
+        var chart = mess.chart();
+        boolean onChart = chart != null && to.subtract(chart).horizontalDistance() <= AtelierPlan.ARENA_RADIUS;
+        state.thrownTo = to.with(Direction.Axis.Y, onChart ? chart.y : to.y).subtract(origin);
+        state.thrownRadius = anvil != null ? (float) ANVIL_HIT_RADIUS : KleinStarSettings.radius(mess.level());
+        state.thrownThrough = Mth.clamp(ticks / MessCatch.HOLD, 0, 1);
+        if (anvil == null)
+            return;
+        var pos = BlockPos.containing(mess.getX(), mess.getBoundingBox().maxY + 1, mess.getZ());
+        state.anvil = new MovingBlockRenderState();
+        state.anvil.randomSeedPos = pos;
+        state.anvil.blockPos = pos;
+        state.anvil.blockState = anvil;
+        if (mess.level() instanceof ClientLevel level)
+        {
+            state.anvil.biome = level.getBiome(pos);
+            state.anvil.cardinalLighting = level.cardinalLighting();
+            state.anvil.lightEngine = level.getLightEngine();
         }
     }
 
@@ -261,6 +317,8 @@ public class KernacianMessRender extends MobRenderer<KernacianMess, KernacianMes
             return true;
         if (mess.action() == Action.BEAM && culler.isVisible(new AABB(mess.position(), mess.spot()).inflate(0.5)))
             return true;
+        if (mess.catching() == MessCatch.Phase.HOLDING && culler.isVisible(new AABB(mess.position(), mess.catchTo()).inflate(MessCatch.REACH + 2)))
+            return true;
         var chart = mess.chart();
         return chart != null && !mess.ventsSeen.isEmpty() && culler.isVisible(new AABB(chart, chart).inflate(AtelierPlan.ARENA_RADIUS, VENT_HEIGHT + 1, AtelierPlan.ARENA_RADIUS));
     }
@@ -306,6 +364,10 @@ public class KernacianMessRender extends MobRenderer<KernacianMess, KernacianMes
         past.ageInTicks = state.ageInTicks;
         past.yRot = state.yRot;
         past.xRot = state.xRot;
+        past.bodyRot = state.bodyRot;
+        past.catching = state.catching;
+        past.catchArm = state.catchArm;
+        past.catchWay = state.catchWay;
         var swish = new float[2][SWISH_SAMPLES][6];
         var base = new Vector3f();
         var tip = new Vector3f();
@@ -342,6 +404,20 @@ public class KernacianMessRender extends MobRenderer<KernacianMess, KernacianMes
                 ring(poseStack, collector, state.spot, Mth.lerp(t / windup, (float) HAMMER_HIT_RADIUS + 0.6F, (float) HAMMER_HIT_RADIUS), HAMMER_MARK);
             else if (MessTactics.ringShows((int) (t - windup)))
                 ring(poseStack, collector, state.spot, (float) MessTactics.ringRadius((int) (t - windup)) + 0.3F, SHOCKWAVE);
+        }
+        if (state.thrownRadius > 0)
+            ring(poseStack, collector, state.thrownTo, Mth.lerp(state.thrownThrough, state.thrownRadius + THROW_MARK_WIDE, state.thrownRadius), HAMMER_MARK);
+        if (state.anvil != null)
+        {
+            // Stood on its palm, whichever way the arm points
+            poseStack.pushPose();
+            poseStack.translate(state.hand.x, state.hand.y, state.hand.z);
+            poseStack.rotate(new Quaternionf().rotationTo(0, 1, 0, (float) state.catchWay.x, (float) state.catchWay.y, (float) state.catchWay.z));
+            poseStack.rotateDegrees(Axis.YP, -state.bodyRot);
+            poseStack.scale(ANVIL_SIZE, ANVIL_SIZE, ANVIL_SIZE);
+            poseStack.translate(-0.5, -0.5, -0.5);
+            collector.submitMovingBlock(poseStack, state.anvil, state.outlineColor);
+            poseStack.popPose();
         }
         if (state.beamFrom != null && state.beamTo != null)
         {

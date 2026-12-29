@@ -147,6 +147,7 @@ public class VoidHeartEntities
     public static EntityType<net.voxelindustry.voidheart.common.content.underway.convoy.ArmoredConvoy> ARMORED_CONVOY;
     public static EntityType<net.voxelindustry.voidheart.common.content.atelier.mess.KernacianMess> KERNACIAN_MESS;
     public static EntityType<net.voxelindustry.voidheart.common.content.atelier.mess.AtelierGun> ATELIER_GUN;
+    public static EntityType<net.voxelindustry.voidheart.common.content.atelier.mess.HurledAnvil> HURLED_ANVIL;
     public static EntityType<Treant> TREANT;
     public static EntityType<UnderwayKeyEntity> UNDERWAY_KEY;
     public static EntityType<SentinelEye> SENTINEL_EYE;
@@ -1086,6 +1087,13 @@ public class VoidHeartEntities
                 .updateInterval(1));
         FabricDefaultAttributeRegistry.register(KERNACIAN_MESS, net.voxelindustry.voidheart.common.content.atelier.mess.KernacianMess.createAttributes());
         // Never moves once it is out: its line and its age are synced in its data
+        HURLED_ANVIL = register("hurled_anvil", EntityType.Builder.<net.voxelindustry.voidheart.common.content.atelier.mess.HurledAnvil>of(
+                        net.voxelindustry.voidheart.common.content.atelier.mess.HurledAnvil::new, MobCategory.MISC)
+                .sized(0.9F, 0.9F)
+                .clientTrackingRange(10)
+                .updateInterval(2)
+                .noSummon()
+                .noLootTable());
         ATELIER_GUN = register("atelier_gun", EntityType.Builder.<net.voxelindustry.voidheart.common.content.atelier.mess.AtelierGun>of(
                         net.voxelindustry.voidheart.common.content.atelier.mess.AtelierGun::new, MobCategory.MISC)
                 .sized(0.5F, 0.5F)

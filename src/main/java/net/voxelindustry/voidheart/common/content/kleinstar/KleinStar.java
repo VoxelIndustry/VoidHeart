@@ -46,7 +46,8 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
  * see {@link KleinStarTargeting}. Grown, it leaves for whatever it settled on and follows it: what it saw while it grew it does not forget, so
  * something that steps behind a wall is still gone after, around the wall, see {@link KleinStarRoute}, and when the one it follows moves it finds
  * its way anew. Then it bursts: everything in its blast is hurt whatever shields it, left Radiant, and the blocks facing the burst keep burning
- * what comes near, see {@link RadiantCover}. It spares no one, its caster included.
+ * what comes near, see {@link RadiantCover}. It spares no one, its caster included, unless a {@link StarCatcher} took it out of the air and threw it
+ * back: then it spares that one alone.
  */
 public class KleinStar extends Entity
 {
@@ -60,6 +61,8 @@ public class KleinStar extends Entity
     private static final EntityDataAccessor<Boolean>   DATA_CANNON   = SynchedEntityData.defineId(KleinStar.class, EntityDataSerializers.BOOLEAN);
     // Where it would burst if it left now, as an offset from where it is, for its caster to see while they steer it
     private static final EntityDataAccessor<Vector3fc> DATA_AIM      = SynchedEntityData.defineId(KleinStar.class, EntityDataSerializers.VECTOR3);
+    // Whose hand holds it once it was caught, or -1
+    private static final EntityDataAccessor<Integer>   DATA_HOLDER   = SynchedEntityData.defineId(KleinStar.class, EntityDataSerializers.INT);
 
     // In the open it leaves on a swinging curve, tried with less and less swing until nothing stands in its way
     private static final double[] SWINGS          = {1, 0.5, 0.25};
@@ -67,6 +70,10 @@ public class KleinStar extends Entity
     // Flying, it looks again at where the one it follows is every this many ticks, and finds a new way once that is this far from where it was headed
     private static final int      RETARGET_EVERY  = 2;
     private static final double   RETARGET_BEYOND = 0.75;
+    // On its way to a hand it keeps closer to it than to something it would burst beside
+    private static final double   RETARGET_HAND   = 0.2;
+    // Thrown back it goes nearly straight
+    private static final double   HURLED_SWING    = 0.2;
 
     private @Nullable LivingEntity   owner;
     // Everything it or its caster saw while it grew, hidden since or not
@@ -76,6 +83,11 @@ public class KleinStar extends Entity
     private int                      flyingTicks;
     // How far it had flown in all when it took its current path
     private double                   flownBefore;
+    // Whose hand it is on its way to or in
+    private @Nullable StarCatcher    catcher;
+    private boolean                  held;
+    // Who threw it back, whom it spares
+    private @Nullable LivingEntity   thrower;
 
     public KleinStar(EntityType<? extends KleinStar> type, Level level)
     {
@@ -146,6 +158,7 @@ public class KleinStar extends Entity
         builder.define(DATA_RIGHT, true);
         builder.define(DATA_CANNON, false);
         builder.define(DATA_AIM, new Vector3f());
+        builder.define(DATA_HOLDER, -1);
     }
 
     public Vec3 center()
@@ -193,6 +206,71 @@ public class KleinStar extends Entity
     }
 
     /**
+     * @return whose hand holds it, or null
+     */
+    public @Nullable StarCatcher holder()
+    {
+        int holder = entityData.get(DATA_HOLDER);
+        return holder >= 0 && level().getEntity(holder) instanceof StarCatcher catching ? catching : null;
+    }
+
+    /**
+     * @return whoever cast it, or threw it back
+     */
+    public @Nullable LivingEntity owner()
+    {
+        return owner;
+    }
+
+    /**
+     * @return whether it is still on the way its caster sent it, for a catcher to take it out of
+     */
+    public boolean catchable()
+    {
+        return path != null && catcher == null && thrower == null && !isRemoved();
+    }
+
+    /**
+     * @return in how many ticks it comes within reach of a point, 0 if it is there already, or -1 if it doesn't in so many ticks
+     */
+    public int comesWithin(Vec3 point, double reach, int ticks)
+    {
+        if (path == null)
+            return -1;
+        for (int tick = 0; tick <= ticks; tick++)
+            if (path.at(KleinStarBalance.flown(flyingTicks + tick) - flownBefore).distanceTo(point) <= reach)
+                return tick;
+        return -1;
+    }
+
+    /**
+     * Turns it from its way into a catcher's hand, which it follows from then on.
+     */
+    public void divert(ServerLevel level, StarCatcher by)
+    {
+        catcher = by;
+        headFor(level, center(), by.hand(1));
+    }
+
+    /**
+     * Its catcher throws it: it goes where it is thrown and follows no one, and is its catcher's from then on.
+     */
+    public void hurl(ServerLevel level, LivingEntity by, Vec3 at)
+    {
+        held = false;
+        catcher = null;
+        anchor = null;
+        owner = thrower = by;
+        entityData.set(DATA_HOLDER, -1);
+        entityData.set(DATA_OWNER, by.getId());
+        flyingTicks = 0;
+        var from = center();
+        var flight = KleinStarFlight.plan(from, at, 0, 0, HURLED_SWING);
+        take(level, clear(flight, sight(level)) ? KleinStarPath.of(flight) : findWay(level, from, at, null));
+        level.playSound(null, getX(), getY(), getZ(), SoundEvents.TRIDENT_RIPTIDE_3.value(), SoundSource.HOSTILE, 1.5F, 1.2F);
+    }
+
+    /**
      * @return where it would burst if it left now, while it grows
      */
     public Vec3 aim()
@@ -211,6 +289,15 @@ public class KleinStar extends Entity
         super.tick();
         if (!(level() instanceof ServerLevel level))
             return;
+
+        if (held)
+        {
+            if (catcher != null && catcher.holds(this))
+                moveCenterTo(catcher.hand(1));
+            else
+                burst(level, center());
+            return;
+        }
 
         boolean carried = owner != null && owner.isAlive() && owner.level() == level;
         if (tickCount < KleinStarBalance.GROW_TICKS)
@@ -353,7 +440,14 @@ public class KleinStar extends Entity
         }
 
         moveCenterTo(next);
-        if (along >= path.length() || flyingTicks >= KleinStarBalance.MAX_FLIGHT_TICKS)
+        if (along < path.length() && flyingTicks < KleinStarBalance.MAX_FLIGHT_TICKS)
+            return;
+        if (catcher instanceof Entity hand && catcher.takes(this))
+        {
+            held = true;
+            entityData.set(DATA_HOLDER, hand.getId());
+        }
+        else
             burst(level, next);
     }
 
@@ -363,6 +457,13 @@ public class KleinStar extends Entity
      */
     private void follow(ServerLevel level, Vec3 from)
     {
+        if (catcher != null)
+        {
+            var hand = catcher.hand(1);
+            if (hand.distanceTo(path.to()) > RETARGET_HAND)
+                headFor(level, from, hand);
+            return;
+        }
         if (anchor == null || !anchor.isAlive() || anchor.level() != level)
             return;
         // Freed of what made it a foe, it is let go for another, if there is one
@@ -379,8 +480,13 @@ public class KleinStar extends Entity
             return;
         }
         var wanted = KleinStarTargeting.around(level, anchor, VoidHeartConfig.get().kleinStarRadius);
-        if (wanted.distanceTo(path.to()) <= RETARGET_BEYOND)
-            return;
+        if (wanted.distanceTo(path.to()) > RETARGET_BEYOND)
+            headFor(level, from, wanted);
+    }
+
+    /** Finds a new way to a place from where it is, turning from the way it is going. */
+    private void headFor(ServerLevel level, Vec3 from, Vec3 wanted)
+    {
         double along = KleinStarBalance.flown(flyingTicks) - flownBefore;
         var heading = path.at(along + 0.5).subtract(path.at(along - 0.5));
         take(level, findWay(level, from, wanted, heading));
@@ -395,7 +501,7 @@ public class KleinStar extends Entity
         for (var living : level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(center, radius * 2, radius * 2, radius * 2).inflate(1), LivingEntity::isAlive))
         {
             double distance = Math.sqrt(living.getBoundingBox().distanceToSqr(center));
-            if (distance > radius)
+            if (distance > radius || living == thrower)
                 continue;
             living.hurtServer(level, source, KleinStarBalance.damageAt(damage, distance, radius));
             if (living.isAlive())
