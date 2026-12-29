@@ -99,7 +99,9 @@ public final class GlebeYields
         {
             var cell = state.glebe().cell(position);
             var pos = BlockPos.of(position);
-            if (cell != null && cell.stage() == Glebe.Stage.RIPE && level.isLoaded(pos) && state.glebe().fed(position, planting, ground))
+            if (cell == null || cell.stage() != Glebe.Stage.RIPE || !level.isLoaded(pos) || !state.glebe().fed(position, planting, ground))
+                continue;
+            for (int turn = state.glebe().turns(planting, ground); turn > 0; turn--)
                 brought.gives().ripe(level, pos);
         }
     }
@@ -214,6 +216,7 @@ public final class GlebeYields
         var poured = new LongOpenHashSet();
         var wanting = new LongOpenHashSet();
         var glebe = state.glebe();
+        int share = GlebeBalance.ESSENCE_PER_STEP * glebe.turns(planting, ground);
         var probe = new BlockPos.MutableBlockPos();
         for (long position : planting.cells())
         {
@@ -232,16 +235,16 @@ public final class GlebeYields
                     wanting.add(position);
                     if (!fed)
                         continue;
-                    receiver.receive(essence, Math.min(GlebeBalance.ESSENCE_PER_STEP, receiver.spaceFor(essence)));
+                    receiver.receive(essence, Math.min(share, receiver.spaceFor(essence)));
                     poured.add(position);
                 }
             }
             // Lining a Distilling Pit's shaft, it feeds the band that distils from its essence
             var at = BlockPos.of(position);
-            if (net.voxelindustry.voidheart.common.energy.distil.PitHeadTile.lineWith(level, at, essence, GlebeBalance.ESSENCE_PER_STEP, true) > 0)
+            if (net.voxelindustry.voidheart.common.energy.distil.PitHeadTile.lineWith(level, at, essence, share, true) > 0)
             {
                 wanting.add(position);
-                if (fed && net.voxelindustry.voidheart.common.energy.distil.PitHeadTile.lineWith(level, at, essence, GlebeBalance.ESSENCE_PER_STEP) > 0)
+                if (fed && net.voxelindustry.voidheart.common.energy.distil.PitHeadTile.lineWith(level, at, essence, share) > 0)
                     poured.add(position);
             }
         }
@@ -277,7 +280,7 @@ public final class GlebeYields
         var wanting = new LongOpenHashSet(clump);
         int left = feed != Allele.VOID ? clump.length
                 : (int) java.util.Arrays.stream(clump).filter(position -> state.glebe().fed(position, planting, ground)).count();
-        left = Math.min(left, GlebeBalance.SESSILE_CELLS) * GlebeBalance.ESSENCE_PER_STEP;
+        left = Math.min(left, GlebeBalance.SESSILE_CELLS) * GlebeBalance.ESSENCE_PER_STEP * state.glebe().turns(planting, ground);
         boolean poured = false;
         while (left > 0)
         {

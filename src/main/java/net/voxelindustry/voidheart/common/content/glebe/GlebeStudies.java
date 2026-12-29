@@ -27,7 +27,7 @@ public final class GlebeStudies
     /**
      * The first research a planter still lacks before a strain takes, or null when they have every one it waits on: Climbing Things for every habit but
      * the carpet and for spores and rhizomes, Lammas for sap, essence and spores yields, Thorns and Thistles for the Armed one, Rogation for the border tempers and Symbiont, Tares for Overgrows
-     * and Parasitic, Hungry Ground for the Carrion feed and the Hungry temper, The Shores for the Blood feed, Sport for the Wild steadiness. Drifting, which weeds show, waits on none. What a weed shows never waits on any.
+     * and Parasitic, Hungry Ground for the Carrion feed and the Hungry temper, The Shores for the Blood feed, Sport for the Wild and Teeming steadiness. Drifting, which weeds show, waits on none. What a weed shows never waits on any.
      * An addon's gene waits on the research it names.
      */
     public static @Nullable Identifier unstudied(Genome genome, java.util.Collection<Identifier> completed)
@@ -61,5 +61,5 @@ public final class GlebeStudies
             new Gate(HUNGRY_GROUND, Locus.FEED, java.util.Set.of(Allele.CARRION)),
             new Gate(THE_SHORES, Locus.FEED, java.util.Set.of(Allele.BLOOD)),
             new Gate(HUNGRY_GROUND, Locus.TEMPER, java.util.Set.of(Allele.HUNGRY)),
-            new Gate(SPORT, Locus.STEADINESS, java.util.Set.of(Allele.WILD)));
+            new Gate(SPORT, Locus.STEADINESS, java.util.Set.of(Allele.WILD, Allele.TEEMING)));
 }

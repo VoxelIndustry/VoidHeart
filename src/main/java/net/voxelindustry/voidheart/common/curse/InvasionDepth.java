@@ -2,12 +2,13 @@ package net.voxelindustry.voidheart.common.curse;
 
 import net.voxelindustry.voidheart.common.invasion.HarvestStage;
 import net.voxelindustry.voidheart.common.invasion.keep.KeepGround;
+import net.voxelindustry.voidheart.common.invasion.overgrowth.OvergrowthStage;
 import org.jspecify.annotations.Nullable;
 
 /**
  * How deep an invasion reaches into whoever stands in it: its flesh deepens with its breach's stage, and the overcast of a gathering breach reaches
- * them flesh or not, less deep. A keep reaches within its walls, and deeper in its top chamber. Standing in several, the deepest holds. Pure, so it is
- * unit tested.
+ * them flesh or not, less deep. A keep reaches within its walls, and deeper in its top chamber, and an overgrowth wherever its Verdure lies. Standing in
+ * several, the deepest holds. Pure, so it is unit tested.
  */
 public final class InvasionDepth
 {
@@ -30,13 +31,33 @@ public final class InvasionDepth
      */
     public static @Nullable VoidDepth of(@Nullable HarvestStage flesh, @Nullable HarvestStage overcast, @Nullable KeepGround keep)
     {
-        var breach = breach(flesh, overcast);
-        var inKeep = keep == null ? null : keep(keep);
-        if (inKeep == null)
-            return breach;
-        if (breach == null)
-            return inKeep;
-        return inKeep.ceiling() > breach.ceiling() ? inKeep : breach;
+        return of(flesh, overcast, keep, null);
+    }
+
+    /**
+     * @param verdure the stage of the overgrowth whose Verdure they stand in, or null outside any
+     */
+    public static @Nullable VoidDepth of(@Nullable HarvestStage flesh, @Nullable HarvestStage overcast, @Nullable KeepGround keep, @Nullable OvergrowthStage verdure)
+    {
+        return deeper(deeper(breach(flesh, overcast), keep == null ? null : keep(keep)), verdure == null ? null : verdure(verdure));
+    }
+
+    private static @Nullable VoidDepth deeper(@Nullable VoidDepth one, @Nullable VoidDepth other)
+    {
+        if (one == null || other == null)
+            return one == null ? other : one;
+        return other.ceiling() > one.ceiling() ? other : one;
+    }
+
+    static VoidDepth verdure(OvergrowthStage stage)
+    {
+        return switch (stage)
+        {
+            case BLOOM, NURSERY -> CorruptionBalance.VERDURE;
+            case ORCHARD -> CorruptionBalance.VERDURE_ORCHARD;
+            case CHOIR -> CorruptionBalance.VERDURE_CHOIR;
+            case EDEN -> CorruptionBalance.VERDURE_EDEN;
+        };
     }
 
     static VoidDepth keep(KeepGround ground)
@@ -46,13 +67,7 @@ public final class InvasionDepth
 
     private static @Nullable VoidDepth breach(@Nullable HarvestStage flesh, @Nullable HarvestStage overcast)
     {
-        var onFlesh = flesh == null ? null : flesh(flesh);
-        var under = overcast == null ? null : overcast(overcast);
-        if (onFlesh == null)
-            return under;
-        if (under == null)
-            return onFlesh;
-        return under.ceiling() > onFlesh.ceiling() ? under : onFlesh;
+        return deeper(flesh == null ? null : flesh(flesh), overcast == null ? null : overcast(overcast));
     }
 
     static VoidDepth flesh(HarvestStage stage)

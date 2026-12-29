@@ -27,6 +27,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
@@ -47,7 +48,7 @@ public final class FruitBursts
     private static final double RUNNERS_RISE  = 0.6;
 
     /** Runners or spores staying where they were let out. */
-    private record Patch(FruitTaste taste, Vec3 at, @Nullable UUID thrower, long start)
+    private record Patch(FruitTaste taste, Vec3 at, @Nullable UUID thrower, @Nullable Predicate<LivingEntity> touches, long start)
     {
     }
 
@@ -106,8 +107,19 @@ public final class FruitBursts
 
     private static void lay(ServerLevel level, FruitTaste taste, Vec3 at, @Nullable UUID thrower)
     {
-        PATCHES.computeIfAbsent(level.dimension(), any -> new ArrayList<>()).add(new Patch(taste, at, thrower, level.getGameTime()));
-        show(level, taste, at);
+        lay(level, new Patch(taste, at, thrower, null, level.getGameTime()));
+    }
+
+    private static void lay(ServerLevel level, Patch patch)
+    {
+        PATCHES.computeIfAbsent(level.dimension(), any -> new ArrayList<>()).add(patch);
+        show(level, patch.taste, patch.at);
+    }
+
+    /** Leaves runners on the ground or spores in the air that nobody threw, such as a Changeling sheds, touching only those it picks. */
+    public static void shed(ServerLevel level, FruitTaste taste, Vec3 at, Predicate<LivingEntity> touches)
+    {
+        lay(level, new Patch(taste, at, null, touches, level.getGameTime()));
     }
 
     private static void show(ServerLevel level, FruitTaste taste, Vec3 at)
@@ -143,6 +155,8 @@ public final class FruitBursts
             var from = runners ? patch.at.add(0, RUNNERS_RISE, 0) : patch.at;
             for (var living : level.getEntitiesOfClass(LivingEntity.class, new AABB(patch.at, patch.at).inflate(reach), LivingEntity::isAlive))
             {
+                if (patch.touches != null && !patch.touches.test(living))
+                    continue;
                 var box = living.getBoundingBox();
                 if (!(runners ? caught(patch.at, box, reach) : box.distanceToSqr(patch.at) <= reach * reach) || !clear(level, from, living))
                     continue;

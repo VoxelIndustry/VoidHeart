@@ -27,7 +27,7 @@ import java.util.Optional;
 import java.util.function.Function;
 
 /** How Herbals are saved and sent, kept apart from what they hold. */
-final class HerbalCodecs
+public final class HerbalCodecs
 {
     // Saved: genes by name, as genomes are, one no longer registered passed over
 
@@ -83,6 +83,25 @@ final class HerbalCodecs
             names -> names.stream().map(Bower::byId).filter(Objects::nonNull).toList(),
             raised -> raised.stream().map(Bower::id).toList());
 
+    /** Notes by the strain they are written by, one whose line or gene is no longer known passed over. */
+    private static final Codec<Map<Genome, MarginNote>> MARGINS = keyed(GlebeCodecs.GENOME.xmap(Optional::of, Optional::get), "strain",
+            RecordCodecBuilder.<Optional<MarginNote>>create(instance -> instance.group(
+                    Codec.STRING.fieldOf("line").forGetter(note -> note.map(said -> name(said.line())).orElse("")),
+                    Codec.STRING.optionalFieldOf("gene").forGetter(note -> note.map(MarginNote::gene).map(gene -> gene.name().toLowerCase(Locale.ROOT)))
+            ).apply(instance, (line, gene) -> named(MarginNote.Line.values(), line)
+                    .filter(said -> gene.isEmpty() ? said != MarginNote.Line.HIDES : Allele.byName(gene.get()) != null)
+                    .map(said -> new MarginNote(said, gene.map(Allele::byName).orElse(null))))), "note").xmap(saved ->
+    {
+        var margins = new LinkedHashMap<Genome, MarginNote>();
+        saved.forEach((strain, note) -> note.ifPresent(said -> margins.put(strain, said)));
+        return margins;
+    }, margins ->
+    {
+        var saved = new LinkedHashMap<Genome, Optional<MarginNote>>();
+        margins.forEach((strain, note) -> saved.put(strain, Optional.of(note)));
+        return saved;
+    });
+
     static final Codec<Herbal> HERBAL = RecordCodecBuilder.<Herbal.Saved>create(instance -> instance.group(
             keyed(GlebeCodecs.GENOME.xmap(Optional::of, Optional::get), "strain", ORIGIN, "origin").optionalFieldOf("grown", Map.of()).forGetter(Herbal.Saved::grown),
             keyed(GlebeCodecs.GENOME.xmap(Optional::of, Optional::get), "strain", ORIGIN, "origin").optionalFieldOf("loose", Map.of()).forGetter(Herbal.Saved::loose),
@@ -91,7 +110,8 @@ final class HerbalCodecs
             GRAFT.listOf().optionalFieldOf("grafts", List.of()).forGetter(Herbal.Saved::grafts),
             keyed(GlebeCodecs.GENOME.xmap(Optional::of, Optional::get), "strain", GIVEN, "given").optionalFieldOf("named", Map.of()).forGetter(Herbal.Saved::named),
             FOUND.optionalFieldOf("found", List.of()).forGetter(Herbal.Saved::found),
-            RAISED.optionalFieldOf("bowers", List.of()).forGetter(Herbal.Saved::bowers)
+            RAISED.optionalFieldOf("bowers", List.of()).forGetter(Herbal.Saved::bowers),
+            MARGINS.optionalFieldOf("margins", Map.of()).forGetter(Herbal.Saved::margins)
     ).apply(instance, Herbal.Saved::new)).xmap(Herbal::restore, Herbal::save);
 
     /** A map as a list of pairs in its own order, since genomes can't be keys of a compound. */
@@ -137,7 +157,7 @@ final class HerbalCodecs
         return gene;
     }, Alleles::rawId);
 
-    static final StreamCodec<ByteBuf, Genome> STRAIN_SENT = StreamCodec.of((buffer, strain) ->
+    public static final StreamCodec<ByteBuf, Genome> STRAIN_SENT = StreamCodec.of((buffer, strain) ->
     {
         for (var locus : Locus.values())
         {
@@ -173,6 +193,11 @@ final class HerbalCodecs
 
     private static final StreamCodec<ByteBuf, Harmony.Chord> CHORD_SENT = constant(Harmony.chordsOfAll());
 
+    private static final StreamCodec<ByteBuf, MarginNote> MARGIN_SENT = StreamCodec.composite(
+            constant(MarginNote.Line.values()), MarginNote::line,
+            ByteBufCodecs.optional(GENE_SENT), note -> Optional.ofNullable(note.gene()),
+            (line, gene) -> new MarginNote(line, gene.orElse(null)));
+
     static final StreamCodec<ByteBuf, Herbal.Page> PAGE = StreamCodec.composite(
             ByteBufCodecs.BOOL, Herbal.Page::whole,
             STRAIN_SENT.apply(ByteBufCodecs.list()), Herbal.Page::gone,
@@ -182,6 +207,7 @@ final class HerbalCodecs
             GRAFT_SENT.apply(ByteBufCodecs.list()), Herbal.Page::grafts,
             CHORD_SENT.apply(ByteBufCodecs.list()), Herbal.Page::found,
             constant(Bower.values()).apply(ByteBufCodecs.list()), Herbal.Page::bowers,
+            map(STRAIN_SENT, MARGIN_SENT), Herbal.Page::margins,
             Herbal.Page::new);
 
     static final StreamCodec<ByteBuf, Map<Genome, String>> NAMES = map(STRAIN_SENT, ByteBufCodecs.stringUtf8(StrainNames.LONGEST * 4));

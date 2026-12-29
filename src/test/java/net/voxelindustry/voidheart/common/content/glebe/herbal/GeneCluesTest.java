@@ -35,6 +35,8 @@ class GeneCluesTest
             var scions = new ArrayList<Genome>();
             for (int i = 0; i < 4; i++)
                 scions.add(WildStock.cut(WildStock.Source.WRITHING_GROWTH, random));
+            // One hiding what breeding never gives, which every gardener is told of
+            scions.add(scions.getFirst().bent(Allele.FIXED).hiding(Allele.TEEMING));
             for (int graft = 0; graft < 100; graft++)
             {
                 var mother = scions.get(random.nextInt(scions.size()));
@@ -85,6 +87,18 @@ class GeneCluesTest
         assertThat(clues.may(father, Locus.FEED)).containsExactly(SEEP);
         assertThat(clues.may(mother, Locus.FEED)).containsExactly(WATER);
         assertThat(clues.may(child, Locus.FEED)).containsExactly(SEEP);
+    }
+
+    @Test
+    void aGeneGivenAwaySettlesTheGraftsItShedsLightOn()
+    {
+        var clues = new GeneClues();
+        var mother = feeding(LIGHT, WATER);
+        var father = feeding(LIGHT, SEEP);
+        clues.read(new Graft(mother, father, feeding(WATER, SEEP), null));
+        assertThat(clues.prove(father, SEEP)).contains(father, mother);
+        assertThat(clues.may(mother, Locus.FEED)).containsExactly(WATER);
+        assertThat(clues.prove(father, SEEP)).as("known already").isEmpty();
     }
 
     @Test

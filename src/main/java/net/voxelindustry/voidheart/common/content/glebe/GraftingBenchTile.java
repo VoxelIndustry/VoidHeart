@@ -160,7 +160,7 @@ public class GraftingBenchTile extends TileBase implements WorldlyContainer, IEs
         boolean took = false;
         if (push != null)
         {
-            var forced = Mutagen.force(child, push, random.nextDouble(), GlebeMutagens.isStrand(mutagen));
+            var forced = Mutagen.force(child, push, random.nextDouble(), GlebeMutagens.isSure(mutagen));
             took = forced != child;
             child = forced;
             // Spent whether it took or missed
@@ -308,7 +308,13 @@ public class GraftingBenchTile extends TileBase implements WorldlyContainer, IEs
     {
         if (slot == MUTAGEN)
             return GlebeMutagens.isMutagen(stack);
-        return slot < OUTPUT && stack.is(GlebeContent.SCION);
+        return slot < OUTPUT && isParent(stack);
+    }
+
+    /** Whether a scion can be crossed: a Barren one can't. */
+    static boolean isParent(ItemStack stack)
+    {
+        return stack.is(GlebeContent.SCION) && !ScionItem.genome(stack).barren();
     }
 
     @Override

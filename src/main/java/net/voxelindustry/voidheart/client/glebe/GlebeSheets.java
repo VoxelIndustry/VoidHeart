@@ -70,6 +70,7 @@ public final class GlebeSheets
             loaded[i] = new Sheet(sprite(materials, name), painted, lit, trimmed);
         }
         sheets = loaded;
+        GlebeLids.loadSprites(materials);
     }
 
     private static TextureAtlasSprite sprite(MaterialBaker materials, String name)

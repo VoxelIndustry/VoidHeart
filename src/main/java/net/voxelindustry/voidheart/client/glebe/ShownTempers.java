@@ -13,6 +13,7 @@ import net.voxelindustry.voidheart.common.content.glebe.Allele;
 import net.voxelindustry.voidheart.common.content.glebe.CellTempers;
 import net.voxelindustry.voidheart.common.content.glebe.Glebe;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock;
+import net.voxelindustry.voidheart.common.content.glebe.Lids;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Collections;
@@ -20,9 +21,10 @@ import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 
 /**
- * The tempers of the glebe cells in sight, as their chunks tell them ({@link CellTempers}), for {@link GlebeCellModel} to draw their marks by. Chunks are
+ * The tempers of the glebe cells in sight and their lids, as their chunks tell them ({@link CellTempers}), for {@link GlebeCellModel} to draw both by. Chunks are
  * drawn on several threads at once, which read this while the game's own writes it.
  */
 public final class ShownTempers
@@ -58,6 +60,35 @@ public final class ShownTempers
         return chunk == null ? null : chunk.temper(pos.getX(), pos.getY(), pos.getZ());
     }
 
+    /** The lids on what the cell drawn at a place bears; none for a plant drawn out of the world. */
+    static Lids lids(BlockAndTintGetter level, BlockPos pos)
+    {
+        var chunk = level instanceof GlebeTints.Wilting || level == BlockAndTintGetter.EMPTY ? null : CHUNKS.get(ChunkPos.pack(pos.getX() >> 4, pos.getZ() >> 4));
+        return chunk == null ? Lids.NONE : chunk.lids(pos.getX(), pos.getY(), pos.getZ());
+    }
+
+    /** Hands over every cell whose lids lift within a distance of a place. */
+    static void opening(BlockPos near, int reach, Consumer<BlockPos> each)
+    {
+        var at = new BlockPos.MutableBlockPos();
+        for (int x = near.getX() - reach >> 4; x <= near.getX() + reach >> 4; x++)
+            for (int z = near.getZ() - reach >> 4; z <= near.getZ() + reach >> 4; z++)
+            {
+                var chunk = CHUNKS.get(ChunkPos.pack(x, z));
+                if (chunk == null)
+                    continue;
+                for (var cell : chunk.at().int2IntEntrySet())
+                {
+                    if (CellTempers.lids(cell.getIntValue()) != Lids.OPEN)
+                        continue;
+                    int key = cell.getIntKey();
+                    at.set((x << 4) + (key & 15), CellTempers.height(key), (z << 4) + (key >> 4 & 15));
+                    if (at.distSqr(near) <= reach * reach)
+                        each.accept(at);
+                }
+            }
+    }
+
     private static void show(ClientLevel level, ChunkPos pos, @Nullable CellTempers now)
     {
         var before = now == null ? CHUNKS.remove(pos.pack()) : CHUNKS.put(pos.pack(), now);
@@ -71,7 +102,7 @@ public final class ShownTempers
         }
     }
 
-    /** Gathers the sections holding a cell of one telling whose temper differs in the other, if it stands far enough on to bear marks. */
+    /** Gathers the sections holding a cell of one telling that shows otherwise in the other, if it stands far enough on to show anything. */
     private static void differing(ClientLevel level, ChunkPos pos, @Nullable CellTempers from, @Nullable CellTempers to, LongOpenHashSet sections)
     {
         if (from == null)

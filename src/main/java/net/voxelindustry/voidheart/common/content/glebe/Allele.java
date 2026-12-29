@@ -84,6 +84,8 @@ public final class Allele
     public static final Allele DRIFTING   = builtIn(BuiltInAllele.DRIFTING);
     public static final Allele WILD       = builtIn(BuiltInAllele.WILD);
     public static final Allele FIXED      = builtIn(BuiltInAllele.FIXED);
+    public static final Allele BARREN     = builtIn(BuiltInAllele.BARREN);
+    public static final Allele TEEMING    = builtIn(BuiltInAllele.TEEMING);
 
     public final Locus   locus;
     public final int     weight;
@@ -91,7 +93,7 @@ public final class Allele
     public final int     attack;
     /** How hard a rivalry allele holds its own cells. */
     public final int     defence;
-    /** Whether crossing, sports and mutagens can ever give it; a breach's flesh carries alleles nothing else can. */
+    /** Whether crossing, sports and common mutagens can ever give it; a breach's flesh, a garden's Teeming and Barren come no such way. */
     public final boolean bred;
 
     private final Identifier              id;

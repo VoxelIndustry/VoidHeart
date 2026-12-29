@@ -327,3 +327,138 @@ for feed, cuts in pairs(LEAVES) do
   lay(spined, 9, 0, SPINED, feed, false, 331)
   spined:saveAs(name("spined", feed))
 end
+
+-- The Verdure's leaves, the same cuts at twice the size and more, 64 by 64: two broad ones, a crown with all of its trim, a young one and a trimmed young
+-- one, a frond and a trimmed frond, two mats of dark litter to lie under them and a stem's bark. VerdureGrowth.Sprite says where each lies.
+-- Where a feed's cut would only be the small one's drawn out, it has a rule for these: leaflets with a body, larger holes, veins further apart.
+local GROWN = {
+  dark = function(dx, y, half, last)
+    local wide = math.floor(math.min(half, 0.9 + y * half / (last * 0.5), 1 + (last - y) * 1.3) + 0.3)
+    if dx == 0 then return y == last and "d" or "l" end
+    if dx > wide then return end
+    local along = (y + math.floor(dx * 0.7)) % 4
+    if along == 3 then return dx == 1 and "d" or nil end
+    if dx >= wide - 1 and along == 1 then return "t" end
+    return along == 0 and "m" or along == 1 and "l" or "d"
+  end,
+  seep = function(dx, y, half, last)
+    local wide = round(half, y + 0.7, last + 1.4)
+    if dx > wide + 0.4 then return end
+    local along = (y + math.floor(dx * 0.5)) % 6
+    if dx == 0 or along == 0 and dx < wide - 0.6 then return "t" end
+    if dx >= 2 and dx < wide - 1.4 and along >= 2 and along <= 4 and (dx - 2) % 5 < 3 and not (along ~= 3 and (dx - 2) % 5 == 2) then return end
+    return along == 5 and "s" or "m"
+  end,
+  ley = function(dx, y, half, last)
+    local wide = math.floor(half * math.min(1, ((y + 0.5) / (last * 0.62)) ^ 0.8) + 0.2)
+    -- Lobed at its foot like a heart
+    if y > last - 3 then wide = math.min(wide, half - (y - last + 2) * 2) end
+    if y >= last - 1 and dx > 0 and dx < 3 then return end
+    if dx > wide then return end
+    if dx == 0 then return "t" end
+    local along = (y + math.floor(dx * 0.8)) % 7
+    return along == 0 and dx < wide and "t" or along == 1 and "s" or along == 6 and "l" or "m"
+  end,
+  carrion = function(dx, y, half, last, side)
+    local wide = round(half, y + 0.7, last + 1.4)
+    if dx > wide + 0.4 then return end
+    -- Bitten round its edge, and browned round the bites
+    local bite = hash(side * (dx // 3) + 9, y // 3, 71 + half)
+    if dx > wide - 3 and bite < 0.3 then return bite < 0.12 and dx <= wide - 2 and "u" or nil end
+    if dx + 1 > wide + 0.4 then return bite < 0.6 and "t" or "m" end
+    if dx == 0 then return "d" end
+    return hash(side * dx, y, 73) > 0.95 and "u" or "m"
+  end,
+  blood = function(dx, y, half, last)
+    local u = y / last
+    local wide = math.floor(half * math.max(0, math.min(1, u ^ 0.9 * 1.7, (1.08 - u) * 2.2)) * 0.8 + 0.4)
+    if dx > wide then return end
+    if dx == 0 then return "t" end
+    if dx < 4 and (y + dx) % 7 == 2 then return "t" end
+    return dx == wide and "d" or "m"
+  end,
+}
+
+local function veined(feed, w, h, salt)
+  local small = CUT[feed]
+  if w > 11 or h > 20 then CUT[feed] = GROWN[feed] or small end
+  local lines, half = cut(feed, w, h), (w - 1) // 2
+  CUT[feed] = small
+  if GROWN[feed] and feed ~= "blood" and feed ~= "carrion" then return lines end
+  -- Side veins climb off the midrib toward the tip, a green each side of them so that a large leaf has a body
+  for y, row in ipairs(lines) do
+    local line = ""
+    for x = 1, #row do
+      local c, dx = row:sub(x, x), math.abs(x - 1 - half)
+      if c == "m" and y < h then
+        local along = (y + math.floor(dx * 0.6)) % 6
+        if along == 0 and dx > 0 then c = "s" elseif along == 1 and dx > 1 and hash(x, y, salt) < 0.55 then c = "l" end
+      end
+      line = line .. c
+    end
+    lines[y] = line
+  end
+  return lines
+end
+
+-- Where big leaves lie: the dark of the bed, scraps of leaf in it, and holes through to what it covers
+local function mat(img, x0, y0, feed, salt)
+  local palette = PALETTES[feed]
+  for y = 0, 15 do
+    for x = 0, 15 do
+      local n, clump = hash(x, y, salt), hash(x // 3, (y + x // 5) // 3, salt + 1)
+      if clump > 0.1 or n > 0.6 then
+        local c = clump < 0.4 and "d" or n < 0.55 and "d" or "s"
+        if clump > 0.82 and n > 0.35 then c = "m" end
+        img:drawPixel(x0 + x, y0 + y, hex(palette[c]))
+      end
+    end
+  end
+end
+
+-- What the Verdure turns to once its overgrowth is closed, every strain in the cut of its own leaves
+local TURNED = {
+  gold   = { d = "7E5A1E", s = "A87B24", m = "CB9A2C", l = "E6BE4E", t = "F2D774", T = "C9A648", u = "9A5A22" },
+  copper = { d = "5E2E1A", s = "86431F", m = "A85826", l = "C97A38", t = "DE9A54", T = "A86C34", u = "6E3018" },
+  brown  = { d = "35241A", s = "4A3424", m = "5E442E", l = "7A5C40", t = "8C6E50", T = "64503A", u = "3A2418" },
+}
+
+local function verdure(feed, turned)
+  local img = Image(64, 64, ColorMode.RGB)
+  lay(img, 0, 0, veined(feed, 19, 24, 401), feed, true, 401)
+  lay(img, 19, 0, veined(feed, 15, 20, 409), feed, true, 409)
+  lay(img, 34, 0, veined(feed, 23, 28, 419), feed, false, 419)
+  lay(img, 0, 28, veined(feed, 11, 32, 421), feed, true, 421)
+  lay(img, 11, 28, veined(feed, 13, 32, 431), feed, false, 431)
+  lay(img, 24, 28, veined(feed, 11, 13, 433), feed, true, 433)
+  lay(img, 35, 28, veined(feed, 11, 13, 439), feed, false, 439)
+  mat(img, 24, 44, feed, 443)
+  mat(img, 40, 44, feed, 449)
+  -- Bark is ringed where old leaves fell from it
+  local palette = PALETTES[feed]
+  for y = 0, 15 do
+    for x = 0, 7 do
+      local c = (y + (x % 4 == 1 and 1 or 0)) % 5 == 0 and "d" or (x == 0 or x == 7) and "d" or x < 3 and "m" or "s"
+      if c == "s" and hash(x, y, 457) < 0.2 then c = "d" end
+      img:drawPixel(56 + x, 44 + y, hex(palette[c]))
+    end
+  end
+  local own = out .. "/verdure" .. (feed == "grey" and "" or "_" .. feed) .. (turned and "_" .. turned or "")
+  img:saveAs(own .. ".png")
+  if LIT[feed] and not turned then
+    local trim, over = hex(palette.t), Image(64, 64, ColorMode.RGB)
+    for px in img:pixels() do
+      if px() == trim then over:drawPixel(px.x, px.y, trim) end
+    end
+    over:saveAs(own .. "_lit.png")
+  end
+end
+for feed in pairs(LEAVES) do
+  verdure(feed)
+  local own = PALETTES[feed]
+  for turned, palette in pairs(TURNED) do
+    PALETTES[feed] = palette
+    verdure(feed, turned)
+  end
+  PALETTES[feed] = own
+end

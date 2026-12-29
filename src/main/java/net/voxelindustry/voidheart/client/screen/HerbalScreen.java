@@ -20,6 +20,7 @@ import net.voxelindustry.voidheart.common.content.glebe.Genome;
 import net.voxelindustry.voidheart.common.content.glebe.Harmony;
 import net.voxelindustry.voidheart.common.content.glebe.Locus;
 import net.voxelindustry.voidheart.common.content.glebe.herbal.StrainNames;
+import net.voxelindustry.voidheart.common.util.VoidVoice;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -85,6 +86,10 @@ public class HerbalScreen extends Screen
     private static final int GENE_PITCH = 20;
     /** From one locus's genes to the next one's, wider than between a locus's own lines so that each reads as one group. */
     private static final int LOCUS_GAP  = 6;
+    /** Over a note nobody owned up to, and between it and the tablet's foot. */
+    private static final int MARGIN_GAP = 6, MARGIN_FOOT = 4;
+    /** How many pixels of a row's corner are turned down where there is one. */
+    private static final int DOG_EAR    = 5;
     private static final int THUMB_MIN  = 10;
     private static final int WHEEL      = 12;
 
@@ -123,6 +128,8 @@ public class HerbalScreen extends Screen
     private int                    tabPad;
     private EditBox                name;
     private boolean                edited;
+    /** The strain whose note the tablet had room for, which its row then leaves out. */
+    private @Nullable Genome       noted;
 
     public HerbalScreen(@Nullable Screen back)
     {
@@ -233,6 +240,9 @@ public class HerbalScreen extends Screen
                 .forEach(listed::add);
         grown.stream().filter(one -> ClientHerbal.nameOf(one) == null).forEach(listed::add);
         strains = listed;
+        // A gene only a mate had come upon goes with them
+        if (gene != null && !ClientHerbal.genes(gene.locus).contains(gene))
+            gene = null;
         if (strain == null && !strains.isEmpty())
             pick(strains.getFirst());
         else if (!edited && strain != null)
@@ -352,8 +362,8 @@ public class HerbalScreen extends Screen
             return true;
         }
 
-        gene = gene == null ? Allele.bred(Locus.values()[0]).getFirst() : along != 0 ? geneAlong(gene, along) : geneBelow(gene, down);
-        int row = Allele.bred(gene.locus).indexOf(gene) / genesPerRow();
+        gene = gene == null ? ClientHerbal.genes(Locus.values()[0]).getFirst() : along != 0 ? geneAlong(gene, along) : geneBelow(gene, down);
+        int row = ClientHerbal.genes(gene.locus).indexOf(gene) / genesPerRow();
         bringIntoView(genesTop(gene.locus.ordinal()) + row * GENE_PITCH, SKETCH + 2);
         return true;
     }
@@ -368,21 +378,21 @@ public class HerbalScreen extends Screen
     /** The next gene, or the one before, going on into the locus beside. */
     private static Allele geneAlong(Allele from, int along)
     {
-        var genes = Allele.bred(from.locus);
+        var genes = ClientHerbal.genes(from.locus);
         int to = genes.indexOf(from) + along;
         if (to >= 0 && to < genes.size())
             return genes.get(to);
         int beside = from.locus.ordinal() + along;
         if (beside < 0 || beside >= Locus.values().length)
             return from;
-        var others = Allele.bred(Locus.values()[beside]);
+        var others = ClientHerbal.genes(Locus.values()[beside]);
         return along > 0 ? others.getFirst() : others.getLast();
     }
 
     /** The gene a row down or up, in the locus beside once this one has no more rows. */
     private Allele geneBelow(Allele from, int down)
     {
-        var genes = Allele.bred(from.locus);
+        var genes = ClientHerbal.genes(from.locus);
         int at = genes.indexOf(from);
         int to = rowBeside(at, down, genesPerRow(), genes.size());
         if (to != at)
@@ -391,7 +401,7 @@ public class HerbalScreen extends Screen
         if (beside < 0 || beside >= Locus.values().length)
             return from;
         var locus = Locus.values()[beside];
-        var others = Allele.bred(locus);
+        var others = ClientHerbal.genes(locus);
         int row = down > 0 ? 0 : geneRows(locus) - 1;
         return others.get(Math.min(row * genesPerRow() + at % genesPerRow(), others.size() - 1));
     }
@@ -511,7 +521,7 @@ public class HerbalScreen extends Screen
             return null;
         for (var locus : Locus.values())
         {
-            var genes = Allele.bred(locus);
+            var genes = ClientHerbal.genes(locus);
             for (int i = 0; i < genes.size(); i++)
                 if (geneCell(locus, i).contains(x, y))
                     return genes.get(i);
@@ -531,7 +541,7 @@ public class HerbalScreen extends Screen
 
     private int geneRows(Locus locus)
     {
-        return Math.ceilDiv(Allele.bred(locus).size(), genesPerRow());
+        return Math.ceilDiv(ClientHerbal.genes(locus).size(), genesPerRow());
     }
 
     /** How far down the page a locus's genes start, or the page's end past the last one. */
@@ -639,8 +649,18 @@ public class HerbalScreen extends Screen
             text(graphics, HerbalWords.strain(shown), textX, y + 3, room, named ? TEXT_COLOR : MUTED_COLOR);
             var under = named ? HerbalWords.kind(shown) : HerbalWords.marks(shown);
             text(graphics, under, textX, y + 12, room, READOUT_COLOR);
-            if (shown == over && (font.width(HerbalWords.strain(shown)) > room || font.width(under) > room))
-                ResearchScreen.wrappedTooltip(graphics, font, List.of(HerbalWords.strain(shown), under.copy().withColor(MUTED_COLOR)), mouseX, mouseY);
+            var margin = HerbalWords.margin(shown);
+            if (margin != null)
+                dogEar(graphics, x + columnWidth - 5, y + 1);
+            if (shown.equals(noted))
+                margin = null;
+            if (shown == over && (margin != null || font.width(HerbalWords.strain(shown)) > room || font.width(under) > room))
+            {
+                var lines = new ArrayList<>(List.of(HerbalWords.strain(shown), under.copy().withColor(MUTED_COLOR)));
+                if (margin != null)
+                    lines.add(margin);
+                ResearchScreen.wrappedTooltip(graphics, font, lines, mouseX, mouseY);
+            }
         }
     }
 
@@ -805,7 +825,7 @@ public class HerbalScreen extends Screen
         for (var locus : Locus.values())
         {
             graphics.text(font, HerbalWords.locus(locus), list.x(), list.y() + genesTop(locus.ordinal()) - scroll + 5, MUTED_COLOR, false);
-            var genes = Allele.bred(locus);
+            var genes = ClientHerbal.genes(locus);
             for (int i = 0; i < genes.size(); i++)
             {
                 var cell = geneCell(locus, i);
@@ -877,6 +897,25 @@ public class HerbalScreen extends Screen
             }
             y += LINE;
         }
+
+        // Under all the gardener keeps, where somebody else found room. Where there is none the strain's own row tells it
+        noted = null;
+        var margin = HerbalWords.margin(shown);
+        if (margin == null)
+            return;
+        y += MARGIN_GAP;
+        if (y + font.split(margin, room).size() * LINE <= tablet.y() + tablet.height() - MARGIN_FOOT)
+        {
+            paragraph(graphics, margin, x, y, room, 0xFF000000 | VoidVoice.COLOR);
+            noted = shown;
+        }
+    }
+
+    /** The turned down corner of a row by which something was written, its right end and top given. */
+    private static void dogEar(GuiGraphicsExtractor graphics, int right, int top)
+    {
+        for (int i = 0; i < DOG_EAR; i++)
+            graphics.fill(right - DOG_EAR + i, top + i, right, top + i + 1, 0xFF000000 | VoidVoice.COLOR);
     }
 
     /** Where a strain came from, in what lines fit beside its sketch, and whole on hovering it if they don't take it all. */
@@ -1025,7 +1064,7 @@ public class HerbalScreen extends Screen
 
     public int[] geneMiddle(Allele of)
     {
-        var cell = geneCell(of.locus, Allele.bred(of.locus).indexOf(of));
+        var cell = geneCell(of.locus, ClientHerbal.genes(of.locus).indexOf(of));
         return new int[] { cell.x() + cell.width() / 2, cell.y() + cell.height() / 2 };
     }
 

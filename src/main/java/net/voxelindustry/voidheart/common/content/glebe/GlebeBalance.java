@@ -66,6 +66,15 @@ public final class GlebeBalance
     /** The most neighbours of one planting whose odds count in full. */
     public static final int    HEDGE_PAIRS = 8;
 
+    /** How many strains of one side, telling them apart by what they show, have to stand ripe this near a new sport or hedge cross for it to carry Teeming, and its odds. */
+    public static final int    GARDEN_STRAINS = 5;
+    public static final double GARDEN_RADIUS  = 24;
+    public static final double TEEMING_ODDS   = 1D / 20;
+    /** How many times over a strain showing Teeming ripens and yields on a step. */
+    public static final int    TEEMING_TURNS  = 2;
+    /** How often, in ticks, each garden is looked over for how many of its lineages show Teeming. */
+    public static final int    GARDEN_LOOKS   = 40;
+
     /** How much harder a cell holds while a ripe Symbiont of another planting stands beside, over or under it. A Symbiont also ripens it unfed. */
     public static final int    SYMBIONT_HOLD   = 1;
     /** How much harder a cell holds, against rivals and flesh alike, while a grown creeper of its side stands beside it. */

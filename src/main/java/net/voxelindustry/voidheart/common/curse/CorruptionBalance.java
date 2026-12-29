@@ -42,6 +42,12 @@ public final class CorruptionBalance
     public static final VoidDepth KEEP         = VoidDepth.filling("keep", 64);
     public static final VoidDepth KEEP_CHAMBER = VoidDepth.filling("keep_chamber", 85);
 
+    /** Standing in an overgrowth's Verdure, as deep as a breach's flesh, and deeper as it takes more kinds. */
+    public static final VoidDepth VERDURE         = VoidDepth.filling("verdure", 64);
+    public static final VoidDepth VERDURE_ORCHARD = VoidDepth.filling("verdure_orchard", 75);
+    public static final VoidDepth VERDURE_CHOIR   = VoidDepth.filling("verdure_choir", 80);
+    public static final VoidDepth VERDURE_EDEN    = VoidDepth.filling("verdure_eden", 90);
+
     /** How fast corruption falls away out of the void's reach, so a full gauge empties in a little over two hours of play. */
     public static final float FADE_PER_MINUTE = 1;
 

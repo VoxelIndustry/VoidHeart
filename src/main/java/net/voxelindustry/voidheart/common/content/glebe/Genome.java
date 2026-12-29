@@ -93,9 +93,17 @@ public record Genome(Allele[] first, Allele[] second)
         return Math.pow(0.5, Math.max(0, weight() - GlebeBalance.LIGHT_WEIGHT) / GlebeBalance.PACE_HALVING_WEIGHT);
     }
 
+    /** Whether it is the one plant it is set as: it never spreads, sports or crosses, at the bench or in a hedge. */
+    public boolean barren()
+    {
+        return expressed(Locus.STEADINESS) == Allele.BARREN;
+    }
+
     /** The most cells a lineage founded by this strain holds. */
     public int reach()
     {
+        if (barren())
+            return 1;
         return Math.max(GlebeBalance.LEAST_REACH, (int) Math.round(GlebeBalance.FULL_REACH * vigour()));
     }
 
@@ -129,6 +137,21 @@ public record Genome(Allele[] first, Allele[] second)
     public Genome bent(Allele allele)
     {
         return with(allele.locus, allele, true).with(allele.locus, allele, false);
+    }
+
+    /** This strain hiding another allele behind the one it shows, which must be dominant over it. */
+    public Genome hiding(Allele allele)
+    {
+        int index = allele.locus.ordinal();
+        if (!expressed(allele.locus).dominantOver(allele))
+            throw new IllegalArgumentException(allele + " would show over " + expressed(allele.locus));
+        return with(allele.locus, allele, !first[index].dominantOver(second[index]));
+    }
+
+    /** This strain as it grows where Teeming lies dormant: a plain Drifting one, if it shows it. */
+    public Genome dormant()
+    {
+        return expressed(Locus.STEADINESS) == Allele.TEEMING ? bent(Allele.DRIFTING) : this;
     }
 
     /** This strain with one of the two alleles at a locus replaced. */

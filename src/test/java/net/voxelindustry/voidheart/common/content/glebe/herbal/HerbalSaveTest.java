@@ -47,6 +47,11 @@ class HerbalSaveTest
         herbal.ripen(Genome.pure(SESSILE, STALK, ARMED, THORNED));
         herbal.ripen(Genome.pure(CANOPY, SAP));
         herbal.raise(List.of(Bower.LENT, Bower.SHARP_STEEPING));
+        var ours = feeding(LEY, LEY).bent(TEEMING);
+        herbal.grow(ours, false);
+        herbal.grow(feeding(BLOOD, SEEP), false);
+        for (int i = 0; i < 2; i++)
+            herbal.annotate(List.of(ours, feeding(BLOOD, SEEP)), false, random);
         herbal.name(PARENT, "Pale Runner", 40);
         herbal.name(feeding(DARK, DARK), "", 41);
         return herbal;
@@ -126,6 +131,20 @@ class HerbalSaveTest
         assertThat(HerbalCodecs.HERBAL.parse(JsonOps.INSTANCE, json).getOrThrow().bowers()).containsExactly(Bower.SHARP_STEEPING);
         json.remove("bowers");
         assertThat(HerbalCodecs.HERBAL.parse(JsonOps.INSTANCE, json).getOrThrow().bowers()).as("As saved before bowers were kept").isEmpty();
+    }
+
+    @Test
+    void aNoteWhoseLineOrGeneIsTakenOutIsPassedOverAndTheRestStays()
+    {
+        var json = HerbalCodecs.HERBAL.encodeStart(JsonOps.INSTANCE, written()).getOrThrow().getAsJsonObject();
+        var notes = json.getAsJsonArray("margins");
+        assertThat(notes).hasSize(2);
+        notes.get(0).getAsJsonObject().getAsJsonObject("note").addProperty("line", "gone");
+        assertThat(HerbalCodecs.HERBAL.parse(JsonOps.INSTANCE, json).getOrThrow().margins()).containsOnlyKeys(feeding(BLOOD, SEEP));
+        notes.get(1).getAsJsonObject().getAsJsonObject("note").addProperty("gene", "gone_addon:brackish");
+        assertThat(HerbalCodecs.HERBAL.parse(JsonOps.INSTANCE, json).getOrThrow().margins()).isEmpty();
+        json.remove("margins");
+        assertThat(HerbalCodecs.HERBAL.parse(JsonOps.INSTANCE, json).getOrThrow().margins()).as("As saved before notes were kept").isEmpty();
     }
 
     @Test
