@@ -99,8 +99,11 @@ If nothing in the table fits, copy the closest vanilla pipeline as `VoidHeartRen
 | A ribbon facing the eye shows a dull triangle where it turns end-on | Its pieces twist there, and `entityCutout` turns the normal of the half seen from behind, whatever way the piece is wound | Draw it through `itemCutout`, which never turns a normal but culls, laying each piece both ways round (`StellarFangRender.piece`) | |
 | Two blended layers of one effect, such as a dark and a light over it, look right in one launch and wrong in the next | The game batches custom geometry by render type in a `HashMap`, so render types of one order are drawn in an order that changes from launch to launch, whatever order they were submitted in | Give the layer that goes under a lower order, `collector.order(-1)` (`VoidFissureRender`'s crack) | |
 | A splash or thrown sparks where a beam lands draw, yet nobody sees them | They are no wider than the beam before them, whose coats write depth and hide them from nearly every side | Have the splash reach a block past the beam's edge, and throw what flies from that edge outward rather than from the middle (`SunBeam.lands`) | |
+| Something eased grows huge, or runs off its texture, once its time is past | `Mth.smoothstep` doesn't clamp: past 1 it climbs steeply | Clamp what goes into it, `Mth.smoothstep(Math.clamp(share, 0, 1))` (`BudPosture.eased`) | |
+| A hollow shell built of whole lumps has pinholes where it curves | Its thickness is taken by shrinking the outline, which leaves it thinner than a lump where the axes differ | Count a lump as shell when any lump beside it, across a face or an edge, lies outside (`PodShape.deep`) | |
 
 Run `git show <commit>` when you need the full change. If a fix teaches something new, add a row here in the same change, so the next renderer benefits from it.
+| A long entity, such as a runner or a chain, vanishes once the camera is some 25 blocks from it | Vanilla draws an entity only as far as its box's average size, 64 blocks for each block of it at most | Override `shouldRenderAtSqrDistance` with the distance it should be seen from (`RunnerStretch.SEEN`) | |
 
 ## Iris
 

@@ -17,6 +17,7 @@ import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.invasion.overgrowth.Changelings;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -127,7 +128,7 @@ public final class OculusEntityPayloads
     {
         if (entity instanceof Player)
             return Kind.PLAYER;
-        return entity instanceof Enemy ? Kind.HOSTILE : Kind.PASSIVE;
+        return entity instanceof Enemy || Changelings.hostile(entity) ? Kind.HOSTILE : Kind.PASSIVE;
     }
 
     /**

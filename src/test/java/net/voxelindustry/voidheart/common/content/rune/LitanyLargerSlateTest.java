@@ -29,7 +29,8 @@ class LitanyLargerSlateTest
             Map.entry("devouring_bite", DevouringBiteLitany.ARRANGEMENT),
             Map.entry("tallymans_count", TallymansCountLitany.ARRANGEMENT),
             Map.entry("worms_gulp", WormsGulpLitany.ARRANGEMENT),
-            Map.entry("apostles_court", ApostlesCourtLitany.ARRANGEMENT));
+            Map.entry("apostles_court", ApostlesCourtLitany.ARRANGEMENT),
+            Map.entry("nuncios_blessing", NuncioBlessingLitany.ARRANGEMENT));
 
     @Test
     void everyArrangementAnswersOnALargerSlate()

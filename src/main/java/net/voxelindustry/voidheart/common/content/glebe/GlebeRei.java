@@ -130,7 +130,8 @@ public final class GlebeRei
         var miss = line("glebe.mutagen_miss", number(GlebeBalance.MUTAGEN_MISS_PER_WEIGHT * 100), GlebeBalance.LIGHT_WEIGHT,
                 number(GlebeBalance.MUTAGEN_MISS_MOST * 100));
         for (var push : GlebeMutagens.pushes().entrySet())
-            page(push.getKey(), "sport", line("glebe.mutagen", Component.translatable(locus(push.getValue().locus)), allele(push.getValue())), miss);
+            page(push.getKey(), GlebeMutagens.isSure(push.getKey().getDefaultInstance()) ? "fallow_ground" : "sport", line("glebe.mutagen", Component.translatable(locus(push.getValue().locus)), allele(push.getValue())),
+                    GlebeMutagens.isSure(push.getKey().getDefaultInstance()) ? line("glebe.mutagen_sure") : miss);
         page(net.voxelindustry.voidheart.common.content.creation.CreationContent.STRAND_OF_CREATION, "sport", line("glebe.mutagen_strand"));
         page(GlebeContent.ROGATION_ASH, "sport", line("glebe.rogation_ash"));
         page(net.voxelindustry.voidheart.common.content.abomination.AbominationContent.PERENNIAL_SEED, "perennial", line("glebe.perennial_cut"),

@@ -362,6 +362,9 @@ public class RecipesProvider extends FabricRecipeProvider
                     1, 100, 5, 2500, Map.of(EssenceRegistry.STILLNESS, 4));
 
             // Tier 3: prestige transmutations, large structures, which draw void energy as they work
+            // Salt gone through with Contravoid, which makes a scion Barren
+            offerShatterForgeRecipe(VoidHeartItems.SALT, net.voxelindustry.voidheart.common.content.glebe.GlebeContent.FALLOW_SALT, 1, 1, 3, 100, 500,
+                    EssenceRegistry.CONTRAVOID);
             offerShatterForgeRecipe(Items.DIAMOND_BLOCK, Items.HEAVY_CORE, 1, 200, 7, 6000, Map.of(EssenceRegistry.STILLNESS, 6, EssenceRegistry.FIERY, 4));
 
             // Every sin metal at once, with the tide's glass to hold them, fused into one: the heaviest beam any forge is asked for. The glass is listed

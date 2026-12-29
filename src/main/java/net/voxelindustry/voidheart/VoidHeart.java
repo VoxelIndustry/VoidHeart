@@ -167,6 +167,7 @@ public class VoidHeart implements ModInitializer
     public static SimpleParticleType VOID_FLAME_PARTICLE;
     public static SimpleParticleType VOID_EMBER_PARTICLE;
     public static SimpleParticleType MARINE_SNOW_PARTICLE;
+    public static SimpleParticleType SUITOR_DUST_PARTICLE;
     public static SimpleParticleType PALATINE_MOTE_PARTICLE;
     public static SimpleParticleType DRIFTING_SAND_PARTICLE;
     public static SimpleParticleType SHOAL_SPECK_PARTICLE;
@@ -553,6 +554,7 @@ public class VoidHeart implements ModInitializer
         VOID_FLAME_PARTICLE = registerSimpleParticle("void_flame", true);
         VOID_EMBER_PARTICLE = registerSimpleParticle("void_ember", true);
         MARINE_SNOW_PARTICLE = registerSimpleParticle("marine_snow", false);
+        SUITOR_DUST_PARTICLE = registerSimpleParticle("suitor_dust", false);
         PALATINE_MOTE_PARTICLE = registerSimpleParticle("palatine_mote", false);
         DRIFTING_SAND_PARTICLE = registerSimpleParticle("drifting_sand", false);
         SHOAL_SPECK_PARTICLE = registerSimpleParticle("shoal_speck", true);

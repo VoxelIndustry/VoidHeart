@@ -1,0 +1,20 @@
+{
+  "values": [
+    "#voidheart:unharvestable",
+    "minecraft:iron_golem",
+    "minecraft:snow_golem",
+    "minecraft:copper_golem",
+    "minecraft:slime",
+    "minecraft:magma_cube",
+    "minecraft:sulfur_cube",
+    "minecraft:ghast",
+    "minecraft:happy_ghast",
+    "minecraft:phantom",
+    "minecraft:vex",
+    "minecraft:allay",
+    "minecraft:shulker",
+    "minecraft:creaking",
+    "minecraft:breeze",
+    "minecraft:armor_stand"
+  ]
+}

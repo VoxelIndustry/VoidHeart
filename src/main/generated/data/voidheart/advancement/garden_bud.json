@@ -1,0 +1,30 @@
+{
+  "parent": "voidheart:glebe_sport",
+  "criteria": {
+    "garden_bud": {
+      "conditions": {
+        "milestone": "garden_bud_cut"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.garden_bud.description"
+    },
+    "hidden": true,
+    "icon": {
+      "id": "voidheart:scion"
+    },
+    "title": {
+      "translate": "advancements.voidheart.garden_bud.title"
+    }
+  },
+  "requirements": [
+    [
+      "garden_bud"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

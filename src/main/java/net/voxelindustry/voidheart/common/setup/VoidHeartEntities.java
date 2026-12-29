@@ -103,6 +103,7 @@ public class VoidHeartEntities
     public static EntityType<net.voxelindustry.voidheart.common.invasion.keep.army.FallenKnight>       FALLEN_KNIGHT;
     public static EntityType<net.voxelindustry.voidheart.common.invasion.keep.apostle.Apostle>          APOSTLE;
     public static EntityType<net.voxelindustry.voidheart.common.invasion.keep.wyvern.Wyvern>            WYVERN;
+    public static EntityType<net.voxelindustry.voidheart.common.invasion.overgrowth.Nuncio>             NUNCIO;
     public static EntityType<net.voxelindustry.voidheart.common.invasion.keep.army.KeepBallista>       KEEP_BALLISTA;
     public static EntityType<net.voxelindustry.voidheart.common.invasion.keep.army.KeepTurret>         KEEP_TURRET;
     public static EntityType<net.voxelindustry.voidheart.common.invasion.keep.army.BallistaBolt>       BALLISTA_BOLT;
@@ -680,6 +681,16 @@ public class VoidHeartEntities
                 .fireImmune()
                 .clientTrackingRange(16));
         FabricDefaultAttributeRegistry.register(WYVERN, net.voxelindustry.voidheart.common.invasion.keep.wyvern.Wyvern.createAttributes());
+
+        // The overgrowth's headless saint, its body to the cut end of its neck: its halo over that is struck apart
+        NUNCIO = register("nuncio", EntityType.Builder.of(net.voxelindustry.voidheart.common.invasion.overgrowth.Nuncio::new, MobCategory.MONSTER)
+                .sized(1.3F, 2.95F)
+                .eyeHeight(2.2F)
+                .fireImmune()
+                .updateInterval(2)
+                .noSave()
+                .clientTrackingRange(10));
+        FabricDefaultAttributeRegistry.register(NUNCIO, net.voxelindustry.voidheart.common.invasion.overgrowth.Nuncio.createAttributes());
 
         KEEP_BALLISTA = register("keep_ballista", EntityType.Builder.of(net.voxelindustry.voidheart.common.invasion.keep.army.KeepBallista::new, MobCategory.MONSTER)
                 .sized(1.3F, 1.4F)

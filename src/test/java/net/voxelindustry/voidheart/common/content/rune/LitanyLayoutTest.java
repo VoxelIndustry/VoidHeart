@@ -23,6 +23,7 @@ class LitanyLayoutTest
             Map.entry("funerary_flame", FuneraryFlameLitany.ARRANGEMENT),
             Map.entry("ingrown_ridge", IngrownRidgeLitany.ARRANGEMENT),
             Map.entry("lammergeier_lift", LammergeierLiftLitany.ARRANGEMENT),
+            Map.entry("nuncios_blessing", NuncioBlessingLitany.ARRANGEMENT),
             Map.entry("peacock_fan", PeacockFanLitany.ARRANGEMENT),
             Map.entry("pendulum_swing", PendulumSwingLitany.ARRANGEMENT),
             Map.entry("rime_glaze", RimeGlazeLitany.ARRANGEMENT),

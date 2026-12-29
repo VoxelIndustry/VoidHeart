@@ -22,6 +22,9 @@ import net.voxelindustry.voidheart.common.content.underway.KeyMotion;
 import net.voxelindustry.voidheart.common.energy.pearl.HangingPearlTile;
 import net.voxelindustry.voidheart.common.energy.pearl.PearlTremor;
 import net.voxelindustry.voidheart.common.energy.superfluid.SuperfluidBalance;
+import net.voxelindustry.voidheart.common.invasion.overgrowth.ChangelingGraft;
+import net.voxelindustry.voidheart.common.invasion.overgrowth.ChangelingRules;
+import net.voxelindustry.voidheart.common.invasion.overgrowth.MonstranceWithering;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -61,7 +64,7 @@ public record SceneFrame(List<ShownBlock> blocks, List<ShownBlock> ghosts, List<
                          List<ShownReach> reaches, List<ShownLink> links, List<ShownOutline> outlines, List<ShownLabel> labels, List<ShownClick> clicks, List<ShownActor> actors,
                          List<ShownKey> keys, List<ShownCreature> creatures, List<ShownSpell> spells, List<ShownParticle> particles,
                          List<ShownComplex> complexes, List<ShownSeeThrough> seeThroughs, List<ShownPearl> pearls, List<ShownCradle> cradles, List<Scene.Lens> lenses,
-                         List<ShownStrike> strikes, List<ShownThicket> thickets, List<Scene.Pot> pots, List<ShownNursery> nurseries, float beam, boolean forming, int warm, int cool, @Nullable ShownRings rings)
+                         List<ShownStrike> strikes, List<ShownThicket> thickets, List<Scene.Pot> pots, List<ShownNursery> nurseries, List<ShownFlower> flowers, float beam, boolean forming, int warm, int cool, @Nullable ShownRings rings)
 {
     private static final float APPEAR_TICKS    = 10;
     private static final float GHOST_FADE      = 12;
@@ -170,6 +173,22 @@ public record SceneFrame(List<ShownBlock> blocks, List<ShownBlock> ghosts, List<
         {
             return at >= from.resolve(timeline) && at < to.resolve(timeline);
         }
+    }
+
+    /**
+     * A Monstrance as its renderer needs it.
+     *
+     * @param grafted whether a graft is on its stem, and {@code struck} for how many ticks that has been struck, or below 0
+     * @param spun    for how long its rings have turned, which they do ever slower as they knit
+     * @param withers for how long it has withered, in ticks, or below 0
+     */
+    public record ShownFlower(Scene.Flower flower, float age, boolean grafted, float struck, float dull, float open, float knit, float fed, float spun, float withers)
+    {
+    }
+
+    /** A Changeling's strain at a moment, and how long since its mood turned. */
+    public record ShownWalked(ChangelingGraft graft, float ticks)
+    {
     }
 
     /** @param age ticks since its head let go */
@@ -292,7 +311,7 @@ public record SceneFrame(List<ShownBlock> blocks, List<ShownBlock> ghosts, List<
      * @param dying  ticks since it fell, negative while it stands
      */
     public record ShownCreature(EntityType<?> type, Vec3 pos, float yaw, float walked, float walkSpeed, float strike, float dying, float age,
-                                Map<EquipmentSlot, ItemStack> gear, List<ShownLook> looks, @Nullable AbominationDesign body)
+                                Map<EquipmentSlot, ItemStack> gear, List<ShownLook> looks, @Nullable AbominationDesign body, @Nullable ShownWalked strain)
     {
         public boolean wears(Scene.Look look)
         {
@@ -398,6 +417,7 @@ public record SceneFrame(List<ShownBlock> blocks, List<ShownBlock> ghosts, List<
         var thickets = new ArrayList<ShownThicket>();
         var pots = new ArrayList<Scene.Pot>();
         var nurseries = new ArrayList<ShownNursery>();
+        var flowers = new ArrayList<ShownFlower>();
 
         for (int index = 0; index < scene.cues().size(); index++)
         {
@@ -537,6 +557,11 @@ public record SceneFrame(List<ShownBlock> blocks, List<ShownBlock> ghosts, List<
                     if (ticks >= nursery.from().resolve(timeline) && ticks < nursery.to().resolve(timeline))
                         nurseries.add(new ShownNursery(nursery, timeline, ticks));
                 }
+                case Scene.Flower flower ->
+                {
+                    if (ticks >= flower.from().resolve(timeline) && ticks < flower.to().resolve(timeline))
+                        flowers.add(flower(flower, timeline, ticks));
+                }
                 case Scene.Strike strike ->
                 {
                     float age = ticks - strike.at().resolve(timeline);
@@ -589,7 +614,7 @@ public record SceneFrame(List<ShownBlock> blocks, List<ShownBlock> ghosts, List<
         }
 
         var rings = scene.rings() == null ? null : rings(scene.rings(), timeline, ticks);
-        return new SceneFrame(List.copyOf(blocks.values()), ghosts, highlights, items, reaches, links, outlines, labels, clicks, actors, keys, creatures, spells, particles, complexes, seeThroughs, pearls, cradles, lenses, strikes, thickets, pots, nurseries, beam, forming, warm, cool,
+        return new SceneFrame(List.copyOf(blocks.values()), ghosts, highlights, items, reaches, links, outlines, labels, clicks, actors, keys, creatures, spells, particles, complexes, seeThroughs, pearls, cradles, lenses, strikes, thickets, pots, nurseries, flowers, beam, forming, warm, cool,
                 rings);
     }
 
@@ -609,6 +634,43 @@ public record SceneFrame(List<ShownBlock> blocks, List<ShownBlock> ghosts, List<
             level = Mth.lerp(t, level, change.level());
         }
         return level;
+    }
+
+    static ShownFlower flower(Scene.Flower flower, SceneTimeline timeline, float ticks)
+    {
+        int from = flower.from().resolve(timeline);
+        float struck = -1, fed = 0, spun = 0;
+        for (var blow : flower.blows())
+            if (ticks >= blow.resolve(timeline))
+                struck = ticks - blow.resolve(timeline);
+        for (var feeds : flower.fed())
+            fed = Math.max(fed, presence(ticks - feeds.from().resolve(timeline), feeds.to().resolve(timeline) - ticks));
+        for (int at = from; at < ticks; at++)
+            spun += Math.min(1, ticks - at) * (level(flower.opened(), timeline, at) == 0 ? 1 : Math.max(0, 1 - level(flower.knit(), timeline, at)));
+        int withers = flower.withers().resolve(timeline);
+        boolean stands = ticks < withers || MonstranceWithering.crumbled(flower.petals().size(), ticks - withers) <= 0;
+        return new ShownFlower(flower, ticks - from, ticks >= flower.grafted().resolve(timeline) && stands, struck, level(flower.dulled(), timeline, ticks),
+                level(flower.opened(), timeline, ticks), level(flower.knit(), timeline, ticks), fed, spun, ticks < withers ? -1 : ticks - withers);
+    }
+
+    static @Nullable ShownWalked walked(Scene.@Nullable Walked walked, SceneTimeline timeline, float ticks, float since)
+    {
+        if (walked == null)
+            return null;
+        var from = ChangelingGraft.Mood.WALKING;
+        var mood = from;
+        float turned = since;
+        for (var turn : walked.turns())
+        {
+            float into = ticks - turn.at().resolve(timeline);
+            if (into < 0)
+                break;
+            from = mood;
+            mood = turn.mood();
+            turned = into;
+        }
+        return mood == ChangelingGraft.Mood.CUT && turned >= ChangelingRules.FALL_TICKS ? null
+                : new ShownWalked(new ChangelingGraft(walked.strain(), walked.seed(), from, mood, 0), turned);
     }
 
     static @Nullable ShownPearl pearl(Scene.Pearl pearl, SceneTimeline timeline, float ticks)
@@ -778,7 +840,8 @@ public record SceneFrame(List<ShownBlock> blocks, List<ShownBlock> ghosts, List<
         // Held where it stands: nothing stilled, pinned or folded walks on
         if (looks.stream().anyMatch(look -> look.look() == Scene.Look.PINNED || look.look() == Scene.Look.FOLDED))
             walkSpeed = 0;
-        return new ShownCreature(script.type(), pos, yaw, walked, walkSpeed, strike, dying, since, script.gear(), looks, script.body());
+        return new ShownCreature(script.type(), pos, yaw, walked, walkSpeed, strike, dying, since, script.gear(), looks, script.body(),
+                walked(script.walked(), timeline, ticks, since));
     }
 
     /**

@@ -22,6 +22,7 @@ import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeBalance;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeYields;
 import net.voxelindustry.voidheart.common.content.rune.RuneAllies;
+import net.voxelindustry.voidheart.common.invasion.overgrowth.Changelings;
 import org.jspecify.annotations.Nullable;
 
 import java.util.EnumSet;
@@ -631,7 +632,7 @@ final class AbominationGoals
                 return;
             // Only its foe or a monster stops the run: a bystander it brushes past, a villager, a beast or a stranger, is no foe
             for (var foe : level.getEntitiesOfClass(LivingEntity.class, body.getBoundingBox().inflate(0.4),
-                    foe -> foe != body && foe.isAlive() && (foe == target || foe instanceof Enemy) && body.wantsToAttack(foe)))
+                    foe -> foe != body && foe.isAlive() && (foe == target || foe instanceof Enemy || Changelings.hostile(foe)) && body.wantsToAttack(foe)))
             {
                 body.ramInto(level, foe, heading);
                 done = true;

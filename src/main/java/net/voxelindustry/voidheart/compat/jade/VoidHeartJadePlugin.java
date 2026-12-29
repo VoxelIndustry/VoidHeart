@@ -1,5 +1,7 @@
 package net.voxelindustry.voidheart.compat.jade;
 
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryCoreBlock;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryTile;
 import net.voxelindustry.voidheart.common.content.altar.VoidAltarBlock;
@@ -42,12 +44,24 @@ import net.voxelindustry.voidheart.common.content.shatterforge.ShatterForgeBlock
 import net.voxelindustry.voidheart.common.content.shatterforge.ShatterForgeTile;
 import net.voxelindustry.voidheart.common.content.tormenter.MalignantTormenterBlock;
 import net.voxelindustry.voidheart.common.content.tormenter.MalignantTormenterTile;
+import net.voxelindustry.voidheart.common.invasion.overgrowth.DaughterFlower;
+import net.voxelindustry.voidheart.common.invasion.overgrowth.GardenBud;
+import net.voxelindustry.voidheart.common.invasion.overgrowth.GardenBudHead;
+import net.voxelindustry.voidheart.common.invasion.overgrowth.Monstrance;
+import net.voxelindustry.voidheart.common.invasion.overgrowth.RunnerStretch;
+import net.voxelindustry.voidheart.common.invasion.overgrowth.SleeperPod;
 import snownee.jade.api.IWailaClientRegistration;
 import snownee.jade.api.IWailaCommonRegistration;
 import snownee.jade.api.IWailaPlugin;
 
+import java.util.List;
+
 public class VoidHeartJadePlugin implements IWailaPlugin
 {
+    /** What an overgrowth's lines are asked of: any creature may be walked by a strain. */
+    private static final List<Class<? extends Entity>> OVERGROWN = List.of(Mob.class, GardenBud.class, GardenBudHead.class, Monstrance.class, SleeperPod.class, DaughterFlower.class,
+            RunnerStretch.class);
+
     private final ShatterForgeProvider shatterForgeProvider = new ShatterForgeProvider();
     private final EssenceStorageProvider ravenousCollectorProvider = new EssenceStorageProvider("ravenous_collector",
             tile -> tile instanceof RavenousCollectorTile collector ? collector.storage() : null);
@@ -72,6 +86,7 @@ public class VoidHeartJadePlugin implements IWailaPlugin
     private final RunePedestalProvider runePedestalProvider = new RunePedestalProvider();
     private final AbominationProvider abominationProvider = new AbominationProvider();
     private final GlebePotProvider glebePotProvider = new GlebePotProvider();
+    private final OvergrowthProvider overgrowthProvider = new OvergrowthProvider();
 
     @Override
     public void register(IWailaCommonRegistration registration)
@@ -103,6 +118,8 @@ public class VoidHeartJadePlugin implements IWailaPlugin
         registration.registerBlockDataProvider(runePedestalProvider, net.voxelindustry.voidheart.common.content.rune.RunePedestalTile.class);
         registration.registerEntityDataProvider(abominationProvider, Abomination.class);
         registration.registerEntityDataProvider(glebePotProvider, net.voxelindustry.voidheart.common.content.glebe.GlebePot.class);
+        for (var part : OVERGROWN)
+            registration.registerEntityDataProvider(overgrowthProvider, part);
         EnergyJade.register(registration);
         HeldItems.register(registration);
     }
@@ -137,6 +154,8 @@ public class VoidHeartJadePlugin implements IWailaPlugin
         registration.registerBlockComponent(new TrellisProvider(), net.voxelindustry.voidheart.common.content.glebe.TrellisBlock.class);
         registration.registerEntityComponent(new AbominationProvider.Client(abominationProvider), Abomination.class);
         registration.registerEntityComponent(new GlebePotProvider.Client(glebePotProvider), net.voxelindustry.voidheart.common.content.glebe.GlebePot.class);
+        for (var part : OVERGROWN)
+            registration.registerEntityComponent(new OvergrowthProvider.Client(overgrowthProvider), part);
 
         registration.addRayTraceCallback(new PermeableBarrierDisguise(registration));
         registration.addRayTraceCallback(new DormantTreantDisguise(registration));

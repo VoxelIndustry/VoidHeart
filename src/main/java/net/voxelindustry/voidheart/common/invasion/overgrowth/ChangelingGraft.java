@@ -15,6 +15,7 @@ import net.voxelindustry.voidheart.common.content.glebe.GlebeCodecs;
 import net.voxelindustry.voidheart.common.content.glebe.herbal.HerbalCodecs;
 
 import java.util.Locale;
+import java.util.Optional;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
@@ -24,10 +25,15 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
  *
  * @param seed  what its lean and its leaves are drawn from, so that no two of a herd stand alike
  * @param mood  what it is doing, and {@code from} what it did before, which it is drawn easing out of
- * @param since the game time its mood changed
+ * @param since the game time its mood changed, and {@code rooted} that the strain rooted, which only the server knows
  */
-public record ChangelingGraft(Genome strain, int seed, Mood from, Mood mood, long since)
+public record ChangelingGraft(Genome strain, int seed, Mood from, Mood mood, long since, long rooted)
 {
+    public ChangelingGraft(Genome strain, int seed, Mood from, Mood mood, long since)
+    {
+        this(strain, seed, from, mood, since, since);
+    }
+
     public enum Mood implements StringRepresentable
     {
         /** Its host asleep on its feet, walked wherever the strain wants. */
@@ -60,8 +66,9 @@ public record ChangelingGraft(Genome strain, int seed, Mood from, Mood mood, lon
             Codec.INT.fieldOf("seed").forGetter(ChangelingGraft::seed),
             Mood.CODEC.fieldOf("from").forGetter(ChangelingGraft::from),
             Mood.CODEC.fieldOf("mood").forGetter(ChangelingGraft::mood),
-            Codec.LONG.fieldOf("since").forGetter(ChangelingGraft::since)
-    ).apply(instance, ChangelingGraft::new));
+            Codec.LONG.fieldOf("since").forGetter(ChangelingGraft::since),
+            Codec.LONG.optionalFieldOf("rooted").forGetter(graft -> Optional.of(graft.rooted))
+    ).apply(instance, (strain, seed, from, mood, since, rooted) -> new ChangelingGraft(strain, seed, from, mood, since, rooted.orElse(since))));
 
     private static final StreamCodec<ByteBuf, ChangelingGraft> SENT = StreamCodec.composite(
             HerbalCodecs.STRAIN_SENT, ChangelingGraft::strain,
@@ -88,7 +95,7 @@ public record ChangelingGraft(Genome strain, int seed, Mood from, Mood mood, lon
 
     public ChangelingGraft turned(Mood to, long now)
     {
-        return new ChangelingGraft(strain, seed, mood, to, now);
+        return new ChangelingGraft(strain, seed, mood, to, now, rooted);
     }
 
     /** Whether the strain still has its host, which a cut one has lost though it is still falling. */
@@ -112,6 +119,6 @@ public record ChangelingGraft(Genome strain, int seed, Mood from, Mood mood, lon
     /** The same creature under another strain, as an Espalier's arms are of a lineage each. */
     ChangelingGraft of(Genome other)
     {
-        return new ChangelingGraft(other, seed, from, mood, since);
+        return new ChangelingGraft(other, seed, from, mood, since, rooted);
     }
 }

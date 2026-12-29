@@ -162,6 +162,15 @@ public final class VoidHeartEffects
             Identifier.fromNamespaceAndPath(MODID, "barbed"),
             new net.voxelindustry.voidheart.common.content.oil.BarbedEffect(BARBED_COLOR));
 
+    private static final int BLESSED_COLOR = 0xD8CBB0;
+
+    /**
+     * Blessed, by a Nuncio's palm: each blow its bearer lands on the Nuncio has something hatch of it.
+     */
+    public static final Holder<MobEffect> BLESSED = Registry.registerForHolder(BuiltInRegistries.MOB_EFFECT,
+            Identifier.fromNamespaceAndPath(MODID, "blessed"),
+            new DisplayEffect(MobEffectCategory.HARMFUL, BLESSED_COLOR));
+
     private VoidHeartEffects()
     {
     }

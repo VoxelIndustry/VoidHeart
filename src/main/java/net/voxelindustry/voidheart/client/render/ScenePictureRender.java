@@ -28,6 +28,7 @@ import net.voxelindustry.voidheart.client.render.altar.AltarRiftRender;
 import net.voxelindustry.voidheart.client.render.altar.RiftTimeline;
 import net.voxelindustry.voidheart.client.render.state.VoidAltarRenderState;
 import net.voxelindustry.voidheart.client.render.rune.ComplexRender;
+import net.voxelindustry.voidheart.client.render.overgrowth.MonstranceStageRender;
 import net.voxelindustry.voidheart.client.render.star.StarStageRender;
 import net.voxelindustry.voidheart.client.scene.Scene;
 import net.voxelindustry.voidheart.client.scene.SceneFrame;
@@ -98,6 +99,7 @@ public class ScenePictureRender extends PictureInPictureRenderer<ScenePictureRen
     private final SceneActorsRender       actors    = new SceneActorsRender();
     private final SceneCreaturesRender    creatures = new SceneCreaturesRender();
     private final SceneCrystalsRender     crystals  = new SceneCrystalsRender();
+    private final MonstranceStageRender   flowers   = new MonstranceStageRender();
     private final ShatterForgeRenderState beam   = new ShatterForgeRenderState();
     private final VoidAltarRenderState    altar  = new VoidAltarRenderState();
     private static final long             SCENE_RIFT_SEED = 31100L;
@@ -169,6 +171,7 @@ public class ScenePictureRender extends PictureInPictureRenderer<ScenePictureRen
         crystals.submit(poseStack, collector, state.frame(), toViewer(state.view()), state.worldTime());
         for (var nursery : state.frame().nurseries())
             StarStageRender.submit(poseStack, collector, nursery, toViewer(state.view()));
+        flowers.submit(poseStack, collector, state.frame().flowers(), FULL_BRIGHT);
         GlebeStageRender.submit(poseStack, collector, state.frame(), List.of(floor, state.frame().blocks()), toViewer(state.view()), FULL_BRIGHT);
         creatures.submit(poseStack, collector, state.frame().creatures(), state.frame().keys(), toViewer(state.view()));
         ComplexRender.submitStaged(poseStack, collector, state.frame().complexes(), state.worldTime());

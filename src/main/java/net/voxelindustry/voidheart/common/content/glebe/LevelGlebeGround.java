@@ -11,6 +11,7 @@ import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.content.salt.SaltWard;
 import net.voxelindustry.voidheart.common.energy.fissure.VoidFissures;
 import net.voxelindustry.voidheart.common.energy.ley.LeyGrowers;
+import net.voxelindustry.voidheart.common.invasion.overgrowth.OvergrowthState;
 import net.voxelindustry.voidheart.common.ley.flow.LeyTopology;
 import org.jspecify.annotations.Nullable;
 
@@ -294,10 +295,10 @@ final class LevelGlebeGround implements GlebeGround
         return dormant(level, BlockPos.of(position));
     }
 
-    /** Teeming lies dormant in a pocket, so none is a safe farm for it. */
+    /** Teeming lies dormant in a pocket, so none is a safe farm for it, and for good round where an overgrowth was closed. */
     static boolean dormant(ServerLevel level, BlockPos at)
     {
-        return level.dimension() == VoidHeart.VOID_WORLD_KEY;
+        return level.dimension() == VoidHeart.VOID_WORLD_KEY || OvergrowthState.get(level).scarred(at);
     }
 
     /** Only in a garden somebody who has studied Sport planted. */

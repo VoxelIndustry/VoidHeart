@@ -1,0 +1,30 @@
+{
+  "parent": "voidheart:monstrance",
+  "criteria": {
+    "nuncio": {
+      "conditions": {
+        "discovery": "voidheart:nuncio"
+      },
+      "trigger": "voidheart:discovery"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.nuncio.description"
+    },
+    "frame": "goal",
+    "hidden": true,
+    "icon": {
+      "id": "voidheart:greater_slate"
+    },
+    "title": {
+      "translate": "advancements.voidheart.nuncio.title"
+    }
+  },
+  "requirements": [
+    [
+      "nuncio"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

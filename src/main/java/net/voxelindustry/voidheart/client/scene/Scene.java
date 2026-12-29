@@ -17,10 +17,13 @@ import net.voxelindustry.voidheart.common.content.crystal.CrystalCradleTile;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalKind;
 import net.voxelindustry.voidheart.common.content.essence.EssenceType;
 import net.voxelindustry.voidheart.common.content.glebe.Allele;
+import net.voxelindustry.voidheart.common.content.glebe.Genome;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeBalance;
 import net.voxelindustry.voidheart.common.content.glebe.HeadStrike;
 import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplex;
 import net.voxelindustry.voidheart.common.content.star.StarLook;
+import net.voxelindustry.voidheart.common.invasion.overgrowth.ChangelingGraft;
+import net.voxelindustry.voidheart.common.invasion.overgrowth.KindTally;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -64,7 +67,7 @@ public record Scene(Identifier id, List<Step> steps, List<Cue> cues, List<Place>
     public static final int THEME = -1;
 
     public sealed interface Cue permits Place, Clear, Ghost, Highlight, Flight, Reach, Link, Outline, Label, Click, Actor, Particles, Key, Creature, Spell,
-            Complex, SeeThrough, Pearl, Cradle, Lens, Strike, Thicket, Pot, Nursery
+            Complex, SeeThrough, Pearl, Cradle, Lens, Strike, Thicket, Pot, Nursery, Flower
     {
     }
 
@@ -185,6 +188,32 @@ public record Scene(Identifier id, List<Step> steps, List<Cue> cues, List<Place>
         }
     }
 
+    /**
+     * A Monstrance as it stands from one moment to another, drawn as the world draws it, and the Barren graft that closes it.
+     *
+     * @param foot    the block its stem comes up in
+     * @param size    how far grown it is, by the stage it has reached
+     * @param petals  the kinds it has taken
+     * @param grafted when a graft is cut into its stem, on that of its four sides, and {@code blows} when that is struck
+     * @param dulled  how much of its colour that has taken, from 0 to 1, {@code opened} how far its eye has sunk away from the wound, and {@code knit} how far
+     *                that is sewn, up to 2 as it shuts
+     * @param fed     while Contravoid climbs its stem
+     * @param withers when it starts to dry and fall apart
+     */
+    public record Flower(Moment from, Moment to, BlockPos foot, float yaw, int size, Genome strain, List<KindTally.Petal> petals, Moment grafted, int side,
+                         List<Moment> blows, List<Change> dulled, List<Change> opened, List<Change> knit, List<Beaming> fed, Moment withers) implements Cue
+    {
+        public Flower
+        {
+            petals = List.copyOf(petals);
+            blows = List.copyOf(blows);
+            dulled = List.copyOf(dulled);
+            opened = List.copyOf(opened);
+            knit = List.copyOf(knit);
+            fed = List.copyOf(fed);
+        }
+    }
+
     /** A lance's beam, up from one moment to another. */
     public record Beaming(Moment from, Moment to)
     {
@@ -268,8 +297,14 @@ public record Scene(Identifier id, List<Step> steps, List<Cue> cues, List<Place>
      * @param legs in order, none starting before the one before it ends
      */
     public record Creature(Moment from, EntityType<?> type, Vec3 start, List<Leg> legs, Vec3 faces, List<Moment> blows, Moment falls,
-                           Map<EquipmentSlot, ItemStack> gear, List<Bout> bouts, @Nullable AbominationDesign body) implements Cue
+                           Map<EquipmentSlot, ItemStack> gear, List<Bout> bouts, @Nullable AbominationDesign body, @Nullable Walked walked) implements Cue
     {
+        public Creature(Moment from, EntityType<?> type, Vec3 start, List<Leg> legs, Vec3 faces, List<Moment> blows, Moment falls,
+                        Map<EquipmentSlot, ItemStack> gear, List<Bout> bouts, @Nullable AbominationDesign body)
+        {
+            this(from, type, start, legs, faces, blows, falls, gear, bouts, body, null);
+        }
+
         public Creature(Moment from, EntityType<?> type, Vec3 start, List<Leg> legs, Vec3 faces, List<Moment> blows, Moment falls)
         {
             this(from, type, start, legs, faces, blows, falls, Map.of(), List.of());
@@ -280,6 +315,19 @@ public record Scene(Identifier id, List<Step> steps, List<Cue> cues, List<Place>
         {
             this(from, type, start, legs, faces, blows, falls, gear, bouts, null);
         }
+    }
+
+    /** The strain a Changeling is walked by, and what it turns to at each moment, walking until the first. Cut, the strain is gone once it has fallen. */
+    public record Walked(Genome strain, int seed, List<Turn> turns)
+    {
+        public Walked
+        {
+            turns = List.copyOf(turns);
+        }
+    }
+
+    public record Turn(Moment at, ChangelingGraft.Mood mood)
+    {
     }
 
     /**
@@ -850,6 +898,19 @@ public record Scene(Identifier id, List<Step> steps, List<Cue> cues, List<Place>
         public Builder nursery(Nursery nursery)
         {
             cues.add(nursery);
+            return this;
+        }
+
+        public Builder flower(Flower flower)
+        {
+            cues.add(flower);
+            return this;
+        }
+
+        /** A creature a glebe strain walks in its sleep. */
+        public Builder changeling(Moment from, EntityType<?> type, Vec3 start, List<Leg> legs, Vec3 faces, List<Bout> bouts, Walked walked)
+        {
+            cues.add(new Creature(from, type, start, List.copyOf(legs), faces, List.of(), Moment.NEVER, Map.of(), List.copyOf(bouts), null, walked));
             return this;
         }
 
