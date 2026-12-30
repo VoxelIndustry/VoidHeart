@@ -68,16 +68,14 @@ public final class TentacleValves
         float loose = breach.grip().looseness(time);
         double height = height(valve, whole(breach));
         var at = along(level, breach, height, time);
-        var segments = TentacleShape.segments(seed);
-        float s = (float) Math.clamp(1 - height / whole(breach), 0, 1);
-        var segment = segments.get(Math.round(s * (segments.size() - 1)));
+        float width = TentacleShape.width(height, whole(breach), whole(breach), seed);
         var side = SIDES[valve % SIDES.length];
         double heading = TentacleSlump.heading(time, seed);
         int hand = valve % 2 == 0 ? 1 : -1;
         var out = new Vec3(side.getStepX(), 0, side.getStepZ()).scale(1 - loose).add(new Vec3(-Math.sin(heading), 0, Math.cos(heading)).scale(hand * loose));
         // Halfway round from one side to the other it may point nowhere
         out = out.lengthSqr() < 1e-4 ? new Vec3(side.getStepX(), 0, side.getStepZ()) : out.normalize();
-        return new Hung(at.add(segment.offX(), 0, segment.offZ()).add(out.scale(segment.width() / 2 + 0.4)),
+        return new Hung(at.add(out.scale(width / 2 + 0.4)),
                 Direction.getApproximateNearest(-out.x, 0, -out.z));
     }
 
