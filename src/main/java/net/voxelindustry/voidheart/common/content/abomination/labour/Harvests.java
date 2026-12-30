@@ -38,12 +38,8 @@ public final class Harvests
         var block = state.getBlock();
         if (block instanceof GlebeCellBlock)
             return GlebeYields.ripeFruit(level, pos, state);
-        if (block instanceof CropBlock crop)
-            return crop.isMaxAge(state);
-        if (block instanceof NetherWartBlock)
-            return state.getValue(NetherWartBlock.AGE) >= NetherWartBlock.MAX_AGE;
-        if (block instanceof CocoaBlock)
-            return state.getValue(CocoaBlock.AGE) >= CocoaBlock.MAX_AGE;
+        if (ripeCrop(state))
+            return true;
         if (block instanceof SweetBerryBushBlock)
             return state.getValue(SweetBerryBushBlock.AGE) >= SweetBerryBushBlock.MAX_AGE;
         if (state.is(Blocks.MELON) || state.is(Blocks.PUMPKIN))
@@ -51,6 +47,18 @@ public final class Harvests
         if (tall(state))
             return level.getBlockState(pos.below()).is(block) && !level.getBlockState(pos.below(2)).is(block);
         return false;
+    }
+
+    /** Whether it is a ripe crop, nether wart or cocoa pod, which {@link #reap} plants back from what it gave. */
+    public static boolean ripeCrop(BlockState state)
+    {
+        return switch (state.getBlock())
+        {
+            case CropBlock crop -> crop.isMaxAge(state);
+            case NetherWartBlock _ -> state.getValue(NetherWartBlock.AGE) >= NetherWartBlock.MAX_AGE;
+            case CocoaBlock _ -> state.getValue(CocoaBlock.AGE) >= CocoaBlock.MAX_AGE;
+            default -> false;
+        };
     }
 
     private static boolean tall(BlockState state)
