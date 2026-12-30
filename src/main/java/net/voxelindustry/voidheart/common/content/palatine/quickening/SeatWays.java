@@ -115,11 +115,11 @@ public final class SeatWays extends SavedData
         enter(halls, player);
     }
 
-    /** Stands a player at the Seat's foot, facing it. */
+    /** Stands a player at the Seat's foot, facing it. Whoever rides their shoulder stays behind, to come by the door themselves. */
     public static void enter(ServerLevel halls, ServerPlayer player)
     {
         int quarter = PalatineSeat.quarter(Palatine.key(halls.getSeed()));
-        player.stopRiding();
+        player.unRide();
         TeleportUtil.teleport(player, halls, new Vec3(SeatFoot.middleX() + SeatFoot.x(quarter, 0, SeatFoot.STAND) + 0.5, SeatFoot.FLOOR,
                 SeatFoot.middleZ() + SeatFoot.z(quarter, 0, SeatFoot.STAND) + 0.5), quarter * 90 + 180, 0);
         passed(player);
@@ -131,7 +131,7 @@ public final class SeatWays extends SavedData
         var state = get(halls.getServer());
         var way = state.ways.remove(player.getUUID());
         state.setDirty();
-        player.stopRiding();
+        player.unRide();
         if (way == null)
             VoidPalatine.enter(player);
         else
