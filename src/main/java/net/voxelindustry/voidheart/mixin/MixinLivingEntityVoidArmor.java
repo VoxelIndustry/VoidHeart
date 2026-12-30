@@ -2,13 +2,16 @@ package net.voxelindustry.voidheart.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.armor.ArmorBalance;
 import net.voxelindustry.voidheart.common.content.armor.ArmorWear;
+import net.voxelindustry.voidheart.common.content.armor.ShoulderRide;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -49,8 +52,11 @@ public abstract class MixinLivingEntityVoidArmor
     }
 
     @WrapOperation(method = "causeFallDamage", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;calculateFallDamage(DF)I"))
-    private int voidheart$legsTakeFall(LivingEntity self, double fallDistance, float damageModifier, Operation<Integer> original)
+    private int voidheart$legsTakeFall(LivingEntity self, double fallDistance, float damageModifier, Operation<Integer> original,
+                                         @Local(argsOnly = true) DamageSource source)
     {
-        return ArmorWear.takeFall(self, original.call(self, fallDistance, damageModifier));
+        int left = ArmorWear.takeFall(self, original.call(self, fallDistance, damageModifier));
+        ShoulderRide.passFall(self, left, source);
+        return left;
     }
 }

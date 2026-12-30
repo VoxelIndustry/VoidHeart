@@ -107,10 +107,10 @@ public final class ForgeWays extends SavedData
         }
     }
 
-    /** Stands a player inside the forge's door, facing the anvil. */
+    /** Stands a player inside the forge's door, facing the anvil. Whoever rides their shoulder stays behind, to come by the door themselves. */
     public static void enter(ServerLevel halls, ServerPlayer player)
     {
-        player.stopRiding();
+        player.unRide();
         TeleportUtil.teleport(player, halls, new Vec3(ForgeHall.middleX() + 0.5, ForgeHall.FLOOR, ForgeHall.middleZ() + ForgeHall.STAND_Z + 0.5), 180, 0);
         player.resetFallDistance();
         player.level().playSound(null, player.blockPosition(), VoidHeartSounds.PALATINE_PASSAGE, net.minecraft.sounds.SoundSource.BLOCKS, 0.8F, 1);
@@ -122,7 +122,7 @@ public final class ForgeWays extends SavedData
         var state = get(halls.getServer());
         var way = state.ways.remove(player.getUUID());
         state.setDirty();
-        player.stopRiding();
+        player.unRide();
         if (way == null)
             VoidPalatine.enter(player);
         else

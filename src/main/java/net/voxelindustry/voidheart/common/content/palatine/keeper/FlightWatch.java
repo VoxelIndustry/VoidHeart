@@ -61,7 +61,7 @@ public final class FlightWatch
             return false;
         var mount = player.getVehicle();
         if (mount != null)
-            return mount.isFlyingVehicle() && !mount.onGround();
+            return StolenLift.airborne(mount);
         return player.isFallFlying() || player.getAbilities().flying || player.hasEffect(MobEffects.LEVITATION) && !player.onGround();
     }
 

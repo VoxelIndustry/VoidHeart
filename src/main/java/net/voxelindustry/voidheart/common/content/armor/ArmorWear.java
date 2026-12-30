@@ -141,6 +141,7 @@ public final class ArmorWear
         ServerLivingEntityEvents.AFTER_DEATH.register(ArmorWear::onDeath);
         ServerLivingEntityEvents.AFTER_DAMAGE.register(ArmorWear::onHurt);
         ArmorPayloads.register();
+        ShoulderRide.register();
         ServerPlayerEvents.LEAVE.register(player ->
         {
             writeBack(player);
