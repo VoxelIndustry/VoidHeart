@@ -469,11 +469,12 @@ public record Scene(Identifier id, List<Step> steps, List<Cue> cues, List<Place>
     }
 
     /**
-     * How far something reaches: a dashed circle lying flat that spreads out from its middle, the way a pylon shows its field.
+     * How far something reaches: a ring of light lying flat that spreads out from its middle, under a dome where it is the
+     * sphere a block shows in the world.
      *
      * @param radius in blocks from the center
      */
-    public record Reach(Moment from, Moment to, Vec3 center, float radius, int rgb) implements Cue
+    public record Reach(Moment from, Moment to, Vec3 center, float radius, int rgb, boolean dome) implements Cue
     {
     }
 
@@ -681,7 +682,14 @@ public record Scene(Identifier id, List<Step> steps, List<Cue> cues, List<Place>
 
         public Builder reach(int offset, Moment to, Vec3 center, float radius, int rgb)
         {
-            cues.add(new Reach(at(offset), to, center, radius, rgb));
+            cues.add(new Reach(at(offset), to, center, radius, rgb, false));
+            return this;
+        }
+
+        /** {@link #reach} of what shows a sphere in the world, such as a pylon's field. */
+        public Builder field(int offset, Moment to, Vec3 center, float radius, int rgb)
+        {
+            cues.add(new Reach(at(offset), to, center, radius, rgb, true));
             return this;
         }
 

@@ -7,7 +7,7 @@ import net.voxelindustry.voidheart.client.util.GameClock;
 
 /**
  * Everything ley draws across the land rather than on its blocks: spur seams and their motes, ward motes, settling motes and grower glints, all additive
- * glow; and the dashed rings, blended so they keep their hue.
+ * glow; ink, blended so it keeps its hue; and what its blocks reach.
  */
 final class LeyFieldRender
 {
@@ -58,9 +58,7 @@ final class LeyFieldRender
             LeyBursts.draw(pose, buffer, camera, now, partialTicks);
         });
         context.submitNodeCollector().submitCustomGeometry(context.poseStack(), VoidHeartRenderTypes.MARKER, (pose, buffer) ->
-        {
-            LeyRings.draw(pose, buffer, camera, time);
-            LeyInk.draw(pose, buffer, camera, time);
-        });
+                LeyInk.draw(pose, buffer, camera, time));
+        LeyRings.submit(context, camera, time);
     }
 }

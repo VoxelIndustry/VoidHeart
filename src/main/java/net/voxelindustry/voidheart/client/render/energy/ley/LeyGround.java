@@ -4,6 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.voxelindustry.voidheart.common.energy.ley.LeyGrowerBlock;
@@ -41,13 +42,16 @@ final class LeyGround
     }
 
     /**
-     * Ley's own blocks stand on the ground rather than being it, so a seam runs to a stone's foot instead of climbing it.
+     * Whether it is one of ley's own blocks, which stand on the ground rather than being it, so a seam runs to a stone's foot instead of climbing it.
      */
+    static boolean stands(BlockState state)
+    {
+        return state.getBlock() instanceof LeyStoneBlock || state.getBlock() instanceof LeyWardBlock || state.getBlock() instanceof LeyGrowerBlock;
+    }
+
     private static VoxelShape shape(Level level, BlockPos pos)
     {
         var state = level.getBlockState(pos);
-        if (state.getBlock() instanceof LeyStoneBlock || state.getBlock() instanceof LeyWardBlock || state.getBlock() instanceof LeyGrowerBlock)
-            return Shapes.empty();
-        return state.getCollisionShape(level, pos);
+        return stands(state) ? Shapes.empty() : state.getCollisionShape(level, pos);
     }
 }

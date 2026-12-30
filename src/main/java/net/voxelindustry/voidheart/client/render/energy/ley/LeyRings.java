@@ -1,45 +1,39 @@
 package net.voxelindustry.voidheart.client.render.energy.ley;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.voxelindustry.voidheart.client.render.energy.GlowDraw;
+import net.voxelindustry.voidheart.client.render.energy.grid.FieldShellRender;
 import net.voxelindustry.voidheart.common.energy.ley.LeyGrowerTile;
 import net.voxelindustry.voidheart.common.energy.ley.LeyStoneBalance;
 import net.voxelindustry.voidheart.common.energy.ley.LeyStoneContent;
 import net.voxelindustry.voidheart.common.energy.ley.LeyStoneTile;
 import net.voxelindustry.voidheart.common.energy.ley.LeyWardTile;
-import org.joml.Vector3f;
+import org.jspecify.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 
 /**
- * Radii shown on demand as the energy system's shared dashed ring, in ley teal: a ward's while holding a ward or a standing stone or looking at the ward, a
- * grower's square while holding a grower or looking at it, and where each connected stone reaches machines while holding any of the three.
- * Dashes about a block long with block gaps follow the ground and drift a full turn a minute. Each ring finds its ground every couple of seconds.
- * Blended rather than added, so the teal holds on bright ground.
+ * What ley blocks reach, shown on demand as a pylon's field is, by {@link FieldShellRender}, in ley teal: a ward's sphere while holding a ward or a standing
+ * stone or looking at the ward, a grower's square while holding a grower or looking at it, and the sphere in which each connected stone feeds machines while
+ * holding any of the three. Each finds its ground every couple of seconds.
  */
 final class LeyRings
 {
-    private static final float DASH          = 1;
-    private static final float GAP           = 1;
-    private static final int   DASH_STEPS    = 4;
-    private static final float SAMPLE        = 0.25F;
-    private static final float HALF_WIDTH    = 0.07F;
-    private static final double LIFT         = 0.035;
-    private static final float ALPHA         = 0.5F;
-    private static final float TURN_TICKS    = 1200;
     private static final float FADE_IN       = 1 / 5F;
     private static final float FADE_OUT      = 1 / 10F;
     private static final int   GROUND_TICKS  = 40;
+    private static final float GROWER_SIDE   = 2 * LeyStoneBalance.GROWER_RADIUS + 1;
 
     private enum Kind
     {
@@ -52,10 +46,12 @@ final class LeyRings
 
     private static final class Ring
     {
-        float    alpha;
-        boolean  wanted;
-        double[] heights;
-        long     groundAt;
+        float   alpha;
+        /** How far it stands out whole from the others of its kind it overlaps, as the one looked at does. */
+        float   focus;
+        boolean wanted;
+        @Nullable List<@Nullable Vec3> points;
+        long    groundAt;
     }
 
     private static final Map<Key, Ring> RINGS = new HashMap<>();
@@ -108,9 +104,10 @@ final class LeyRings
         {
             ring.wanted = wanted.contains(key);
             ring.alpha = Mth.clamp(ring.alpha + (ring.wanted ? FADE_IN : -FADE_OUT), 0, 1);
-            if (ring.alpha > 0 && (ring.heights == null || time - ring.groundAt >= GROUND_TICKS))
+            ring.focus = Mth.clamp(ring.focus + (key.pos().equals(looked) ? FADE_IN : -FADE_OUT), 0, 1);
+            if (ring.alpha > 0 && (ring.points == null || time - ring.groundAt >= GROUND_TICKS))
             {
-                ring.heights = ground(minecraft, key);
+                ring.points = ground(minecraft.level, key);
                 ring.groundAt = time;
             }
         });
@@ -122,91 +119,77 @@ final class LeyRings
         return minecraft.player.getMainHandItem().is(item) || minecraft.player.getOffhandItem().is(item);
     }
 
-    private static double perimeter(Kind kind)
+    private static List<@Nullable Vec3> ground(Level level, Key key)
     {
-        return switch (kind)
+        var center = Vec3.atCenterOf(key.pos());
+        return switch (key.kind())
         {
-            case WARD -> Mth.TWO_PI * LeyStoneBalance.WARD_RADIUS;
-            case STONE -> Mth.TWO_PI * LeyStoneBalance.STONE_SUPPLY_RADIUS;
-            case GROWER -> 8 * (LeyStoneBalance.GROWER_RADIUS + 0.5);
+            case WARD -> FieldShellRender.buildRing(level, center, LeyStoneBalance.WARD_RADIUS, LeyGround::stands);
+            case STONE -> FieldShellRender.buildRing(level, center, LeyStoneBalance.STONE_SUPPLY_RADIUS, LeyGround::stands);
+            case GROWER -> square(level, key.pos());
         };
     }
 
     /**
-     * The point at a distance along the ring's edge, relative to the block's centre.
+     * The edge of the square a grower tends, on the ground, starting each side at its corner.
      */
-    private static void edge(Kind kind, double along, double[] out)
+    private static List<@Nullable Vec3> square(Level level, BlockPos pos)
     {
-        if (kind == Kind.GROWER)
+        int steps = Math.round(GROWER_SIDE / FieldShellRender.RING_STEP);
+        double cx = pos.getX() + 0.5, cz = pos.getZ() + 0.5;
+        double half = GROWER_SIDE / 2;
+        int reference = pos.getY();
+        var points = new ArrayList<@Nullable Vec3>(steps * 4);
+        for (int i = 0; i < steps * 4; i++)
         {
-            double half = LeyStoneBalance.GROWER_RADIUS + 0.5;
-            double side = 2 * half;
-            double wrapped = ((along % (4 * side)) + 4 * side) % (4 * side);
-            int edge = (int) (wrapped / side);
-            double t = wrapped - edge * side - half;
-            switch (edge)
+            double along = i % steps * FieldShellRender.RING_STEP - half;
+            double x = cx + switch (i / steps)
             {
-                case 0 -> { out[0] = t; out[1] = -half; }
-                case 1 -> { out[0] = half; out[1] = t; }
-                case 2 -> { out[0] = -t; out[1] = half; }
-                default -> { out[0] = -half; out[1] = -t; }
-            }
-            return;
-        }
-        double radius = kind == Kind.WARD ? LeyStoneBalance.WARD_RADIUS : LeyStoneBalance.STONE_SUPPLY_RADIUS;
-        double angle = along / radius;
-        out[0] = Math.cos(angle) * radius;
-        out[1] = Math.sin(angle) * radius;
-    }
-
-    private static double[] ground(Minecraft minecraft, Key key)
-    {
-        double perimeter = perimeter(key.kind());
-        int samples = Math.max(8, (int) Math.ceil(perimeter / SAMPLE));
-        var heights = new double[samples];
-        var point = new double[2];
-        double cx = key.pos().getX() + 0.5, cz = key.pos().getZ() + 0.5;
-        int reference = key.pos().getY();
-        for (int i = 0; i < samples; i++)
-        {
-            edge(key.kind(), perimeter * i / samples, point);
-            double y = LeyGround.surface(minecraft.level, cx + point[0], cz + point[1], reference);
-            heights[i] = Double.isNaN(y) ? key.pos().getY() : y;
-            reference = Mth.floor(heights[i]);
-        }
-        return heights;
-    }
-
-    static void draw(PoseStack.Pose pose, VertexConsumer buffer, Vec3 camera, float time)
-    {
-        RINGS.forEach((key, ring) ->
-        {
-            if (ring.heights == null || ring.alpha <= 0)
-                return;
-            double perimeter = perimeter(key.kind());
-            double drift = (time / TURN_TICKS) * perimeter;
-            int dashes = Math.max(1, (int) Math.round(perimeter / (DASH + GAP)));
-            double period = perimeter / dashes;
-            int color = GlowDraw.color(LeyLook.TEAL, ALPHA * ring.alpha);
-            var point = new double[2];
-            double cx = key.pos().getX() + 0.5, cz = key.pos().getZ() + 0.5;
-
-            for (int dash = 0; dash < dashes; dash++)
+                case 0 -> along;
+                case 1 -> half;
+                case 2 -> -along;
+                default -> -half;
+            };
+            double z = cz + switch (i / steps)
             {
-                double start = dash * period + drift;
-                double length = period * DASH / (DASH + GAP);
-                Vector3f previous = null;
-                for (int step = 0; step <= DASH_STEPS; step++)
-                {
-                    double along = start + length * step / DASH_STEPS;
-                    edge(key.kind(), along, point);
-                    var here = GlowDraw.relative(cx + point[0], GlowDraw.ringHeight(ring.heights, along / perimeter) + LIFT, cz + point[1], camera);
-                    if (previous != null)
-                        GlowDraw.flatSegment(pose, buffer, previous, here, HALF_WIDTH, color);
-                    previous = here;
-                }
-            }
-        });
+                case 0 -> -half;
+                case 1 -> along;
+                case 2 -> half;
+                default -> -along;
+            };
+            double y = LeyGround.surface(level, x, z, reference);
+            points.add(Double.isNaN(y) ? null : new Vec3(x, y + FieldShellRender.RING_LIFT, z));
+            if (!Double.isNaN(y))
+                reference = Mth.floor(y);
+        }
+        return points;
     }
 
+    /**
+     * Each kind apart, so that wards dim one another where they overlap but never hide the stones inside them.
+     */
+    static void submit(LevelRenderContext context, Vec3 camera, float time)
+    {
+        for (var kind : Kind.values())
+        {
+            var shown = new ArrayList<FieldShellRender.Shown>();
+            RINGS.forEach((key, ring) ->
+            {
+                if (key.kind() == kind && ring.points != null && ring.alpha > 0)
+                    shown.add(shown(key, ring, ring.points));
+            });
+            FieldShellRender.submit(context, shown, camera, time);
+        }
+    }
+
+    private static FieldShellRender.Shown shown(Key key, Ring ring, List<@Nullable Vec3> points)
+    {
+        var center = Vec3.atCenterOf(key.pos());
+        return switch (key.kind())
+        {
+            case WARD -> new FieldShellRender.Shown(center, LeyStoneBalance.WARD_RADIUS, points, Vec3.ZERO, ring.alpha, ring.focus, FieldShellRender.LEY, true);
+            case STONE -> new FieldShellRender.Shown(center, LeyStoneBalance.STONE_SUPPLY_RADIUS, points, Vec3.ZERO, ring.alpha, ring.focus, FieldShellRender.LEY, true);
+            case GROWER -> new FieldShellRender.Shown(center, GROWER_SIDE / 2, 1, GROWER_SIDE * 4, points, Vec3.ZERO, ring.alpha, 1, FieldShellRender.LEY, false);
+        };
+    }
 }
