@@ -15,7 +15,7 @@ public final class Resurrection
         DONE,
         /** Every place it could take is held by another. */
         NO_PLACE,
-        /** It would stand in the watch, which keeps out of the depths, or the level refused it. */
+        /** It would stand in the watch, which keeps out of the depths, or there is no room for it, or the level refused it. */
         BARRED
     }
 
@@ -43,7 +43,7 @@ public final class Resurrection
             return Result.BARRED;
         body.snapTo(at.x, at.y, at.z, yaw, 0);
         body.formAgain(lost, maker);
-        if (!level.addFreshEntity(body))
+        if (!level.noCollision(body, body.getBoundingBox()) || !level.addFreshEntity(body))
             return Result.BARRED;
         body.settle(level);
         if (held.isPresent())

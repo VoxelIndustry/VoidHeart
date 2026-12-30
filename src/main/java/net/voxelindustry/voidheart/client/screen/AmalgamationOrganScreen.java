@@ -61,6 +61,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
 import java.util.Optional;
 import java.util.function.Predicate;
 
@@ -423,6 +424,18 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
     private void scrollLife(int by)
     {
         lifeTop = Math.clamp(lifeTop + by, 0, Math.max(0, lifeHeight() - (LIFE_H - LIFE_HEAD)));
+    }
+
+    /** The lost creature whose life is shown, for tests. */
+    public @Nullable UUID readBody()
+    {
+        return menu.lifeShown() && reading != null ? reading.body() : null;
+    }
+
+    /** Whether a life longer than the panel is read down to its end, for tests. */
+    public boolean readToEnd()
+    {
+        return lifeTop > 0 && lifeTop == lifeHeight() - (LIFE_H - LIFE_HEAD);
     }
 
     /** Asks for the making of the creature on this row of the Legacy list, and turns back to the slots it is laid in. */

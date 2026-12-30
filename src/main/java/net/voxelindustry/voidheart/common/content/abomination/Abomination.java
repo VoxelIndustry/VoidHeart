@@ -1314,7 +1314,9 @@ public class Abomination extends PathfinderMob implements OwnableEntity
             if (dieIfDismissed(level))
                 return;
             takeGivenName(level);
-            lookBack(level);
+            // One dying has no more of its life to tell, or a fallow one would carry it into the next
+            if (isAlive())
+                lookBack(level);
             GravenHide.show(level, this);
         }
         // Its graft works whether it thinks or not, a body held still included
@@ -2040,7 +2042,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         {
             if (entity instanceof Player player && player.level() instanceof ServerLevel level)
                 for (var body : level.getEntitiesOfClass(Abomination.class, player.getBoundingBox().inflate(AbominationBalance.MAKER_SEEN),
-                        body -> body.isAlive() && player.getUUID().equals(body.makerId())))
+                        body -> body.isAlive() && player.getUUID().equals(body.makerId()) && body.hasLineOfSight(player)))
                     body.remember(AbominationMemoir.Moment.MAKER_DIED, player.getName());
         });
     }

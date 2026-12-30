@@ -305,11 +305,14 @@ public class AbominationLossClientTest implements FabricClientGameTest
         press(context, 60, 20 + 13);
         waitForClient(context, 20, "Expected a life shown over the inventory", minecraft -> menu(minecraft).lifeShown()
                 && menu(minecraft).slots.stream().noneMatch(net.minecraft.world.inventory.Slot::isActive));
+        expect(context.computeOnClient(minecraft -> menu(minecraft).getLegacy().getFirst().body().equals(screen(minecraft).readBody()) && !screen(minecraft).readToEnd()),
+                "Expected the newest one's life shown from its making");
         hover(context, panelPoint(context, 200, 150));
         context.takeScreenshot("abomination-life");
         for (int notch = 0; notch < 30; notch++)
             context.getInput().scroll(-1);
         context.waitTicks(3);
+        expect(context.computeOnClient(minecraft -> screen(minecraft).readToEnd()), "Expected the wheel to scroll its life to the end");
         context.takeScreenshot("abomination-life-end");
         context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_RETURN);
         context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE);
@@ -320,7 +323,7 @@ public class AbominationLossClientTest implements FabricClientGameTest
             context.getInput().scroll(-1);
         context.waitTicks(2);
         press(context, 60, 20 + 26 * 2 + 13);
-        waitForClient(context, 20, "Expected the oldest one's life shown", minecraft -> menu(minecraft).lifeShown());
+        waitForClient(context, 20, "Expected the oldest one's life shown", minecraft -> menu(minecraft).getLegacy().getLast().body().equals(screen(minecraft).readBody()));
         hover(context, panelPoint(context, 200, 150));
         context.takeScreenshot("abomination-life-oldest");
         press(context, 217, 32);
@@ -345,6 +348,18 @@ public class AbominationLossClientTest implements FabricClientGameTest
             ((Abomination) holder).hurtServer(minecraft.overworld(), minecraft.overworld().damageSources().genericKill(), 10_000);
         });
         waitFor(context, server, 60, "Expected the Medium place free", minecraft -> AbominationRoster.get(minecraft).keptBy(player(minecraft).getUUID(), FrameSize.MEDIUM).isEmpty());
+
+        // The organ stands where it would, so it is refused with nothing lost
+        server.runCommand("execute as @a at @a run voidheart abomination recreate Mote");
+        context.waitTicks(5);
+        server.runOnServer(minecraft ->
+        {
+            var maker = player(minecraft).getUUID();
+            expect(AbominationRoster.get(minecraft).keptBy(maker, FrameSize.MEDIUM).isEmpty() && names(AbominationLegacy.get(minecraft).of(maker)).contains("Mote"),
+                    "Expected Mote kept on the list with no room to stand");
+        });
+        server.runCommand("tp @a 0.5 " + FLAT_FEET + " 0.5 0 0");
+        context.waitTicks(5);
 
         // Mote takes it, so Husk finds none
         for (var name : List.of("mote", "Husk", "Nobody"))
@@ -391,6 +406,35 @@ public class AbominationLossClientTest implements FabricClientGameTest
                     "Expected the fallow one standing again in its place");
             expect(!Perennials.canRegrow(minecraft.overworld(), seed, new BlockPos(0, FLAT_FEET, 12)), "Expected its seed withered");
         });
+        makerDies(context, server);
+    }
+
+    /** Its maker's death is remembered only by a creature that saw it, not by one behind a wall. */
+    private static void makerDies(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runCommand("gamerule immediate_respawn true");
+        for (boolean walled : List.of(true, false))
+        {
+            server.runCommand("tp @a 0.5 " + FLAT_FEET + " 0.5 0 0");
+            server.runCommand("fill -6 " + FLAT_FEET + " 3 6 " + (FLAT_FEET + 6) + " 3 " + (walled ? "stone" : "air"));
+            server.runOnServer(minecraft ->
+            {
+                var body = kept(minecraft);
+                body.setNoAi(true);
+                body.snapTo(0.5, FLAT_FEET, 6.5, 180, 0);
+            });
+            context.waitTicks(5);
+            server.runOnServer(minecraft -> player(minecraft).hurtServer(minecraft.overworld(), minecraft.overworld().damageSources().genericKill(), 10_000));
+            waitFor(context, server, 100, "Expected the player to respawn", minecraft -> player(minecraft).isAlive());
+            context.waitTicks(10);
+            server.runOnServer(minecraft -> expect(AbominationRoster.get(minecraft).remembers(kept(minecraft).getUUID(), Moment.MAKER_DIED) != walled,
+                    walled ? "Expected a death behind a wall unseen" : "Expected a death in sight remembered"));
+        }
+    }
+
+    private static Abomination kept(MinecraftServer minecraft)
+    {
+        return (Abomination) AbominationRoster.get(minecraft).keptBy(player(minecraft).getUUID(), FrameSize.MEDIUM).map(minecraft.overworld()::getEntity).orElseThrow();
     }
 
     private static List<Moment> moments(AbominationLegacy.Entry entry)
@@ -411,6 +455,11 @@ public class AbominationLossClientTest implements FabricClientGameTest
     private static AmalgamationOrganMenu menu(net.minecraft.client.Minecraft minecraft)
     {
         return ((AmalgamationOrganScreen) minecraft.gui.screen()).getMenu();
+    }
+
+    private static AmalgamationOrganScreen screen(net.minecraft.client.Minecraft minecraft)
+    {
+        return (AmalgamationOrganScreen) minecraft.gui.screen();
     }
 
     private static AmalgamationOrganTile organ(MinecraftServer minecraft)
