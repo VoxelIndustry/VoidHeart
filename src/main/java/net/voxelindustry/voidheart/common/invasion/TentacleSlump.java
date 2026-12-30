@@ -33,9 +33,8 @@ public final class TentacleSlump
     private static final double WRIGGLE_FIT  = 0.25;
     // The farthest the ground may sink under it, in blocks from the breach's core
     private static final int SINKS = -24;
-    // How far apart the land is looked at, in blocks, and how closely round each of those
+    // How far apart the points it lies over are, in blocks
     private static final int GRID  = 4;
-    private static final int LOOK  = 2;
     // How high over its lying end it follows the land whole, and past that over how much it stops following it
     private static final double FOLLOWS = BEND / 2;
     private static final double LEAVES  = 24;
@@ -77,15 +76,23 @@ public final class TentacleSlump
     public static Ground over(Tops tops)
     {
         var highest = new Long2IntOpenHashMap();
+        // Points next to each other look at the same columns
+        var known = new Long2IntOpenHashMap();
+        Tops once = (x, z) -> known.computeIfAbsent(key(x, z), key -> tops.at(x, z));
         return (x, z) ->
         {
             // Columns run from their middle here, as the core's does
             double gx = (x + 0.5) / GRID, gz = (z + 0.5) / GRID;
             int cx = (int) Math.floor(gx), cz = (int) Math.floor(gz);
             double fx = gx - cx, fz = gz - cz;
-            return (highest(highest, tops, cx, cz) * (1 - fx) + highest(highest, tops, cx + 1, cz) * fx) * (1 - fz)
-                    + (highest(highest, tops, cx, cz + 1) * (1 - fx) + highest(highest, tops, cx + 1, cz + 1) * fx) * fz;
+            return (highest(highest, once, cx, cz) * (1 - fx) + highest(highest, once, cx + 1, cz) * fx) * (1 - fz)
+                    + (highest(highest, once, cx, cz + 1) * (1 - fx) + highest(highest, once, cx + 1, cz + 1) * fx) * fz;
         };
+    }
+
+    private static long key(int x, int z)
+    {
+        return (long) x << 32 | z & 0xFFFFFFFFL;
     }
 
     /**
@@ -93,12 +100,12 @@ public final class TentacleSlump
      */
     private static int highest(Long2IntOpenHashMap known, Tops tops, int cx, int cz)
     {
-        long key = (long) cx << 32 | cz & 0xFFFFFFFFL;
+        long key = key(cx, cz);
         if (known.containsKey(key))
             return known.get(key);
         int highest = Integer.MIN_VALUE;
-        for (int dx = -GRID; dx <= GRID; dx += LOOK)
-            for (int dz = -GRID; dz <= GRID; dz += LOOK)
+        for (int dx = -GRID; dx <= GRID; dx++)
+            for (int dz = -GRID; dz <= GRID; dz++)
                 highest = Math.max(highest, tops.at(cx * GRID + dx, cz * GRID + dz));
         known.put(key, highest);
         return highest;

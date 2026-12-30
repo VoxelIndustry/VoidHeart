@@ -76,6 +76,17 @@ class TentacleSlumpTest
     }
 
     @Test
+    void theGroundItLiesOnMissesNoRidge()
+    {
+        for (int ridge = -9; ridge <= 9; ridge++)
+        {
+            int at = ridge;
+            assertThat(TentacleSlump.over((x, z) -> x == at ? 10 : 0).height(at, 0)).isGreaterThanOrEqualTo(10 - 1e-9);
+            assertThat(TentacleSlump.over((x, z) -> z == at ? 10 : 0).height(0, at)).isGreaterThanOrEqualTo(10 - 1e-9);
+        }
+    }
+
+    @Test
     void theGroundItLiesOnHasNoStep()
     {
         var ground = TentacleSlump.over((x, z) -> x >= 9 ? 30 : 0);
