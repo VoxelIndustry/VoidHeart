@@ -21,7 +21,7 @@ import java.util.UUID;
 /**
  * The harvest's lift: an animal or a monster standing on harvested ground is taken up, drawn across to its breach's tentacle and up along it, helpless,
  * until it reaches the tentacle over the spire and is swallowed, its mass the breach's. Players, the void's own creatures and bosses are never taken.
- * Those being lifted are held only while running, and fall free if the server stops or their breach closes.
+ * Those being lifted are held only while running, and fall free if the server stops, their breach closes or its harvest halts.
  */
 public final class HarvestLift
 {
@@ -103,7 +103,7 @@ public final class HarvestLift
         }
         if (level.getGameTime() % LOOK_TICKS == 0)
             for (var breach : state.all())
-                if (breach.stage() == HarvestStage.HARVEST && breach.harvestRadius() > 0)
+                if (breach.isHarvesting() && breach.harvestRadius() > 0)
                     look(level, breach);
         if (LIFTED.isEmpty())
             return;
@@ -112,7 +112,7 @@ public final class HarvestLift
         {
             var entity = level.getEntity(entry.getKey());
             var breach = state.breach(entry.getValue());
-            if (!(entity instanceof Mob mob) || !mob.isAlive() || breach == null || breach.stage() != HarvestStage.HARVEST)
+            if (!(entity instanceof Mob mob) || !mob.isAlive() || breach == null || !breach.isHarvesting())
             {
                 if (entity != null)
                     release(entity);

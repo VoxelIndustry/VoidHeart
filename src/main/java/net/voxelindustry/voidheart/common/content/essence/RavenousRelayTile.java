@@ -10,6 +10,8 @@ import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 import net.voxelindustry.steamlayer.tile.TileBase;
 import net.voxelindustry.voidheart.common.energy.engine.RavenousEngineBlock;
+import net.voxelindustry.voidheart.common.invasion.BreachCoreTile;
+import net.voxelindustry.voidheart.common.invasion.cannon.CannonFrameBlock;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTiles;
 
 import java.util.ArrayList;
@@ -18,6 +20,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 
 /**
  * Links every collector, storage and relay in range and line of sight. Linked relays form a network routing essence
@@ -122,6 +125,14 @@ public class RavenousRelayTile extends TileBase
         linkedReceivers.clear();
         linkedReceivers.addAll(links.receivers());
         blockedLinks = links.blocked().size();
+    }
+
+    /**
+     * Whether any breach it is bound to is as asked.
+     */
+    public boolean isBoundToBreach(Predicate<BreachCoreTile> asked)
+    {
+        return bound.stream().anyMatch(pos -> level.isLoaded(pos) && level.getBlockEntity(pos) instanceof BreachCoreTile core && asked.test(core));
     }
 
     public int blockedLinks()
@@ -269,7 +280,8 @@ public class RavenousRelayTile extends TileBase
             cursor.set(point.x, point.y, point.z);
             // Parts of either end never hide it, so a storage seeing straight out past its own pillar keeps its sight
             if (cursor.equals(worldPosition) || cursor.equals(target) || isPartOf(level.getBlockState(cursor), cursor, target)
-                    || isPartOf(level.getBlockState(cursor), cursor, worldPosition))
+                    || isPartOf(level.getBlockState(cursor), cursor, worldPosition) || CannonFrameBlock.isFrameOf(level, cursor, target)
+                    || CannonFrameBlock.isFrameOf(level, cursor, worldPosition))
                 continue;
             // A void pillar is part of the altar or forge it rings, and a store set behind one must still feed it
             if (level.getBlockState(cursor).getBlock() instanceof net.voxelindustry.voidheart.common.content.pillar.VoidPillarBlock)

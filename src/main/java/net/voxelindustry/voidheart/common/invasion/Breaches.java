@@ -52,6 +52,9 @@ public final class Breaches
         {
             if (!(entity.level() instanceof ServerLevel level) || level.dimension() != Level.OVERWORLD)
                 return;
+            // Its own flesh, which a slumped tentacle may lay in a pool: burst there, it feeds nothing
+            if (entity instanceof TentacleValve)
+                return;
             if (inAcid(level, entity))
                 feed(level, entity.blockPosition(), entity.getMaxHealth() * InvasionBalance.ACID_LIFE_MASS);
             else if (FleshBlocks.isFlesh(level.getBlockState(entity.getOnPos())) || entity.isInWater())
@@ -87,6 +90,7 @@ public final class Breaches
         Keeps.tick(level, WINDOW_MINUTES);
         // Every window, so a node that heals under the line between taint updates is forgotten and warns again
         BreachWarnings.warnOfBreakable(level);
+        BreachWarnings.warnOfSkies(level);
         // Before the early return, so the clients hear of the last breach going
         BreachSkies.tick(level);
 
@@ -281,6 +285,8 @@ public final class Breaches
             state.wither(new BreachWithering(infestation.nexus().getX(), infestation.nexus().getZ(), radius + InvasionBalance.WITHER_MARGIN, 0));
             infestations.remove(infestation.nexus());
         }
+        // The swarm over its flesh leaves with it, though the flesh takes its time
+        BreachSkies.syncNow(level);
         return true;
     }
 

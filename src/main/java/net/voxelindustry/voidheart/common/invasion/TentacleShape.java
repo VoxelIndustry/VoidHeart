@@ -8,7 +8,8 @@ import java.util.Random;
  * The tentacle a calling breach lowers, as a chain of chunky segments from its root in the sky tear to its tip, seeded from the breach so every client
  * builds the same one: each a block-edged cube of the rapture's meat, a little wider or narrower and set a little off the line than the last, tapering
  * from the root to the tip, with bone spurs jutting from some and knots swelling others. And how it sways: in two slow waves out of step, more toward the
- * tip while it hangs free, only in its middle once its tip is docked, and probing round in circles while it searches. Pure, so it is unit tested.
+ * tip while it hangs free, only in its middle once its tip is docked, and probing round in circles while it searches. How it lies
+ * once the spire that held it has fallen is {@link TentacleSlump}'s. Pure, so it is unit tested.
  * <p>
  * Along it, s runs from 0 at its root to 1 at its tip.
  */

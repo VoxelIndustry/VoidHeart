@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * A docked breach's harvest, which never stops: its front eats out a ring at a time from past its pools ({@link HarvestRing}, {@link HarvestStrip}),
+ * A docked breach's harvest, which halts only while its tentacle has fallen loose or been torn away: its front eats out a ring at a time from past its pools ({@link HarvestRing}, {@link HarvestStrip}),
  * faster for every capillary tower standing whole ({@link CapillaryTowers}). What it passes while unloaded it eats when the land next loads, a chunk at a
  * time, so the front's ring is never left with gaps. The ring it is on and how far round are kept in the breach; what it still owes the land it skipped
  * is kept only while running, the land itself telling what is left, as a column done is done.
@@ -83,7 +83,7 @@ public final class BreachHarvest
      */
     static boolean tick(ServerLevel level, BlockPos core, Breach breach)
     {
-        if (breach.stage() != HarvestStage.HARVEST)
+        if (!breach.isHarvesting())
             return false;
         int towers = CapillaryTowers.tick(level, breach);
         boolean changed = false;
@@ -191,7 +191,7 @@ public final class BreachHarvest
         if (state.isEmpty())
             return null;
         for (var breach : state.all())
-            if (breach.harvestRadius() > 0 && (!running || breach.stage() == HarvestStage.HARVEST)
+            if (breach.harvestRadius() > 0 && (!running || breach.isHarvesting())
                 && HarvestRing.passed((int) Math.floor(x) - breach.x(), (int) Math.floor(z) - breach.z(), breach.harvestRadius(), front(breach)))
                 return breach;
         return null;

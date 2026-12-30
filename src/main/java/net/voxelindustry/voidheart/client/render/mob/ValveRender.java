@@ -61,7 +61,8 @@ public class ValveRender extends MobRenderer<TentacleValve, CocoonRenderState, C
         var cling = state.cling;
         if (cling == null)
             return;
-        poseStack.translate(cling.getStepX() * 0.5, 0.45 * scale, cling.getStepZ() * 0.5);
+        // Its scale is already on the stack, so this is half its unscaled height
+        poseStack.translate(cling.getStepX() * 0.5, 0.55, cling.getStepZ() * 0.5);
         poseStack.rotate(Axis.YP.rotationDegrees(switch (cling)
         {
             case SOUTH -> 180;

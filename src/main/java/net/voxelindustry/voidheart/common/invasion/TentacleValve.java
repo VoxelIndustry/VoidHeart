@@ -55,6 +55,14 @@ public class TentacleValve extends Mob
         entityData.set(DATA_SIDE, toward.get3DDataValue());
     }
 
+    /**
+     * Turns it to the side the tentacle is on now.
+     */
+    void clingToward(Direction toward)
+    {
+        entityData.set(DATA_SIDE, toward.get3DDataValue());
+    }
+
     public long node()
     {
         return node;
