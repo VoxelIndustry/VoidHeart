@@ -47,9 +47,6 @@ public final class IndwellingClient
     private static final int SOCKET_BACK   = 0x700B0810;
     private static final int SOCKET_LINE   = 0x902A2038;
     private static final int SPENT_VEIL    = 0xB00B0810;
-    private static final int HEALTH_BACK   = 0xC00B0810;
-    private static final int HEALTH_FILL   = 0xFFD4415E;
-    private static final int HEALTH_LOST   = 0xFF6E2234;
 
     private static @Nullable Abomination body;
     /** A creature the server named before it reached this client, taken up once it does. */
@@ -217,12 +214,7 @@ public final class IndwellingClient
         }
 
         // Its health over the bar, emptying from the right
-        int healthTop = top - 5;
-        graphics.fill(left + 1, healthTop, left + BAR_W - 1, healthTop + 3, HEALTH_BACK);
-        float share = held.getMaxHealth() <= 0 ? 0 : Math.clamp(held.getHealth() / held.getMaxHealth(), 0, 1);
-        int width = Math.round((BAR_W - 4) * share);
-        graphics.fill(left + 2, healthTop + 1, left + BAR_W - 2, healthTop + 2, HEALTH_LOST);
-        graphics.fill(left + 2, healthTop + 1, left + 2 + width, healthTop + 2, HEALTH_FILL);
+        CreatureHealthHud.bar(graphics, left + 1, top - 5, BAR_W - 2, 3, held);
     }
 
     private static Item icon(IndwellingRules.Action action)

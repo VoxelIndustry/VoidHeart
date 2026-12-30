@@ -136,6 +136,8 @@ public final class Perennials
             return false;
         level.removeBlock(pos, false);
         roster.regrown(seed.body());
+        if (body.makerId() != null)
+            AbominationLegacy.get(level.getServer()).forget(body.makerId(), seed.body());
         body.settle(level);
         level.playSound(null, pos, SoundEvents.CHORUS_FLOWER_GROW, SoundSource.BLOCKS, 1, 0.6F);
         level.playSound(null, pos, SoundEvents.SLIME_SQUISH, SoundSource.NEUTRAL, 1, 0.6F);

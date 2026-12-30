@@ -13,6 +13,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Containers;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -41,6 +42,7 @@ import net.voxelindustry.voidheart.common.content.abomination.Calling;
 import net.voxelindustry.voidheart.common.content.abomination.FrameForm;
 import net.voxelindustry.voidheart.common.content.abomination.FrameItem;
 import net.voxelindustry.voidheart.common.content.abomination.FrameSize;
+import net.voxelindustry.voidheart.common.content.abomination.MakingIngredients;
 import net.voxelindustry.voidheart.common.content.abomination.MakingRules;
 import net.voxelindustry.voidheart.common.content.abomination.OrganStop;
 import net.voxelindustry.voidheart.common.content.abomination.ReagentItem;
@@ -59,6 +61,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
@@ -625,6 +628,69 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
         else if (button == BUTTON_PLAY)
             start(player);
         setChanged();
+    }
+
+    /**
+     * Sets the organ to a design and lays what the player carries of its frame, reagents and an empty jar, leaving out what they lack. What lies in it already
+     * stays if the design asks for it and otherwise goes back to them. Its blood is still theirs to pour.
+     */
+    public void layAgain(ServerPlayer player, AbominationDesign design)
+    {
+        if (isPlaying() || level == null)
+            return;
+        stops.clear();
+        stops.addAll(design.stops());
+        calling = design.calling().built() ? design.calling() : Calling.COMPANION;
+        shape = design.shape();
+        seed = (int) (design.seed() & (1 << 2 * SEED_BITS) - 1);
+
+        var lacking = new ArrayList<>(design.parts());
+        for (int slot = REAGENT; slot < JAR; slot++)
+        {
+            var laid = items.get(slot);
+            var paid = lacking.stream().filter(part -> MakingIngredients.pays(design, part, laid)).findFirst();
+            if (paid.isPresent())
+                lacking.remove(paid.get());
+            else
+                handBack(player, slot);
+        }
+        if (!MakingIngredients.isFrameOf(design, items.get(FRAME)))
+        {
+            handBack(player, FRAME);
+            layCarried(player, FRAME, stack -> MakingIngredients.isFrameOf(design, stack));
+        }
+        for (var part : lacking)
+            for (int slot = REAGENT; slot < JAR; slot++)
+                if (items.get(slot).isEmpty())
+                {
+                    layCarried(player, slot, stack -> MakingIngredients.pays(design, part, stack));
+                    break;
+                }
+        // A jar filled by the last making goes back too, or no other could be laid
+        if (!isEmptyJar(items.get(JAR)))
+        {
+            handBack(player, JAR);
+            layCarried(player, JAR, AmalgamationOrganTile::isEmptyJar);
+        }
+        setChanged();
+    }
+
+    private void handBack(ServerPlayer player, int slot)
+    {
+        var laid = removeItemNoUpdate(slot);
+        if (!laid.isEmpty())
+            player.getInventory().placeItemBackInInventory(laid, Prediction.SERVER_ONLY);
+    }
+
+    /** Lays one of the first carried stack that fits in an empty slot. */
+    private void layCarried(ServerPlayer player, int slot, Predicate<ItemStack> fits)
+    {
+        for (var carried : player.getInventory().getNonEquipmentItems())
+            if (!carried.isEmpty() && fits.test(carried))
+            {
+                setItem(slot, carried.split(1));
+                return;
+            }
     }
 
     /** The next calling the organ offers after this one, round again to the first. */

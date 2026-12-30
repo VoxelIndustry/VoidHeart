@@ -12,6 +12,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.abomination.Abomination;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
 
 import java.util.HashMap;
@@ -20,7 +21,8 @@ import java.util.UUID;
 
 /**
  * The harvest's lift: an animal or a monster standing on harvested ground is taken up, drawn across to its breach's tentacle and up along it, helpless,
- * until it reaches the tentacle over the spire and is swallowed, its mass the breach's. Players, the void's own creatures and bosses are never taken.
+ * until it reaches the tentacle over the spire and is swallowed, its mass the breach's. Players, their abominations, the void's own creatures and bosses are
+ * never taken.
  * Those being lifted are held only while running, and fall free if the server stops, their breach closes or its harvest halts.
  */
 public final class HarvestLift
@@ -84,7 +86,7 @@ public final class HarvestLift
 
     private static boolean takes(Mob mob)
     {
-        return mob.isAlive() && !BreachPustuleBlock.ofTheVoid(mob) && !mob.getType().builtInRegistryHolder().is(VoidHeartTags.MOBS_BOSSES);
+        return mob.isAlive() && !(mob instanceof Abomination) && !BreachPustuleBlock.ofTheVoid(mob) && !mob.getType().builtInRegistryHolder().is(VoidHeartTags.MOBS_BOSSES);
     }
 
     private static void tick(ServerLevel level)

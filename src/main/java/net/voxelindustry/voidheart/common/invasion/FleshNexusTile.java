@@ -14,6 +14,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.voxelindustry.voidheart.common.content.sanctum.BilePool;
+import net.voxelindustry.voidheart.common.content.abomination.Abomination;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
 
 import java.util.HashMap;
@@ -138,7 +139,8 @@ public class FleshNexusTile extends BlockEntity
                 && !mob.getType().builtInRegistryHolder().is(VoidHeartTags.MOBS_BOSSES) && infestation.covers(mob.getX(), mob.getZ())
                 && (FleshBlocks.isFlesh(level.getBlockState(mob.getOnPos())) || mob.isInWater())))
         {
-            if (mob.getMaxHealth() <= InvasionBalance.NEXUS_SMALL_HEALTH)
+            // An abomination dissolves too, whatever its size, so whoever keeps it sees it dying and can lead it off
+            if (mob instanceof Abomination || mob.getMaxHealth() <= InvasionBalance.NEXUS_SMALL_HEALTH)
             {
                 mob.hurtServer(level, level.damageSources().source(BilePool.DAMAGE), InvasionBalance.NEXUS_DISSOLVE);
                 continue;

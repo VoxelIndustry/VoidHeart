@@ -250,7 +250,8 @@ public final class AbominationRoster extends SavedData
         return lines;
     }
 
-    private static String nameOf(MinecraftServer server, UUID id)
+    /** A player's name, in the game or not, blank if the server never knew it. */
+    static String nameOf(MinecraftServer server, UUID id)
     {
         var online = server.getPlayerList().getPlayer(id);
         if (online != null)
@@ -446,9 +447,9 @@ public final class AbominationRoster extends SavedData
         return doomed.contains(body);
     }
 
-    /** Where and how a kept body was last seen: in a jar, or loose at a place, with its hide's {@link Wounds} stage, whoever has it on loan and any name it was given. */
+    /** Where and how a kept body was last seen: in a jar, or loose at a place, with its hide's {@link Wounds} stage, whoever has it on loan, any name it was given and the game time it was made at. */
     public record Sighting(AbominationDesign design, boolean jarred, ResourceKey<Level> dimension, BlockPos pos, int wound, Optional<UUID> borrower,
-                           Optional<String> name)
+                           Optional<String> name, Optional<Long> born)
     {
         public static final Codec<Sighting> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 AbominationDesign.CODEC.fieldOf("design").forGetter(Sighting::design),
@@ -457,13 +458,14 @@ public final class AbominationRoster extends SavedData
                 BlockPos.CODEC.fieldOf("pos").forGetter(Sighting::pos),
                 Codec.INT.fieldOf("wound").forGetter(Sighting::wound),
                 UUIDUtil.CODEC.optionalFieldOf("borrower").forGetter(Sighting::borrower),
-                Codec.STRING.optionalFieldOf("name").forGetter(Sighting::name)
+                Codec.STRING.optionalFieldOf("name").forGetter(Sighting::name),
+                Codec.LONG.optionalFieldOf("born").forGetter(Sighting::born)
         ).apply(instance, Sighting::new));
 
         /** The same sighting under another name, none if it is blank. */
         public Sighting named(String name)
         {
-            return new Sighting(design, jarred, dimension, pos, wound, borrower, name.isBlank() ? Optional.empty() : Optional.of(name));
+            return new Sighting(design, jarred, dimension, pos, wound, borrower, name.isBlank() ? Optional.empty() : Optional.of(name), born);
         }
     }
 

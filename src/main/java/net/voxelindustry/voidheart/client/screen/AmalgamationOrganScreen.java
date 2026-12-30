@@ -25,6 +25,7 @@ import net.voxelindustry.voidheart.common.content.abomination.AbominationBalance
 import net.voxelindustry.voidheart.common.content.abomination.AbominationPart;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationContent;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationDesign;
+import net.voxelindustry.voidheart.common.content.abomination.AbominationLegacy;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationRoster;
 import net.voxelindustry.voidheart.common.content.abomination.BloodTier;
 import net.voxelindustry.voidheart.common.content.abomination.BodyShape;
@@ -34,6 +35,7 @@ import net.voxelindustry.voidheart.common.content.abomination.graven.GravenHide;
 import net.voxelindustry.voidheart.common.content.rune.RuneText;
 import net.voxelindustry.voidheart.common.content.rune.mark.BodyMarks;
 import net.voxelindustry.voidheart.common.content.abomination.FrameSize;
+import net.voxelindustry.voidheart.common.content.abomination.MakingIngredients;
 import net.voxelindustry.voidheart.common.content.abomination.MakingRules;
 import net.voxelindustry.voidheart.common.content.abomination.MakingRules.Refusal;
 import net.voxelindustry.voidheart.common.content.abomination.OrganStop;
@@ -57,6 +59,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Predicate;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 import static net.voxelindustry.voidheart.client.screen.ResearchScreen.ACTIVE_COLOR;
@@ -80,7 +83,9 @@ import static net.voxelindustry.voidheart.common.content.abomination.organ.Amalg
  * hymn's length, known before it plays. One line says what keeps it from playing, and every refusal is listed over Play. The Kept plate lays a tablet
  * over both holes listing the viewer's creatures by size and then their watch, three rows at a time under the wheel, as their roster last saw them when the screen opened. Each creature's row has a Release plate,
  * which asks again in rose before it ends the creature for good, wherever it is, and a Rename plate, which turns its name into a field that Enter keeps
- * and Escape lets go. Hovered, a row's tooltip shows the creature's body as last seen, with its jar beside it while it rests in one.
+ * and Escape lets go. Hovered, a row's tooltip shows the creature's body as last seen, with its jar beside it while it rests in one. The Legacy plate
+ * lays the same tablet listing the viewer's lost creatures, newest first, with how long each lived and what it died of; a row's Recreate plate lays its
+ * making in the organ again from what the viewer carries, and shows whatever is still lacking faintly in its slot.
  * <p>
  * Per frame: one blit for the baked slab, the slot plates, three bars and two rows of pips, a few plates and lines of text, and the preview.
  */
@@ -130,7 +135,9 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
     private static final int KEPT_X       = PANEL_W - PAD - KEPT_W;
     private static final int KEPT_Y       = 5;
     private static final int HELP_W       = 12;
-    private static final int HELP_X       = KEPT_X - 4 - HELP_W;
+    private static final int LEGACY_W     = 42;
+    private static final int LEGACY_X     = KEPT_X - 4 - LEGACY_W;
+    private static final int HELP_X       = LEGACY_X - 4 - HELP_W;
     private static final int RANKS_X      = FRAME_X;
     private static final int RANKS_Y      = FRAME_Y + SLOT + 2;
     private static final int RANK_W       = 3;
@@ -155,6 +162,9 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
     private static final int CANCEL_W     = 36;
     private static final int RENAME_W     = 30;
     private static final int RELEASE_H    = 12;
+    private static final int RECREATE_W   = 52;
+    /** Laid over an item still lacking, so it shows faintly in its slot. */
+    private static final int LACKING_VEIL = 0x900B0810;
     /** From this wound stage on, a creature's hide is told in rose. */
     private static final int GRAVE_WOUND = 2;
     private static final long BREAK_ARMED_MILLIS = 3000;
@@ -192,6 +202,7 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
     private ResearchButton calling;
     private ResearchButton shape;
     private ResearchButton kept;
+    private ResearchButton legacy;
     private ResearchButton help;
     private long           breakArmedUntil;
     private final EnumMap<RosterPlace, ResearchButton> releases = new EnumMap<>(RosterPlace.class);
@@ -207,6 +218,12 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
     private EditBox             nameField;
     /** The first roster row in sight, as there are more places than rows once the watch opens. */
     private int                 rosterTop;
+    /** One per row in sight of the Legacy list. */
+    private final List<ResearchButton> recreates = new ArrayList<>();
+    private int                 legacyTop;
+    /** The lost creature whose making was last laid again, whose lacking items show in their slots. */
+    private @Nullable AbominationDesign recreating;
+    private final Map<AbominationPart, ItemStack> reagents = new HashMap<>();
 
     private @Nullable Abomination preview;
     private final Map<Long, Abomination> keptBodies = new HashMap<>();
@@ -252,8 +269,20 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
         shape = addRenderableWidget(new ResearchButton(leftPos + SIGHT_X + 4, topPos + SIGHT_Y + SIGHT_H - SHAPE_H - 4, SHAPE_W, SHAPE_H, true,
                 pressed -> press(AmalgamationOrganTile.BUTTON_SHAPE)));
         kept = addRenderableWidget(new ResearchButton(leftPos + KEPT_X, topPos + KEPT_Y, KEPT_W, KEPT_H, true,
-                pressed -> menu.showRoster(!menu.rosterShown())));
+                pressed -> turnTo(AmalgamationOrganMenu.Page.KEPT)));
         kept.setMessage(Component.translatable(MODID + ".organ.kept"));
+        legacy = addRenderableWidget(new ResearchButton(leftPos + LEGACY_X, topPos + KEPT_Y, LEGACY_W, KEPT_H, true,
+                pressed -> turnTo(AmalgamationOrganMenu.Page.LEGACY)));
+        legacy.setMessage(Component.translatable(MODID + ".organ.legacy"));
+        recreates.clear();
+        for (int row = 0; row < ROSTER_SHOWN; row++)
+        {
+            int shown = row;
+            var recreate = addRenderableWidget(new ResearchButton(leftPos + ROSTER_X + ROSTER_W - ROSTER_PAD - RECREATE_W,
+                    topPos + ROSTER_Y + row * ROSTER_ROW + NAME_DY - 3, RECREATE_W, RELEASE_H, true, pressed -> recreate(shown)));
+            recreate.setMessage(Component.translatable(MODID + ".organ.legacy.recreate"));
+            recreates.add(recreate);
+        }
         help = addRenderableWidget(new ResearchButton(leftPos + HELP_X, topPos + KEPT_Y, HELP_W, KEPT_H, true,
                 pressed -> ResearchScreen.read(BuiltInRegistries.ITEM.getKey(AbominationContent.AMALGAMATION_ORGAN.asItem()))));
         help.setMessage(Component.literal("?"));
@@ -297,6 +326,24 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
             placeNameField(renaming);
         else
             nameField.visible = false;
+    }
+
+    /** Shows a list over the organ's slots, or the slots again if it is the one shown. */
+    private void turnTo(AmalgamationOrganMenu.Page page)
+    {
+        menu.setPage(menu.getPage() == page ? AmalgamationOrganMenu.Page.MAKING : page);
+        layRoster();
+    }
+
+    /** Asks for the making of the creature on this row of the Legacy list, and turns back to the slots it is laid in. */
+    private void recreate(int row)
+    {
+        var entry = legacyRow(row);
+        if (entry == null)
+            return;
+        ClientPlayNetworking.send(new KeptPayloads.Recreate(entry.body()));
+        recreating = entry.design();
+        turnTo(AmalgamationOrganMenu.Page.MAKING);
     }
 
     /** Turns a row's name into a field holding it, ready to write over. */
@@ -443,7 +490,9 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
             play.active = menu.viewerMakes();
             play.setMessage(Component.translatable(MODID + ".organ.break" + (breakArmed() ? ".confirm" : "")));
         }
-        boolean sight = !menu.rosterShown() && menu.laidDesign() != null;
+        if (!idle)
+            recreating = null;
+        boolean sight = menu.makingShown() && menu.laidDesign() != null;
         recast.active = idle;
         recast.visible = sight;
         calling.active = idle;
@@ -452,6 +501,9 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
         // Kept in sight on an upright body whoever looks, so one who can't play it can still turn it back
         shape.visible = sight && (menu.viewerStandsBodies() || menu.shape() == BodyShape.BIPED);
         kept.selected = menu.rosterShown();
+        legacy.selected = menu.legacyShown();
+        for (var recreate : recreates)
+            recreate.active = idle;
         if (!menu.rosterShown() || releaseArmed != null && keptLine(releaseArmed).isEmpty())
             releaseArmed = null;
         if (renaming != null && (!menu.rosterShown() || keptLine(renaming).isEmpty()))
@@ -498,14 +550,30 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
             for (var plates : List.of(releases, renames, confirms, cancels, nameSaves, nameCancels))
                 plates.get(place).setY(y);
         }
+        legacyTop = Math.clamp(legacyTop, 0, Math.max(0, menu.getLegacy().size() - ROSTER_SHOWN));
+        for (int row = 0; row < ROSTER_SHOWN; row++)
+            recreates.get(row).visible = menu.legacyShown() && legacyRow(row) != null;
     }
 
-    /** The wheel over the roster moves it a row, letting go of a release or a name under way, whose row would leave from under the cursor. */
+    /** The lost creature on this row of those in sight, if any. */
+    private AbominationLegacy.@Nullable Entry legacyRow(int row)
+    {
+        int index = legacyTop + row;
+        return index < menu.getLegacy().size() ? menu.getLegacy().get(index) : null;
+    }
+
+    /** The wheel over a list moves it a row, letting go of a release or a name under way, whose row would leave from under the cursor. */
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY)
     {
-        if (!menu.rosterShown() || scrollY == 0 || !over((int) mouseX, (int) mouseY, ROSTER_X, ROSTER_Y, ROSTER_W, ROSTER_ROW * ROSTER_SHOWN))
+        if (menu.makingShown() || scrollY == 0 || !over((int) mouseX, (int) mouseY, ROSTER_X, ROSTER_Y, ROSTER_W, ROSTER_ROW * ROSTER_SHOWN))
             return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+        if (menu.legacyShown())
+        {
+            legacyTop -= (int) Math.signum(scrollY);
+            layRoster();
+            return true;
+        }
         int top = Math.clamp(rosterTop - (int) Math.signum(scrollY), 0, rosterPlaces().size() - ROSTER_SHOWN);
         if (top != rosterTop)
         {
@@ -650,8 +718,11 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
         }
         if (menu.rosterShown())
             extractRoster(graphics);
+        else if (menu.legacyShown())
+            extractLegacy(graphics);
         else
         {
+            extractLacking(graphics);
             extractRanks(graphics);
             extractWeight(graphics);
         }
@@ -780,7 +851,7 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
     protected void extractLabels(GuiGraphicsExtractor graphics, int xm, int ym)
     {
         graphics.text(font, font.plainSubstrByWidth(title.getString(), HELP_X - 2 * PAD), PAD, TITLE_Y, KNOWN_COLOR, false);
-        if (!menu.rosterShown())
+        if (menu.makingShown())
         {
             graphics.text(font, Component.translatable(MODID + ".organ.frame"), FRAME_X - 1, STEP_LABEL_Y, frameLabelColor(), false);
             graphics.text(font, Component.translatable(MODID + ".organ.parts"), REAGENT_X - 1, STEP_LABEL_Y, partsLabelColor(), false);
@@ -844,7 +915,7 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
         var lines = tooltip(mouseX, mouseY);
         if (lines.isEmpty())
             return;
-        var creature = keptCreature(mouseX, mouseY);
+        var creature = menu.legacyShown() ? lostCreature(mouseX, mouseY) : keptCreature(mouseX, mouseY);
         if (creature != null)
             graphics.setTooltipForNextFrame(font, ResearchScreen.wrapped(font, lines), Optional.of(creature), DefaultTooltipPositioner.INSTANCE, mouseX, mouseY,
                     false, null);
@@ -861,6 +932,8 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
                     Component.translatable(MODID + ".organ.help.read", ReadKey.READ.getTranslatedKeyMessage()));
         if (kept.isHovered())
             return lines(Component.translatable(MODID + ".organ.kept.desc"));
+        if (legacy.isHovered())
+            return lines(Component.translatable(MODID + ".organ.legacy.desc"), Component.translatable(MODID + ".organ.legacy.desc.recreate"));
         for (var place : RosterPlace.values())
         {
             if (releases.get(place).visible && releases.get(place).isHovered())
@@ -874,6 +947,8 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
         }
         if (menu.rosterShown())
             return rosterTooltip(mouseX, mouseY);
+        if (menu.legacyShown())
+            return legacyTooltip(mouseX, mouseY);
         if (hoveredSlot != null && !hoveredSlot.hasItem() && hoveredSlot.index < AmalgamationOrganTile.SLOTS)
             return emptySlotTooltip(hoveredSlot);
         if (over(mouseX, mouseY, RANKS_X, RANKS_Y, OrganLayout.MAX_RANKS * RANK_PITCH, RANK_H))
@@ -923,6 +998,9 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
 
     private List<Component> emptySlotTooltip(Slot slot)
     {
+        var lacking = lacking().get(slot.index);
+        if (lacking != null)
+            return lines(Component.translatable(MODID + ".organ.legacy.lacks", lacking.getHoverName()));
         if (slot.index == AmalgamationOrganTile.FRAME)
             return lines(Component.translatable(MODID + ".organ.frame.empty"), Component.translatable(MODID + ".organ.frame.lesson"));
         if (slot.index == AmalgamationOrganTile.JAR)
@@ -991,7 +1069,7 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
     /** The making laid, standing in the right hole and turning to the cursor; the Shoulder Eye floats there for the first small making. */
     private void extractPreview(GuiGraphicsExtractor graphics, int mouseX, int mouseY)
     {
-        if (menu.rosterShown())
+        if (!menu.makingShown())
             return;
         int x0 = leftPos + SIGHT_X;
         int y0 = topPos + SIGHT_Y;
@@ -1051,14 +1129,7 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
         ResearchScreen.tablet(graphics, new ResearchScreen.Bounds(x0, y0, ROSTER_W, ROSTER_ROW * ROSTER_SHOWN));
         int left = x0 + ROSTER_PAD;
         var places = rosterPlaces();
-        if (places.size() > ROSTER_SHOWN)
-        {
-            int track = ROSTER_ROW * ROSTER_SHOWN - 2 * SCROLL_PAD;
-            int bar = x0 + ROSTER_W - SCROLL_W - 2;
-            graphics.fill(bar, y0 + SCROLL_PAD, bar + SCROLL_W, y0 + SCROLL_PAD + track, TRACK_COLOR);
-            graphics.fill(bar, y0 + SCROLL_PAD + track * rosterTop / places.size(), bar + SCROLL_W,
-                    y0 + SCROLL_PAD + track * (rosterTop + ROSTER_SHOWN) / places.size(), RULE_COLOR);
-        }
+        extractScroll(graphics, rosterTop, places.size());
         for (int row = 0; row < ROSTER_SHOWN && rosterTop + row < places.size(); row++)
         {
             var place = places.get(rosterTop + row);
@@ -1124,6 +1195,192 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
         }
     }
 
+    /** Where a list too long for the tablet stands, down its right side. */
+    private void extractScroll(GuiGraphicsExtractor graphics, int first, int rows)
+    {
+        if (rows <= ROSTER_SHOWN)
+            return;
+        int y0 = topPos + ROSTER_Y + SCROLL_PAD;
+        int track = ROSTER_ROW * ROSTER_SHOWN - 2 * SCROLL_PAD;
+        int bar = leftPos + ROSTER_X + ROSTER_W - SCROLL_W - 2;
+        graphics.fill(bar, y0, bar + SCROLL_W, y0 + track, TRACK_COLOR);
+        graphics.fill(bar, y0 + track * first / rows, bar + SCROLL_W, y0 + track * (first + ROSTER_SHOWN) / rows, RULE_COLOR);
+    }
+
+    // The Legacy: the viewer's lost creatures
+
+    private void extractLegacy(GuiGraphicsExtractor graphics)
+    {
+        int x0 = leftPos + ROSTER_X;
+        int y0 = topPos + ROSTER_Y;
+        ResearchScreen.tablet(graphics, new ResearchScreen.Bounds(x0, y0, ROSTER_W, ROSTER_ROW * ROSTER_SHOWN));
+        if (menu.getLegacy().isEmpty())
+        {
+            var none = Component.translatable(MODID + ".organ.legacy.empty");
+            graphics.text(font, none, x0 + (ROSTER_W - font.width(none)) / 2, y0 + (ROSTER_ROW * ROSTER_SHOWN - font.lineHeight) / 2, MUTED_COLOR, false);
+            return;
+        }
+        extractScroll(graphics, legacyTop, menu.getLegacy().size());
+        int left = x0 + ROSTER_PAD;
+        int right = x0 + ROSTER_W - ROSTER_PAD;
+        int textX = left + PIP_W + 4;
+        for (int row = 0; row < ROSTER_SHOWN; row++)
+        {
+            var entry = legacyRow(row);
+            if (entry == null)
+                return;
+            int top = y0 + row * ROSTER_ROW;
+            if (row > 0)
+                graphics.fill(left, top, right, top + 1, RULE_COLOR);
+            graphics.fill(left, top + NAME_DY - 1, left + PIP_W, top + STATUS_DY + font.lineHeight - 2, pipColor(entry.design().blood(), true));
+            int nameRight = right - RECREATE_W - 6;
+            if (entry.lived().isPresent())
+            {
+                var lived = AbominationLegacy.lifespan(entry.lived().get());
+                nameRight -= font.width(lived);
+                graphics.text(font, lived, nameRight, top + NAME_DY, MUTED_COLOR, false);
+                nameRight -= 6;
+            }
+            graphics.text(font, font.plainSubstrByWidth(nameOf(entry).getString(), nameRight - textX), textX, top + NAME_DY, TEXT_COLOR, false);
+            graphics.text(font, font.plainSubstrByWidth(entry.cause().getString(), right - textX), textX, top + STATUS_DY, MUTED_COLOR, false);
+        }
+    }
+
+    private static Component nameOf(AbominationLegacy.Entry entry)
+    {
+        return entry.name().<Component>map(Component::literal)
+                .orElseGet(() -> Component.translatable(Abomination.typeOf(entry.design().size()).getDescriptionId()));
+    }
+
+    /** The row of the Legacy list under the cursor, or null off it. */
+    private AbominationLegacy.@Nullable Entry legacyUnder(int mouseX, int mouseY)
+    {
+        return menu.legacyShown() && over(mouseX, mouseY, ROSTER_X, ROSTER_Y, ROSTER_W, ROSTER_ROW * ROSTER_SHOWN)
+                ? legacyRow((mouseY - topPos - ROSTER_Y) / ROSTER_ROW) : null;
+    }
+
+    private boolean recreateHovered()
+    {
+        return recreates.stream().anyMatch(plate -> plate.visible && plate.isHovered());
+    }
+
+    /** The body of the lost creature under the cursor as it was made; none over its plate, which tells what a new one takes. */
+    private @Nullable KeptCreatureTooltip lostCreature(int mouseX, int mouseY)
+    {
+        var entry = legacyUnder(mouseX, mouseY);
+        var body = entry == null || recreateHovered() ? null : keptBody(entry.design(), 0);
+        if (body == null)
+            return null;
+        body.removeAttached(GravenHide.SHOWN);
+        return new KeptCreatureTooltip(body, ItemStack.EMPTY);
+    }
+
+    private List<Component> legacyTooltip(int mouseX, int mouseY)
+    {
+        var entry = legacyUnder(mouseX, mouseY);
+        if (entry == null)
+            return List.of();
+        var design = entry.design();
+        if (recreateHovered())
+            return recreateTooltip(design);
+        var lines = new ArrayList<Component>();
+        lines.add(kind(design));
+        lines.add(entry.cause().copy().withColor(TEXT_COLOR));
+        lines.add(entry.lived().<Component>map(ticks -> Component.translatable(MODID + ".organ.legacy.lived", AbominationLegacy.lifespan(ticks)))
+                .orElseGet(() -> Component.translatable(MODID + ".organ.legacy.lived.unknown")).copy().withStyle(ChatFormatting.GRAY));
+        lines.add(Component.translatable(MODID + ".blood." + design.blood().getSerializedName()).withStyle(ChatFormatting.GRAY));
+        for (var part : design.parts())
+            lines.add(Component.translatable(part.translationKey()).withStyle(ChatFormatting.DARK_GRAY));
+        return lines;
+    }
+
+    /** What another of this design takes, in rose for what is neither laid nor carried. */
+    private List<Component> recreateTooltip(AbominationDesign design)
+    {
+        if (menu.playing())
+            return lines(Component.translatable(MODID + ".organ.whisper.playing"));
+        var lines = lines(Component.translatable(MODID + ".organ.legacy.recreate.desc"), Component.translatable(MODID + ".organ.legacy.recreate.how"));
+        lines.add(ingredient(MakingIngredients.frame(design).getHoverName(), atHand(stack -> MakingIngredients.isFrameOf(design, stack))));
+        for (var part : design.parts())
+            lines.add(ingredient(reagentName(design, part), atHand(stack -> MakingIngredients.pays(design, part, stack))));
+        lines.add(ingredient(new ItemStack(AbominationContent.GLASS_JAR).getHoverName(), atHand(AmalgamationOrganTile::isEmptyJar)));
+        lines.add(ingredient(Component.translatable(MODID + ".organ.legacy.recreate.blood." + design.blood().getSerializedName()),
+                menu.fontBlood().tier() == design.blood()));
+        return lines;
+    }
+
+    private static Component ingredient(Component name, boolean held)
+    {
+        return Component.literal("- ").append(name).withColor(held ? KNOWN_COLOR : LACK_COLOR);
+    }
+
+    private ItemStack reagent(AbominationDesign design, AbominationPart part)
+    {
+        // Each graft has a scion of its own; the others are looked for once
+        return part == AbominationPart.GRAFT ? MakingIngredients.reagent(design, part)
+                : reagents.computeIfAbsent(part, key -> MakingIngredients.reagent(design, key));
+    }
+
+    /** What pays for a part, or the part itself where no item does, as an addon's tag may be empty. */
+    private Component reagentName(AbominationDesign design, AbominationPart part)
+    {
+        var reagent = reagent(design, part);
+        return reagent.isEmpty() ? Component.translatable(part.translationKey()) : reagent.getHoverName();
+    }
+
+    private boolean atHand(Predicate<ItemStack> fits)
+    {
+        return menu.slots.stream().map(Slot::getItem).anyMatch(stack -> !stack.isEmpty() && fits.test(stack));
+    }
+
+    /** What the making last laid again still lacks, by the empty slot each would go in; nothing once something it doesn't ask for is laid. */
+    private Map<Integer, ItemStack> lacking()
+    {
+        var design = recreating;
+        if (design == null || !menu.makingShown())
+            return Map.of();
+        var lacking = new HashMap<Integer, ItemStack>();
+        if (menu.frame().isEmpty())
+            lacking.put(AmalgamationOrganTile.FRAME, MakingIngredients.frame(design));
+        else if (!MakingIngredients.isFrameOf(design, menu.frame()))
+            return Map.of();
+        var parts = new ArrayList<>(design.parts());
+        var free = new ArrayList<Slot>();
+        for (int index = AmalgamationOrganTile.REAGENT; index < AmalgamationOrganTile.JAR; index++)
+        {
+            var slot = menu.slots.get(index);
+            var laid = slot.getItem();
+            if (laid.isEmpty())
+            {
+                if (slot.isActive())
+                    free.add(slot);
+                continue;
+            }
+            var paid = parts.stream().filter(part -> MakingIngredients.pays(design, part, laid)).findFirst();
+            if (paid.isEmpty())
+                return Map.of();
+            parts.remove(paid.get());
+        }
+        parts.removeIf(part -> reagent(design, part).isEmpty());
+        for (int index = 0; index < Math.min(parts.size(), free.size()); index++)
+            lacking.put(free.get(index).index, reagent(design, parts.get(index)));
+        if (menu.jar().isEmpty())
+            lacking.put(AmalgamationOrganTile.JAR, new ItemStack(AbominationContent.GLASS_JAR));
+        return lacking;
+    }
+
+    private void extractLacking(GuiGraphicsExtractor graphics)
+    {
+        lacking().forEach((index, stack) ->
+        {
+            var slot = menu.slots.get(index);
+            int x = leftPos + slot.x;
+            int y = topPos + slot.y;
+            graphics.fakeItem(stack, x, y);
+            graphics.fill(x, y, x + 16, y + 16, LACKING_VEIL);
+        });
+    }
+
     /** The place whose roster row is under the cursor, if any. */
     private @Nullable RosterPlace rosterRow(int mouseX, int mouseY)
     {
@@ -1146,7 +1403,7 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
         var sighting = keptLine(place).flatMap(AbominationRoster.Kept::seen).orElse(null);
         if (sighting == null)
             return null;
-        var body = keptBody(sighting);
+        var body = keptBody(sighting.design(), sighting.wound());
         if (body == null)
             return null;
         // Its hide shows the marks cut into it, as it would in the world
@@ -1158,10 +1415,9 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
         return new KeptCreatureTooltip(body, sighting.jarred() ? GlassJarItem.picturing(sighting.design()) : ItemStack.EMPTY);
     }
 
-    /** A body formed from a sighting's design, its hide torn as the sighting saw it, made once per creature while the screen is open. */
-    private @Nullable Abomination keptBody(AbominationRoster.Sighting sighting)
+    /** A body formed from a design, its hide torn to this wound stage, made once per creature while the screen is open. */
+    private @Nullable Abomination keptBody(AbominationDesign design, int wound)
     {
-        var design = sighting.design();
         long key = (design.seed() * 31 + design.pack()) * 31 + design.partBits();
         var body = keptBodies.get(key);
         if (body == null)
@@ -1176,7 +1432,7 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
             body.form(design, null);
             keptBodies.put(key, body);
         }
-        body.setHealth(body.getMaxHealth() * woundShare(sighting.wound()));
+        body.setHealth(body.getMaxHealth() * woundShare(wound));
         return body;
     }
 
