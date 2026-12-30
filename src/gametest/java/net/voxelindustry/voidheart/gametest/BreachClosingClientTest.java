@@ -430,10 +430,10 @@ public class BreachClosingClientTest implements FabricClientGameTest
         server.runOnServer(minecraft ->
         {
             var player = player(minecraft);
+            player.teleportTo(over.getX() + 0.5, over.getY(), over.getZ() + 0.5);
             player.getAbilities().mayfly = true;
             player.getAbilities().flying = true;
             player.onUpdateAbilities();
-            player.teleportTo(over.getX() + 0.5, over.getY(), over.getZ() + 0.5);
         });
         var bitten = new boolean[1];
         for (int tick = 0; tick < 60 && !bitten[0]; tick += 5)

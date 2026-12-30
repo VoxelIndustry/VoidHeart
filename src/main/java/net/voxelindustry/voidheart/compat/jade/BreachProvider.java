@@ -85,9 +85,9 @@ public class BreachProvider implements IServerDataProvider<BlockAccessor>
             int ribs = data.getIntOr("ribs", 0);
             if (ribs > 0)
                 lines.add(Component.translatable(KEY + (ribs == 1 ? "rib" : "ribs"), ribs).withStyle(ChatFormatting.GRAY));
-            int paid = data.getIntOr("paid", 0);
-            if (paid > 0)
-                lines.add(Component.translatable(KEY + "suture", paid, data.getIntOr("cost", 0)).withStyle(ChatFormatting.LIGHT_PURPLE));
+            int cost = data.getIntOr("cost", 0);
+            if (cost > 0)
+                lines.add(Component.translatable(KEY + "suture", data.getIntOr("paid", 0), cost).withStyle(ChatFormatting.LIGHT_PURPLE));
             return lines;
         }
     }

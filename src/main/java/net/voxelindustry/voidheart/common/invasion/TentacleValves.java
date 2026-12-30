@@ -66,9 +66,10 @@ public final class TentacleValves
     {
         long seed = Breach.seedOf(breach.node());
         float loose = breach.grip().looseness(time);
-        var at = along(level, breach, HEIGHTS[valve], time);
+        double height = height(valve, whole(breach));
+        var at = along(level, breach, height, time);
         var segments = TentacleShape.segments(seed);
-        float s = (float) Math.clamp(1 - HEIGHTS[valve] / whole(breach), 0, 1);
+        float s = (float) Math.clamp(1 - height / whole(breach), 0, 1);
         var segment = segments.get(Math.round(s * (segments.size() - 1)));
         var side = SIDES[valve % SIDES.length];
         double heading = TentacleSlump.heading(time, seed);
@@ -81,12 +82,21 @@ public final class TentacleValves
     }
 
     /**
+     * How far over its tip a valve hangs on a tentacle so long: closer together on one too short for {@link #HEIGHTS}, so all come down with it.
+     */
+    static double height(int valve, double whole)
+    {
+        return HEIGHTS[valve] * TentacleSlump.kept(whole) / TentacleSlump.KEPT;
+    }
+
+    /**
      * Where a point so far over its tentacle's tip lies in the world.
      */
     private static Vec3 along(ServerLevel level, Breach breach, double up, double time)
     {
         var core = breach.core();
-        var at = TentacleSlump.at(up, whole(breach), SpirePlan.crownTop(BreachShapes.spire(breach)) + 1, time, Breach.seedOf(breach.node()),
+        // One docked close under the tear is shorter than what is asked of it
+        var at = TentacleSlump.at(Math.min(up, whole(breach)), whole(breach), SpirePlan.crownTop(BreachShapes.spire(breach)) + 1, time, Breach.seedOf(breach.node()),
                 breach.grip().looseness(time), TentacleSlump.ground(level, core.getX(), core.getY(), core.getZ()));
         return new Vec3(core.getX() + 0.5 + at[0], core.getY() + at[1], core.getZ() + 0.5 + at[2]);
     }
@@ -110,7 +120,7 @@ public final class TentacleValves
 
     private static double whole(Breach breach)
     {
-        return InvasionBalance.SKY_TEAR_HEIGHT - 2 - (breach.core().getY() + SpirePlan.crownTop(BreachShapes.spire(breach)) + 1);
+        return Math.max(1, InvasionBalance.SKY_TEAR_HEIGHT - 2 - (breach.core().getY() + SpirePlan.crownTop(BreachShapes.spire(breach)) + 1));
     }
 
     private static boolean hangs(Breach breach)

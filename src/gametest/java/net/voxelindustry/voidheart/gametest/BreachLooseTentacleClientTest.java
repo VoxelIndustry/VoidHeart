@@ -3,6 +3,7 @@ package net.voxelindustry.voidheart.gametest;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
+import net.minecraft.client.CameraType;
 import net.minecraft.locale.Language;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
@@ -44,6 +45,7 @@ public class BreachLooseTentacleClientTest implements FabricClientGameTest
     @Override
     public void runTest(ClientGameTestContext context)
     {
+        var camera = context.computeOnClient(minecraft -> minecraft.options.getCameraType());
         try (var world = context.worldBuilder().create())
         {
             var server = world.getServer();
@@ -51,6 +53,7 @@ public class BreachLooseTentacleClientTest implements FabricClientGameTest
             freezeTime(server, "noon");
             server.runCommand("gamemode creative @a");
             server.runCommand("gamerule spawn_mobs false");
+            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
 
             var node = server.computeOnServer(minecraft -> LeyTopology.get(minecraft.overworld()).flatMap(topology -> topology.lattice().nearestNode(0, 0)).orElse(null));
             expect(node != null, "Expected a ley lattice in the overworld");
@@ -70,11 +73,15 @@ public class BreachLooseTentacleClientTest implements FabricClientGameTest
             double held = swing(context, server, node);
 
             int dockY = server.computeOnServer(minecraft -> breach(minecraft, node).core().getY() + SpirePlan.crownTop(BreachShapes.spire(breach(minecraft, node))) + 1);
-            server.runCommand(at + "ribs break all");
-            heard(context, BreachWarnings.BARED_SKY_KEY, "The last rib falling under a torn sky");
-            waitForClient(context, 100, "Expected the client to see it loose", minecraft -> BreachSkiesClient.skies().stream().anyMatch(sky -> sky.docked() && sky.grip().loose()));
-            context.waitTicks(TentacleGrip.LOOSEN_TICKS);
             aimFrom(context, server, x + 0.5, FLAT_FEET + 4, z + 40.5, x + 0.5, dockY - 4, z + 0.5, 5);
+            server.runCommand(at + "ribs break all");
+            waitForClient(context, 100, "Expected the client to see it loose", minecraft -> BreachSkiesClient.skies().stream().anyMatch(sky -> sky.docked() && sky.grip().loose()));
+            context.takeScreenshot("breach-loose-fall-start");
+            context.waitTicks(TentacleGrip.LOOSEN_TICKS / 2);
+            context.takeScreenshot("breach-loose-fall-middle");
+            heard(context, BreachWarnings.BARED_SKY_KEY, "The last rib falling under a torn sky");
+            context.waitTicks(TentacleGrip.LOOSEN_TICKS / 2);
+            context.takeScreenshot("breach-loose-fall-end");
             context.takeScreenshot("breach-loose-0");
             double loose = swing(context, server, node);
             context.takeScreenshot("breach-loose-1");
@@ -100,15 +107,24 @@ public class BreachLooseTentacleClientTest implements FabricClientGameTest
             context.takeScreenshot("breach-loose-jade");
 
             // Left alone, its ribs and spire stand again and catch it
-            server.runCommand("tp @a " + (x + 0.5) + " " + (FLAT_FEET + 2) + " " + (z + 30.5));
-            waitFor(context, server, 12000, "Expected the regrown spire to catch it", minecraft ->
+            aimFrom(context, server, x + 0.5, FLAT_FEET + 4, z + 40.5, x + 0.5, dockY - 4, z + 0.5, 5);
+            waitFor(context, server, 12000, "Expected the regrown spire to take hold of it", minecraft -> !breach(minecraft, node).grip().loose());
+            context.takeScreenshot("breach-loose-caught-start");
+            context.waitTicks(TentacleGrip.LOOSEN_TICKS / 2);
+            context.takeScreenshot("breach-loose-caught-middle");
+            waitFor(context, server, TentacleGrip.LOOSEN_TICKS * 2, "Expected the regrown spire to catch it", minecraft ->
                     breach(minecraft, node).grip().looseness(minecraft.overworld().getGameTime()) == 0);
+            context.takeScreenshot("breach-loose-caught-end");
             expect(swing(context, server, node) < held + 1.5, "Expected its valves steady once caught again");
 
             // Severed, Jade points at the cannon
             server.runCommand(at + "valve burst all");
             waitFor(context, server, 100, "Expected the tentacle torn loose", minecraft -> breach(minecraft, node).isSevered());
             expect(jade(server, node).contains("voidheart.jade.breach.cannon"), "Expected Jade to name the cannon once nothing hangs from the sky tear");
+        }
+        finally
+        {
+            context.runOnClient(minecraft -> minecraft.options.setCameraType(camera));
         }
     }
 

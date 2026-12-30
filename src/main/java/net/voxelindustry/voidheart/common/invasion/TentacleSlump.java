@@ -1,7 +1,10 @@
 package net.voxelindustry.voidheart.common.invasion;
 
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import net.minecraft.core.BlockPos;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
@@ -18,7 +21,7 @@ public final class TentacleSlump
     private static final double ASIDE = 5;
     public static final double LIFT   = 2;
     // Its lowest reach, valves and all, keeps its length: only what is above gives the slack, in blocks from its tip
-    private static final double KEPT  = 30;
+    public static final double KEPT   = 30;
     // The most of it that keeps its length, so one docked high on a mountain, close under the tear, still reaches up to its root
     private static final double KEPT_SHARE = 0.75;
     // How it feels round: a slow turn, a swing to and fro on top of it, and a wriggle along its end, in radians and blocks
@@ -28,9 +31,14 @@ public final class TentacleSlump
     private static final double WRIGGLE      = 1.5;
     private static final double WRIGGLE_RATE = 0.045;
     private static final double WRIGGLE_FIT  = 0.25;
-    // The least and most the ground may rise or sink under it, in blocks from the breach's core
-    private static final int SINKS = -8;
-    private static final int RISES = 5;
+    // The farthest the ground may sink under it, in blocks from the breach's core
+    private static final int SINKS = -24;
+    // How far apart the land is looked at, in blocks, and how closely round each of those
+    private static final int GRID  = 4;
+    private static final int LOOK  = 2;
+    // How high over its lying end it follows the land whole, and past that over how much it stops following it
+    private static final double FOLLOWS = BEND / 2;
+    private static final double LEAVES  = 24;
 
     /**
      * How high the ground lies at a spot, all from the breach's core.
@@ -46,20 +54,80 @@ public final class TentacleSlump
     }
 
     /**
-     * The ground round a breach's core, smoothed so what lies on it doesn't jolt, and level with the core where it isn't loaded.
+     * The top of the land in a column, in whole blocks, all from the breach's core.
+     */
+    @FunctionalInterface
+    public interface Tops
+    {
+        int at(int x, int z);
+    }
+
+    /**
+     * The ground round a breach's core, see {@link #over}, and level with the core where it isn't loaded.
      */
     public static Ground ground(Level level, int coreX, int coreY, int coreZ)
     {
-        return (x, z) -> (top(level, coreX, coreY, coreZ, x, z) + top(level, coreX, coreY, coreZ, x + 2, z) + top(level, coreX, coreY, coreZ, x - 2, z)
-                + top(level, coreX, coreY, coreZ, x, z + 2) + top(level, coreX, coreY, coreZ, x, z - 2)) / 5D;
+        return over((x, z) -> top(level, coreX + x, coreY, coreZ + z));
     }
 
-    private static int top(Level level, int coreX, int coreY, int coreZ, double x, double z)
+    /**
+     * Ground laid over the land's tops: never under the land, however steep, and without a step, so what lies on it is neither buried nor jolted. It
+     * remembers what it looked at, so one is made for each moment.
+     */
+    public static Ground over(Tops tops)
     {
-        var at = BlockPos.containing(coreX + 0.5 + x, coreY, coreZ + 0.5 + z);
+        var highest = new Long2IntOpenHashMap();
+        return (x, z) ->
+        {
+            // Columns run from their middle here, as the core's does
+            double gx = (x + 0.5) / GRID, gz = (z + 0.5) / GRID;
+            int cx = (int) Math.floor(gx), cz = (int) Math.floor(gz);
+            double fx = gx - cx, fz = gz - cz;
+            return (highest(highest, tops, cx, cz) * (1 - fx) + highest(highest, tops, cx + 1, cz) * fx) * (1 - fz)
+                    + (highest(highest, tops, cx, cz + 1) * (1 - fx) + highest(highest, tops, cx + 1, cz + 1) * fx) * fz;
+        };
+    }
+
+    /**
+     * The highest top round a point of the grid, as far as the points next to it.
+     */
+    private static int highest(Long2IntOpenHashMap known, Tops tops, int cx, int cz)
+    {
+        long key = (long) cx << 32 | cz & 0xFFFFFFFFL;
+        if (known.containsKey(key))
+            return known.get(key);
+        int highest = Integer.MIN_VALUE;
+        for (int dx = -GRID; dx <= GRID; dx += LOOK)
+            for (int dz = -GRID; dz <= GRID; dz += LOOK)
+                highest = Math.max(highest, tops.at(cx * GRID + dx, cz * GRID + dz));
+        known.put(key, highest);
+        return highest;
+    }
+
+    private static int top(Level level, int x, int coreY, int z)
+    {
+        var at = new BlockPos.MutableBlockPos(x, coreY, z);
         if (!level.hasChunkAt(at))
             return 0;
-        return Math.clamp(level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.getX(), at.getZ()) - coreY, SINKS, RISES);
+        int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        // It lies on the land, not on what stands on it: the breach's ribs and towers, and trees
+        while (top > coreY + SINKS && passes(level.getBlockState(at.setY(top - 1))))
+            top--;
+        return Math.max(top - coreY, SINKS);
+    }
+
+    private static boolean passes(BlockState state)
+    {
+        return state.isAir() || state.is(InvasionContent.RIB_BONE) || state.is(InvasionContent.RIB_SINEW) || state.is(InvasionContent.BREACH_CAPILLARY)
+                || state.is(BlockTags.LOGS) || state.is(BlockTags.LEAVES);
+    }
+
+    /**
+     * How much of its length from its tip it keeps when it falls, valves and all.
+     */
+    public static double kept(double whole)
+    {
+        return Math.min(KEPT, whole * KEPT_SHARE);
     }
 
     /**
@@ -97,7 +165,7 @@ public final class TentacleSlump
         double arc = BEND * Math.PI / 2;
         // As long as it takes to lie, bend and then climb straight to its root
         double length = LIES + arc + dock + whole - BEND - LIFT;
-        double kept = Math.min(KEPT, whole * KEPT_SHARE);
+        double kept = kept(whole);
         double along = up <= kept ? up : kept + (up - kept) * (length - kept) / (whole - kept);
 
         double out, high;
@@ -124,8 +192,9 @@ public final class TentacleSlump
         var free = TentacleShape.sway(s, time, seed, false, -1);
         double x = Math.cos(heading) * out - Math.sin(heading) * wriggle + free[0] * 0.5;
         double z = Math.sin(heading) * out + Math.cos(heading) * wriggle + free[1] * 0.5;
-        // It lies on the land, which it follows less the higher it has risen off it
-        double rests = Math.max(0, 1 - high / BEND);
-        return new double[] { x, LIFT + high + (rests > 0 ? rests * ground.height(x, z) : 0), z };
+        // It lies on the land, down a slope as far up as its valves hang and less the higher it rises past them, and never under it
+        double land = ground.height(x, z);
+        double y = land >= 0 ? Math.max(high, land) : high + land * Math.clamp(1 - (high - FOLLOWS) / LEAVES, 0, 1);
+        return new double[] { x, Math.min(LIFT + y, dock + whole), z };
     }
 }

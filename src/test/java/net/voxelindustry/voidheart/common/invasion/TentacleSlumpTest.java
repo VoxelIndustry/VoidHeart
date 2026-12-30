@@ -28,8 +28,8 @@ class TentacleSlumpTest
             var root = TentacleSlump.at(WHOLE, WHOLE, DOCK, time, 3, 1, FLAT);
             assertThat(Math.hypot(root[0], root[2])).isLessThan(1e-4);
             assertThat(root[1]).isCloseTo(DOCK + WHOLE, within(1e-6));
-            for (int height : TentacleValves.HEIGHTS)
-                assertThat(TentacleSlump.at(height, WHOLE, DOCK, time, 3, 1, FLAT)[1]).isBetween(TentacleSlump.LIFT, 6.5);
+            for (int valve = 0; valve < TentacleValves.HEIGHTS.length; valve++)
+                assertThat(TentacleSlump.at(TentacleValves.height(valve, WHOLE), WHOLE, DOCK, time, 3, 1, FLAT)[1]).isBetween(TentacleSlump.LIFT, 6.5);
         }
     }
 
@@ -43,6 +43,44 @@ class TentacleSlumpTest
             assertThat(root[1]).isCloseTo(DOCK + whole, within(1e-6));
             assertThat(TentacleSlump.at(0, whole, DOCK, 77, 3, 1, FLAT)[1]).isEqualTo(TentacleSlump.LIFT);
         }
+    }
+
+    @Test
+    void howeverShortEveryValveHangsOnItAndComesDown()
+    {
+        for (double whole = 1; whole <= 60; whole++)
+            for (int valve = 0; valve < TentacleValves.HEIGHTS.length; valve++)
+            {
+                double height = TentacleValves.height(valve, whole);
+                assertThat(height).isLessThan(whole);
+                for (double time = 0; time < 2000; time += 250)
+                    assertThat(TentacleSlump.at(height, whole, DOCK, time, 3, 1, FLAT)[1]).isBetween(TentacleSlump.LIFT, 6.5);
+            }
+        assertThat(TentacleValves.height(3, WHOLE)).isEqualTo(TentacleValves.HEIGHTS[3]);
+    }
+
+    @Test
+    void itsValvesLieOnHillsCliffsAndHollows()
+    {
+        TentacleSlump.Tops hill = (x, z) -> Math.max(0, x), cliff = (x, z) -> x >= 9 ? 30 : 0, hollow = (x, z) -> Math.max(-20, -Math.max(0, Math.abs(z) - 4));
+        for (var tops : new TentacleSlump.Tops[] { hill, cliff, hollow })
+            for (double time = 0; time < 6000; time += 25)
+                for (int valve = 0; valve < TentacleValves.HEIGHTS.length; valve++)
+                {
+                    var at = TentacleSlump.at(TentacleValves.height(valve, WHOLE), WHOLE, DOCK, time, 3, 1, TentacleSlump.over(tops));
+                    int land = tops.at((int) Math.floor(at[0] + 0.5), (int) Math.floor(at[2] + 0.5));
+                    assertThat(at[1]).isGreaterThanOrEqualTo(land + TentacleSlump.LIFT - 1e-6);
+                    if (tops != cliff)
+                        assertThat(at[1]).isLessThan(land + 14.5);
+                }
+    }
+
+    @Test
+    void theGroundItLiesOnHasNoStep()
+    {
+        var ground = TentacleSlump.over((x, z) -> x >= 9 ? 30 : 0);
+        for (double x = -20; x < 30; x += 0.1)
+            assertThat(Math.abs(ground.height(x + 0.1, 3) - ground.height(x, 3))).isLessThan(1);
     }
 
     @Test

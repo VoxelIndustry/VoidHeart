@@ -155,7 +155,7 @@ public class BreachHarvestClientTest implements FabricClientGameTest
         server.runCommand("execute positioned " + (x + 0.5) + " " + FLAT_FEET + " " + (z + 0.5) + " run voidheart invasion ribs break all");
         waitFor(context, server, 40, "Expected the tentacle loose", minecraft -> breach(minecraft, node).grip().loose());
         context.waitTicks(2);
-        expect(server.computeOnServer(minecraft -> !(minecraft.overworld().getEntity(held) instanceof net.minecraft.world.entity.Mob mob) || !HarvestLift.lifted(mob)
+        expect(server.computeOnServer(minecraft -> minecraft.overworld().getEntity(held) instanceof net.minecraft.world.entity.Mob mob && mob.isAlive() && !HarvestLift.lifted(mob)
                 && !mob.isNoGravity()), "Expected the cow let go as the harvest halted");
         UUID later = cow(server, x + OUT - 6, z + 6);
         int[] at = front(server, node);
