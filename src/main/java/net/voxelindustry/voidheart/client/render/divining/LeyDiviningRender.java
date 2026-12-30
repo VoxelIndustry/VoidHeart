@@ -1,24 +1,19 @@
 package net.voxelindustry.voidheart.client.render.divining;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import it.unimi.dsi.fastutil.floats.FloatArrayList;
-import it.unimi.dsi.fastutil.ints.IntArrayList;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.ARGB;
-import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.render.RadiantQuads;
 import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
 import net.voxelindustry.voidheart.client.render.energy.ley.LeyLook;
 import net.voxelindustry.voidheart.client.util.GameClock;
@@ -566,7 +561,7 @@ public final class LeyDiviningRender
     /**
      * A textured run from its tail to its head along the line, its texture's u from 0 at the tail to 1 at the head.
      */
-    private static void drawRun(Quads quads, PathSampler along, float tail, float head, int pieces, float half, int rgb, float alpha, Sway sway)
+    private static void drawRun(RadiantQuads quads, PathSampler along, float tail, float head, int pieces, float half, int rgb, float alpha, Sway sway)
     {
         if (head < along.startS() || tail > along.endS())
             return;
@@ -880,75 +875,12 @@ public final class LeyDiviningRender
 
     private static final class Frame
     {
-        final Quads sheath      = new Quads();
-        final Quads core        = new Quads();
-        final Quads through     = new Quads();
-        final Quads halo        = new Quads();
-        final Quads haloThrough = new Quads();
-        final Quads chevrons    = new Quads();
-        final Quads motes       = new Quads();
-    }
-
-    /**
-     * Quads gathered while collecting and written out later in the frame, when the geometry is built.
-     */
-    private static final class Quads
-    {
-        private final FloatArrayList vertices = new FloatArrayList();
-        private final IntArrayList   colors   = new IntArrayList();
-
-        void ribbon(Vector3f start, Vector3f end, Vector3f startSide, Vector3f endSide, float startHalf, float endHalf, float u0, float u1, int startColor,
-                    int endColor)
-        {
-            if (ARGB.alpha(startColor) == 0 && ARGB.alpha(endColor) == 0)
-                return;
-            vertex(start.x - startSide.x * startHalf, start.y - startSide.y * startHalf, start.z - startSide.z * startHalf, u0, 0, startColor);
-            vertex(start.x + startSide.x * startHalf, start.y + startSide.y * startHalf, start.z + startSide.z * startHalf, u0, 1, startColor);
-            vertex(end.x + endSide.x * endHalf, end.y + endSide.y * endHalf, end.z + endSide.z * endHalf, u1, 1, endColor);
-            vertex(end.x - endSide.x * endHalf, end.y - endSide.y * endHalf, end.z - endSide.z * endHalf, u1, 0, endColor);
-        }
-
-        /**
-         * A quad of four corners in order, its texture sampled at one point only, so its color comes from its vertices alone.
-         */
-        void quad(Vector3f a, Vector3f b, Vector3f c, Vector3f d, float u, float v, int colorA, int colorB, int colorC, int colorD)
-        {
-            if (ARGB.alpha(colorA) == 0 && ARGB.alpha(colorB) == 0 && ARGB.alpha(colorC) == 0 && ARGB.alpha(colorD) == 0)
-                return;
-            vertex(a.x, a.y, a.z, u, v, colorA);
-            vertex(b.x, b.y, b.z, u, v, colorB);
-            vertex(c.x, c.y, c.z, u, v, colorC);
-            vertex(d.x, d.y, d.z, u, v, colorD);
-        }
-
-        private void vertex(float x, float y, float z, float u, float v, int color)
-        {
-            vertices.add(x);
-            vertices.add(y);
-            vertices.add(z);
-            vertices.add(u);
-            vertices.add(v);
-            colors.add(color);
-        }
-
-        void submit(net.minecraft.client.renderer.SubmitNodeCollector collector, PoseStack poseStack, RenderType type)
-        {
-            if (!colors.isEmpty())
-                collector.submitCustomGeometry(poseStack, type, this::emit);
-        }
-
-        private void emit(PoseStack.Pose pose, VertexConsumer buffer)
-        {
-            for (int i = 0; i < colors.size(); i++)
-            {
-                int at = i * 5;
-                buffer.addVertex(pose, vertices.getFloat(at), vertices.getFloat(at + 1), vertices.getFloat(at + 2))
-                        .setColor(colors.getInt(i))
-                        .setUv(vertices.getFloat(at + 3), vertices.getFloat(at + 4))
-                        .setOverlay(OverlayTexture.NO_OVERLAY)
-                        .setLight(LightCoordsUtil.FULL_BRIGHT)
-                        .setNormal(pose, 0, 1, 0);
-            }
-        }
+        final RadiantQuads sheath      = new RadiantQuads();
+        final RadiantQuads core        = new RadiantQuads();
+        final RadiantQuads through     = new RadiantQuads();
+        final RadiantQuads halo        = new RadiantQuads();
+        final RadiantQuads haloThrough = new RadiantQuads();
+        final RadiantQuads chevrons    = new RadiantQuads();
+        final RadiantQuads motes       = new RadiantQuads();
     }
 }

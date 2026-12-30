@@ -490,6 +490,10 @@ public class VoidFissureClientTest implements FabricClientGameTest
         var high = scene.out().scale(-14).add(scene.along().scale(-6));
         aimFrom(context, server, fx + high.x, FLAT_FEET + 12, fz + high.z, fx, FLAT_FEET, fz, 40);
         context.takeScreenshot("fissure-width3-seep-noon");
+        server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(VoidFissureContent.FISSURE_SEED)));
+        context.waitTicks(20);
+        context.takeScreenshot("fissure-seep-ring-noon");
+        server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY));
 
         server.runCommand("time set midnight");
         context.waitTicks(30);

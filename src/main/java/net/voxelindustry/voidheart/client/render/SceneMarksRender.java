@@ -6,36 +6,40 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.render.energy.grid.FieldShellRender;
 import net.voxelindustry.voidheart.client.scene.Scene;
 import net.voxelindustry.voidheart.client.scene.SceneFrame;
 import net.voxelindustry.voidheart.client.scene.SceneView;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import org.jspecify.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
  * What a scene draws over its blocks to say what the blocks cannot: how far something reaches, what is tied to what, what runs between them.
  * <p>
- * Render types: everything is flat color through MARKER, blended and without depth writes, so a reach keeps its hue on the pale floor where a glow would wash out,
- * and blocks in front still hide it. Only the halos of arcs and pulses are GLOW, where adding light is the point. Ribbons face the stage's fixed camera, one quad
- * each, so nothing overlaps itself. Widths follow the camera's span: a line an in-world width wide would be thinner than a pixel once the stage holds forty blocks.
- * A scene shows a few reaches and a few dozen links at most, some hundreds of quads a frame.
+ * Render types: a reach is drawn as the world shows one, by {@link FieldShellRender}. The rest is flat color through MARKER, blended and without depth writes, so it
+ * keeps its hue on the pale floor where a glow would wash out, and blocks in front still hide it. Only the halos of arcs and pulses are GLOW, where adding light
+ * is the point. Ribbons face the stage's fixed camera, one quad each, so nothing overlaps itself. Widths follow the camera's span: a line an in-world width wide would be thinner than a pixel once the stage holds forty blocks.
+ * A scene shows a few reaches and a few dozen links at most, some hundreds of quads a frame, a dome adding up to 1300.
  */
 final class SceneMarksRender
 {
     // The shorter side of the stage, in the units widths are given in: a width of 1 is about a pixel of a small window
     private static final float SPAN_UNITS = 170;
 
+    /** How wide a reach's strand is, and the least it is beside the world's, so that a close view still shows it. */
     private static final float RING_WIDTH   = 1.6F;
-    private static final int   RING_ALPHA   = 210;
+    private static final float RING_LEAST   = 0.6F;
+    private static final int   RING_POINTS  = 96;
+    private static final int   RING_MOTES   = 14;
     private static final int   RING_FILL    = 26;
     private static final float RING_LIFT    = 0.04F;
-    private static final float DASH_BLOCKS  = 1;
-    private static final int   DASHES_MIN   = 10;
-    private static final int   DASH_STEPS   = 4;
     private static final int   FILL_STEPS   = 48;
-    private static final float RING_TURN    = 1600;
+    /** The fill goes under a reach's dome and strand. */
+    private static final int   FILL_ORDER   = -3;
 
     private static final float LINE_WIDTH   = 1.1F;
     private static final int   LINE_ALPHA   = 200;
@@ -80,13 +84,13 @@ final class SceneMarksRender
         var toward = new Matrix4f(view.matrix()).invert().transformDirection(new Vector3f(0, 0, 1)).normalize();
         var camera = new Vec3(toward.x, toward.y, toward.z);
 
+        if (!frame.reaches().isEmpty())
+            reaches(poseStack, collector, frame.reaches(), ScenePictureRender.toViewer(view), unit, theme, worldTime);
+
         collector.submitCustomGeometry(poseStack, VoidHeartRenderTypes.MARKER, (pose, buffer) ->
         {
             for (var shadow : shadows)
                 disc(pose, buffer, shadow[0], shadow[1] + SHADOW_LIFT, shadow[2], SHADOW_RADIUS, ARGB.color(SHADOW_ALPHA, 0));
-
-            for (var reach : frame.reaches())
-                reach(pose, buffer, reach, unit, rgb(reach.rgb(), theme), worldTime);
 
             for (var outline : frame.outlines())
                 outline(pose, buffer, outline, camera, unit, rgb(outline.rgb(), theme));
@@ -156,49 +160,50 @@ final class SceneMarksRender
     }
 
     /**
-     * Dashes that turn slowly, over a faint fill that says the reach is the whole disc and not its edge.
+     * Each reach as the world shows one, a strand of light under a dome where it has one, over a faint fill that says it is the whole disc and not its edge.
      */
-    private static void reach(PoseStack.Pose pose, VertexConsumer buffer, SceneFrame.ShownReach ring, float unit, int rgb, float worldTime)
+    private static void reaches(PoseStack poseStack, SubmitNodeCollector collector, List<SceneFrame.ShownReach> reaches, Vector3f toViewer, float unit, int theme,
+                                float worldTime)
+    {
+        var shown = reaches.stream().filter(reach -> reach.radius() >= 0.05F).toList();
+        collector.order(FILL_ORDER).submitCustomGeometry(poseStack, VoidHeartRenderTypes.MARKER, (pose, buffer) ->
+        {
+            for (var reach : shown)
+                fill(pose, buffer, reach, rgb(reach.rgb(), theme));
+        });
+
+        float width = Math.max(RING_LEAST, unit * RING_WIDTH / 2 / RadiantStrand.CORE_HALF);
+        FieldShellRender.submitStaged(poseStack, collector, shown.stream().map(reach -> field(reach, theme)).toList(), toViewer,
+                new RadiantStrand.Scale(width, RING_MOTES), worldTime);
+    }
+
+    private static FieldShellRender.Shown field(SceneFrame.ShownReach reach, int theme)
+    {
+        var center = reach.center().add(0, RING_LIFT, 0);
+        var ring = new ArrayList<@Nullable Vec3>(RING_POINTS);
+        for (int point = 0; point < RING_POINTS; point++)
+        {
+            double angle = point * Math.PI * 2 / RING_POINTS;
+            ring.add(center.add(Math.cos(angle) * reach.radius(), 0, Math.sin(angle) * reach.radius()));
+        }
+        return new FieldShellRender.Shown(center, reach.full(), reach.radius() / reach.full(), Mth.TWO_PI * reach.full(), ring, Vec3.ZERO, reach.alpha(), 0,
+                FieldShellRender.Palette.of(rgb(reach.rgb(), theme)), reach.dome());
+    }
+
+    private static void fill(PoseStack.Pose pose, VertexConsumer buffer, SceneFrame.ShownReach ring, int rgb)
     {
         float radius = ring.radius();
-        if (radius < 0.05F)
-            return;
-
         float x = (float) ring.center().x;
         float y = (float) ring.center().y + RING_LIFT;
         float z = (float) ring.center().z;
-
-        int fill = ARGB.color((int) (RING_FILL * ring.alpha()), rgb);
+        int color = ARGB.color((int) (RING_FILL * ring.alpha()), rgb);
         for (int step = 0; step < FILL_STEPS; step += 2)
         {
-            buffer.addVertex(pose, x, y, z).setColor(fill);
+            buffer.addVertex(pose, x, y, z).setColor(color);
             for (int corner = 0; corner <= 2; corner++)
             {
                 double angle = (step + corner) * Math.PI * 2 / FILL_STEPS;
-                buffer.addVertex(pose, x + (float) Math.cos(angle) * radius, y, z + (float) Math.sin(angle) * radius).setColor(fill);
-            }
-        }
-
-        float half = Math.max(0.05F, unit * RING_WIDTH / 2);
-        float inner = Math.max(0, radius - half);
-        float outer = radius + half;
-        int dashes = Math.max(DASHES_MIN, Math.round((float) (Math.PI * radius / Math.max(DASH_BLOCKS, unit * 5))));
-        double dash = Math.PI / dashes;
-        double turn = worldTime / RING_TURN * Math.PI * 2;
-        int color = ARGB.color((int) (RING_ALPHA * ring.alpha()), rgb);
-
-        for (int index = 0; index < dashes; index++)
-        {
-            for (int step = 0; step < DASH_STEPS; step++)
-            {
-                double from = turn + index * dash * 2 + dash * step / DASH_STEPS;
-                double to = turn + index * dash * 2 + dash * (step + 1) / DASH_STEPS;
-                float fromCos = (float) Math.cos(from), fromSin = (float) Math.sin(from);
-                float toCos = (float) Math.cos(to), toSin = (float) Math.sin(to);
-                buffer.addVertex(pose, x + fromCos * inner, y, z + fromSin * inner).setColor(color);
-                buffer.addVertex(pose, x + fromCos * outer, y, z + fromSin * outer).setColor(color);
-                buffer.addVertex(pose, x + toCos * outer, y, z + toSin * outer).setColor(color);
-                buffer.addVertex(pose, x + toCos * inner, y, z + toSin * inner).setColor(color);
+                buffer.addVertex(pose, x + (float) Math.cos(angle) * radius, y, z + (float) Math.sin(angle) * radius).setColor(color);
             }
         }
     }

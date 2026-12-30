@@ -103,6 +103,7 @@
     "MixinPlayerWallPassage",
     "MixinServerLevelWorldgenEntityId",
     "MixinServerPlayerGameModeColumns",
+    "MixinServerEntityVoidArmor",
     "MixinServerPlayerVoidArmor",
     "MixinServerGamePacketListenerVoidArmor",
     "MixinSlotVoidArmor",

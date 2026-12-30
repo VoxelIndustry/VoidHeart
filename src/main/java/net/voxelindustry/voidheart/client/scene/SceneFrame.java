@@ -253,9 +253,9 @@ public record SceneFrame(List<ShownBlock> blocks, List<ShownBlock> ghosts, List<
     }
 
     /**
-     * @param radius how far it has spread by now
+     * @param radius how far it has spread by now, @param full how far it will
      */
-    public record ShownReach(Vec3 center, float radius, float alpha, int rgb)
+    public record ShownReach(Vec3 center, float radius, float full, float alpha, int rgb, boolean dome)
     {
     }
 
@@ -467,7 +467,7 @@ public record SceneFrame(List<ShownBlock> blocks, List<ShownBlock> ghosts, List<
                     float since = ticks - reach.from().resolve(timeline);
                     float alpha = presence(since, reach.to().resolve(timeline) - ticks);
                     if (alpha > 0)
-                        reaches.add(new ShownReach(reach.center(), reach.radius() * ease(Math.min(1, since / REACH_TICKS)), alpha, reach.rgb()));
+                        reaches.add(new ShownReach(reach.center(), reach.radius() * ease(Math.min(1, since / REACH_TICKS)), reach.radius(), alpha, reach.rgb(), reach.dome()));
                 }
                 case Scene.Link link ->
                 {

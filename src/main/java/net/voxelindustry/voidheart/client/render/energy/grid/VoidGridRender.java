@@ -5,7 +5,6 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.ARGB;
@@ -42,15 +41,15 @@ import static net.voxelindustry.voidheart.client.render.energy.FacingStrips.stre
 import static net.voxelindustry.voidheart.client.render.energy.FacingStrips.strip;
 
 /**
- * Draws the void grid: each bundle's glow as its pylon loads, the leaping arcs between pylons, and, on demand, a pylon's field as a dashed ring on the
- * ground with threads to what it feeds. A pylon at its cap spills sparks off its crystals and its glow stutters. Everything glows additively and writes no depth, except the ring, which is blended so it keeps its hue on bright ground.
+ * Draws the void grid: each bundle's glow as its pylon loads, the leaping arcs between pylons, and, on demand, a pylon's field, by {@link FieldShellRender}, with
+ * threads to what it feeds. A pylon at its cap spills sparks off its crystals and its glow stutters. Everything here glows additively and writes no depth.
  */
 public final class VoidGridRender
 {
     // Tones sampled from the azurium bundle textures: their lightest, and their middle blue
     private static final int AZURIUM_LIGHT = 0xCCFFF2;
     private static final int AZURIUM_MID   = 0x3D7ED9;
-    // A Deep field reaching through a portal: a violet thread into the near portal, and a fainter ring around the far one
+    // A Deep field reaching through a portal: a violet thread into the near portal, and a fainter field around the far one
     private static final int   DEEP_LIGHT          = 0xBFA9E8;
     private static final int   DEEP_MID            = 0x7A4FD0;
     private static final int   DEEP_THREAD_ALPHA   = 90;
@@ -108,13 +107,6 @@ public final class VoidGridRender
     // Field
     private static final int   FADE_IN_TICKS    = 5;
     private static final int   FADE_OUT_TICKS   = 10;
-    private static final int   RING_ALPHA       = 128;
-    private static final float RING_HALF_WIDTH  = 0.07F;
-    private static final float RING_LIFT        = 0.03F;
-    private static final float RING_STEP        = 0.25F;
-    private static final float DASH_LENGTH      = 1;
-    private static final float GAP_LENGTH       = 1;
-    private static final int   RING_TURN_TICKS  = 1200;
     private static final int   RING_REBUILD_TICKS = 40;
     private static final float THREAD_HALF_WIDTH = 0.015F;
     private static final int   THREAD_ALPHA      = 55;
@@ -135,6 +127,9 @@ public final class VoidGridRender
     {
         float fade;
         float previousFade;
+        /** How far it stands out whole from the fields it overlaps, as the one looked at does. */
+        float focus;
+        float previousFocus;
         boolean shown;
         int radius;
         long builtAt = Long.MIN_VALUE;
@@ -143,6 +138,21 @@ public final class VoidGridRender
         float fade(float partialTicks)
         {
             return previousFade + (fade - previousFade) * partialTicks;
+        }
+
+        void tick(boolean shown, boolean focused)
+        {
+            this.shown = shown;
+            previousFade = fade;
+            fade = shown ? Math.min(1, fade + 1F / FADE_IN_TICKS) : Math.max(0, fade - 1F / FADE_OUT_TICKS);
+            previousFocus = focus;
+            focus = focused ? Math.min(1, focus + 1F / FADE_IN_TICKS) : Math.max(0, focus - 1F / FADE_OUT_TICKS);
+        }
+
+        FieldShellRender.Shown shown(Vec3 center, float share, FieldShellRender.Palette palette, float partialTicks)
+        {
+            return new FieldShellRender.Shown(center, radius, ring, Vec3.ZERO, fade(partialTicks) * share,
+                    previousFocus + (focus - previousFocus) * partialTicks, palette, true);
         }
     }
 
@@ -199,14 +209,12 @@ public final class VoidGridRender
             var field = shown ? FIELDS.computeIfAbsent(pos, key -> new FieldState()) : FIELDS.get(pos);
             if (field != null)
             {
-                field.shown = shown;
-                field.previousFade = field.fade;
-                field.fade = shown ? Math.min(1, field.fade + 1F / FADE_IN_TICKS) : Math.max(0, field.fade - 1F / FADE_OUT_TICKS);
+                field.tick(shown, pos.equals(looked));
                 if (field.fade > 0 && (field.radius != bundle.radius() || time - field.builtAt >= RING_REBUILD_TICKS))
                 {
                     field.radius = bundle.radius();
                     field.builtAt = time;
-                    field.ring = buildRing(level, pylon.bundlePos(), bundle.radius());
+                    field.ring = FieldShellRender.buildRing(level, Vec3.atCenterOf(pylon.bundlePos()), bundle.radius());
                 }
             }
 
@@ -259,14 +267,12 @@ public final class VoidGridRender
             var ring = shown ? FAR_RINGS.computeIfAbsent(pos.immutable(), key -> new FieldState()) : FAR_RINGS.get(pos);
             if (ring == null)
                 continue;
-            ring.shown = shown;
-            ring.previousFade = ring.fade;
-            ring.fade = shown ? Math.min(1, ring.fade + 1F / FADE_IN_TICKS) : Math.max(0, ring.fade - 1F / FADE_OUT_TICKS);
+            ring.tick(shown, false);
             if (ring.fade > 0 && radius > 0 && (ring.radius != radius || time - ring.builtAt >= RING_REBUILD_TICKS))
             {
                 ring.radius = radius;
                 ring.builtAt = time;
-                ring.ring = buildRing(level, pos, radius);
+                ring.ring = FieldShellRender.buildRing(level, Vec3.atCenterOf(pos), radius);
             }
         }
         FAR_RINGS.entrySet().removeIf(entry -> !entry.getValue().shown && entry.getValue().fade <= 0
@@ -368,20 +374,19 @@ public final class VoidGridRender
             if (pylon.rings() > 0)
                 submitRings(context, pylon, camera, GameClock.exact(levelState.gameTime, partialTicks));
 
-        context.submitNodeCollector().submitCustomGeometry(context.poseStack(), VoidHeartRenderTypes.MARKER, (pose, buffer) ->
+        var shown = new ArrayList<FieldShellRender.Shown>();
+        for (var pylon : visible)
         {
-            for (var pylon : visible)
-            {
-                var field = FIELDS.get(pylon.getBlockPos());
-                if (field != null && field.fade(partialTicks) > 0 && !field.ring.isEmpty())
-                    drawRing(pose, buffer, pylon.bundlePos(), field, field.fade(partialTicks), camera, time, AZURIUM_MID);
-            }
-            FAR_RINGS.forEach((core, ring) ->
-            {
-                if (ring.fade(partialTicks) > 0 && !ring.ring.isEmpty())
-                    drawRing(pose, buffer, core, ring, ring.fade(partialTicks) * DEEP_RING_SHARE, camera, time, DEEP_MID);
-            });
+            var field = FIELDS.get(pylon.getBlockPos());
+            if (field != null && field.fade(partialTicks) > 0 && field.radius > 0)
+                shown.add(field.shown(Vec3.atCenterOf(pylon.bundlePos()), 1, FieldShellRender.AZURIUM, partialTicks));
+        }
+        FAR_RINGS.forEach((core, ring) ->
+        {
+            if (ring.fade(partialTicks) > 0 && ring.radius > 0)
+                shown.add(ring.shown(Vec3.atCenterOf(core), DEEP_RING_SHARE, FieldShellRender.DEEP, partialTicks));
         });
+        FieldShellRender.submit(context, shown, camera, time);
     }
 
     /**
@@ -601,9 +606,6 @@ public final class VoidGridRender
     }
 
     /**
-     * Dashes lying on the ground where the field's edge meets it, drifting slowly around.
-     */
-    /**
      * A Deep field's violet thread from its bundle into each portal it reaches through, with pulses running into the portal.
      */
     private static void drawDeepThreads(PoseStack.Pose pose, VertexConsumer buffer, AzuriumPylonTile pylon, Vec3 camera, float time)
@@ -628,121 +630,6 @@ public final class VoidGridRender
                             ARGB.color(DEEP_PULSE_ALPHA, DEEP_MID));
             }
         }
-    }
-
-    private static void drawRing(PoseStack.Pose pose, VertexConsumer buffer, BlockPos bundle, FieldState field, float fade, Vec3 camera, float time, int rgb)
-    {
-        drawRing(pose, buffer, field.ring, bundle.getX() + 0.5, bundle.getZ() + 0.5, Vec3.ZERO, field.radius, fade, camera, time, rgb);
-    }
-
-    /**
-     * A field's dashed ring, built around cx and cz, drawn moved by {@code shift}, as a walking pylon's follows its wearer between rebuilds. Into
-     * {@link VoidHeartRenderTypes#MARKER}.
-     */
-    public static void drawRing(PoseStack.Pose pose, VertexConsumer buffer, List<@Nullable Vec3> ring, double cx, double cz, Vec3 shift, int radius, float fade,
-                                Vec3 camera, float time, int rgb)
-    {
-        int count = ring.size();
-        float circumference = (float) (Math.PI * 2 * radius);
-        float drift = time / RING_TURN_TICKS * circumference;
-        int color = ARGB.color((int) (RING_ALPHA * fade), rgb);
-        var eye = camera.subtract(shift);
-
-        for (int i = 0; i < count; i++)
-        {
-            var a = ring.get(i);
-            var b = ring.get((i + 1) % count);
-            if (a == null || b == null)
-                continue;
-            float along = (i + 0.5F) / count * circumference + drift;
-            if (along % (DASH_LENGTH + GAP_LENGTH) >= DASH_LENGTH)
-                continue;
-
-            var sideA = radial(a, cx, cz);
-            var sideB = radial(b, cx, cz);
-            var ra = relative(a, eye);
-            var rb = relative(b, eye);
-            buffer.addVertex(pose, ra.x - sideA.x, ra.y, ra.z - sideA.z).setColor(color);
-            buffer.addVertex(pose, ra.x + sideA.x, ra.y, ra.z + sideA.z).setColor(color);
-            buffer.addVertex(pose, rb.x + sideB.x, rb.y, rb.z + sideB.z).setColor(color);
-            buffer.addVertex(pose, rb.x - sideB.x, rb.y, rb.z - sideB.z).setColor(color);
-        }
-    }
-
-    private static Vector3f radial(Vec3 point, double cx, double cz)
-    {
-        var side = new Vector3f((float) (point.x - cx), 0, (float) (point.z - cz));
-        return side.lengthSquared() < 1.0E-6F ? new Vector3f(RING_HALF_WIDTH, 0, 0) : side.normalize().mul(RING_HALF_WIDTH);
-    }
-
-    /**
-     * Where the sphere of the field meets the ground, one point every quarter block around it; null where no ground is near.
-     */
-    private static List<@Nullable Vec3> buildRing(Level level, BlockPos bundle, int radius)
-    {
-        return buildRing(level, Vec3.atCenterOf(bundle), radius);
-    }
-
-    /** As {@link #buildRing(Level, BlockPos, int)}, around any point, such as a walking pylon's wearer. */
-    public static List<@Nullable Vec3> buildRing(Level level, Vec3 center, int radius)
-    {
-        double cx = center.x;
-        double cy = center.y;
-        double cz = center.z;
-        int steps = Math.max(16, (int) Math.ceil(Math.PI * 2 * radius / RING_STEP));
-        var ring = new ArrayList<@Nullable Vec3>(steps);
-        var cursor = new BlockPos.MutableBlockPos();
-        for (int i = 0; i < steps; i++)
-        {
-            double angle = Math.PI * 2 * i / steps;
-            double cos = Math.cos(angle);
-            double sin = Math.sin(angle);
-            double reach = radius;
-            double ground = Double.NaN;
-            for (int pass = 0; pass < 3; pass++)
-            {
-                ground = groundAt(level, cursor, cx + cos * reach, cz + sin * reach, cy, radius);
-                if (Double.isNaN(ground))
-                    break;
-                double dy = ground - cy;
-                reach = Math.sqrt(Math.max(0, (double) radius * radius - dy * dy));
-            }
-            ring.add(Double.isNaN(ground) ? null : new Vec3(cx + cos * reach, ground + RING_LIFT, cz + sin * reach));
-        }
-        return ring;
-    }
-
-    /**
-     * The top of the ground under a column: down from the bundle's height when there is air, up out of a hill when there isn't.
-     */
-    private static double groundAt(Level level, BlockPos.MutableBlockPos cursor, double x, double z, double cy, int radius)
-    {
-        int startY = (int) Math.floor(cy);
-        cursor.set(x, startY, z);
-        if (!level.isLoaded(cursor))
-            return Double.NaN;
-        if (solid(level, cursor))
-        {
-            for (int up = 1; up <= radius; up++)
-            {
-                cursor.setY(startY + up);
-                if (!solid(level, cursor))
-                    return startY + up;
-            }
-            return Double.NaN;
-        }
-        for (int down = 1; down <= radius; down++)
-        {
-            cursor.setY(startY - down);
-            if (solid(level, cursor))
-                return cursor.getY() + level.getBlockState(cursor).getCollisionShape(level, cursor).max(Direction.Axis.Y);
-        }
-        return Double.NaN;
-    }
-
-    private static boolean solid(Level level, BlockPos pos)
-    {
-        return !level.getBlockState(pos).getCollisionShape(level, pos).isEmpty();
     }
 
     ////////////

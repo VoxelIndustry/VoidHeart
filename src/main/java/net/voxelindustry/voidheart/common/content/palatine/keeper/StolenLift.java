@@ -3,6 +3,7 @@ package net.voxelindustry.voidheart.common.content.palatine.keeper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.voxelindustry.voidheart.common.content.abomination.Abomination;
@@ -121,6 +122,12 @@ public final class StolenLift
         player.onUpdateAbilities();
     }
 
+    /** Whether what carries a player is flying with them, a wearer of the Void Armor with them on their shoulder included. */
+    static boolean airborne(Entity mount)
+    {
+        return (mount instanceof Player carrier ? carrier.getAbilities().flying : mount.isFlyingVehicle()) && !mount.onGround();
+    }
+
     private static boolean fallsWithRider(LivingEntity mount)
     {
         return mount instanceof Abomination || mount instanceof KernacianScorpion;
@@ -135,7 +142,7 @@ public final class StolenLift
         if (!dropped(player) || player.isCreative() || player.isSpectator())
             return;
         ground(player);
-        if (!(player.getVehicle() instanceof LivingEntity mount) || dropped(mount) || !mount.isFlyingVehicle() || mount.onGround())
+        if (!(player.getVehicle() instanceof LivingEntity mount) || dropped(mount) || !airborne(mount))
             return;
         if (fallsWithRider(mount))
             weigh(mount, THIRDS, player.getEffect(VoidHeartEffects.STOLEN_LIFT).getDuration());
