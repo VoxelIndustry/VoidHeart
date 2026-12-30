@@ -9,6 +9,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.Block;
+import net.voxelindustry.voidheart.common.content.abomination.labour.Harvests;
 import net.voxelindustry.voidheart.common.content.glebe.herbal.Herbals;
 import net.voxelindustry.voidheart.common.content.glebe.herbal.Origin;
 import net.voxelindustry.voidheart.common.content.mycosis.EmberMyceliumBlock;
@@ -19,7 +20,10 @@ import java.util.SplittableRandom;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
-/** Cuts a scion from wild growth, a void-touched weed or a dungeon's flora, from a hedge cross or from a glebe's ripe cell, taking what it cut with it. */
+/**
+ * Cuts a scion from wild growth, a void-touched weed or a dungeon's flora, from a hedge cross or from a glebe's ripe cell, taking what it cut with it. A ripe
+ * crop it reaps and plants back.
+ */
 public class SickleItem extends LoreItem
 {
     public SickleItem(Properties properties, String... loreKeys)
@@ -50,6 +54,17 @@ public class SickleItem extends LoreItem
             if (level instanceof ServerLevel server)
             {
                 Verdures.reap(server, pos, context.getPlayer() instanceof ServerPlayer player ? player : null);
+                if (context.getPlayer() != null)
+                    context.getItemInHand().hurtAndBreak(1, context.getPlayer(), context.getHand().asEquipmentSlot());
+            }
+            return InteractionResult.SUCCESS;
+        }
+        if (Harvests.ripeCrop(state))
+        {
+            if (level instanceof ServerLevel server)
+            {
+                for (var drop : Harvests.reap(server, pos, state, context.getPlayer()))
+                    Block.popResource(server, pos, drop);
                 if (context.getPlayer() != null)
                     context.getItemInHand().hurtAndBreak(1, context.getPlayer(), context.getHand().asEquipmentSlot());
             }
