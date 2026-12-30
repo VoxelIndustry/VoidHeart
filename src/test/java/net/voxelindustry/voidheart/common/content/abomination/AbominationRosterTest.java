@@ -215,7 +215,7 @@ class AbominationRosterTest
         var home = medium(Calling.GUARDIAN);
         for (var depth : TravelAnchorRules.DEPTHS)
         {
-            roster.sight(MAKER, FrameSize.MEDIUM, BODY, new AbominationRoster.Sighting(home.design(), false, depth, BlockPos.ZERO, 0, Optional.empty(), Optional.empty()));
+            roster.sight(MAKER, FrameSize.MEDIUM, BODY, new AbominationRoster.Sighting(home.design(), false, depth, BlockPos.ZERO, 0, Optional.empty(), Optional.empty(), Optional.empty()));
             assertThat(claim(roster, Calling.LABOURER, 4, BODY2)).as(depth.toString()).isEmpty();
             assertThat(roster.placesOf(MAKER)).isEqualTo(Map.of(RosterPlace.MEDIUM, BODY));
         }
@@ -296,13 +296,13 @@ class AbominationRosterTest
     {
         var design = new AbominationDesign(FrameSize.MEDIUM, FrameForm.EARTH, BloodTier.QUICKENED, List.of(), Set.of(), calling, 7L);
         var overworld = ResourceKey.create(Registries.DIMENSION, Identifier.withDefaultNamespace("overworld"));
-        return new AbominationRoster.Sighting(design, false, overworld, BlockPos.ZERO, 0, Optional.empty(), Optional.empty());
+        return new AbominationRoster.Sighting(design, false, overworld, BlockPos.ZERO, 0, Optional.empty(), Optional.empty(), Optional.empty());
     }
 
     private static AbominationRoster.Sighting loose(int wound)
     {
         var design = new AbominationDesign(FrameSize.SMALL, FrameForm.FLESH, BloodTier.MAKER, List.of(AbominationPart.CLAWS), Set.of(), Calling.COMPANION, 7L);
         var overworld = ResourceKey.create(Registries.DIMENSION, Identifier.withDefaultNamespace("overworld"));
-        return new AbominationRoster.Sighting(design, false, overworld, new BlockPos(4, 64, -9), wound, Optional.of(OTHER), Optional.of("Grist"));
+        return new AbominationRoster.Sighting(design, false, overworld, new BlockPos(4, 64, -9), wound, Optional.of(OTHER), Optional.of("Grist"), Optional.of(1200L));
     }
 }

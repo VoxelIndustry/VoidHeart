@@ -93,12 +93,27 @@ public class BreachHarvestClientTest implements FabricClientGameTest
             // A cow on the harvested ground is lifted to the tentacle and swallowed
             double before = server.computeOnServer(minecraft -> breach(minecraft, node).mass());
             UUID cow = cow(server, x + OUT - 6, z + 6);
+            // A player's creature beside it is left alone
+            UUID kept = server.computeOnServer(minecraft ->
+            {
+                var body = net.voxelindustry.voidheart.common.content.abomination.AbominationContent.MEDIUM_ABOMINATION.create(minecraft.overworld(),
+                        net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+                body.snapTo(x + OUT - 6 + 0.5, FLAT_FEET, z + 9.5, 0, 0);
+                minecraft.overworld().addFreshEntity(body);
+                return body.getUUID();
+            });
             waitFor(context, server, 100, "Expected the cow taken up", minecraft ->
                     minecraft.overworld().getEntity(cow) instanceof net.minecraft.world.entity.Mob mob && HarvestLift.lifted(mob));
             hideGui(context, true);
             aimFrom(context, server, x + OUT + 10.5, FLAT_FEET + 3, z + 20.5, x + OUT - 20, FLAT_FEET + 20, z, 20);
             context.takeScreenshot("breach-harvest-lift");
             waitFor(context, server, 2400, "Expected the cow swallowed by the tentacle", minecraft -> minecraft.overworld().getEntity(cow) == null);
+            server.runOnServer(minecraft ->
+            {
+                expect(minecraft.overworld().getEntity(kept) instanceof net.minecraft.world.entity.Mob mob && mob.isAlive() && !HarvestLift.lifted(mob),
+                        "Expected an abomination on harvested ground left alone");
+                minecraft.overworld().getEntity(kept).discard();
+            });
             double gained = server.computeOnServer(minecraft -> breach(minecraft, node).mass()) - before;
             expect(gained >= 9.9, "Expected the swallowed cow's mass the breach's, gained " + gained);
 

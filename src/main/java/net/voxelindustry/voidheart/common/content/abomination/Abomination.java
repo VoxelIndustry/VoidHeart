@@ -106,6 +106,8 @@ import java.util.UUID;
  */
 public class Abomination extends PathfinderMob implements OwnableEntity
 {
+    private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
+
     private static final EntityDataAccessor<Integer> DATA_DESIGN  = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Long>    DATA_SEED    = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Long>    DATA_PARTS   = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.LONG);
@@ -146,6 +148,10 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     private @Nullable EntityReference<LivingEntity> maker;
     /** Fractions of health owed by regeneration, paid out a whole half heart at a time. */
     private double                                mending;
+    /** What it dies of when no blow tells, see {@link #perish}. */
+    private @Nullable Component                   perishing;
+    /** The game time it was made at, or -1 when unknown. */
+    private long                                  born = -1;
     /** Put in a jar rather than killed, so it keeps its maker's place. */
     private boolean                               jarred;
     /** A guardian's chime, by the position of its lower half. */
@@ -305,6 +311,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     {
         setDesign(design);
         this.maker = maker == null ? null : EntityReference.of(maker);
+        born = level().getGameTime();
         setHealth(getMaxHealth());
     }
 
@@ -313,6 +320,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     {
         setDesign(design);
         this.maker = EntityReference.of(maker);
+        born = level().getGameTime();
         setHealth(getMaxHealth());
     }
 
@@ -510,6 +518,12 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     {
         return entityData.get(DATA_MAKER).filter(maker -> maker.getUUID().equals(player.getUUID())).isPresent()
                || entityData.get(DATA_BORROWER).filter(borrower -> borrower.getUUID().equals(player.getUUID())).isPresent();
+    }
+
+    /** On a client, whether it is this player's, lent to them, or a mate's. */
+    public boolean sidesWith(Player player)
+    {
+        return armedBy(player) || entityData.get(DATA_MAKER).filter(maker -> Allies.allied(player, maker.getUUID())).isPresent();
     }
 
     /** Whom it follows and defends: the mate it is lent to, or else its maker, while they are in the game. */
@@ -1284,6 +1298,10 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         else if (stunGrace > 0)
             stunGrace--;
         super.tick();
+        // Ridden, the server only sees how far down its rider's client brought it and never that it flew, so every descent would add up to one deadly fall,
+        // struck once its wings fold
+        if (wingsOpen())
+            resetFallDistance();
         if (!level().isClientSide())
         {
             entityData.set(DATA_MAKER, Optional.ofNullable(maker));
@@ -1911,9 +1929,20 @@ public class Abomination extends PathfinderMob implements OwnableEntity
             spawnAtLocation(level, carried);
     }
 
+    /** Kills it for a reason no blow would tell, which its maker's covenant is told in its place. */
+    public void perish(ServerLevel level, Component cause)
+    {
+        perishing = cause;
+        kill(level);
+    }
+
     @Override
     public void die(DamageSource source)
     {
+        // Read first, as dying forgets the blows it took
+        // A dismissed one's covenant heard of it as it was dismissed
+        if (!isRemoved() && !dead && maker != null && level() instanceof ServerLevel level && !AbominationRoster.get(level.getServer()).doomed(getUUID()))
+            AbominationDeaths.lost(level, maker.getUUID(), this, perishing != null ? perishing : getCombatTracker().getDeathMessage());
         super.die(source);
         if (indweller != null && level() instanceof ServerLevel level)
             Indwelling.died(level, this);
@@ -1926,7 +1955,13 @@ public class Abomination extends PathfinderMob implements OwnableEntity
             return;
         AbominationRoster.get(level.getServer()).sight(maker.getUUID(), design.size(), getUUID(), new AbominationRoster.Sighting(design, intoJar,
                 level.dimension(), blockPosition(), Wounds.stage(getHealth(), getMaxHealth()), Optional.ofNullable(borrower),
-                Optional.ofNullable(getCustomName()).map(Component::getString)));
+                Optional.ofNullable(getCustomName()).map(Component::getString), born()));
+    }
+
+    /** The game time it was made at, empty for a body made before that was kept. */
+    public Optional<Long> born()
+    {
+        return born < 0 ? Optional.empty() : Optional.of(born);
     }
 
     @Override
@@ -1937,6 +1972,13 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         {
             // Killed with a living Perennial Seed cut of it, an earth or flesh body lies fallow, its place held to be grown back
             var roster = AbominationRoster.get(level.getServer());
+            // One unloaded as it toppled comes back dying, its death already told and its dead flag not saved
+            if (!dead && !isDeadOrDying() && roster.placeOf(maker.getUUID(), getUUID()).isPresent())
+            {
+                // Nothing but a command should ever do this, so what did is worth finding
+                LOGGER.warn("{} was removed from the world without dying, at {} in {}", this, blockPosition(), level.dimension().identifier(), new Throwable());
+                AbominationDeaths.lost(level, maker.getUUID(), this, AbominationDeaths.vanished(getDisplayName()));
+            }
             boolean fallow = reason == RemovalReason.KILLED && Perennials.regrows(design)
                              && roster.layFallow(maker.getUUID(), design.size(), getUUID(), net.voxelindustry.voidheart.common.content.abomination.jar.GlassJarItem.wholeOf(this));
             if (!fallow)
@@ -2027,6 +2069,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         if (graftPlanting >= 0)
             output.putInt("GraftPlanting", graftPlanting);
         EntityReference.store(maker, output, "Maker");
+        output.storeNullable("Born", com.mojang.serialization.Codec.LONG, born < 0 ? null : (Long) born);
         output.store("Movement", MovementStance.CODEC, movement);
         output.storeNullable("WanderCenter", BlockPos.CODEC, wanderCenter);
         output.storeNullable("Combat", CombatStance.CODEC, combat);
@@ -2045,6 +2088,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         input.read("Design", AbominationDesign.CODEC).ifPresent(this::setDesign);
         graftPlanting = input.getIntOr("GraftPlanting", -1);
         maker = EntityReference.read(input, "Maker");
+        born = input.getLongOr("Born", -1L);
         // Bodies saved before the bell kept only whether they stayed
         movement = input.read("Movement", MovementStance.CODEC).orElse(input.getBooleanOr("Staying", false) ? MovementStance.STAY : MovementStance.FOLLOW);
         wanderCenter = input.read("WanderCenter", BlockPos.CODEC).orElse(null);

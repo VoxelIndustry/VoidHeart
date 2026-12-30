@@ -327,6 +327,7 @@ public class VoidHeartClient implements ClientModInitializer
                 net.voxelindustry.voidheart.client.render.abomination.KnittingRender::new);
         net.voxelindustry.voidheart.client.abomination.SensedFoes.register();
         net.voxelindustry.voidheart.client.abomination.IndwellingClient.register();
+        net.voxelindustry.voidheart.client.abomination.CreatureHealthHud.register();
         net.voxelindustry.voidheart.client.abomination.WraithVeilClient.register();
         net.voxelindustry.voidheart.client.abomination.organ.OrganVoices.register();
         BlockEntityRenderers.register(VoidHeartTiles.SANDFALL_SOURCE, net.voxelindustry.voidheart.client.render.glassed.SandfallRender::new);
@@ -360,6 +361,11 @@ public class VoidHeartClient implements ClientModInitializer
         MenuScreens.register(VoidHeartMenus.KNOWLEDGE_REPOSITORY, ResearchScreen::new);
         MenuScreens.register(VoidHeartMenus.ARMILLARY, ArmillaryScreen::new);
         MenuScreens.register(net.voxelindustry.voidheart.common.content.abomination.AbominationContent.AMALGAMATION_ORGAN_MENU, net.voxelindustry.voidheart.client.screen.AmalgamationOrganScreen::new);
+        ClientPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.abomination.organ.KeptPayloads.Legacy.TYPE, (payload, context) ->
+        {
+            if (context.player().containerMenu instanceof net.voxelindustry.voidheart.common.content.abomination.organ.AmalgamationOrganMenu menu)
+                menu.setLegacy(payload.entries());
+        });
         ClientPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.star.nursery.StarPayloads.Told.TYPE,
                 (payload, context) -> net.voxelindustry.voidheart.client.screen.StarScreen.receive(payload));
         ClientPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.hoard.shelf.ShelfPayloads.Told.TYPE,
