@@ -4,6 +4,7 @@ import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -12,10 +13,12 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.voxelindustry.voidheart.common.content.abomination.Abomination;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationLegacy;
+import net.voxelindustry.voidheart.common.content.abomination.AbominationMemoir;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationRoster;
 import net.voxelindustry.voidheart.common.content.abomination.RosterPlace;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
@@ -93,6 +96,10 @@ public final class KeptPayloads
         var server = viewer.level().getServer();
         AbominationRoster.get(server).rename(viewer.getUUID(), place, name).ifPresent(body ->
         {
+            var clean = AbominationRoster.cleanName(name);
+            if (!clean.isEmpty())
+                AbominationRoster.get(server).remember(viewer.getUUID(), body, new AbominationMemoir.Event(AbominationMemoir.Moment.NAMED,
+                        viewer.level().getGameTime(), Optional.of(Component.literal(clean))));
             for (var level : server.getAllLevels())
                 if (level.getEntity(body) instanceof Abomination creature && creature.isAlive())
                     creature.rename(name);

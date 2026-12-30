@@ -14,6 +14,7 @@ import net.minecraft.world.level.block.Block;
 import net.voxelindustry.voidheart.common.content.abomination.Abomination;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationContent;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationDesign;
+import net.voxelindustry.voidheart.common.content.abomination.AbominationLegacy;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationPart;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationRoster;
 import net.voxelindustry.voidheart.common.content.abomination.BloodTier;
@@ -22,6 +23,7 @@ import net.voxelindustry.voidheart.common.content.abomination.Calling;
 import net.voxelindustry.voidheart.common.content.abomination.FrameForm;
 import net.voxelindustry.voidheart.common.content.abomination.FrameSize;
 import net.voxelindustry.voidheart.common.content.abomination.OrganStop;
+import net.voxelindustry.voidheart.common.content.abomination.Resurrection;
 import net.voxelindustry.voidheart.common.content.abomination.RosterPlace;
 import net.voxelindustry.voidheart.common.content.abomination.organ.AmalgamationOrganBlock;
 import net.voxelindustry.voidheart.common.content.abomination.organ.AmalgamationOrganTile;
@@ -38,8 +40,8 @@ import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
 /**
- * {@code /voidheart abomination spawn <size> <form> [parts] [stops]|list|release <size>|organ|finish}, to review the Abominations without making
- * them: {@code spawn} forms a creature for the caller, {@code organ} stands a console with one rank and its font before them, and {@code finish}
+ * {@code /voidheart abomination spawn <size> <form> [parts] [stops]|list|recreate <name>|release <size>|organ|finish}, to review the Abominations without making
+ * them: {@code spawn} forms a creature for the caller, {@code recreate} stands one they lost up again, {@code organ} stands a console with one rank and its font before them, and {@code finish}
  * closes the hymn of the nearest organ at once.
  */
 public final class AbominationCommands
@@ -61,6 +63,10 @@ public final class AbominationCommands
                                                         .executes(context -> spawn(context, StringArgumentType.getString(context, "parts"),
                                                                 StringArgumentType.getString(context, "stops"))))))))
                 .then(literal("list").executes(AbominationCommands::list))
+                .then(literal("recreate")
+                        .then(argument("name", StringArgumentType.greedyString()).suggests((context, suggestions) -> context.getSource().getPlayer() == null ? suggestions.buildFuture()
+                                        : SharedSuggestionProvider.suggest(AbominationLegacy.get(context.getSource().getServer()).names(context.getSource().getPlayer().getUUID()), suggestions))
+                                .executes(AbominationCommands::recreate)))
                 .then(literal("release")
                         .then(argument("place", StringArgumentType.word()).suggests((context, suggestions) -> SharedSuggestionProvider.suggest(names(RosterPlace.values()), suggestions))
                                 .executes(AbominationCommands::release)))
@@ -182,6 +188,28 @@ public final class AbominationCommands
             context.getSource().sendSuccess(() -> Component.literal("No creature kept"), false);
         places.forEach((place, body) -> context.getSource().sendSuccess(() -> Component.literal(place.getSerializedName() + ": " + body), false));
         return places.size();
+    }
+
+    /** Stands the last creature the caller lost by this name up again before them. */
+    private static int recreate(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var name = StringArgumentType.getString(context, "name");
+        var lost = AbominationLegacy.get(context.getSource().getServer()).named(player.getUUID(), name).orElse(null);
+        if (lost == null)
+        {
+            context.getSource().sendFailure(Component.literal("You have lost no creature named " + name));
+            return 0;
+        }
+        var look = player.getLookAngle().multiply(1, 0, 1).normalize().scale(2);
+        var result = Resurrection.raise(context.getSource().getLevel(), player.getUUID(), lost, player.position().add(look), player.getYRot() + 180);
+        switch (result)
+        {
+            case DONE -> context.getSource().sendSuccess(() -> Component.literal("Recreated " + name), true);
+            case NO_PLACE -> context.getSource().sendFailure(Component.literal("No " + lost.design().size().getSerializedName() + " place is free for " + name));
+            case BARRED -> context.getSource().sendFailure(Component.literal(name + " can't stand here"));
+        }
+        return result == Resurrection.Result.DONE ? 1 : 0;
     }
 
     private static int release(CommandContext<CommandSourceStack> context) throws CommandSyntaxException

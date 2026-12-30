@@ -81,6 +81,7 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
 import net.voxelindustry.voidheart.common.content.underway.security.SecurityMob;
 import net.voxelindustry.voidheart.common.content.mob.VoidMonster;
 import net.minecraft.world.entity.monster.Enemy;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import org.jspecify.annotations.Nullable;
 
 import java.util.HashSet;
@@ -152,6 +153,8 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     private @Nullable Component                   perishing;
     /** The game time it was made at, or -1 when unknown. */
     private long                                  born = -1;
+    /** Whether it has yet to be let loose for the first time. */
+    private boolean                               unborn;
     /** Put in a jar rather than killed, so it keeps its maker's place. */
     private boolean                               jarred;
     /** A guardian's chime, by the position of its lower half. */
@@ -312,6 +315,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         setDesign(design);
         this.maker = maker == null ? null : EntityReference.of(maker);
         born = level().getGameTime();
+        unborn = true;
         setHealth(getMaxHealth());
     }
 
@@ -321,7 +325,17 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         setDesign(design);
         this.maker = EntityReference.of(maker);
         born = level().getGameTime();
+        unborn = true;
         setHealth(getMaxHealth());
+    }
+
+    /** Gives a freshly made body the design, name and age of a creature its maker lost; what it remembers is the roster's to keep. */
+    void formAgain(AbominationLegacy.Entry lost, UUID maker)
+    {
+        formFor(lost.design(), maker);
+        born = lost.lived().map(lived -> level().getGameTime() - lived).orElse(-1L);
+        unborn = false;
+        lost.name().ifPresent(name -> setCustomName(Component.literal(name)));
     }
 
     private void setDesign(AbominationDesign design)
@@ -505,6 +519,11 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     public void lendTo(@Nullable UUID player)
     {
         borrower = player == null || player.equals(makerId()) || keepsHome() ? null : player;
+        if (borrower != null && level() instanceof ServerLevel level)
+        {
+            var name = AbominationRoster.nameOf(level.getServer(), borrower);
+            remember(AbominationMemoir.Moment.LENT, name.isEmpty() ? null : Component.literal(name));
+        }
     }
 
     /** Whether this player may tell it to stay or follow: its maker, or the mate it is lent to. */
@@ -695,6 +714,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     public void bindChime(WindChimeTile tile)
     {
         setChime(tile.getBlockPos());
+        remember(AbominationMemoir.Moment.CHIME);
         post = null;
         labour.forget();
         tile.linked();
@@ -778,6 +798,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     {
         jarred = true;
         borrower = null;
+        remember(AbominationMemoir.Moment.JARRED);
         setTarget(null);
         if (level() instanceof ServerLevel level)
             labour.stop(level);
@@ -897,6 +918,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         if (stunGrace > 0)
             return;
         stunTicks = Math.max(stunTicks, ticks);
+        remember(AbominationMemoir.Moment.STUNNED);
         entityData.set(DATA_STUNNED, true);
         navigation.stop();
     }
@@ -1268,6 +1290,8 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         {
             AbominationRoster.get(level.getServer()).takeName(getUUID());
             sight(false);
+            if (!clean.isEmpty())
+                remember(AbominationMemoir.Moment.NAMED, Component.literal(clean));
         }
     }
 
@@ -1280,11 +1304,17 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     @Override
     public void tick()
     {
+        if (unborn && !level().isClientSide())
+        {
+            unborn = false;
+            remember(AbominationMemoir.Moment.BREATH);
+        }
         if (level() instanceof ServerLevel level && tickCount % DISMISSAL_CHECK_INTERVAL == 0)
         {
             if (dieIfDismissed(level))
                 return;
             takeGivenName(level);
+            lookBack(level);
             GravenHide.show(level, this);
         }
         // Its graft works whether it thinks or not, a body held still included
@@ -1440,6 +1470,8 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     protected void addPassenger(Entity passenger)
     {
         super.addPassenger(passenger);
+        if (passenger instanceof Player)
+            remember(AbominationMemoir.Moment.RIDDEN, passenger.getName());
         navigation.stop();
         setTarget(null);
     }
@@ -1509,6 +1541,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     public void indwell(ServerPlayer player)
     {
         indweller = player.getUUID();
+        remember(AbominationMemoir.Moment.INDWELT, player.getName());
         drive = new IndwellingPayloads.Drive(0, 0, false, false, getYRot(), getXRot());
         setTarget(null);
         navigation.stop();
@@ -1746,8 +1779,16 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         float dealt = (float) (amount * taken(source));
         float before = getHealth();
         boolean hurt = super.hurtServer(level, source, dealt);
+        // A snowball lands without wounding
+        boolean wounded = hurt && getHealth() < before;
         if (hurt)
             GravenHide.hurt(level, this, source, before, getHealth());
+        if (wounded && isAlive())
+        {
+            remember(AbominationMemoir.Moment.STRUCK, source.getEntity() == null ? null : source.getEntity().getName());
+            if (getHealth() <= getMaxHealth() * AbominationBalance.BRINK_REMEMBERED)
+                remember(AbominationMemoir.Moment.BRINK);
+        }
         if (hurt)
             Grafts.struckBy(level, this);
         // Its spines prick whatever struck it in reach, never a rider, a mate or their creatures
@@ -1800,6 +1841,9 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         if (stats.killMend() > 0)
             heal((float) (getMaxHealth() * stats.killMend()));
         Grafts.killed(this);
+        remember(AbominationMemoir.Moment.KILL, entity.getName());
+        if (entity.getType().builtInRegistryHolder().is(VoidHeartTags.SHRUGS_OFF_CREATURES) || entity.getType().builtInRegistryHolder().is(VoidHeartTags.MOBS_BOSSES))
+            remember(AbominationMemoir.Moment.GREAT_KILL, entity.getName());
         return super.killedEntity(level, entity, source);
     }
 
@@ -1948,6 +1992,59 @@ public class Abomination extends PathfinderMob implements OwnableEntity
             Indwelling.died(level, this);
     }
 
+    // Memories --------------------------------------------------------------------------------------------------------
+
+    /** Keeps the first moment of each kind in its maker's roster, to be told once it is dead, see {@link AbominationMemoir}. */
+    public void remember(AbominationMemoir.Moment moment, @Nullable Component detail)
+    {
+        if (level() instanceof ServerLevel level && maker != null)
+            AbominationRoster.get(level.getServer()).remember(maker.getUUID(), getUUID(),
+                    new AbominationMemoir.Event(moment, level.getGameTime(), Optional.ofNullable(detail)));
+    }
+
+    public void remember(AbominationMemoir.Moment moment)
+    {
+        remember(moment, null);
+    }
+
+    /** Remembers what no single call tells: seeing its maker, a name tag's name, where it has come and how long it has lived. */
+    private void lookBack(ServerLevel level)
+    {
+        if (maker == null)
+            return;
+        var roster = AbominationRoster.get(level.getServer());
+        // One made before its life was kept saw its maker, and was named, long ago
+        boolean kept = roster.remembers(getUUID(), AbominationMemoir.Moment.BREATH);
+        // A name tag names it without a call of its own
+        if (kept && getCustomName() != null)
+            remember(AbominationMemoir.Moment.NAMED, Component.literal(getCustomName().getString()));
+        if (kept && !roster.remembers(getUUID(), AbominationMemoir.Moment.MAKER)
+            && getOwner() instanceof Player owner && owner.level() == level && distanceTo(owner) <= AbominationBalance.MAKER_SEEN && hasLineOfSight(owner))
+            remember(AbominationMemoir.Moment.MAKER, owner.getName());
+        var arrival = AbominationMemoir.arrival(level.dimension());
+        if (arrival != null)
+            remember(arrival);
+        if (born < 0)
+            return;
+        long age = level.getGameTime() - born;
+        if (age >= AbominationMemoir.WEARY)
+            remember(AbominationMemoir.Moment.WEARY);
+        if (age >= AbominationMemoir.OLD)
+            remember(AbominationMemoir.Moment.OLD);
+    }
+
+    /** The creatures of a player who dies before their eyes remember it. */
+    static void watchMakers()
+    {
+        ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) ->
+        {
+            if (entity instanceof Player player && player.level() instanceof ServerLevel level)
+                for (var body : level.getEntitiesOfClass(Abomination.class, player.getBoundingBox().inflate(AbominationBalance.MAKER_SEEN),
+                        body -> body.isAlive() && player.getUUID().equals(body.makerId())))
+                    body.remember(AbominationMemoir.Moment.MAKER_DIED, player.getName());
+        });
+    }
+
     /** Notes in its maker's roster where it stands, or that it went into a jar from here. */
     public void sight(boolean intoJar)
     {
@@ -2070,6 +2167,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
             output.putInt("GraftPlanting", graftPlanting);
         EntityReference.store(maker, output, "Maker");
         output.storeNullable("Born", com.mojang.serialization.Codec.LONG, born < 0 ? null : (Long) born);
+        output.putBoolean("Unborn", unborn);
         output.store("Movement", MovementStance.CODEC, movement);
         output.storeNullable("WanderCenter", BlockPos.CODEC, wanderCenter);
         output.storeNullable("Combat", CombatStance.CODEC, combat);
@@ -2089,6 +2187,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         graftPlanting = input.getIntOr("GraftPlanting", -1);
         maker = EntityReference.read(input, "Maker");
         born = input.getLongOr("Born", -1L);
+        unborn = input.getBooleanOr("Unborn", false);
         // Bodies saved before the bell kept only whether they stayed
         movement = input.read("Movement", MovementStance.CODEC).orElse(input.getBooleanOr("Staying", false) ? MovementStance.STAY : MovementStance.FOLLOW);
         wanderCenter = input.read("WanderCenter", BlockPos.CODEC).orElse(null);

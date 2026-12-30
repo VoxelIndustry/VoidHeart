@@ -74,6 +74,7 @@ public final class Perennials
             player.getInventory().removeItem(slot, 1);
         }
         int number = AbominationRoster.get(level.getServer()).cutSeed(body.getUUID());
+        body.remember(AbominationMemoir.Moment.SEED);
         var seed = new ItemStack(AbominationContent.PERENNIAL_SEED);
         seed.set(VoidHeartDataComponents.PERENNIAL_SEED, new PerennialSeed(makerId, body.getUUID(), design, number,
                 Optional.ofNullable(body.getCustomName()).map(Component::getString)));
@@ -137,6 +138,7 @@ public final class Perennials
             return false;
         level.removeBlock(pos, false);
         roster.regrown(seed.body());
+        body.remember(AbominationMemoir.Moment.REGROWN);
         if (body.makerId() != null)
         {
             AbominationLegacy.get(level.getServer()).forget(body.makerId(), seed.body());

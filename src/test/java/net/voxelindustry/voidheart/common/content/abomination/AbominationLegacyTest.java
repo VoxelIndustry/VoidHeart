@@ -109,6 +109,7 @@ class AbominationLegacyTest
     private static AbominationLegacy.Entry lost(int body)
     {
         var design = new AbominationDesign(FrameSize.SMALL, FrameForm.FLESH, BloodTier.MAKER, List.of(AbominationPart.CLAWS), Set.of(OrganStop.HASTE), Calling.COMPANION, body);
-        return new AbominationLegacy.Entry(new UUID(0, body), design, Optional.of("Grist"), Component.literal("Grist fell"), Optional.of(500L));
+        return new AbominationLegacy.Entry(new UUID(0, body), design, Optional.of("Grist"), Component.literal("Grist fell"), Optional.of(500L),
+                List.of(new AbominationMemoir.Event(AbominationMemoir.Moment.KILL, 200, Optional.of(Component.literal("Zombie")))));
     }
 }
