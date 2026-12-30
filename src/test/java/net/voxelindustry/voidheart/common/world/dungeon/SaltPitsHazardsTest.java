@@ -2,6 +2,7 @@ package net.voxelindustry.voidheart.common.world.dungeon;
 
 import net.minecraft.core.Direction;
 import net.voxelindustry.voidheart.common.world.dungeon.rooms.SaltPitsRooms;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -16,6 +17,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class SaltPitsHazardsTest
 {
+    private static final DungeonPlans PLANS = new DungeonPlans();
+
+    @AfterAll
+    static void forgetPlans()
+    {
+        PLANS.clear();
+    }
+
     private static final int SEEDS = 3;
     /** As far down its line as a cart looks for its trip, {@code OreCartTile.TRIP_SEARCH} */
     private static final int TRIP_SEARCH = 24;
@@ -54,7 +63,7 @@ class SaltPitsHazardsTest
     @MethodSource("pits")
     void firedamp_fillsOpenAirAroundItsSeep_awayFromTheEntryAndEachOther(DungeonBlueprint blueprint)
     {
-        var plan = DungeonPlan.generate(blueprint);
+        var plan = PLANS.of(blueprint);
         var grid = plan.grid();
         var entry = plan.entry();
         var taken = new HashSet<Long>();
@@ -85,7 +94,7 @@ class SaltPitsHazardsTest
     @MethodSource("pits")
     void blueLamps_onlyHangNearGas(DungeonBlueprint blueprint)
     {
-        var plan = DungeonPlan.generate(blueprint);
+        var plan = PLANS.of(blueprint);
         var grid = plan.grid();
         forEach(grid, (x, y, z) ->
         {
@@ -108,7 +117,7 @@ class SaltPitsHazardsTest
     @MethodSource("pits")
     void saltGlows_onlyAroundALampAndOnTheOpenSide(DungeonBlueprint blueprint)
     {
-        var grid = DungeonPlan.generate(blueprint).grid();
+        var grid = PLANS.of(blueprint).grid();
         forEach(grid, (x, y, z) ->
         {
             if (grid.material(x, y, z) != SALT_GLOW)
@@ -134,7 +143,7 @@ class SaltPitsHazardsTest
     @MethodSource("pits")
     void carts_waitOnAPlatformAtTheTopOfASlope_andNoneInTheEntry(DungeonBlueprint blueprint)
     {
-        var plan = DungeonPlan.generate(blueprint);
+        var plan = PLANS.of(blueprint);
         var grid = plan.grid();
         var entryRoom = plan.entryRoom();
         forEach(grid, (x, y, z) ->
@@ -163,7 +172,7 @@ class SaltPitsHazardsTest
     @MethodSource("pits")
     void stairHalls_keepTheirHeadroomInTheFinishedPlan(DungeonBlueprint blueprint)
     {
-        var plan = DungeonPlan.generate(blueprint);
+        var plan = PLANS.of(blueprint);
         var grid = plan.grid();
         for (var room : plan.rooms())
         {
@@ -195,7 +204,7 @@ class SaltPitsHazardsTest
         for (var arguments : pits().toList())
         {
             var blueprint = (DungeonBlueprint) arguments.get()[0];
-            var plan = DungeonPlan.generate(blueprint);
+            var plan = PLANS.of(blueprint);
             dungeons++;
             pockets += plan.firedamp().size();
             if (!plan.firedamp().isEmpty())
@@ -227,7 +236,7 @@ class SaltPitsHazardsTest
     @MethodSource("pits")
     void penitents_standOnTheFloorOfTheirOwnPocket(DungeonBlueprint blueprint)
     {
-        var plan = DungeonPlan.generate(blueprint);
+        var plan = PLANS.of(blueprint);
         var grid = plan.grid();
         var used = new HashSet<SaltPitsHazards.Pocket>();
         int penitents = 0;
@@ -265,7 +274,7 @@ class SaltPitsHazardsTest
         int kept = 0;
         for (var arguments : pits().toList())
         {
-            var plan = DungeonPlan.generate((DungeonBlueprint) arguments.get()[0]);
+            var plan = PLANS.of((DungeonBlueprint) arguments.get()[0]);
             if (plan.firedamp().isEmpty())
                 continue;
             withGas++;

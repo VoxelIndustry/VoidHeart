@@ -32,7 +32,7 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.waitFor;
 /**
  * A docked breach's harvest on a flat world: its front eats out from past the pools, taking a build down to harvested ground and spreading the raft over
  * water; a cow left on the harvested ground is lifted up to the tentacle and swallowed; capillary towers rise whole over an infestation; jumped out past
- * loaded land, the front eats what it skipped; and harvested ground raises corruption as deep as the harvest does. Run it alone with
+ * loaded land, the front eats what it skipped; and harvested ground raises corruption as deep as the harvest does. Its ribs broken, it halts until they stand again. Run it alone with
  * -PgameTest=BreachHarvest.
  */
 public class BreachHarvestClientTest implements FabricClientGameTest
@@ -92,12 +92,15 @@ public class BreachHarvestClientTest implements FabricClientGameTest
 
             // A cow on the harvested ground is lifted to the tentacle and swallowed
             double before = server.computeOnServer(minecraft -> breach(minecraft, node).mass());
-            UUID cow = server.computeOnServer(minecraft ->
+            UUID cow = cow(server, x + OUT - 6, z + 6);
+            // A player's creature beside it is left alone
+            UUID kept = server.computeOnServer(minecraft ->
             {
-                var spawned = EntityTypes.COW.create(minecraft.overworld(), EntitySpawnReason.COMMAND);
-                spawned.snapTo(x + OUT - 6 + 0.5, FLAT_FEET, z + 6.5, 0, 0);
-                minecraft.overworld().addFreshEntity(spawned);
-                return spawned.getUUID();
+                var body = net.voxelindustry.voidheart.common.content.abomination.AbominationContent.MEDIUM_ABOMINATION.create(minecraft.overworld(),
+                        net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+                body.snapTo(x + OUT - 6 + 0.5, FLAT_FEET, z + 9.5, 0, 0);
+                minecraft.overworld().addFreshEntity(body);
+                return body.getUUID();
             });
             waitFor(context, server, 100, "Expected the cow taken up", minecraft ->
                     minecraft.overworld().getEntity(cow) instanceof net.minecraft.world.entity.Mob mob && HarvestLift.lifted(mob));
@@ -105,6 +108,12 @@ public class BreachHarvestClientTest implements FabricClientGameTest
             aimFrom(context, server, x + OUT + 10.5, FLAT_FEET + 3, z + 20.5, x + OUT - 20, FLAT_FEET + 20, z, 20);
             context.takeScreenshot("breach-harvest-lift");
             waitFor(context, server, 2400, "Expected the cow swallowed by the tentacle", minecraft -> minecraft.overworld().getEntity(cow) == null);
+            server.runOnServer(minecraft ->
+            {
+                expect(minecraft.overworld().getEntity(kept) instanceof net.minecraft.world.entity.Mob mob && mob.isAlive() && !HarvestLift.lifted(mob),
+                        "Expected an abomination on harvested ground left alone");
+                minecraft.overworld().getEntity(kept).discard();
+            });
             double gained = server.computeOnServer(minecraft -> breach(minecraft, node).mass()) - before;
             expect(gained >= 9.9, "Expected the swallowed cow's mass the breach's, gained " + gained);
 
@@ -139,11 +148,54 @@ public class BreachHarvestClientTest implements FabricClientGameTest
             context.takeScreenshot("breach-harvest-land");
             aimFrom(context, server, x + 96.5, FLAT_FEET + 4, z + 20.5, x + 80.5, FLAT_FEET + 12, z + 0.5, 20);
             context.takeScreenshot("breach-harvest-towers");
+
+            // Last, as the ribs broken let out spreaders whose infestations move the towers
+            checkHalt(context, server, node, x, z);
         }
         finally
         {
             hideGui(context, hidden);
         }
+    }
+
+    /**
+     * Its tentacle fallen loose, the harvest halts, letting go of what it lifted and taking nothing up, and goes on from where it was once the ribs have
+     * regrown.
+     */
+    private static void checkHalt(ClientGameTestContext context, TestServerContext server, LeyNode node, int x, int z)
+    {
+        UUID held = cow(server, x + OUT - 6, z + 6);
+        waitFor(context, server, 100, "Expected a second cow taken up", minecraft ->
+                minecraft.overworld().getEntity(held) instanceof net.minecraft.world.entity.Mob mob && HarvestLift.lifted(mob));
+        server.runCommand("execute positioned " + (x + 0.5) + " " + FLAT_FEET + " " + (z + 0.5) + " run voidheart invasion ribs break all");
+        waitFor(context, server, 40, "Expected the tentacle loose", minecraft -> breach(minecraft, node).grip().loose());
+        context.waitTicks(2);
+        expect(server.computeOnServer(minecraft -> minecraft.overworld().getEntity(held) instanceof net.minecraft.world.entity.Mob mob && mob.isAlive() && !HarvestLift.lifted(mob)
+                && !mob.isNoGravity()), "Expected the cow let go as the harvest halted");
+        UUID later = cow(server, x + OUT - 6, z + 6);
+        int[] at = front(server, node);
+        context.waitTicks(200);
+        expect(java.util.Arrays.equals(at, front(server, node)), "Expected the front still while the tentacle is loose");
+        expect(server.computeOnServer(minecraft -> minecraft.overworld().getEntity(later) instanceof net.minecraft.world.entity.Mob mob && !HarvestLift.lifted(mob)),
+                "Expected nothing taken up while the tentacle is loose");
+        waitFor(context, server, 12000, "Expected the harvest to go on once the ribs have regrown", minecraft ->
+                breach(minecraft, node).isHarvesting() && (breach(minecraft, node).harvestRadius() > at[0] || breach(minecraft, node).harvestIndex() > at[1]));
+    }
+
+    private static int[] front(TestServerContext server, LeyNode node)
+    {
+        return server.computeOnServer(minecraft -> new int[] { breach(minecraft, node).harvestRadius(), breach(minecraft, node).harvestIndex() });
+    }
+
+    private static UUID cow(TestServerContext server, int x, int z)
+    {
+        return server.computeOnServer(minecraft ->
+        {
+            var spawned = EntityTypes.COW.create(minecraft.overworld(), EntitySpawnReason.COMMAND);
+            spawned.snapTo(x + 0.5, FLAT_FEET, z + 0.5, 0, 0);
+            minecraft.overworld().addFreshEntity(spawned);
+            return spawned.getUUID();
+        });
     }
 
     private static Breach breach(MinecraftServer minecraft, LeyNode node)

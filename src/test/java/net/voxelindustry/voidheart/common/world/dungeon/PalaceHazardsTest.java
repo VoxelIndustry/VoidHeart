@@ -1,6 +1,7 @@
 package net.voxelindustry.voidheart.common.world.dungeon;
 
 import net.minecraft.core.Direction;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -16,6 +17,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class PalaceHazardsTest
 {
+    private static final DungeonPlans PLANS = new DungeonPlans();
+
+    @AfterAll
+    static void forgetPlans()
+    {
+        PLANS.clear();
+    }
+
     private static final int SEEDS = 3;
 
     static Stream<Arguments> palaces()
@@ -41,7 +50,7 @@ class PalaceHazardsTest
     @MethodSource("palaces")
     void housings_hangOverOpenDoorwaysDownToTheFloor(DungeonBlueprint blueprint)
     {
-        var plan = DungeonPlan.generate(blueprint);
+        var plan = PLANS.of(blueprint);
         var grid = plan.grid();
         for (var trap : plan.traps())
         {
@@ -65,7 +74,7 @@ class PalaceHazardsTest
     @MethodSource("palaces")
     void trappedRooms_closeEveryDoorway(DungeonBlueprint blueprint)
     {
-        var plan = DungeonPlan.generate(blueprint);
+        var plan = PLANS.of(blueprint);
         for (var trap : plan.traps())
         {
             var covered = new HashSet<Long>();
@@ -90,7 +99,7 @@ class PalaceHazardsTest
     @MethodSource("palaces")
     void trapTiles_lieFlushInFloorsWellInsideTheirRoom(DungeonBlueprint blueprint)
     {
-        var plan = DungeonPlan.generate(blueprint);
+        var plan = PLANS.of(blueprint);
         var grid = plan.grid();
         var entry = plan.entry();
         for (var trap : plan.traps())
@@ -114,7 +123,7 @@ class PalaceHazardsTest
     @MethodSource("palaces")
     void trappedCoffers_standOnATileAndStayChests(DungeonBlueprint blueprint)
     {
-        var plan = DungeonPlan.generate(blueprint);
+        var plan = PLANS.of(blueprint);
         var grid = plan.grid();
         for (var chest : plan.chests())
         {
@@ -133,7 +142,7 @@ class PalaceHazardsTest
         int sentinels = 0;
         for (var arguments : palaces().toList())
         {
-            var plan = DungeonPlan.generate((DungeonBlueprint) arguments.get()[0]);
+            var plan = PLANS.of((DungeonBlueprint) arguments.get()[0]);
             traps += plan.traps().size();
             for (var chest : plan.chests())
                 coffers += plan.grid().material(chest[0], chest[1], chest[2]) == TRAPPED_CHEST ? 1 : 0;
@@ -148,7 +157,7 @@ class PalaceHazardsTest
     @MethodSource("palaces")
     void sentinels_standAgainstAWallFacingIntoTheRoom(DungeonBlueprint blueprint)
     {
-        var plan = DungeonPlan.generate(blueprint);
+        var plan = PLANS.of(blueprint);
         var grid = plan.grid();
         for (var mob : plan.mobs())
         {
@@ -172,7 +181,7 @@ class PalaceHazardsTest
     @MethodSource("palaces")
     void seneschals_standInAGatedRoomClearOfItsDoors(DungeonBlueprint blueprint)
     {
-        var plan = DungeonPlan.generate(blueprint);
+        var plan = PLANS.of(blueprint);
         var grid = plan.grid();
         var entry = plan.entry();
         for (var mob : plan.mobs())
@@ -204,7 +213,7 @@ class PalaceHazardsTest
         int kept = 0;
         for (var arguments : palaces().toList())
         {
-            var plan = DungeonPlan.generate((DungeonBlueprint) arguments.get()[0]);
+            var plan = PLANS.of((DungeonBlueprint) arguments.get()[0]);
             boolean seneschal = plan.mobs().stream().anyMatch(mob -> mob.mob() == DungeonMob.SENESCHAL);
             // It only keeps trapped rooms, so a palace without one has no seneschal
             if (plan.gatedRooms().isEmpty())

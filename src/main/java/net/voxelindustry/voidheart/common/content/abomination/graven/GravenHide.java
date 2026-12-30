@@ -18,6 +18,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.voxelindustry.voidheart.common.advancement.Milestone;
 import net.voxelindustry.voidheart.common.content.abomination.Abomination;
+import net.voxelindustry.voidheart.common.content.abomination.AbominationMemoir;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationRoster;
 import net.voxelindustry.voidheart.common.content.covenant.Covenants;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
@@ -165,6 +166,7 @@ public final class GravenHide
             return InteractionResult.FAIL;
         }
         stack.consume(1, player);
+        body.remember(AbominationMemoir.Moment.GRAVEN, RuneText.describe(rune));
         Milestone.GRAVEN_HIDE.reach(player);
         show(level, body);
         level.playSound(null, body.blockPosition(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.NEUTRAL, 1, 0.6F);

@@ -10,6 +10,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.voxelindustry.voidheart.common.content.blight.Blueprints;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
+import net.voxelindustry.voidheart.common.content.essence.RavenousCollectorTile;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.energy.creative.CreativeEnergyContent;
 import net.voxelindustry.voidheart.common.invasion.Breach;
@@ -23,6 +24,7 @@ import net.voxelindustry.voidheart.common.invasion.cannon.CannonTarget;
 import net.voxelindustry.voidheart.common.invasion.cannon.ContravoidCannonTile;
 import net.voxelindustry.voidheart.common.ley.LeyNode;
 import net.voxelindustry.voidheart.common.ley.flow.LeyTopology;
+import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 
 import static net.voxelindustry.voidheart.gametest.GameTestKit.FLAT_FEET;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.aimFrom;
@@ -84,6 +86,8 @@ public class BreachCannonClientTest implements FabricClientGameTest
             long frames = server.computeOnServer(minecraft -> BlockPos.betweenClosedStream(master.offset(-1, 0, -1), master.offset(1, 0, 1))
                     .filter(pos -> minecraft.overworld().getBlockState(pos).is(CannonContent.CANNON_FRAME)).count());
             expect(frames == 8, "Expected its frame laid round it, found " + frames);
+            for (var relay : new BlockPos[] { master.south(4), master.offset(5, 0, 4), master.offset(4, 3, -4), master.above(5), master.west(2) })
+                checkRelay(context, server, master, relay);
             server.runCommand("setblock " + (x + OUT + 4) + " " + FLAT_FEET + " " + z + " " + CreativeEnergyContent.CREATIVE_VOID_WELL.builtInRegistryHolder().key().identifier());
             // A daylight detector, a block entity the flesh grows round but never takes, so the spores the tear answers with can't cut its power
             server.runCommand("setblock " + (x + OUT + 2) + " " + FLAT_FEET + " " + z + " daylight_detector");
@@ -165,6 +169,36 @@ public class BreachCannonClientTest implements FabricClientGameTest
             context.runOnClient(minecraft -> minecraft.options.setCameraType(camera));
             hideGui(context, hidden);
         }
+    }
+
+    /**
+     * A relay beside, about or above it links to it past its own frame and brings it Contravoid from a collector.
+     */
+    private static void checkRelay(ClientGameTestContext context, TestServerContext server, BlockPos master, BlockPos relay)
+    {
+        var collector = relay.above(2);
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            level.setBlockAndUpdate(collector, VoidHeartBlocks.RAVENOUS_COLLECTOR.defaultBlockState());
+            var tile = (RavenousCollectorTile) level.getBlockEntity(collector);
+            tile.storage().attune(EssenceRegistry.CONTRAVOID);
+            tile.storage().fill(EssenceRegistry.CONTRAVOID, 200);
+            level.setBlockAndUpdate(relay, VoidHeartBlocks.RAVENOUS_RELAY.defaultBlockState());
+        });
+        int held = server.computeOnServer(minecraft -> cannon(minecraft, master).contravoid());
+        waitFor(context, server, 200, "Expected a relay at " + relay.subtract(master) + " from the cannon to feed it", minecraft -> cannon(minecraft, master).contravoid() > held);
+        if (relay.getY() == master.getY() && relay.getX() == master.getX())
+        {
+            aimFrom(context, server, master.getX() + 7.5, FLAT_FEET + 2, master.getZ() + 7.5, master.getX() + 0.5, FLAT_FEET + 0.5, master.getZ() + 2, 5);
+            context.takeScreenshot("breach-cannon-relay");
+        }
+        server.runOnServer(minecraft ->
+        {
+            minecraft.overworld().removeBlock(relay, false);
+            minecraft.overworld().removeBlock(collector, false);
+        });
+        context.waitTicks(2);
     }
 
     private static String state(TestServerContext server, BlockPos master)

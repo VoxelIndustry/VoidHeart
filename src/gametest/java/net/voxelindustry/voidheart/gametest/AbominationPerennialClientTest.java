@@ -12,6 +12,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.voxelindustry.voidheart.common.content.abomination.Abomination;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationContent;
+import net.voxelindustry.voidheart.common.content.abomination.AbominationLegacy;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationRoster;
 import net.voxelindustry.voidheart.common.content.abomination.FrameSize;
 import net.voxelindustry.voidheart.common.content.abomination.perennial.PerennialSeedItem;
@@ -133,6 +134,7 @@ public class AbominationPerennialClientTest implements FabricClientGameTest
         {
             useOn(player(minecraft), ground);
             expect(minecraft.overworld().getBlockState(ground.above()).is(AbominationContent.PERENNIAL_CABBAGE), "Expected the seed to take root once fallow");
+            expect(AbominationLegacy.get(minecraft).find(player(minecraft).getUUID(), earth).isPresent(), "Expected its death listed while it lies fallow");
         });
         waitFor(context, server, 100, "Expected the earth cabbage to grow in the noon light", minecraft -> cabbage(minecraft, ground.above()).grown() > 0);
         server.runOnServer(minecraft -> cabbage(minecraft, ground.above()).ripen());
@@ -143,6 +145,7 @@ public class AbominationPerennialClientTest implements FabricClientGameTest
             var roster = AbominationRoster.get(minecraft);
             expect(body.getHealth() == body.getMaxHealth(), "Expected it back whole, health " + body.getHealth());
             expect(body.getCustomName() != null && body.getCustomName().getString().equals("Clod"), "Expected it to keep its name");
+            expect(AbominationLegacy.get(minecraft).find(player(minecraft).getUUID(), earth).isEmpty(), "Expected it off the list of the lost once grown back");
             expect(!roster.isFallow(earth) && !roster.hasSeed(earth), "Expected its seed spent and it no longer fallow");
             expect(roster.keptBy(player(minecraft).getUUID(), FrameSize.MEDIUM).filter(earth::equals).isPresent(), "Expected it to keep its place");
             expect(minecraft.overworld().getBlockState(ground.above()).isAir(), "Expected the cabbage gone once open");

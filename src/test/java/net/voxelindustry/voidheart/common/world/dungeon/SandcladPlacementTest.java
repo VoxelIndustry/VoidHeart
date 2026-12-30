@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.world.dungeon;
 
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -13,6 +14,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class SandcladPlacementTest
 {
+    private static final DungeonPlans PLANS = new DungeonPlans();
+
+    @AfterAll
+    static void forgetPlans()
+    {
+        PLANS.clear();
+    }
+
     private static final int SEEDS = 8;
 
     static Stream<Arguments> wastes()
@@ -36,7 +45,7 @@ class SandcladPlacementTest
     @MethodSource("wastes")
     void sandclads_standOnFirmGround_withTheirHeightOverThem_awayFromTheEntry(DungeonBlueprint blueprint)
     {
-        var plan = DungeonPlan.generate(blueprint);
+        var plan = PLANS.of(blueprint);
         var grid = plan.grid();
         var entry = plan.entry();
         int count = 0;
@@ -72,7 +81,7 @@ class SandcladPlacementTest
         int wastes = 0, kept = 0, sandy = 0, total = 0;
         for (var arguments : wastes().toList())
         {
-            var plan = DungeonPlan.generate((DungeonBlueprint) arguments.get()[0]);
+            var plan = PLANS.of((DungeonBlueprint) arguments.get()[0]);
             var grid = plan.grid();
             wastes++;
             boolean any = false;

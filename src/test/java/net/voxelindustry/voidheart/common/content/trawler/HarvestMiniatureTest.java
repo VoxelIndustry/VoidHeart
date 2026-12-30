@@ -3,11 +3,14 @@ package net.voxelindustry.voidheart.common.content.trawler;
 import net.minecraft.nbt.NbtOps;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonBlueprint;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonPlan;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -15,6 +18,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 class HarvestMiniatureTest
 {
     private static final int VOXELS = HarvestMiniature.SIDE * HarvestMiniature.SIDE * HarvestMiniature.SIDE;
+
+    private static final Map<DungeonBlueprint, DungeonPlan> PLANS = new ConcurrentHashMap<>();
+
+    @AfterAll
+    static void forgetPlans()
+    {
+        PLANS.clear();
+    }
+
+    private static DungeonPlan plan(DungeonBlueprint blueprint)
+    {
+        return PLANS.computeIfAbsent(blueprint, DungeonPlan::generate);
+    }
 
     static Stream<Arguments> dungeons()
     {
@@ -26,7 +42,7 @@ class HarvestMiniatureTest
     @MethodSource("dungeons")
     void everyDungeon_standsAndGoesEvenly(DungeonBlueprint blueprint)
     {
-        var miniature = HarvestMiniature.of(DungeonPlan.generate(blueprint));
+        var miniature = HarvestMiniature.of(plan(blueprint));
         var perRank = new int[HarvestMiniature.RANKS + 1];
         int standing = 0;
         for (int voxel = 0; voxel < VOXELS; voxel++)
@@ -53,7 +69,7 @@ class HarvestMiniatureTest
     @MethodSource("dungeons")
     void voxels_goInTheOrderOfTheHaul(DungeonBlueprint blueprint)
     {
-        var plan = DungeonPlan.generate(blueprint);
+        var plan = plan(blueprint);
         var miniature = HarvestMiniature.of(plan);
         var tear = HaulTear.of(plan, AnchorSite.of(plan));
         int scale = blueprint.size().edge() / HarvestMiniature.SIDE;

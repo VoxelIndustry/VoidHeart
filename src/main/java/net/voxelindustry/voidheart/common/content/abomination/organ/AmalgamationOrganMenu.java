@@ -1,6 +1,7 @@
 package net.voxelindustry.voidheart.common.content.abomination.organ;
 
 import lombok.Getter;
+import lombok.Setter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
@@ -16,6 +17,8 @@ import net.voxelindustry.voidheart.common.content.abomination.Abomination;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationContent;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationDesign;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationPart;
+import net.voxelindustry.voidheart.common.content.abomination.AbominationDeaths;
+import net.voxelindustry.voidheart.common.content.abomination.AbominationLegacy;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationRoster;
 import net.voxelindustry.voidheart.common.content.abomination.BodyShape;
 import net.voxelindustry.voidheart.common.content.abomination.Calling;
@@ -65,12 +68,29 @@ public class AmalgamationOrganMenu extends AbstractContainerMenu
     /** The places the viewer may fill; none on the server. */
     @Getter
     private final Set<RosterPlace>             open;
-    /** Whether the client shows the roster over the organ's slots, which then neither draw nor take clicks. */
-    private boolean                            rosterShown;
+    /** The creatures the viewer has lost, newest first; none on the server. */
+    @Getter
+    @Setter
+    private List<AbominationLegacy.Entry>      legacy;
+    /** What the client shows where the organ's slots are, which neither draw nor take clicks under a list. */
+    @Getter
+    @Setter
+    private Page                               page = Page.MAKING;
+
+    public enum Page
+    {
+        MAKING,
+        /** The creatures the viewer keeps. */
+        KEPT,
+        /** Those they have lost. */
+        LEGACY,
+        /** The life of one of the lost, over the whole panel, the viewer's own slots included. */
+        LIFE
+    }
 
     public AmalgamationOrganMenu(int containerId, Inventory inventory, BlockPos pos)
     {
-        this(containerId, inventory, new OrganOpening(pos, List.of(), Set.of()));
+        this(containerId, inventory, new OrganOpening(pos, List.of(), Set.of(), List.of()));
     }
 
     public AmalgamationOrganMenu(int containerId, Inventory inventory, OrganOpening opening)
@@ -79,6 +99,7 @@ public class AmalgamationOrganMenu extends AbstractContainerMenu
         this.pos = opening.pos();
         this.kept = new ArrayList<>(opening.kept());
         this.open = opening.open();
+        this.legacy = opening.legacy();
         var level = inventory.player.level();
         var tile = !level.isClientSide() && level.getBlockEntity(pos) instanceof AmalgamationOrganTile found ? found : null;
         this.organ = tile != null ? tile : new SimpleContainer(SLOTS);
@@ -125,7 +146,7 @@ public class AmalgamationOrganMenu extends AbstractContainerMenu
             @Override
             public boolean isActive()
             {
-                return !rosterShown;
+                return makingShown();
             }
 
             @Override
@@ -154,7 +175,7 @@ public class AmalgamationOrganMenu extends AbstractContainerMenu
                 @Override
                 public boolean isActive()
                 {
-                    return !rosterShown && (reagent < reagentSlots() || hasItem());
+                    return makingShown() && (reagent < reagentSlots() || hasItem());
                 }
             });
         }
@@ -182,27 +203,51 @@ public class AmalgamationOrganMenu extends AbstractContainerMenu
             @Override
             public boolean isActive()
             {
-                return !rosterShown;
+                return makingShown();
             }
         });
 
         for (int row = 0; row < 3; row++)
             for (int column = 0; column < 9; column++)
-                addSlot(new Slot(inventory, column + row * 9 + 9, INVENTORY_X + column * SLOT, INVENTORY_Y + row * SLOT));
+                addSlot(new PackSlot(inventory, column + row * 9 + 9, INVENTORY_X + column * SLOT, INVENTORY_Y + row * SLOT));
         for (int column = 0; column < 9; column++)
-            addSlot(new Slot(inventory, column, INVENTORY_X + column * SLOT, INVENTORY_Y + 3 * SLOT + HOTBAR_GAP));
+            addSlot(new PackSlot(inventory, column, INVENTORY_X + column * SLOT, INVENTORY_Y + 3 * SLOT + HOTBAR_GAP));
 
         addDataSlots(data);
     }
 
-    public boolean rosterShown()
+    private final class PackSlot extends Slot
     {
-        return rosterShown;
+        private PackSlot(Container container, int index, int x, int y)
+        {
+            super(container, index, x, y);
+        }
+
+        @Override
+        public boolean isActive()
+        {
+            return !lifeShown();
+        }
     }
 
-    public void showRoster(boolean shown)
+    public boolean lifeShown()
     {
-        rosterShown = shown;
+        return page == Page.LIFE;
+    }
+
+    public boolean rosterShown()
+    {
+        return page == Page.KEPT;
+    }
+
+    public boolean legacyShown()
+    {
+        return page == Page.LEGACY;
+    }
+
+    public boolean makingShown()
+    {
+        return page == Page.MAKING;
     }
 
     /** Shows a new name on a creature's line of the roster, as the server gives it; a line with no sighting has nowhere to show it. */
@@ -387,12 +432,33 @@ public class AmalgamationOrganMenu extends AbstractContainerMenu
         return true;
     }
 
+    /** Lays a design in the organ again from what the viewer carries, see {@link AmalgamationOrganTile#layAgain}. */
+    void layAgain(ServerPlayer viewer, AbominationDesign design)
+    {
+        if (organ instanceof AmalgamationOrganTile tile)
+            tile.layAgain(viewer, design);
+    }
+
     /** Frees one of the viewer's places and ends its creature: now if it is loaded anywhere, else the moment it or its jar is found. */
     private static void dismiss(ServerPlayer viewer, RosterPlace place)
     {
         var server = viewer.level().getServer();
-        AbominationRoster.get(server).dismiss(viewer.getUUID(), place).ifPresent(body ->
+        var roster = AbominationRoster.get(server);
+        // Told now, wherever its body is; one lying fallow already died, as did one still toppling or unloaded as it did, whose loss is listed
+        boolean alive = roster.keptBy(viewer.getUUID(), place)
+                .filter(body -> !roster.isFallow(body) && AbominationLegacy.get(server).find(viewer.getUUID(), body).isEmpty()).isPresent();
+        var seen = roster.keptBy(viewer.getUUID(), place).flatMap(roster::lastSeen);
+        roster.keptBy(viewer.getUUID(), place).ifPresent(body ->
         {
+            // Told before its place is freed, which forgets what it remembers
+            if (alive)
+            {
+                var name = seen.flatMap(AbominationRoster.Sighting::name);
+                var cause = AbominationDeaths.dismissed(AbominationDeaths.called(place.size(), name.orElse("")));
+                seen.ifPresentOrElse(last -> AbominationDeaths.lost(server, viewer.getUUID(), body, last.design(), name, last.born(), cause),
+                        () -> AbominationDeaths.announce(server, viewer.getUUID(), cause));
+            }
+            roster.dismiss(viewer.getUUID(), place);
             for (var level : server.getAllLevels())
                 if (level.getEntity(body) instanceof Abomination creature)
                     creature.dieIfDismissed(level);

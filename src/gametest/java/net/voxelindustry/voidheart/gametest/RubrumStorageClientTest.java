@@ -274,6 +274,16 @@ public class RubrumStorageClientTest implements FabricClientGameTest
         var from = look.add(new Vec3(face.getUnitVec3i()).scale(1.6)).add(new Vec3(side.getUnitVec3i()).scale(1.6));
         aimFrom(context, server, from.x, Math.max(FLAT_FEET, from.y - 1.6), from.z, look.x, look.y, look.z, 5);
         context.takeScreenshot("rubrum-construct-bud-shard");
+        // The shard grows from a sprout over the first half
+        for (var percent : new int[]{1, 25})
+        {
+            var expected = percent / 50F;
+            server.runCommand("execute positioned " + SMALL.getX() + " " + SMALL.getY() + " " + SMALL.getZ() + " run voidheart energy construct bud " + percent);
+            context.waitFor(minecraft -> minecraft.level.getBlockEntity(SMALL) instanceof RubrumConstructTile tile
+                    && Math.abs(tile.budding().growth() - expected) < 0.07F);
+            context.waitTicks(2);
+            context.takeScreenshot("rubrum-construct-bud-" + percent);
+        }
         context.getInput().pressKey(InputConstants.KEY_F1);
 
         var storedBefore = server.computeOnServer(minecraft -> new long[]{minecraft.overworld().getGameTime(), storedAt(minecraft, SMALL)});

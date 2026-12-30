@@ -154,8 +154,7 @@ public final class BreachRibs
         level.playSound(null, pos, SoundEvents.WARDEN_HURT, SoundSource.HOSTILE, 0.5F, 0.4F + level.getRandom().nextFloat() * 0.2F);
 
         answer(level, breach, pos, player);
-        if (siege.harm(hit.rib(), damage, health(level, breach, hit.rib())))
-            collapse(level, breach, hit.rib());
+        harm(level, breach, hit.rib(), damage, health(level, breach, hit.rib()));
     }
 
     /**
@@ -176,7 +175,17 @@ public final class BreachRibs
                         0.1);
             level.playSound(null, at, SoundType.BONE_BLOCK.getHitSound(), SoundSource.BLOCKS, 1.2F, 0.5F);
         }
-        if (siege.harm(rib, damage, InvasionBalance.RIB_HEALTH))
+        harm(level, breach, rib, damage, InvasionBalance.RIB_HEALTH);
+    }
+
+    /**
+     * Harms a rib and shows what it has left, bringing it down at its last.
+     */
+    private static void harm(ServerLevel level, Breach breach, int rib, float damage, float health)
+    {
+        boolean falls = breach.siege().harm(rib, damage, health);
+        RibBars.show(level, breach, rib, falls ? 0 : 1 - breach.siege().harm(rib) / health);
+        if (falls)
             collapse(level, breach, rib);
     }
 
@@ -261,7 +270,7 @@ public final class BreachRibs
         level.playSound(null, core, SoundType.BONE_BLOCK.getBreakSound(), SoundSource.HOSTILE, 3F, 0.5F);
         level.playSound(null, core, SoundEvents.WARDEN_DEATH, SoundSource.HOSTILE, 2F, 0.6F);
         if (whole && BreachClosing.allDown(breach.ribs(), siege.brokenMask()))
-            BreachWarnings.tellNear(level, core, BreachWarnings.BARED_KEY);
+            BreachWarnings.tellNear(level, core, breach.holdsSkyTearOpen() ? BreachWarnings.BARED_SKY_KEY : BreachWarnings.BARED_KEY);
     }
 
     private static boolean heldByOther(Breach breach, int fallen, RibPlan.Block block)

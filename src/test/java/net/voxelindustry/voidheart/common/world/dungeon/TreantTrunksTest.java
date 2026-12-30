@@ -1,6 +1,7 @@
 package net.voxelindustry.voidheart.common.world.dungeon;
 
 import net.minecraft.core.Direction;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -13,6 +14,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class TreantTrunksTest
 {
+    private static final DungeonPlans PLANS = new DungeonPlans();
+
+    @AfterAll
+    static void forgetPlans()
+    {
+        PLANS.clear();
+    }
+
     private static final int SEEDS = 4;
 
     static Stream<Arguments> forests()
@@ -52,7 +61,7 @@ class TreantTrunksTest
     @MethodSource("forests")
     void trunks_standOnGroundWithTheirTreantInTheFoot(DungeonBlueprint blueprint)
     {
-        var plan = DungeonPlan.generate(blueprint);
+        var plan = PLANS.of(blueprint);
         var grid = plan.grid();
         assertThat(plan.treants().size()).isLessThanOrEqualTo(DungeonMobTable.treants(blueprint.theme(), blueprint.size(), blueprint.difficulty()));
 
@@ -72,7 +81,7 @@ class TreantTrunksTest
     @MethodSource("forests")
     void trunks_leaveTheirTreantAWayOut(DungeonBlueprint blueprint)
     {
-        var plan = DungeonPlan.generate(blueprint);
+        var plan = PLANS.of(blueprint);
         var grid = plan.grid();
         for (var trunk : plan.treants())
         {
@@ -124,7 +133,7 @@ class TreantTrunksTest
     @Test
     void forests_holdTreants()
     {
-        int total = forests().mapToInt(arguments -> DungeonPlan.generate((DungeonBlueprint) arguments.get()[0]).treants().size()).sum();
+        int total = forests().mapToInt(arguments -> PLANS.of((DungeonBlueprint) arguments.get()[0]).treants().size()).sum();
         assertThat(total).isGreaterThan((int) forests().count());
     }
 

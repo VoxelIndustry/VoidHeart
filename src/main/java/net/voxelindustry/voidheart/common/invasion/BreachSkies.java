@@ -25,12 +25,12 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 /**
  * Tells every client in the overworld where each formed breach stands and how far it has come toward the harvest, whether or not its chunks are
  * loaded there: what it draws over a breach's region, its overcast, sky tear and tentacle, is seen from far beyond them. With them, the nexus of every
- * infestation whose breach gathers, where the artery the client runs pulses along starts. Sent whole on joining, changing level or respawning, and to
+ * infestation whose breach gathers, where the artery the client runs pulses along starts, and the land the swarm lives over. Sent whole on joining, changing level or respawning, and to
  * everyone in the overworld whenever any of it changes.
  */
 public final class BreachSkies
 {
-    private static Sync sent = new Sync(List.of(), List.of());
+    private static Sync sent = Sync.NONE;
 
     private BreachSkies()
     {
@@ -45,8 +45,10 @@ public final class BreachSkies
      * @param dockY       where it docks, the top of the spire's crown, or the core's height before it has a spire
      * @param severedAt   when its tentacle was torn loose, or {@link Long#MIN_VALUE}
      * @param tearBeam    how many ticks of a cannon's beam its sky tear has taken, closed at {@link InvasionBalance#TEAR_CLOSE_TICKS}
+     * @param grip        whether the spire holds its docked tip or it swings loose
      */
-    public record Sky(long node, int x, int y, int z, HarvestStage stage, long descentFrom, boolean docked, int dockY, long severedAt, int tearBeam)
+    public record Sky(long node, int x, int y, int z, HarvestStage stage, long descentFrom, boolean docked, int dockY, long severedAt, int tearBeam,
+                      TentacleGrip grip)
     {
         public static final StreamCodec<RegistryFriendlyByteBuf, Sky> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_LONG, Sky::node,
@@ -59,16 +61,20 @@ public final class BreachSkies
                 ByteBufCodecs.VAR_INT, Sky::dockY,
                 ByteBufCodecs.LONG, Sky::severedAt,
                 ByteBufCodecs.VAR_INT, Sky::tearBeam,
+                TentacleGrip.STREAM_CODEC, Sky::grip,
                 Sky::new);
     }
 
-    public record Sync(List<Sky> skies, List<BlockPos> arteries) implements CustomPacketPayload
+    public record Sync(List<Sky> skies, List<BlockPos> arteries, List<Swarm.Host> hosts) implements CustomPacketPayload
     {
+        static final Sync NONE = new Sync(List.of(), List.of(), List.of());
+
         public static final Type<Sync> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "breach_skies"));
 
         public static final StreamCodec<RegistryFriendlyByteBuf, Sync> STREAM_CODEC = StreamCodec.composite(
                 Sky.STREAM_CODEC.apply(ByteBufCodecs.list()), Sync::skies,
                 BlockPos.STREAM_CODEC.apply(ByteBufCodecs.list()), Sync::arteries,
+                Swarm.Host.STREAM_CODEC.apply(ByteBufCodecs.list()), Sync::hosts,
                 Sync::new);
 
         @Override
@@ -84,7 +90,7 @@ public final class BreachSkies
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> send(handler.getPlayer()));
         ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, origin, destination) -> send(player));
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> send(newPlayer));
-        ServerLifecycleEvents.SERVER_STOPPED.register(server -> sent = new Sync(List.of(), List.of()));
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> sent = Sync.NONE);
     }
 
     /**
@@ -99,7 +105,7 @@ public final class BreachSkies
         for (var breach : state.all())
             if (breach.isFormed())
                 skies.add(new Sky(breach.node(), breach.x(), breach.y(), breach.z(), breach.stage(), breach.descentFrom(), breach.isDocked(),
-                        breach.y() + SpirePlan.crownTop(BreachShapes.spire(breach)) + 1, breach.severedAt(), breach.tearBeam()));
+                        breach.y() + SpirePlan.crownTop(BreachShapes.spire(breach)) + 1, breach.severedAt(), breach.tearBeam(), breach.grip()));
         skies.sort(Comparator.comparingLong(Sky::node));
         return List.copyOf(skies);
     }
@@ -125,7 +131,7 @@ public final class BreachSkies
 
     private static Sync sync(ServerLevel level)
     {
-        return new Sync(skies(level), arteries(level));
+        return new Sync(skies(level), arteries(level), Swarm.hosts(level));
     }
 
     /**
@@ -153,6 +159,6 @@ public final class BreachSkies
     private static void send(ServerPlayer player)
     {
         var level = player.level();
-        ServerPlayNetworking.send(player, level.dimension() == Level.OVERWORLD ? sync(level) : new Sync(List.of(), List.of()));
+        ServerPlayNetworking.send(player, level.dimension() == Level.OVERWORLD ? sync(level) : Sync.NONE);
     }
 }

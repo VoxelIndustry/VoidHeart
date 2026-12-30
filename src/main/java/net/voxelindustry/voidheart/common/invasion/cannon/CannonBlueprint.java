@@ -9,6 +9,7 @@ import net.voxelindustry.voidheart.common.content.blight.Blueprints;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.invasion.BreachState;
 import net.voxelindustry.voidheart.common.invasion.InvasionBalance;
+import net.voxelindustry.voidheart.common.util.VoidVoice;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
@@ -51,7 +52,7 @@ public final class CannonBlueprint
                 if (dx * dx + dz * dz > reach * reach)
                     continue;
                 if (BlessedContraptionItem.learn(player, Blueprints.CONTRAVOID_CANNON))
-                    player.sendOverlayMessage(Component.translatable(MODID + ".contravoid_cannon.learned"));
+                    VoidVoice.sendUrgent(player, Component.translatable(MODID + ".contravoid_cannon.learned"));
                 break;
             }
         }

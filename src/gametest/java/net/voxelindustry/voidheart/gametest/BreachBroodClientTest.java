@@ -434,10 +434,16 @@ public class BreachBroodClientTest implements FabricClientGameTest
             turtle.snapTo(water.getX() + 0.5, water.getY() - 1, water.getZ() + 2.5, 0, 0);
             turtle.setNoAi(true);
             level.addFreshEntity(turtle);
-            return new int[] { cod.getId(), turtle.getId() };
+            var body = net.voxelindustry.voidheart.common.content.abomination.AbominationContent.MEDIUM_ABOMINATION.create(level, EntitySpawnReason.COMMAND);
+            body.snapTo(water.getX() + 0.5, water.getY() - 1, water.getZ() - 2.5, 0, 0);
+            body.setNoAi(true);
+            level.addFreshEntity(body);
+            return new int[] { cod.getId(), turtle.getId(), body.getId() };
         });
         int lampreys = server.computeOnServer(minecraft -> minecraft.overworld().getEntitiesOfClass(Lamprey.class, new AABB(nexus).inflate(InvasionBalance.NEXUS_RADIUS)).size());
         waitFor(context, server, 300, "A cod swimming over the buoy's ground should dissolve", minecraft -> minecraft.overworld().getEntity(ids[0]) == null);
+        waitFor(context, server, 100, "An abomination over the buoy's ground should dissolve a little at a time rather than turn", minecraft ->
+                minecraft.overworld().getEntity(ids[2]) instanceof net.minecraft.world.entity.LivingEntity body && body.isAlive() && body.getHealth() < body.getMaxHealth());
         waitFor(context, server, 600, "A turtle swimming over the buoy's ground should turn into a lamprey", minecraft -> minecraft.overworld().getEntity(ids[1]) == null
                 && minecraft.overworld().getEntitiesOfClass(Lamprey.class, new AABB(nexus).inflate(InvasionBalance.NEXUS_RADIUS)).size() > lampreys);
     }

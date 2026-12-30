@@ -54,6 +54,8 @@ public class RavenousRelayProvider implements IServerDataProvider<BlockAccessor>
      */
     private static @Nullable String idleReason(RavenousRelayTile relay)
     {
+        if (relay.isBoundToBreach(core -> core.isHeldBySky() && core.isPaid()) && !feedsContravoidElsewhere(relay))
+            return "sky_tear";
         boolean blocked = relay.blockedLinks() > 0;
         var level = relay.getLevel();
         if (relay.linkedCollectors().isEmpty() && relay.linkedRelays().isEmpty())
@@ -72,6 +74,16 @@ public class RavenousRelayProvider implements IServerDataProvider<BlockAccessor>
                 return "collectors_empty";
         }
         return blocked ? "blocked" : null;
+    }
+
+    /**
+     * Whether anything else it links, such as the cannon that shuts the sky tear, still wants Contravoid, so a paid breach isn't what it waits on.
+     */
+    private static boolean feedsContravoidElsewhere(RavenousRelayTile relay)
+    {
+        var level = relay.getLevel();
+        return relay.linkedReceivers().stream().anyMatch(pos -> level.isLoaded(pos) && EssenceReceivers.at(level, pos) instanceof IEssenceReceiver receiver
+                && !receiver.isStore() && receiver.spaceFor(EssenceRegistry.CONTRAVOID) > 0);
     }
 
     /**

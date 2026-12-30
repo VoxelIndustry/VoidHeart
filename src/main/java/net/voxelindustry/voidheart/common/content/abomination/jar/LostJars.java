@@ -5,6 +5,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.voxelindustry.voidheart.common.content.abomination.AbominationDeaths;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationRoster;
 
 /**
@@ -64,6 +65,11 @@ public final class LostJars
         if (jarred == null)
             return;
         var roster = AbominationRoster.get(level.getServer());
+        // A copy of a jar whose creature is already gone tells nothing
+        if (roster.placeOf(jarred.maker(), jarred.body()).isPresent() && !roster.isFallow(jarred.body()))
+            AbominationDeaths.lost(level.getServer(), jarred.maker(), jarred.body(), jarred.design(), jarred.name(),
+                    roster.lastSeen(jarred.body()).flatMap(AbominationRoster.Sighting::born),
+                    AbominationDeaths.jarLost(AbominationDeaths.called(jarred.design().size(), jarred.name().orElse(""))));
         boolean fallow = !jarred.saved().isEmpty() && net.voxelindustry.voidheart.common.content.abomination.Perennials.regrows(jarred.design())
                          && roster.layFallow(jarred.maker(), jarred.design().size(), jarred.body(), jarred.saved());
         if (!fallow)

@@ -461,6 +461,13 @@ public final class AbominationBalance
     public static final double GRAFT_SPORE_LEAST    = 3;
     public static final double GRAFT_SPORE_MOST     = 5;
 
+    // Memories --------------------------------------------------------------------------------------------------------------------------------------
+
+    /** The share of its health a creature remembers having been down to. */
+    public static final float  BRINK_REMEMBERED     = 0.15F;
+    /** How near its maker must be for it to take a look at them. */
+    public static final double MAKER_SEEN           = 16;
+
     // Perennial creatures ---------------------------------------------------------------------------------------------------------------------------
 
     /** Fed ticks a Perennial Cabbage takes to grow a body back, by its size. */

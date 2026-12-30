@@ -80,7 +80,7 @@ public final class ImpureReincarnation
         burst(level, body, at, height);
         // Spent to save its player, it never grows back
         AbominationRoster.get(level.getServer()).witherSeed(body.getUUID());
-        body.kill(level);
+        body.perish(level, AbominationDeaths.gaveItsBody(body.getDisplayName(), player.getDisplayName()));
 
         player.setDeltaMovement(Vec3.ZERO);
         // A creature lower than its player fits where they don't

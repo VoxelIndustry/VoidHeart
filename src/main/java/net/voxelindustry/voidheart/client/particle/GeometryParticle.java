@@ -28,7 +28,7 @@ public abstract class GeometryParticle extends Particle
 
     protected static final RenderType TRANSLUCENT = RenderTypes.entityTranslucent(TextureAtlas.LOCATION_PARTICLES);
     /**
-     * Ignores the world light and face shading, for particles that glow in the dark.
+     * Ignores the world light, for particles that glow in the dark, but still shades each face, a quad's back apart from its front.
      */
     protected static final RenderType EMISSIVE    = RenderTypes.entityTranslucentEmissive(TextureAtlas.LOCATION_PARTICLES);
 

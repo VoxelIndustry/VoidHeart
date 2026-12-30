@@ -2,6 +2,7 @@ package net.voxelindustry.voidheart.common.world.dungeon;
 
 import net.voxelindustry.voidheart.common.content.forest.TideClock;
 import net.voxelindustry.voidheart.common.content.forest.TideFlood;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -20,6 +21,14 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class ForestHazardsTest
 {
+    private static final DungeonPlans PLANS = new DungeonPlans();
+
+    @AfterAll
+    static void forgetPlans()
+    {
+        PLANS.clear();
+    }
+
     static Stream<Arguments> forests()
     {
         var all = new ArrayList<Arguments>();
@@ -38,7 +47,7 @@ class ForestHazardsTest
     @MethodSource("forests")
     void everySpring_floodsItsPoolOverSolidGround(DungeonBlueprint blueprint)
     {
-        var plan = DungeonPlan.generate(blueprint);
+        var plan = PLANS.of(blueprint);
         var grid = plan.grid();
         int[] entry = plan.entry();
         for (var spring : plan.tideSprings())
@@ -71,7 +80,7 @@ class ForestHazardsTest
     @MethodSource("forests")
     void everySnare_hangsOverAWalkableGap(DungeonBlueprint blueprint)
     {
-        var plan = DungeonPlan.generate(blueprint);
+        var plan = PLANS.of(blueprint);
         var grid = plan.grid();
         for (var snare : plan.snareRoots())
         {

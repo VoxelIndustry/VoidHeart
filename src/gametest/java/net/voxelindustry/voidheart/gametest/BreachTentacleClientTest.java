@@ -83,6 +83,13 @@ public class BreachTentacleClientTest implements FabricClientGameTest
             view(context, server, x, z, dockY, "breach-tentacle-searching");
             aimFrom(context, server, x + 0.5, FLAT_FEET + 4, z + 30.5, x + 0.5, dockY + 10, z + 0.5, 5);
             context.takeScreenshot("breach-tentacle-searching-near");
+            // Midway through its search its fingers spread widest, seen from under and level with it
+            long into = server.computeOnServer(minecraft -> minecraft.overworld().getGameTime() - breach(minecraft, node).descentFrom()) - TentacleDescent.LOWER_TICKS;
+            skip(context, server, (int) Math.max(0, (TentacleDescent.SEARCH_TICKS / 2 - into) / 20));
+            aimFrom(context, server, x + 0.5, dockY - 4, z + 18.5, x + 0.5, dockY + 9, z + 0.5, 5);
+            context.takeScreenshot("breach-tentacle-fingers");
+            aimFrom(context, server, x + 14.5, dockY + 14, z + 10.5, x + 0.5, dockY + 16, z + 0.5, 5);
+            context.takeScreenshot("breach-tentacle-close");
 
             skip(context, server, TentacleDescent.SEARCH_TICKS / 20 + TentacleDescent.DOCK_TICKS / 20 + 1);
             waitFor(context, server, 100, "Expected the tentacle to dock", minecraft -> breach(minecraft, node).isDocked());

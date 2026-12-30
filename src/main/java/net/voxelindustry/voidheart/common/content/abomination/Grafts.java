@@ -190,6 +190,7 @@ public final class Grafts
             if (!bottle.isEmpty())
                 bottle.consume(1, player);
             body.setGraftRipe(false);
+            body.remember(AbominationMemoir.Moment.PICKED);
             if (!player.getInventory().add(given))
                 player.spawnAtLocation((ServerLevel) player.level(), given);
             body.playSound(yield == Allele.FRUIT ? net.minecraft.sounds.SoundEvents.SWEET_BERRY_BUSH_PICK_BERRIES : net.minecraft.sounds.SoundEvents.BOTTLE_FILL, 1, 1);

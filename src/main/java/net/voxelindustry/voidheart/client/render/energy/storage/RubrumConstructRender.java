@@ -27,7 +27,6 @@ import net.voxelindustry.voidheart.common.energy.storage.ConstructFrameBlock;
 import net.voxelindustry.voidheart.common.energy.storage.ConstructLayout;
 import net.voxelindustry.voidheart.common.energy.storage.ConstructLayout.Size;
 import net.voxelindustry.voidheart.common.energy.storage.FrameGeometry;
-import net.voxelindustry.voidheart.common.energy.storage.RubrumBudding;
 import net.voxelindustry.voidheart.common.energy.storage.RubrumConstructTile;
 import net.voxelindustry.voidheart.common.energy.storage.RubrumContent;
 import net.voxelindustry.voidheart.common.energy.storage.SocketBundle;
@@ -44,7 +43,7 @@ import java.util.List;
  * moves, the bud growing on its frame, and the ghosts of the frame blocks a loose core still lacks.
  * <p>
  * Bundles and the bud shard are block quads in the cutout layer, so they write depth like the blocks around them.
- * Veins, the inset, the speck and the arcs are additive {@link VoidHeartRenderTypes#GLOW}, which writes no depth and
+ * Veins, the inset and the arcs are additive {@link VoidHeartRenderTypes#GLOW}, which writes no depth and
  * blends the same in any order; the flat ones sit a hair off the faces they light so they never fight them.
  * At worst, a large construct with every socket full redraws about 300 bundle quads and a few dozen glow quads a
  * frame, from quads cached per block state.
@@ -86,8 +85,9 @@ public class RubrumConstructRender implements BlockEntityRenderer<RubrumConstruc
     /** How far toward the core the tip of a bundle in a socket reaches. */
     private static final float BUNDLE_TIP      = 0.25F;
 
-    private static final float SPECK_HALF = 1 / 16F;
-    private static final float SHARD_SCALE = 0.55F;
+    /** Size of the bud's shard as it sprouts and once grown, against a small bundle. */
+    private static final float SPROUT_SCALE = 0.15F;
+    private static final float SHARD_SCALE  = 0.55F;
 
     private static final int GHOST_COLOR    = ARGB.color(150, 255, 255, 255);
     private static final int CONFLICT_COLOR = ARGB.color(170, 255, 60, 60);
@@ -112,7 +112,8 @@ public class RubrumConstructRender implements BlockEntityRenderer<RubrumConstruc
         public final List<BundleDraw> bundles = new ArrayList<>();
         public @Nullable BlockPos budOffset;
         public Direction        budFace = Direction.NORTH;
-        public RubrumBudding.Stage budStage = RubrumBudding.Stage.NONE;
+        /** How far its shard has grown, 0 with no bud. */
+        public float            budGrowth;
         public int              budLight;
         public final List<GhostDraw> ghosts = new ArrayList<>();
         /** Light in the middle of each face, by direction, for its brace. */
@@ -163,7 +164,7 @@ public class RubrumConstructRender implements BlockEntityRenderer<RubrumConstruc
         }
 
         var bud = tile.budPos();
-        state.budStage = tile.budding().stage();
+        state.budGrowth = tile.budding().growth();
         state.budOffset = state.formed && bud != null ? bud.subtract(tile.getBlockPos()) : null;
         state.budFace = tile.budFace();
         state.budLight = bud != null ? LightCoordsUtil.getLightCoords(level, bud) : 0;
@@ -200,7 +201,6 @@ public class RubrumConstructRender implements BlockEntityRenderer<RubrumConstruc
         {
             veins(state, pose, buffer);
             inset(state, pose, buffer);
-            speck(state, pose, buffer);
             arcs(state, pose, buffer, cameraOffset);
         });
     }
@@ -254,7 +254,7 @@ public class RubrumConstructRender implements BlockEntityRenderer<RubrumConstruc
 
     private static void submitBudShard(State state, PoseStack poseStack, SubmitNodeCollector collector)
     {
-        if (state.budOffset == null || state.budStage == RubrumBudding.Stage.NONE || state.budStage == RubrumBudding.Stage.SPECK)
+        if (state.budOffset == null || state.budGrowth <= 0)
             return;
 
         var instance = new QuadInstance();
@@ -267,7 +267,8 @@ public class RubrumConstructRender implements BlockEntityRenderer<RubrumConstruc
         var anchor = faceCenter(state.budOffset, state.budFace.getOpposite());
         poseStack.pushPose();
         poseStack.translate(anchor.x, anchor.y, anchor.z);
-        poseStack.scale(SHARD_SCALE, SHARD_SCALE, SHARD_SCALE);
+        var scale = Mth.lerp(state.budGrowth, SPROUT_SCALE, SHARD_SCALE);
+        poseStack.scale(scale, scale, scale);
         // The model's own attachment point, at the middle of its face against the frame
         poseStack.translate(-(0.5F - state.budFace.getStepX() * 0.5F), -(0.5F - state.budFace.getStepY() * 0.5F), -(0.5F - state.budFace.getStepZ() * 0.5F));
         collector.submitCustomGeometry(poseStack, RenderTypes.cutoutMovingBlock(), (pose, buffer) ->
@@ -284,17 +285,6 @@ public class RubrumConstructRender implements BlockEntityRenderer<RubrumConstruc
     private static Vec3 faceCenter(BlockPos offset, Direction face)
     {
         return Vec3.atCenterOf(offset).add(new Vec3(face.getUnitVec3i()).scale(0.5));
-    }
-
-    private static void speck(State state, PoseStack.Pose pose, VertexConsumer buffer)
-    {
-        if (state.budOffset == null || state.budStage != RubrumBudding.Stage.SPECK)
-            return;
-        var center = faceCenter(state.budOffset, state.budFace.getOpposite()).add(new Vec3(state.budFace.getUnitVec3i()).scale(SPECK_HALF));
-        var pulse = 0.8F + 0.2F * Mth.sin(state.time * 0.15F);
-        var color = ARGB.color(Math.round(230 * pulse), RUBRUM_GLOW);
-        for (var face : Direction.values())
-            glowFace(pose, buffer, face, (float) center.x, (float) center.y, (float) center.z, SPECK_HALF, SPECK_HALF, color);
     }
 
     //

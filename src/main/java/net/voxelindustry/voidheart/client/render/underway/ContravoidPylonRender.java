@@ -52,11 +52,16 @@ public class ContravoidPylonRender implements BlockEntityRenderer<ContravoidPylo
     private static final float LEGS_SHARE   = 0.25F;
     private static final float CRYSTAL_WIDTH  = 3.4F;
     private static final float CRYSTAL_HEIGHT = 14;
-    private static final float CRYSTAL_LOW    = -4;
+    /** Folded, the crystal and its shards stay under the glass of the sleeve's collar, 10 up, with only its tip through it. */
+    private static final float CRYSTAL_LOW    = -5.5F;
+    /** The crystal is cut off here while it is down, inside the foot, so that it never hangs under the block. */
+    private static final float CRYSTAL_FLOOR  = 0.5F;
     private static final float CRYSTAL_HIGH   = 9;
     private static final float SHARD_WIDTH    = 1.6F;
     private static final float SHARD_HEIGHT   = 6;
     private static final float SHARD_TILT     = 0.35F;
+    /** The share of the crystal's climb at which its shards clear the collar and start to lean out. */
+    private static final float SHARDS_CLEAR   = 0.45F;
 
     private static final int   HUM_COLOR   = 0xB88BF0;
     private static final int   HUM_ALPHA   = 70;
@@ -135,19 +140,23 @@ public class ContravoidPylonRender implements BlockEntityRenderer<ContravoidPylo
             collector.submitCustomGeometry(poseStack, LEG, (pose, buffer) ->
             {
                 float w = LEG_WIDTH / 32;
-                box(pose, buffer, light, -w, -LEG_LENGTH / 16, -w, w, 0, w);
+                // Ends inside its pad, so the two never share a face
+                box(pose, buffer, light, -w, -(LEG_LENGTH - PAD_HEIGHT / 2) / 16, -w, w, 0, w);
                 float pad = PAD_WIDTH / 32;
                 box(pose, buffer, light, -pad, -LEG_LENGTH / 16, -pad, pad, -(LEG_LENGTH - PAD_HEIGHT) / 16, pad);
             });
             poseStack.popPose();
         }
 
-        float base = Mth.lerp(ease(state.rise), CRYSTAL_LOW, CRYSTAL_HIGH) / 16;
+        float climb = ease(state.rise);
+        float base = Mth.lerp(climb, CRYSTAL_LOW, CRYSTAL_HIGH) / 16;
+        float bottom = Math.max(base, CRYSTAL_FLOOR / 16);
+        float tilt = SHARD_TILT * smooth(SHARDS_CLEAR, 1, climb);
         float half = CRYSTAL_WIDTH / 32;
         float top = base + CRYSTAL_HEIGHT / 16;
         collector.submitCustomGeometry(poseStack, CRYSTAL, (pose, buffer) ->
         {
-            box(pose, buffer, light, 0.5F - half, base, 0.5F - half, 0.5F + half, top, 0.5F + half);
+            box(pose, buffer, light, 0.5F - half, bottom, 0.5F - half, 0.5F + half, top, 0.5F + half);
             box(pose, buffer, light, 0.5F - half / 2, top - 0.01F, 0.5F - half / 2, 0.5F + half / 2, top + 2.5F / 16, 0.5F + half / 2);
         });
         for (int shard = 0; shard < 2; shard++)
@@ -155,7 +164,7 @@ public class ContravoidPylonRender implements BlockEntityRenderer<ContravoidPylo
             poseStack.pushPose();
             poseStack.translate(0.5F, top - 5F / 16, 0.5F);
             poseStack.rotate(Axis.YP.rotation(shard * Mth.PI + 0.6F));
-            poseStack.rotate(Axis.ZP.rotation(-SHARD_TILT));
+            poseStack.rotate(Axis.ZP.rotation(-tilt));
             collector.submitCustomGeometry(poseStack, CRYSTAL, (pose, buffer) ->
             {
                 float s = SHARD_WIDTH / 32;

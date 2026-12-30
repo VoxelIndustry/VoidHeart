@@ -1,40 +1,36 @@
 package net.voxelindustry.voidheart.common.invasion;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Random;
-
 /**
- * The tentacle a calling breach lowers, as a chain of chunky segments from its root in the sky tear to its tip, seeded from the breach so every client
- * builds the same one: each a block-edged cube of the rapture's meat, a little wider or narrower and set a little off the line than the last, tapering
- * from the root to the tip, with bone spurs jutting from some and knots swelling others. And how it sways: in two slow waves out of step, more toward the
- * tip while it hangs free, only in its middle once its tip is docked, and probing round in circles while it searches. Pure, so it is unit tested.
+ * The tentacle a calling breach lowers, seeded from the breach so every client and the server hold the same one: how wide it is anywhere along it,
+ * swelling and thinning gently as it tapers from its root in the sky tear to its tip, and how the cords of muscle it is made of wind round one another.
+ * And how it sways: in two slow waves out of step, more toward the tip while it hangs free, only in its middle once its tip is docked, and probing round
+ * in circles while it searches. How it lies once the spire that held it has fallen is {@link TentacleSlump}'s. Pure, so it is unit tested.
  * <p>
- * Along it, s runs from 0 at its root to 1 at its tip.
+ * Along it, s runs from 0 at its root to 1 at its tip. What belongs to its flesh, its swells and its cords' winding, goes by how far up from its tip it
+ * is, in blocks, so that it comes down with it as it lowers.
  */
 public final class TentacleShape
 {
-    public static final int   SEGMENTS    = 64;
     public static final float ROOT_WIDTH  = 14;
     public static final float TIP_WIDTH   = 4;
     // Where it leaves the tear it flares: this much wider at the root, the flare fading over this share of its length
     public static final float FLARE      = 1.5F;
     private static final float FLARE_SPAN = 0.1F;
-    // Above the tear it reaches on up the gullet as its throat: this many segments, each this long, narrowing toward the depths to this share of the
-    // flare's width
-    public static final int   THROAT_SEGMENTS = 16;
-    public static final float THROAT_STEP     = 3;
-    public static final float THROAT_NARROW   = 0.35F;
-    // How much a segment's width and place stray, in its width's share and blocks
-    private static final float WIDTH_JITTER = 0.14F;
-    private static final float SET_OFF      = 0.6F;
-    // The chance a segment juts a spur, swells into a knot, and how many sprites of meat there are
-    private static final float SPUR_CHANCE  = 0.3F;
-    private static final float KNOT_CHANCE  = 0.12F;
-    private static final float KNOT_SWELL   = 1.25F;
-    public static final int    MEAT_SPRITES = 8;
-    public static final int    SPUR_SPRITES = 4;
-    public static final int    KNOT_SPRITES = 2;
+    // Above the tear it reaches on up the gullet as its throat: this far, in blocks, narrowing toward the depths to this share of the flare's width
+    public static final float THROAT        = 48;
+    public static final float THROAT_NARROW = 0.35F;
+    // How much its width swells and thins, as a share of it, and how far apart its swells are, in blocks
+    public static final float SWELL       = 0.13F;
+    private static final float SWELL_EVERY = 9;
+    // The cords it is made of: how many, how thick each is as a share of the whole's half width, how much one strays from that and over what length,
+    // how many blocks they take to wind once round, and how far they stray from an even winding, in radians
+    public static final int    CORDS       = 5;
+    public static final float  CORD_HALF   = 0.46F;
+    public static final float  CORD_STRAY  = 0.14F;
+    private static final float CORD_EVERY  = 13;
+    private static final float WINDS_IN    = 80;
+    private static final float WIND_STRAY  = 0.45F;
+    private static final float WIND_EVERY  = 21;
     // Swaying: how far at most, hanging free and docked, the two waves' rates in radians a tick and how many fit down its length, and the search's
     // circles, how wide and how fast
     public static final float SWAY_FREE    = 6;
@@ -46,62 +42,61 @@ public final class TentacleShape
     public static final float SEARCH_RADIUS = 3;
     private static final float SEARCH_RATE  = 0.09F;
 
-    /**
-     * A segment of it.
-     *
-     * @param width   its width across, in blocks
-     * @param offX    how far it sits off the line, in blocks
-     * @param sprite  which sprite of meat it wears, or of knot for a knot
-     * @param spur    which way a spur juts from it, as a quarter turn from 0 to 3, or -1 for none
-     * @param spurSprite which spur sprite
-     */
-    public record Segment(float width, float offX, float offZ, int sprite, boolean knot, int spur, int spurSprite)
-    {
-    }
-
     private TentacleShape()
     {
     }
 
-    public static List<Segment> segments(long seed)
+    /**
+     * How wide it is across, in blocks.
+     *
+     * @param up     how far up from its tip, in blocks, past {@code length} for its throat over the tear
+     * @param length how much of it hangs out of the tear now
+     * @param whole  how much does once it is docked
+     */
+    public static float width(double up, double length, double whole, long seed)
     {
-        var random = new Random(seed * 0x5DEECE66DL + 11);
-        var segments = new ArrayList<Segment>(SEGMENTS);
-        for (int index = 0; index < SEGMENTS; index++)
-        {
-            float s = index / (SEGMENTS - 1F);
-            float width = ROOT_WIDTH + (TIP_WIDTH - ROOT_WIDTH) * s;
-            width *= 1 + FLARE * (float) Math.exp(-s / FLARE_SPAN);
-            width *= 1 + (random.nextFloat() * 2 - 1) * WIDTH_JITTER;
-            boolean knot = random.nextFloat() < KNOT_CHANCE;
-            if (knot)
-                width *= KNOT_SWELL;
-            float offX = (random.nextFloat() * 2 - 1) * SET_OFF, offZ = (random.nextFloat() * 2 - 1) * SET_OFF;
-            int sprite = knot ? random.nextInt(KNOT_SPRITES) : random.nextInt(MEAT_SPRITES);
-            int spur = random.nextFloat() < SPUR_CHANCE ? random.nextInt(4) : -1;
-            segments.add(new Segment(width, offX, offZ, sprite, knot, spur, random.nextInt(SPUR_SPRITES)));
-        }
-        return segments;
+        double hung = Math.min(up, length);
+        double width = TIP_WIDTH + (ROOT_WIDTH - TIP_WIDTH) * Math.clamp(hung / whole, 0, 1);
+        width *= 1 + FLARE * Math.exp(-(length - hung) / whole / FLARE_SPAN);
+        if (up > length)
+            width *= 1 + (THROAT_NARROW - 1) * Math.min(1, (up - length) / THROAT);
+        return (float) (width * (1 + SWELL * stray(up / SWELL_EVERY, seed, 0)));
     }
 
     /**
-     * Its throat, from the tear's mouth up into the gullet's depths, where it comes from: never seen to end, it narrows away from the flare at the mouth
-     * and is drawn darker the deeper it goes. It neither sways nor spurs.
+     * How thick one of its cords is there, as a share of the whole's half width.
      */
-    public static List<Segment> throat(long seed)
+    public static float cordHalf(int cord, double up, long seed)
     {
-        var random = new Random(seed * 0x5DEECE66DL + 23);
-        var throat = new ArrayList<Segment>(THROAT_SEGMENTS);
-        float mouth = ROOT_WIDTH * (1 + FLARE);
-        for (int index = 0; index < THROAT_SEGMENTS; index++)
-        {
-            float depth = index / (THROAT_SEGMENTS - 1F);
-            float width = mouth * (1 + (THROAT_NARROW - 1) * depth) * (1 + (random.nextFloat() * 2 - 1) * WIDTH_JITTER);
-            float offX = (random.nextFloat() * 2 - 1) * SET_OFF, offZ = (random.nextFloat() * 2 - 1) * SET_OFF;
-            boolean knot = random.nextFloat() < KNOT_CHANCE;
-            throat.add(new Segment(width, offX, offZ, knot ? random.nextInt(KNOT_SPRITES) : random.nextInt(MEAT_SPRITES), knot, -1, 0));
-        }
-        return throat;
+        return CORD_HALF * (1 + CORD_STRAY * stray(up / CORD_EVERY, seed, 1 + cord));
+    }
+
+    /**
+     * How far round it one of its cords lies there, in radians.
+     */
+    public static double cordAngle(int cord, double up, long seed)
+    {
+        return Math.PI * 2 * (cord / (double) CORDS + up / WINDS_IN) + WIND_STRAY * stray(up / WIND_EVERY, seed, 1 + CORDS);
+    }
+
+    /**
+     * A smooth wander between -1 and 1, one of several a seed gives.
+     */
+    static float stray(double at, long seed, int which)
+    {
+        long cell = (long) Math.floor(at);
+        double into = at - cell;
+        into = into * into * (3 - 2 * into);
+        return (float) (knot(cell, seed, which) * (1 - into) + knot(cell + 1, seed, which) * into);
+    }
+
+    private static double knot(long cell, long seed, int which)
+    {
+        long hash = seed * 0x9E3779B97F4A7C15L + cell * 0xC2B2AE3D27D4EB4FL + which * 0x165667B19E3779F9L;
+        hash = (hash ^ hash >>> 30) * 0xBF58476D1CE4E5B9L;
+        hash = (hash ^ hash >>> 27) * 0x94D049BB133111EBL;
+        hash ^= hash >>> 31;
+        return (hash >>> 11) / (double) (1L << 53) * 2 - 1;
     }
 
     /**

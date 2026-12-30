@@ -10,6 +10,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.voxelindustry.voidheart.common.content.abomination.organ.KeptPayloads;
 import net.voxelindustry.voidheart.common.content.abomination.perennial.PerennialSeed;
 import net.voxelindustry.voidheart.common.content.covenant.Allies;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
@@ -73,6 +74,7 @@ public final class Perennials
             player.getInventory().removeItem(slot, 1);
         }
         int number = AbominationRoster.get(level.getServer()).cutSeed(body.getUUID());
+        body.remember(AbominationMemoir.Moment.SEED);
         var seed = new ItemStack(AbominationContent.PERENNIAL_SEED);
         seed.set(VoidHeartDataComponents.PERENNIAL_SEED, new PerennialSeed(makerId, body.getUUID(), design, number,
                 Optional.ofNullable(body.getCustomName()).map(Component::getString)));
@@ -136,6 +138,12 @@ public final class Perennials
             return false;
         level.removeBlock(pos, false);
         roster.regrown(seed.body());
+        body.remember(AbominationMemoir.Moment.REGROWN);
+        if (body.makerId() != null)
+        {
+            AbominationLegacy.get(level.getServer()).forget(body.makerId(), seed.body());
+            KeptPayloads.refreshLegacy(level.getServer(), body.makerId());
+        }
         body.settle(level);
         level.playSound(null, pos, SoundEvents.CHORUS_FLOWER_GROW, SoundSource.BLOCKS, 1, 0.6F);
         level.playSound(null, pos, SoundEvents.SLIME_SQUISH, SoundSource.NEUTRAL, 1, 0.6F);

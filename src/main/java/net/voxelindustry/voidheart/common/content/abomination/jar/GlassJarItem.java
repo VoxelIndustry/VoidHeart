@@ -248,7 +248,10 @@ public class GlassJarItem extends Item
         if (!level.addFreshEntity(body))
             return Release.BLOCKED;
         if (held.isEmpty())
+        {
             roster.claim(jarred.maker(), size, jarred.design().calling(), open, body.getUUID());
+            body.sight(false);
+        }
         body.settle(level);
         level.playSound(null, where.x, where.y, where.z, SoundEvents.BOTTLE_EMPTY, SoundSource.PLAYERS, 1, 0.6F);
         level.playSound(null, where.x, where.y, where.z, SoundEvents.SLIME_SQUISH, SoundSource.NEUTRAL, 0.8F, 0.6F);
