@@ -83,7 +83,9 @@ public class AmalgamationOrganMenu extends AbstractContainerMenu
         /** The creatures the viewer keeps. */
         KEPT,
         /** Those they have lost. */
-        LEGACY
+        LEGACY,
+        /** The life of one of the lost, over the whole panel, the viewer's own slots included. */
+        LIFE
     }
 
     public AmalgamationOrganMenu(int containerId, Inventory inventory, BlockPos pos)
@@ -207,11 +209,30 @@ public class AmalgamationOrganMenu extends AbstractContainerMenu
 
         for (int row = 0; row < 3; row++)
             for (int column = 0; column < 9; column++)
-                addSlot(new Slot(inventory, column + row * 9 + 9, INVENTORY_X + column * SLOT, INVENTORY_Y + row * SLOT));
+                addSlot(new PackSlot(inventory, column + row * 9 + 9, INVENTORY_X + column * SLOT, INVENTORY_Y + row * SLOT));
         for (int column = 0; column < 9; column++)
-            addSlot(new Slot(inventory, column, INVENTORY_X + column * SLOT, INVENTORY_Y + 3 * SLOT + HOTBAR_GAP));
+            addSlot(new PackSlot(inventory, column, INVENTORY_X + column * SLOT, INVENTORY_Y + 3 * SLOT + HOTBAR_GAP));
 
         addDataSlots(data);
+    }
+
+    private final class PackSlot extends Slot
+    {
+        private PackSlot(Container container, int index, int x, int y)
+        {
+            super(container, index, x, y);
+        }
+
+        @Override
+        public boolean isActive()
+        {
+            return !lifeShown();
+        }
+    }
+
+    public boolean lifeShown()
+    {
+        return page == Page.LIFE;
     }
 
     public boolean rosterShown()
@@ -427,8 +448,9 @@ public class AmalgamationOrganMenu extends AbstractContainerMenu
         boolean alive = roster.keptBy(viewer.getUUID(), place)
                 .filter(body -> !roster.isFallow(body) && AbominationLegacy.get(server).find(viewer.getUUID(), body).isEmpty()).isPresent();
         var seen = roster.keptBy(viewer.getUUID(), place).flatMap(roster::lastSeen);
-        roster.dismiss(viewer.getUUID(), place).ifPresent(body ->
+        roster.keptBy(viewer.getUUID(), place).ifPresent(body ->
         {
+            // Told before its place is freed, which forgets what it remembers
             if (alive)
             {
                 var name = seen.flatMap(AbominationRoster.Sighting::name);
@@ -436,6 +458,7 @@ public class AmalgamationOrganMenu extends AbstractContainerMenu
                 seen.ifPresentOrElse(last -> AbominationDeaths.lost(server, viewer.getUUID(), body, last.design(), name, last.born(), cause),
                         () -> AbominationDeaths.announce(server, viewer.getUUID(), cause));
             }
+            roster.dismiss(viewer.getUUID(), place);
             for (var level : server.getAllLevels())
                 if (level.getEntity(body) instanceof Abomination creature)
                     creature.dieIfDismissed(level);

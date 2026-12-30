@@ -1,6 +1,7 @@
 package net.voxelindustry.voidheart.common.content.abomination;
 
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.voxelindustry.voidheart.common.content.abomination.organ.KeptPayloads;
@@ -33,7 +34,10 @@ public final class AbominationDeaths
     public static void lost(MinecraftServer server, UUID maker, UUID body, AbominationDesign design, Optional<String> name, Optional<Long> born, Component cause)
     {
         long now = server.overworld().getGameTime();
-        AbominationLegacy.get(server).record(maker, new AbominationLegacy.Entry(body, design, name.filter(given -> !given.isBlank()), cause, born.map(at -> Math.max(0, now - at))));
+        // Its place, and all it remembers with it, is only freed once its loss is told
+        var life = AbominationRoster.get(server).lifeOf(body).stream().map(event -> event.since(born.orElse(0L))).toList();
+        AbominationLegacy.get(server).record(maker, new AbominationLegacy.Entry(body, design, name.filter(given -> !given.isBlank()), cause,
+                born.map(at -> Math.max(0, now - at)), life));
         KeptPayloads.refreshLegacy(server, maker);
         announce(server, maker, cause);
     }
@@ -56,6 +60,21 @@ public final class AbominationDeaths
             else
                 player.sendSystemMessage(Component.translatable(KEY + "mates", makerName, cause));
         }
+    }
+
+    /** How a life ended by the cause told of it. */
+    static AbominationMemoir.Moment endOf(Component cause)
+    {
+        if (!(cause.getContents() instanceof TranslatableContents contents))
+            return AbominationMemoir.Moment.SLAIN;
+        return switch (contents.getKey())
+        {
+            case KEY + "reincarnation" -> AbominationMemoir.Moment.SPENT;
+            case KEY + "dismissed" -> AbominationMemoir.Moment.DISMISSED;
+            case KEY + "jar" -> AbominationMemoir.Moment.JAR_LOST;
+            case KEY + "vanished" -> AbominationMemoir.Moment.VANISHED;
+            default -> AbominationMemoir.Moment.SLAIN;
+        };
     }
 
     /** It was spent to stand this player up again. */

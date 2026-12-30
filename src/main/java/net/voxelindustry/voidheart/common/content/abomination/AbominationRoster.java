@@ -57,7 +57,8 @@ public final class AbominationRoster extends SavedData
             Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.INT).lenientOptionalFieldOf("seeds", Map.of()).forGetter(roster -> roster.seeds),
             Codec.unboundedMap(UUIDUtil.STRING_CODEC, net.minecraft.world.item.component.CustomData.CODEC).lenientOptionalFieldOf("fallow", Map.of())
                     .forGetter(roster -> roster.fallow),
-            Codec.INT.lenientOptionalFieldOf("last_seed", 0).forGetter(roster -> roster.lastSeed)
+            Codec.INT.lenientOptionalFieldOf("last_seed", 0).forGetter(roster -> roster.lastSeed),
+            Codec.unboundedMap(UUIDUtil.STRING_CODEC, AbominationMemoir.Event.LIST_CODEC).lenientOptionalFieldOf("lives", Map.of()).forGetter(roster -> roster.lives)
     ).apply(instance, AbominationRoster::new));
 
     /** The longest name a creature may be given. */
@@ -80,18 +81,21 @@ public final class AbominationRoster extends SavedData
     private final Map<UUID, Integer>              seeds;
     /** Each body lying fallow, dead with a seed cut of it: the whole of it as it died, to be grown back from. Its place stays held meanwhile. */
     private final Map<UUID, net.minecraft.world.item.component.CustomData> fallow;
+    /** What each kept body remembers of its life so far, oldest first, kept through its jar, its lying fallow and its growing back. */
+    private final Map<UUID, List<AbominationMemoir.Event>> lives;
     /** The last seed number given, so no two seeds of a body ever share one. */
     private int lastSeed;
 
     public AbominationRoster()
     {
-        this(Map.of(), Map.of(), List.of(), Map.of(), Map.of(), Map.of(), Map.of(), 0);
+        this(Map.of(), Map.of(), List.of(), Map.of(), Map.of(), Map.of(), Map.of(), 0, Map.of());
     }
 
     private AbominationRoster(Map<UUID, Map<RosterPlace, UUID>> kept, Map<UUID, Sighting> seen, List<UUID> doomed, Map<UUID, String> named,
                               Map<UUID, BodyMarks> graven, Map<UUID, Integer> seeds, Map<UUID, net.minecraft.world.item.component.CustomData> fallow,
-                              int lastSeed)
+                              int lastSeed, Map<UUID, List<AbominationMemoir.Event>> lives)
     {
+        this.lives = new HashMap<>(lives);
         this.seeds = new HashMap<>(seeds);
         this.fallow = new HashMap<>(fallow);
         // Saved, as a seed spent or withered leaves no trace in the living ones, and a number given again would bring its old seed back
@@ -218,6 +222,7 @@ public final class AbominationRoster extends SavedData
             graven.remove(previous);
             seeds.remove(previous);
             fallow.remove(previous);
+            lives.remove(previous);
         }
         setDirty();
     }
@@ -284,6 +289,7 @@ public final class AbominationRoster extends SavedData
         graven.remove(body);
         seeds.remove(body);
         fallow.remove(body);
+        lives.remove(body);
         setDirty();
         return true;
     }
@@ -299,6 +305,37 @@ public final class AbominationRoster extends SavedData
             setDirty();
         });
         return body;
+    }
+
+    // Memories --------------------------------------------------------------------------------------------------------
+
+    /** What this body remembers of its life so far, oldest first. */
+    public List<AbominationMemoir.Event> lifeOf(UUID body)
+    {
+        return lives.getOrDefault(body, List.of());
+    }
+
+    public boolean remembers(UUID body, AbominationMemoir.Moment moment)
+    {
+        return lifeOf(body).stream().anyMatch(event -> event.moment() == moment);
+    }
+
+    /** Has a body remember a moment if it is the first of its kind and the body holds a place of its maker's. */
+    public void remember(UUID maker, UUID body, AbominationMemoir.Event event)
+    {
+        if (remembers(body, event.moment()) || placeOf(maker, body).isEmpty())
+            return;
+        var life = new ArrayList<>(lifeOf(body));
+        life.add(event);
+        lives.put(body, List.copyOf(life));
+        setDirty();
+    }
+
+    /** Gives a body made again all it remembered before its death. */
+    void restore(UUID body, List<AbominationMemoir.Event> life)
+    {
+        lives.put(body, List.copyOf(life));
+        setDirty();
     }
 
     // Perennial seeds ---------------------------------------------------------------------------------------------------

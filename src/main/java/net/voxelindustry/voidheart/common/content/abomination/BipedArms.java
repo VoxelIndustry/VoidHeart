@@ -102,6 +102,7 @@ public final class BipedArms
         var before = body.getItemBySlot(slot);
         body.setItemSlot(slot, stack.consumeAndReturn(1, player));
         body.setGuaranteedDrop(slot);
+        body.remember(AbominationMemoir.Moment.ARMED, body.getItemBySlot(slot).getHoverName());
         handBack(player, hand, before);
         body.playSound(SoundEvents.ARMOR_EQUIP_GENERIC.value(), 1, body.getVoicePitch());
         return true;

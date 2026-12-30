@@ -39,15 +39,23 @@ public final class AbominationLegacy extends SavedData
     /**
      * @param cause what it died of, a whole sentence naming it, as its loss was told in chat
      * @param lived the ticks from its making to its death, empty for one made before they were counted
+     * @param life  what it remembered of its life, oldest first, each at the age it was then
      */
-    public record Entry(UUID body, AbominationDesign design, Optional<String> name, Component cause, Optional<Long> lived)
+    public record Entry(UUID body, AbominationDesign design, Optional<String> name, Component cause, Optional<Long> lived,
+                        List<AbominationMemoir.Event> life)
     {
+        String called()
+        {
+            return AbominationDeaths.called(design.size(), name.orElse("")).getString();
+        }
+
         public static final Codec<Entry> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 UUIDUtil.STRING_CODEC.fieldOf("body").forGetter(Entry::body),
                 AbominationDesign.CODEC.fieldOf("design").forGetter(Entry::design),
                 Codec.STRING.optionalFieldOf("name").forGetter(Entry::name),
                 ComponentSerialization.CODEC.fieldOf("cause").forGetter(Entry::cause),
-                Codec.LONG.optionalFieldOf("lived").forGetter(Entry::lived)
+                Codec.LONG.optionalFieldOf("lived").forGetter(Entry::lived),
+                AbominationMemoir.Event.LIST_CODEC.optionalFieldOf("life", List.of()).forGetter(Entry::life)
         ).apply(instance, Entry::new));
 
         public static final StreamCodec<RegistryFriendlyByteBuf, List<Entry>> LIST_STREAM_CODEC =
@@ -101,6 +109,18 @@ public final class AbominationLegacy extends SavedData
         of(maker).stream().filter(older -> !older.body().equals(entry.body())).limit(REMEMBERED - 1).forEach(entries::add);
         lost.put(maker, List.copyOf(entries));
         setDirty();
+    }
+
+    /** The names this maker's lost creatures go by, newest first, one never named going by its kind. */
+    public List<String> names(UUID maker)
+    {
+        return of(maker).stream().map(Entry::called).distinct().toList();
+    }
+
+    /** The last creature this maker lost that went by this name, in any case. */
+    public Optional<Entry> named(UUID maker, String name)
+    {
+        return of(maker).stream().filter(entry -> entry.called().equalsIgnoreCase(name.strip())).findFirst();
     }
 
     /** Takes a body off its maker's list, as it lives again. */

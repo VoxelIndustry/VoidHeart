@@ -232,6 +232,7 @@ public final class AbominationContent
         LostJars.register();
         BloodClots.register();
         AbominationTravel.register();
+        Abomination.watchMakers();
         PalatineGlimpse.register();
         ImpureReincarnation.register();
         GravenHide.register();
