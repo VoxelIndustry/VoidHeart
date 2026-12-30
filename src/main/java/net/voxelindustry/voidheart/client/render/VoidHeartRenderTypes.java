@@ -508,6 +508,44 @@ public class VoidHeartRenderTypes
     }
 
     /**
+     * The sphere of a void energy field, see {@code field_shell.fsh}: blended over what is behind, never writing depth, seen from inside and out. Its own
+     * vertex stage reads its place on the sphere from the texture coordinates and its radius and drift from the overlay's.
+     */
+    private static final Identifier FIELD_SHELL_SHADER = Identifier.fromNamespaceAndPath(MODID, "core/field_shell");
+    private static final RenderPipeline FIELD_SHELL_PIPELINE = VoidHeartPipelines.register(RenderPipeline.builder(RenderPipelines.ENTITY_NO_LIGHTMAP_SNIPPET, RenderPipelines.EYES_SNIPPET)
+            .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/field_shell"))
+            .withVertexShader(FIELD_SHELL_SHADER)
+            .withFragmentShader(FIELD_SHELL_SHADER)
+            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+            .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
+            .withCull(false)
+            .build());
+    private static final OitPipelineSet OIT_FIELD_SHELL = VoidHeartPipelines.registerOit(OitPipelineSet.builder(MODID + "_field_shell",
+            RenderPipeline.builder(OIT_ENTITY_SOFT_SNIPPET, RenderPipelines.EYES_SNIPPET).withVertexShader(FIELD_SHELL_SHADER).withFragmentShader(FIELD_SHELL_SHADER)
+                    .withCull(false)).build());
+
+    /** The shader reads no texture; the pipeline's sampler still has to be given one. */
+    public static final RenderType FIELD_SHELL = RenderType.create(MODID + "_field_shell", RenderSetup.builder(FIELD_SHELL_PIPELINE).setOitPipelines(OIT_FIELD_SHELL)
+            .withTexture("Sampler0", AbstractEndPortalRenderer.END_PORTAL_LOCATION).createRenderSetup());
+
+    private static final RenderPipeline FIELD_SHELL_STAGED_PIPELINE = VoidHeartPipelines.register(RenderPipeline.builder(RenderPipelines.ENTITY_NO_LIGHTMAP_SNIPPET, RenderPipelines.EYES_SNIPPET)
+            .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/field_shell_staged"))
+            .withVertexShader(FIELD_SHELL_SHADER)
+            .withFragmentShader(FIELD_SHELL_SHADER)
+            .withShaderDefine("STAGED")
+            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+            .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
+            .withCull(false)
+            .build());
+    private static final OitPipelineSet OIT_FIELD_SHELL_STAGED = VoidHeartPipelines.registerOit(OitPipelineSet.builder(MODID + "_field_shell_staged",
+            RenderPipeline.builder(OIT_ENTITY_SOFT_SNIPPET, RenderPipelines.EYES_SNIPPET).withVertexShader(FIELD_SHELL_SHADER).withFragmentShader(FIELD_SHELL_SHADER)
+                    .withShaderDefine("STAGED").withCull(false)).build());
+
+    /** {@link #FIELD_SHELL} in a research scene's picture, which has no perspective and no fog: each vertex's normal is the way to the viewer. */
+    public static final RenderType FIELD_SHELL_STAGED = RenderType.create(MODID + "_field_shell_staged", RenderSetup.builder(FIELD_SHELL_STAGED_PIPELINE)
+            .setOitPipelines(OIT_FIELD_SHELL_STAGED).withTexture("Sampler0", AbstractEndPortalRenderer.END_PORTAL_LOCATION).createRenderSetup());
+
+    /**
      * The vision over the Shores' sea, see {@code throne_vision.fsh}: a sheet drawn far past the land that no fog thins, shown texel by texel as its
      * mask says the haze parts, the vertex alpha carrying how far it has. The body is blended over the sky, haze still clinging at the parting's front,
      * and its light added over it.

@@ -10,7 +10,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
 import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.energy.fissure.FissureScars;
 import net.voxelindustry.voidheart.common.energy.fissure.SeepMath;
@@ -27,11 +26,11 @@ import static net.voxelindustry.voidheart.client.render.energy.fissure.FissureLo
 
 /**
  * What a seep draws across the land, always shown since it is a hazard: low wisps of seep dark creeping outward over the ground and fading toward its
- * edge, dark vapor rising from the crack, an occasional black mote, the faint scars closed cracks leave, and the seep's edge as a dashed fissure violet
- * ring on demand. Density and reach follow the seep's radius, a wound leaks more heavily, and everything thins out while the crack closes.
+ * edge, dark vapor rising from the crack, an occasional black mote, the faint scars closed cracks leave, and how far the seep reaches as a
+ * violet sphere on demand. Density and reach follow the seep's radius, a wound leaks more heavily, and everything thins out while the crack closes.
  * <p>
- * All of it is blended, without depth writes, in {@link FissureRenderTypes#DARK}, except the ring in {@code MARKER}. Per seep and frame, at width 5: up to
- * about 160 wisps and 30 puffs of 8 quads each and a few dozen motes, simulated per client tick; a ring adds about 600 quads while shown.
+ * All of it is blended, without depth writes, in {@link FissureRenderTypes#DARK}, except the sphere, drawn by {@link SeepRings}. Per seep and frame, at width 5: up to
+ * about 160 wisps and 30 puffs of 8 quads each and a few dozen motes, simulated per client tick; a sphere adds about 2000 quads while shown.
  */
 final class SeepEffects
 {
@@ -292,8 +291,7 @@ final class SeepEffects
                 scars(pose, buffer, camera, now);
                 EMITTERS.values().forEach(emitter -> draw(pose, buffer, emitter, camera, now, partialTicks));
             });
-        if (SeepRings.any())
-            context.submitNodeCollector().submitCustomGeometry(context.poseStack(), VoidHeartRenderTypes.MARKER, (pose, buffer) -> SeepRings.draw(pose, buffer, camera, time));
+        SeepRings.submit(context, camera, time);
     }
 
     private static void draw(PoseStack.Pose pose, VertexConsumer buffer, Emitter emitter, Vec3 camera, double now, float partialTicks)

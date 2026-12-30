@@ -219,7 +219,7 @@ final class CrystalScenes
         scene.link(fed.offset(), Moment.NEVER, center(relay), center(first), FIERY, Flow.PULSE);
         scene.place(20, pylon, VoidGridContent.AZURIUM_PYLON.defaultBlockState());
         scene.place(26, pylon.above(), bundle(PylonBundle.MEDIUM));
-        scene.reach(30, scene.next(), ground(pylon), PylonBundle.MEDIUM.radius(), AZURIUM);
+        scene.field(30, scene.next(), ground(pylon), PylonBundle.MEDIUM.radius(), AZURIUM);
         scene.label(70, scene.next(), above(first, 1.3F), Component.translatable("voidheart.scene.hours", PearlBalance.ALONE_HOURS));
 
         // Pearls ripening in each other's company: twice as fast once the choir is full

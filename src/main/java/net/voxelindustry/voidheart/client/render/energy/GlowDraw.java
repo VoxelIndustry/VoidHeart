@@ -127,30 +127,4 @@ public final class GlowDraw
         buffer.addVertex(pose, end.x + sx, end.y + sy, end.z + sz).setColor(color);
         buffer.addVertex(pose, end.x - sx, end.y - sy, end.z - sz).setColor(color);
     }
-
-    /**
-     * A flat band lying along the ground from one point to the next, as the dashes of a ring.
-     */
-    public static void flatSegment(PoseStack.Pose pose, VertexConsumer buffer, Vector3f a, Vector3f b, float halfWidth, int color)
-    {
-        float dx = b.x - a.x, dz = b.z - a.z;
-        float length = Mth.sqrt(dx * dx + dz * dz);
-        if (length < 1.0E-5F)
-            return;
-        float sx = -dz / length * halfWidth, sz = dx / length * halfWidth;
-        vertex(buffer, pose, a.x - sx, a.y, a.z - sz, color);
-        vertex(buffer, pose, a.x + sx, a.y, a.z + sz, color);
-        vertex(buffer, pose, b.x + sx, b.y, b.z + sz, color);
-        vertex(buffer, pose, b.x - sx, b.y, b.z - sz, color);
-    }
-
-    /**
-     * The height at a fraction of the way round a ring, between heights sampled evenly around it.
-     */
-    public static double ringHeight(double[] heights, double fraction)
-    {
-        double index = ((fraction % 1) + 1) % 1 * heights.length;
-        int i = (int) index % heights.length;
-        return Mth.lerp(index - Math.floor(index), heights[i], heights[(i + 1) % heights.length]);
-    }
 }

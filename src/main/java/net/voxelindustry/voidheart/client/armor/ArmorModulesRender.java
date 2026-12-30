@@ -11,7 +11,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
 import net.voxelindustry.voidheart.client.render.energy.LeapingArc;
-import net.voxelindustry.voidheart.client.render.energy.grid.VoidGridRender;
+import net.voxelindustry.voidheart.client.render.energy.grid.FieldShellRender;
 import net.voxelindustry.voidheart.client.render.blight.FoldLook;
 import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.content.armor.ArcConductor;
@@ -34,12 +34,12 @@ import java.util.UUID;
  *     It holds {@value #ARC_HOLD} ticks, its jag changing every {@value #ARC_REJAG} ticks, then breaks into leaps running down it as it fades over
  *     {@value #ARC_FADE} ticks. Its core and halo are added light, so it glows by night, over a dark violet sheath blended under them, so it keeps its hue
  *     against the sky by day.</li>
- *     <li>The walking pylon's field: a standing pylon's dashed ring at the field's edge on the ground, at half its strength, following the wearer, faded in
+ *     <li>The walking pylon's field: a standing pylon's strand of light at the field's edge on the ground, at half its strength, following the wearer, faded in
  *     when switched on and out when off or cut.</li>
  *     <li>The inertial anchor's hold: a pale Stillness-blue ripple spreading a block out on the ground from the frame's feet as a blow is soaked.</li>
  * </ul>
- * Synced changes are timed from when this client sees them, since its clock can trail the server's. Per frame, at worst: about 150 quads an arc, 150
- * dashes a ring, rebuilt each {@value #RING_REBUILD_TICKS} ticks or when its wearer has moved, and 24 for a ripple.
+ * Synced changes are timed from when this client sees them, since its clock can trail the server's. Per frame, at worst: about 150 quads an arc, 500
+ * a ring, rebuilt each {@value #RING_REBUILD_TICKS} ticks or when its wearer has moved, and 24 for a ripple.
  */
 public final class ArmorModulesRender
 {
@@ -66,7 +66,6 @@ public final class ArmorModulesRender
     private static final float LEAP_WIDEN      = 1.7F;
 
     // The walking pylon's ring
-    private static final int   RING_RGB          = 0x3D7ED9;
     private static final float RING_SHARE        = 0.5F;
     private static final float RING_FADE_IN      = 5;
     private static final float RING_FADE_OUT     = 10;
@@ -113,7 +112,7 @@ public final class ArmorModulesRender
     {
     }
 
-    private record ShownRing(Ring ring, Vec3 center, float fade)
+    private record ShownRing(Ring ring, Vec3 center, float fade, long seed)
     {
     }
 
@@ -179,15 +178,16 @@ public final class ArmorModulesRender
                     drawArc(pose, buffer, arc, camera, false);
             });
         }
-        if (!rings.isEmpty() || !ripples.isEmpty())
+        // The ground's strand alone: a sphere held round its wearer as long as it is on would be all they see
+        var fields = new ArrayList<FieldShellRender.Shown>();
+        for (var ring : rings)
+            fields.add(new FieldShellRender.Shown(ring.center(), ArmorBalance.WALKING_PYLON_RADIUS, 1, Mth.TWO_PI * ArmorBalance.WALKING_PYLON_RADIUS,
+                    ring.ring().points, ring.center().subtract(ring.ring().builtAround).multiply(1, 0, 1), ring.fade() * RING_SHARE, 1,
+                    FieldShellRender.AZURIUM, false, ring.seed()));
+        FieldShellRender.submit(context, fields, camera, time);
+        if (!ripples.isEmpty())
             collector.submitCustomGeometry(poseStack, VoidHeartRenderTypes.MARKER, (pose, buffer) ->
             {
-                for (var ring : rings)
-                {
-                    var built = ring.ring().builtAround;
-                    VoidGridRender.drawRing(pose, buffer, ring.ring().points, built.x, built.z, ring.center().subtract(built).multiply(1, 0, 1),
-                            ArmorBalance.WALKING_PYLON_RADIUS, ring.fade() * RING_SHARE, camera, time, RING_RGB);
-                }
                 for (var ripple : ripples)
                     drawRipple(pose, buffer, ripple, camera);
             });
@@ -347,11 +347,11 @@ public final class ArmorModulesRender
         var center = WalkingPylons.center(player).add(player.getPosition(partial).subtract(player.position()));
         if (ring.points.isEmpty() || now - ring.builtAt >= RING_REBUILD_TICKS || center.distanceTo(ring.builtAround) > RING_REBUILD_MOVE)
         {
-            ring.points = VoidGridRender.buildRing(player.level(), center, ArmorBalance.WALKING_PYLON_RADIUS);
+            ring.points = FieldShellRender.buildRing(player.level(), center, ArmorBalance.WALKING_PYLON_RADIUS);
             ring.builtAround = center;
             ring.builtAt = now;
         }
-        rings.add(new ShownRing(ring, center, fade));
+        rings.add(new ShownRing(ring, center, fade, player.getUUID().getLeastSignificantBits()));
     }
 
     /**

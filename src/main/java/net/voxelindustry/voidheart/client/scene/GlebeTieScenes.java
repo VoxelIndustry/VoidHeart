@@ -114,7 +114,7 @@ public final class GlebeTieScenes
         scene.step("pylon", 170, wide, above(pylon, 0.5F));
         scene.place(6, pylon, VoidGridContent.AZURIUM_PYLON.defaultBlockState());
         scene.place(16, pylon.above(), VoidHeartBlocks.SMALL_AZURIUM_BUNDLE.defaultBlockState().setValue(CrystalBundleBlock.HABIT, CrystalHabit.VERDANT));
-        scene.reach(22, scene.next(), above(pylon, 0.05F), PylonBundle.SMALL.radius(), GREEN);
+        scene.field(22, scene.next(), above(pylon, 0.05F), PylonBundle.SMALL.radius(), GREEN);
         scene.label(30, scene.next(), above(pylon.offset(0, 0, 3), 0.8F), Component.translatable("voidheart.scene.verdant_growth.no_line"));
         List<BlockPos> ley = List.of(new BlockPos(5, 0, 3), new BlockPos(6, 0, 3), new BlockPos(7, 0, 3), new BlockPos(5, 0, 4), new BlockPos(6, 0, 4),
                 new BlockPos(4, 0, 3), new BlockPos(7, 0, 4), new BlockPos(8, 0, 3));
