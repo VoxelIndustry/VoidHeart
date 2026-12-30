@@ -23,7 +23,10 @@ import net.voxelindustry.voidheart.common.invasion.BreachState;
 import net.voxelindustry.voidheart.common.invasion.Breaches;
 import net.voxelindustry.voidheart.common.invasion.Gorger;
 import net.voxelindustry.voidheart.common.invasion.InvasionBalance;
+import net.voxelindustry.voidheart.common.invasion.Swarm;
+import net.voxelindustry.voidheart.client.render.invasion.SwarmClient;
 import net.voxelindustry.voidheart.common.invasion.InvasionContent;
+import net.voxelindustry.voidheart.common.invasion.RibBars;
 import net.voxelindustry.voidheart.common.invasion.RibPlan;
 import net.voxelindustry.voidheart.common.ley.Ley;
 import net.voxelindustry.voidheart.common.ley.LeyNode;
@@ -92,7 +95,9 @@ public class BreachClosingClientTest implements FabricClientGameTest
             strikeRegrowing(context, server, node, breach);
             checkRegrowth(context, server, node);
             checkLeak(context, server, node);
+            checkSwarm(context, server, x, z, true);
             suture(context, server, node);
+            checkSwarm(context, server, x, z, false);
             checkWithered(context, server, node, x, z);
             checkScar(context, server, node, mass);
             readPage(context, server);
@@ -190,6 +195,10 @@ public class BreachClosingClientTest implements FabricClientGameTest
             {
                 float harm = server.computeOnServer(minecraft -> BreachState.get(minecraft.overworld()).breach(node.id()).siege().harm(0));
                 expect(harm > 0, "A blow should harm the rib");
+                float left = 1 - harm / InvasionBalance.RIB_HEALTH;
+                GameTestKit.waitForClient(context, 20, "Expected a bar showing what the struck rib has left", minecraft -> bars(minecraft).stream()
+                        .anyMatch(bar -> Math.abs(bar.getProgress() - left) < 0.02F));
+                context.takeScreenshot("breach-closing-rib-bar");
                 expect(server.computeOnServer(minecraft -> minecraft.overworld().getBlockState(aimed).is(InvasionContent.RIB_BONE)
                         || minecraft.overworld().getBlockState(aimed).is(InvasionContent.RIB_SINEW)), "A rib block can't be mined away");
                 turned = server.computeOnServer(minecraft -> !minecraft.overworld().getEntitiesOfClass(Gorger.class,
@@ -212,6 +221,7 @@ public class BreachClosingClientTest implements FabricClientGameTest
         GameTestKit.waitForClient(context, 40, "The client should see one rib standing with one down", minecraft ->
                 minecraft.level.getBlockEntity(core) instanceof BreachCoreTile tile && Math.abs(tile.ribsStanding() - 1) < 0.05F);
 
+        GameTestKit.waitForClient(context, RibBars.BROKEN_TICKS + 20, "Expected the fallen rib's bar gone", minecraft -> bars(minecraft).isEmpty());
         hideGui(context, true);
         view(context, server, breach, 13, 30, "breach-closing-rib-broken");
         hideGui(context, false);
@@ -390,6 +400,59 @@ public class BreachClosingClientTest implements FabricClientGameTest
     }
 
     /**
+     * The swarm lives over the flesh and strikes whoever flies there while the breach stands, and is gone once it has closed, though flesh is still there.
+     */
+    private static void checkSwarm(ClientGameTestContext context, TestServerContext server, int x, int z, boolean alive)
+    {
+        aimFrom(context, server, x + 6.5, FLAT_FEET + 7, z + 6.5, x + 0.5, FLAT_FEET + 5, z + 0.5, 1);
+        if (alive)
+            context.waitFor(minecraft -> SwarmClient.clouds() > 0 && SwarmClient.gnats() > 0, 600);
+        else
+        {
+            context.waitFor(minecraft -> SwarmClient.clouds() == 0 && SwarmClient.gnats() == 0, 400);
+            expect(server.computeOnServer(minecraft -> !fleshWithin(minecraft.overworld(), x, z, 48).isEmpty()),
+                    "Flesh should still be dying back when the swarm is gone");
+            context.takeScreenshot("breach-closing-swarm-gone");
+        }
+        // Over flesh the withering, from the middle out, hasn't come to
+        var over = server.computeOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            for (int out = 14; out > 4; out--)
+                for (int[] way : new int[][] { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } })
+                    if (Swarm.infestedGround(level, new BlockPos(x + way[0] * out, FLAT_FEET + 9, z + way[1] * out)) != Integer.MIN_VALUE)
+                        return new BlockPos(x + way[0] * out, FLAT_FEET + 9, z + way[1] * out);
+            return null;
+        });
+        expect(over != null, "Expected flesh to fly over");
+        server.runCommand("effect give @a minecraft:resistance 30 1 true");
+        server.runCommand("gamemode survival @a");
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            player.getAbilities().mayfly = true;
+            player.getAbilities().flying = true;
+            player.onUpdateAbilities();
+            player.teleportTo(over.getX() + 0.5, over.getY(), over.getZ() + 0.5);
+        });
+        var bitten = new boolean[1];
+        for (int tick = 0; tick < 60 && !bitten[0]; tick += 5)
+        {
+            context.waitTicks(5);
+            bitten[0] = server.computeOnServer(minecraft ->
+            {
+                var source = player(minecraft).getLastDamageSource();
+                return source != null && source.is(Swarm.DAMAGE);
+            });
+        }
+        expect(bitten[0] == alive, alive ? "The swarm of a standing breach should strike a flier" : "The swarm of a closed breach struck a flier");
+        server.runCommand("gamemode creative @a");
+        server.runCommand("effect clear @a");
+        server.runOnServer(GameTestKit::heal);
+        context.waitTicks(50);
+    }
+
+    /**
      * The flesh dies back from the core outward to barren earth.
      */
     private static void checkWithered(ClientGameTestContext context, TestServerContext server, LeyNode node, int x, int z)
@@ -508,5 +571,25 @@ public class BreachClosingClientTest implements FabricClientGameTest
         aimFrom(context, server, core.getX() + 0.5 + fx * distance, Math.max(FLAT_FEET, midY - 1.6), core.getZ() + 0.5 + fz * distance,
                 core.getX() + 0.5, midY, core.getZ() + 0.5, 20);
         context.takeScreenshot(name);
+    }
+
+    /**
+     * The bars over the screen of ribs lately struck.
+     */
+    private static List<net.minecraft.client.gui.components.LerpingBossEvent> bars(net.minecraft.client.Minecraft minecraft)
+    {
+        try
+        {
+            var overlay = minecraft.gui.hud.getBossOverlay();
+            var field = overlay.getClass().getDeclaredField("events");
+            field.setAccessible(true);
+            var name = net.minecraft.network.chat.Component.translatable("voidheart.breach.rib");
+            return ((java.util.Map<?, ?>) field.get(overlay)).values().stream().map(net.minecraft.client.gui.components.LerpingBossEvent.class::cast)
+                    .filter(bar -> bar.getName().equals(name)).toList();
+        }
+        catch (ReflectiveOperationException exception)
+        {
+            throw new AssertionError(exception);
+        }
     }
 }

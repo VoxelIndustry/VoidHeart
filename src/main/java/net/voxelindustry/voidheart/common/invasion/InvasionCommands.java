@@ -263,7 +263,8 @@ public final class InvasionCommands
             BreachDescent.dockNow(breach, level.getGameTime());
         BreachState.get(level).changed();
         boolean grown = breach.ribs() >= breach.siege().maxRibs();
-        if (!grown && breach.isFormed() && level.getBlockEntity(breach.core()) instanceof BreachCoreTile core)
+        // Its spire too for the harvest, which halts while no spire stands whole to hold the tentacle
+        if ((!grown || stage == HarvestStage.HARVEST) && breach.isFormed() && level.getBlockEntity(breach.core()) instanceof BreachCoreTile core)
         {
             core.hurry();
             grown = true;
@@ -669,7 +670,7 @@ public final class InvasionCommands
             context.getSource().sendFailure(Component.literal("No sky tear hangs open over it"));
             return 0;
         }
-        if (breach.isDocked() || breach.descentFrom() != Long.MIN_VALUE)
+        if (breach.hangsTentacle())
         {
             context.getSource().sendFailure(Component.literal("A tentacle hangs from it: sever it first"));
             return 0;

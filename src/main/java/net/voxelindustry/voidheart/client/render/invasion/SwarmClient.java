@@ -123,7 +123,7 @@ public final class SwarmClient
                 int x = cx * CELL + 2 + (int) (seed >>> 16 & 0xF) % (CELL - 4);
                 int z = cz * CELL + 2 + (int) (seed >>> 24 & 0xF) % (CELL - 4);
                 double distance = (x - cameraX) * (x - cameraX) + (z - cameraZ) * (z - cameraZ);
-                if (distance > SCAN_RADIUS * SCAN_RADIUS || !level.hasChunkAt(new BlockPos(x, 0, z)))
+                if (distance > SCAN_RADIUS * SCAN_RADIUS || !Swarm.hosted(BreachSkiesClient.hosts(), x, z) || !level.hasChunkAt(new BlockPos(x, 0, z)))
                     continue;
                 int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
                 int ground = Swarm.infestedGround(level, new BlockPos(x, top, z));

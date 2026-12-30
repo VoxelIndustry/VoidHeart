@@ -10,7 +10,8 @@ import net.minecraft.sounds.SoundSource;
 /**
  * A breach's tentacle on the server: its descent begins the first tick the breach stands at the descent, a groan out of the sky over it, and once the
  * whole descent has passed ({@link TentacleDescent}) its tip docks in the spire, if the spire stands whole: the ribs clamp it in sinew and the ground
- * shakes with the slam. Without a whole spire it hangs searching over the crown until one stands. The clients draw it from when it began and whether it
+ * shakes with the slam. Without a whole spire it hangs searching over the crown until one stands, and docked in one
+ * that falls it falls loose over the land ({@link TentacleGrip}, {@link TentacleSlump}). The clients draw it from when it began and whether it
  * docked ({@link BreachSkies}).
  */
 public final class BreachDescent
@@ -71,7 +72,15 @@ public final class BreachDescent
         // Docked, it keeps its clamp grown, as when review docks it before the spire has grown
         if (breach.isDocked())
         {
-            if (now % 100 == 0 && BreachSpire.whole(breach))
+            boolean whole = BreachSpire.whole(breach);
+            if (breach.grip().loose() == whole)
+            {
+                regrip(level, core, breach, whole);
+                return true;
+            }
+            if (breach.grip().loose() && now - breach.grip().since() == TentacleGrip.LOOSEN_TICKS)
+                TentacleValves.slammed(level, breach);
+            if (now % 100 == 0 && whole)
                 BreachSpire.clamp(level, core, breach);
             return false;
         }
@@ -86,5 +95,19 @@ public final class BreachDescent
                 dock.getZ() + 0.5, 80, 2, 1, 2, 0.3);
         level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, dock.getX() + 0.5, dock.getY(), dock.getZ() + 0.5, 1, 0, 0, 0, 0);
         return true;
+    }
+
+    /**
+     * A rib broken brings the spire down from round its docked tip, which falls loose on the ground until a spire stands whole to clamp it again. Its
+     * valves hang on it all the while.
+     */
+    private static void regrip(ServerLevel level, BlockPos core, Breach breach, boolean held)
+    {
+        breach.setGrip(breach.grip().turned(!held, level.getGameTime()));
+        if (held)
+            BreachSpire.clamp(level, core, breach);
+        var dock = core.above(SpirePlan.crownTop(BreachShapes.spire(breach)) + 1);
+        level.playSound(null, dock, held ? SoundEvents.GENERIC_EXPLODE.value() : SoundEvents.WARDEN_ROAR, SoundSource.HOSTILE, 8F, 0.4F);
+        BreachSkies.syncNow(level);
     }
 }

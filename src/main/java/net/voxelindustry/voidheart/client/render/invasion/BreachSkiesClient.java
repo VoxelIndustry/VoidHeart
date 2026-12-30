@@ -3,6 +3,7 @@ package net.voxelindustry.voidheart.client.render.invasion;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.voxelindustry.voidheart.common.invasion.BreachSkies;
+import net.voxelindustry.voidheart.common.invasion.Swarm;
 
 import net.minecraft.core.BlockPos;
 
@@ -16,6 +17,7 @@ public final class BreachSkiesClient
 {
     private static volatile List<BreachSkies.Sky> skies    = List.of();
     private static volatile List<BlockPos>        arteries = List.of();
+    private static volatile List<Swarm.Host>      hosts    = List.of();
 
     private BreachSkiesClient()
     {
@@ -27,6 +29,7 @@ public final class BreachSkiesClient
         {
             skies = List.copyOf(payload.skies());
             arteries = List.copyOf(payload.arteries());
+            hosts = List.copyOf(payload.hosts());
         });
         // A pool churns while a gathering breach stands near enough to have dug it
         net.voxelindustry.voidheart.common.invasion.BreachAcidFluid.CHURNING = pos ->
@@ -46,12 +49,21 @@ public final class BreachSkiesClient
         {
             skies = List.of();
             arteries = List.of();
+            hosts = List.of();
         });
     }
 
     public static List<BreachSkies.Sky> skies()
     {
         return skies;
+    }
+
+    /**
+     * The land of every living breach and infestation, which the swarm lives over.
+     */
+    public static List<Swarm.Host> hosts()
+    {
+        return hosts;
     }
 
     /**

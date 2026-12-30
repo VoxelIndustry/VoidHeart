@@ -26,6 +26,7 @@ import net.voxelindustry.voidheart.common.invasion.BreachSkies;
 import net.voxelindustry.voidheart.common.invasion.HarvestStage;
 import net.voxelindustry.voidheart.common.invasion.TentacleDescent;
 import net.voxelindustry.voidheart.common.invasion.TentacleShape;
+import net.voxelindustry.voidheart.common.invasion.TentacleSlump;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -36,8 +37,9 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
  * The tentacle a breach lowers out of its sky tear from the descent on: a chain of chunky cubes of the rapture's meat, knots and bone spurs
- * ({@link TentacleShape}), its tip pushing out of the tear and lowering to the spire, searching over the crown, plunging in and docked there, a slow
- * swallow swelling up it on a beat ({@link TentacleDescent}). Every face is cut at the block grid so the sprites keep a texel to a block pixel. Drawn
+ * ({@link TentacleShape}), its tip pushing out of the tear and lowering to the spire, searching over the crown, plunging in and docked there until the
+ * spire falls from round it and leaves it slumped over the land ({@link TentacleSlump}), a slow swallow swelling up it on a beat ({@link TentacleDescent}). Every face is cut at the block
+ * grid so the sprites keep a texel to a block pixel. Drawn
  * opaque, writing depth and culling the faces turned away, its light worked out here from the sky's and the overcast's, and with no fog, so it shows
  * from as far as the tear does. Rebuilt each frame from segment lists kept per breach, its throat's and its own, building only the faces turned toward
  * the camera.
@@ -61,6 +63,8 @@ public final class SkyTentacleRender
     private static final float THROAT_DARK  = 0.08F;
     // How much each segment overlaps the next along it, as a share of a segment's length
     private static final float OVERLAP      = 0.15F;
+    // Slumped loose, how far each segment reaches on past halfway to the next, over how far they are set off one another
+    private static final float SLUMP_REACH  = 0.4F;
     // A spur: how far it juts and how thick, as shares of its segment's width
     private static final float SPUR_OUT     = 0.45F;
     private static final float SPUR_THICK   = 0.22F;
@@ -211,8 +215,10 @@ public final class SkyTentacleRender
         double step = whole / TentacleShape.SEGMENTS;
         boolean docked = moment.phase() == TentacleDescent.Phase.DOCKED;
         float search = moment.phase() == TentacleDescent.Phase.SEARCHING ? moment.within() : -1;
-        // Docked, a swallow runs up it now and then; during the harvest one after another, swelling more
-        float[] swallows = !docked ? new float[0] : sky.stage() == HarvestStage.HARVEST ? TentacleDescent.harvestSwallows(moment.within())
+        float loose = docked ? sky.grip().looseness(now) : 0;
+        var ground = TentacleSlump.ground(Minecraft.getInstance().level, sky.x(), sky.y(), sky.z());
+        // Docked, a swallow runs up it now and then; during the harvest one after another, swelling more. Fallen loose, it swallows nothing
+        float[] swallows = !docked || sky.grip().loose() ? new float[0] : sky.stage() == HarvestStage.HARVEST ? TentacleDescent.harvestSwallows(moment.within())
                 : new float[] { TentacleDescent.swallow(moment.within()) };
         float swell = sky.stage() == HarvestStage.HARVEST ? HARVEST_SWELL : SWALLOW_SWELL;
 
@@ -254,7 +260,6 @@ public final class SkyTentacleRender
             down = Math.max(0, down);
             float s = (float) (down / whole);
             var segment = segments.get(index);
-            float[] sway = TentacleShape.sway(s, now, seed, docked, search);
             float width = segment.width();
             float red = 0;
             for (float swallow : swallows)
@@ -267,11 +272,33 @@ public final class SkyTentacleRender
                 width *= 1 + swell * near;
                 red = Math.max(red, SWALLOW_RED * near);
             }
-            double x = cx + sway[0] + segment.offX(), z = cz + sway[1] + segment.offZ();
-            double half = step * (1 + OVERLAP) / 2;
-            double y = rootY - down;
+            double x = cx + segment.offX(), y, z = cz + segment.offZ();
+            double half = step * (1 + OVERLAP) / 2, halfX = width / 2, halfZ = width / 2;
+            if (docked)
+            {
+                var lies = TentacleSlump.at(whole - down, whole, sky.dockY() - sky.y(), now, seed, loose, ground);
+                x += lies[0];
+                y = sky.y() + lies[1];
+                z += lies[2];
+                if (loose > 0)
+                {
+                    // Lying, bending or stretched, each reaches the next whichever way that is, and is as thick lying as it is wide
+                    var under = TentacleSlump.at(whole - down - step / 2, whole, sky.dockY() - sky.y(), now, seed, loose, ground);
+                    var over = TentacleSlump.at(whole - down + step / 2, whole, sky.dockY() - sky.y(), now, seed, loose, ground);
+                    halfX = Math.max(halfX, Math.abs(over[0] - under[0]) / 2 + SLUMP_REACH * loose);
+                    halfZ = Math.max(halfZ, Math.abs(over[2] - under[2]) / 2 + SLUMP_REACH * loose);
+                    half += (Math.max(width / 2, Math.abs(over[1] - under[1]) * (1 + OVERLAP) / 2) - half) * loose;
+                }
+            }
+            else
+            {
+                float[] sway = TentacleShape.sway(s, now, seed, false, search);
+                x += sway[0];
+                y = rootY - down;
+                z += sway[1];
+            }
             var sprite = segment.knot() ? knots[segment.sprite()] : meat[segment.sprite()];
-            box(pose, buffer, camera, sprite, x - width / 2, y - half, z - width / 2, x + width / 2, y + half, z + width / 2, light, red);
+            box(pose, buffer, camera, sprite, x - halfX, y - half, z - halfZ, x + halfX, y + half, z + halfZ, light, red);
             if (segment.spur() >= 0)
             {
                 double out = width * SPUR_OUT, thick = Math.max(0.5, width * SPUR_THICK);

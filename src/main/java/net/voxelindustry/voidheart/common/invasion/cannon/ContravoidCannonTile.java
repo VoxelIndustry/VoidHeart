@@ -170,8 +170,8 @@ public class ContravoidCannonTile extends TileBase implements IEssenceReceiver
                 for (var breach : state.all())
                 {
                     // Only a tear no tentacle hangs from, not yet closed
-                    if (!breach.isFormed() || !breach.stage().atLeast(HarvestStage.CALL) || breach.isTearClosed() || breach.isDocked()
-                        || breach.descentFrom() != Long.MIN_VALUE)
+                    if (!breach.isFormed() || !breach.stage().atLeast(HarvestStage.CALL) || breach.isTearClosed()
+                        || breach.hangsTentacle())
                         continue;
                     double dx = breach.x() + 0.5 - here.x, dz = breach.z() + 0.5 - here.z, distance = dx * dx + dz * dz;
                     var at = new Vec3(breach.x() + 0.5, InvasionBalance.SKY_TEAR_HEIGHT, breach.z() + 0.5);
@@ -187,11 +187,12 @@ public class ContravoidCannonTile extends TileBase implements IEssenceReceiver
                 for (var valve : level.getEntities(InvasionContent.TENTACLE_VALVE, valve -> valve.isAlive()))
                 {
                     double distance = valve.distanceToSqr(here);
-                    if (distance <= best && reachable(valve.position().add(0, valve.getBbHeight() / 2, 0)))
+                    var at = bearing(valve);
+                    if (distance <= best && reachable(at))
                     {
                         best = distance;
                         TentacleValve aimed = valve;
-                        shot = new Shot(valve.position().add(0, valve.getBbHeight() / 2, 0),
+                        shot = new Shot(at,
                                 () -> aimed.hurtServer(level, level.damageSources().magic(), CannonBalance.HARM_PER_TICK));
                     }
                 }
@@ -222,6 +223,15 @@ public class ContravoidCannonTile extends TileBase implements IEssenceReceiver
             }
         }
         return shot;
+    }
+
+    /**
+     * Where to beam a valve: its middle, or, on one lying low on a slumped tentacle, as much further up it as brings it level with the barrel.
+     */
+    private Vec3 bearing(TentacleValve valve)
+    {
+        double middle = valve.getY() + valve.getBbHeight() / 2, top = valve.getY() + valve.getBbHeight() * 0.9;
+        return new Vec3(valve.getX(), Math.clamp(pivot().y, middle, top), valve.getZ());
     }
 
     /**

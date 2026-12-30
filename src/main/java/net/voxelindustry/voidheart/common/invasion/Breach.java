@@ -44,12 +44,12 @@ public final class Breach
 
     /**
      * Its tentacle's descent: when it began, or {@link #NOT_BEGUN}, and whether its tip docked in the spire; and how far its harvest's front has eaten
-     * out, the ring it is on and how far round it, 0 before the harvest.
+     * out, the ring it is on and how far round it, 0 before the harvest; and whether the spire still holds its docked tip.
      */
-    record Descent(long from, boolean docked, int harvestRadius, int harvestIndex, int valvesBurst, long severedAt, int tearBeam)
+    record Descent(long from, boolean docked, int harvestRadius, int harvestIndex, int valvesBurst, long severedAt, int tearBeam, TentacleGrip grip)
     {
         static final long    NOT_BEGUN = Long.MIN_VALUE;
-        static final Descent NONE      = new Descent(NOT_BEGUN, false, 0, 0, 0, NOT_BEGUN, 0);
+        static final Descent NONE      = new Descent(NOT_BEGUN, false, 0, 0, 0, NOT_BEGUN, 0, TentacleGrip.HELD);
 
         static final Codec<Descent> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.LONG.optionalFieldOf("from", NOT_BEGUN).forGetter(Descent::from),
@@ -58,12 +58,13 @@ public final class Breach
                 Codec.INT.optionalFieldOf("harvest_index", 0).forGetter(Descent::harvestIndex),
                 Codec.INT.optionalFieldOf("valves_burst", 0).forGetter(Descent::valvesBurst),
                 Codec.LONG.optionalFieldOf("severed_at", NOT_BEGUN).forGetter(Descent::severedAt),
-                Codec.INT.optionalFieldOf("tear_beam", 0).forGetter(Descent::tearBeam)
+                Codec.INT.optionalFieldOf("tear_beam", 0).forGetter(Descent::tearBeam),
+                TentacleGrip.CODEC.optionalFieldOf("grip", TentacleGrip.HELD).forGetter(Descent::grip)
         ).apply(instance, Descent::new));
 
         Descent with(long from, boolean docked)
         {
-            return new Descent(from, docked, harvestRadius, harvestIndex, valvesBurst, severedAt, tearBeam);
+            return new Descent(from, docked, harvestRadius, harvestIndex, valvesBurst, severedAt, tearBeam, TentacleGrip.HELD);
         }
     }
 
@@ -159,6 +160,14 @@ public final class Breach
     }
 
     /**
+     * Whether its harvest runs: it halts while its docked tentacle has fallen loose, until a spire stands whole to hold it again.
+     */
+    public boolean isHarvesting()
+    {
+        return stage() == HarvestStage.HARVEST && !grip().loose();
+    }
+
+    /**
      * When its tentacle began to descend, or {@link Long#MIN_VALUE} before it has.
      */
     public long descentFrom()
@@ -174,9 +183,32 @@ public final class Breach
         return descent.docked();
     }
 
+    /**
+     * Whether the spire holds its docked tip, or it swings loose, its ribs broken.
+     */
+    public TentacleGrip grip()
+    {
+        return descent.grip();
+    }
+
+    void setGrip(TentacleGrip grip)
+    {
+        descent = new Descent(descent.from(), descent.docked(), descent.harvestRadius(), descent.harvestIndex(), descent.valvesBurst(), descent.severedAt(),
+                descent.tearBeam(), grip);
+    }
+
+    /**
+     * Whether a tentacle hangs from its sky tear, lowering or docked, which no cannon can beam shut until it is torn loose.
+     */
+    public boolean hangsTentacle()
+    {
+        return descent.docked() || descent.from() != Descent.NOT_BEGUN;
+    }
+
     void beginDescent(long now)
     {
-        descent = new Descent(now, false, descent.harvestRadius(), descent.harvestIndex(), 0, Descent.NOT_BEGUN, descent.tearBeam());
+        descent = new Descent(now, false, descent.harvestRadius(), descent.harvestIndex(), 0, Descent.NOT_BEGUN, descent.tearBeam(),
+                TentacleGrip.HELD);
     }
 
     void dock()
@@ -195,7 +227,7 @@ public final class Breach
     void burstValve(int valve)
     {
         descent = new Descent(descent.from(), descent.docked(), descent.harvestRadius(), descent.harvestIndex(), descent.valvesBurst() | 1 << valve,
-                descent.severedAt(), descent.tearBeam());
+                descent.severedAt(), descent.tearBeam(), descent.grip());
     }
 
     /**
@@ -216,7 +248,8 @@ public final class Breach
      */
     void sever(long now)
     {
-        descent = new Descent(Descent.NOT_BEGUN, false, descent.harvestRadius(), descent.harvestIndex(), descent.valvesBurst(), now, descent.tearBeam());
+        descent = new Descent(Descent.NOT_BEGUN, false, descent.harvestRadius(), descent.harvestIndex(), descent.valvesBurst(), now, descent.tearBeam(),
+                TentacleGrip.HELD);
     }
 
     /**
@@ -234,7 +267,8 @@ public final class Breach
 
     void setHarvest(int radius, int index)
     {
-        descent = new Descent(descent.from(), descent.docked(), Math.max(0, radius), Math.max(0, index), descent.valvesBurst(), descent.severedAt(), descent.tearBeam());
+        descent = new Descent(descent.from(), descent.docked(), Math.max(0, radius), Math.max(0, index), descent.valvesBurst(),
+                descent.severedAt(), descent.tearBeam(), descent.grip());
     }
 
     /**
@@ -264,12 +298,13 @@ public final class Breach
     void beamTear(int ticks)
     {
         descent = new Descent(descent.from(), descent.docked(), descent.harvestRadius(), descent.harvestIndex(), descent.valvesBurst(), descent.severedAt(),
-                Math.min(InvasionBalance.TEAR_CLOSE_TICKS, descent.tearBeam() + ticks));
+                Math.min(InvasionBalance.TEAR_CLOSE_TICKS, descent.tearBeam() + ticks), descent.grip());
     }
 
     void setSeveredAt(long at)
     {
-        descent = new Descent(descent.from(), descent.docked(), descent.harvestRadius(), descent.harvestIndex(), descent.valvesBurst(), at, descent.tearBeam());
+        descent = new Descent(descent.from(), descent.docked(), descent.harvestRadius(), descent.harvestIndex(), descent.valvesBurst(), at, descent.tearBeam(),
+                descent.grip());
     }
 
     /**

@@ -19,7 +19,9 @@ import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -28,7 +30,7 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 /**
  * The swarm of flesh gnats over infested ground. Its clouds are each client's own (SwarmClient); here it falls on any player flying over the flesh:
  * gliding, flying or hanging off the ground for a while. Those it bites and drags, so crossing infested land by air costs dear, and everyone near is
- * told so their clouds pour onto the flier.
+ * told so their clouds pour onto the flier. It lives by its invasion: over flesh whose breach has closed, though it takes long to die back, there is none.
  */
 public final class Swarm
 {
@@ -59,6 +61,58 @@ public final class Swarm
         }
     }
 
+    /**
+     * The land round a living breach or infestation that its flesh, its pools and the raft its harvest spreads may cover.
+     */
+    public record Host(int x, int z, int radius)
+    {
+        public static final StreamCodec<RegistryFriendlyByteBuf, Host> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, Host::x,
+                ByteBufCodecs.VAR_INT, Host::z,
+                ByteBufCodecs.VAR_INT, Host::radius,
+                Host::new);
+    }
+
+    /**
+     * The land of every living breach and infestation, in the order they are kept.
+     */
+    static List<Host> hosts(ServerLevel level)
+    {
+        var hosts = new ArrayList<Host>();
+        for (var breach : BreachState.get(level).all())
+            if (breach.isFormed())
+            {
+                int radius = Math.max(lobed(BreachGrowth.reach(breach.ribs())), breach.ribs() > 0 ? InvasionBalance.POOL_REACH : 0);
+                // Its harvest rafts the water it passes, far past its own flesh
+                hosts.add(new Host(breach.x(), breach.z(), Math.max(radius, breach.harvestRadius() + 1)));
+            }
+        for (var infestation : InfestationState.get(level).all())
+            hosts.add(new Host(infestation.nexus().getX(), infestation.nexus().getZ(), lobed(InvasionBalance.NEXUS_RADIUS)));
+        return List.copyOf(hosts);
+    }
+
+    /**
+     * How far the flesh of a reach may run with its lobes ({@link FleshFront}).
+     */
+    private static int lobed(int reach)
+    {
+        return reach * 3 / 2 + InvasionBalance.WITHER_MARGIN;
+    }
+
+    /**
+     * Whether a column lies on the land of any of these.
+     */
+    public static boolean hosted(List<Host> hosts, int x, int z)
+    {
+        for (var host : hosts)
+        {
+            long dx = x - host.x(), dz = z - host.z();
+            if (dx * dx + dz * dz <= (long) host.radius() * host.radius())
+                return true;
+        }
+        return false;
+    }
+
     public static void install()
     {
         PayloadTypeRegistry.clientboundPlay().register(Bite.TYPE, Bite.STREAM_CODEC);
@@ -71,7 +125,8 @@ public final class Swarm
 
     private static void tick(ServerLevel level)
     {
-        if (BreachState.get(level).isEmpty() && InfestationState.get(level).all().isEmpty())
+        var hosts = hosts(level);
+        if (hosts.isEmpty())
         {
             AIRBORNE.clear();
             return;
@@ -80,7 +135,7 @@ public final class Swarm
         AIRBORNE.keySet().removeIf(id -> level.getPlayerByUUID(id) == null);
         for (var player : level.players())
         {
-            int ground = infestedGround(level, player.blockPosition());
+            int ground = hosted(hosts, player.getBlockX(), player.getBlockZ()) ? infestedGround(level, player.blockPosition()) : Integer.MIN_VALUE;
             if (ground == Integer.MIN_VALUE || player.isSpectator())
             {
                 AIRBORNE.remove(player.getUUID());

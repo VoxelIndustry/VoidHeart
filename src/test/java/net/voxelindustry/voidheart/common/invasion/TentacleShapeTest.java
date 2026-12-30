@@ -83,6 +83,33 @@ class TentacleShapeTest
     }
 
     @Test
+    void itsGripLoosensAndTightensOverTime()
+    {
+        assertThat(TentacleGrip.HELD.looseness(5000)).isZero();
+        var loose = new TentacleGrip(true, 100);
+        assertThat(loose.looseness(100)).isZero();
+        assertThat(loose.looseness(100 + TentacleGrip.LOOSEN_TICKS / 2D)).isCloseTo(0.5F, within(1e-5F));
+        assertThat(loose.looseness(100 + TentacleGrip.LOOSEN_TICKS)).isEqualTo(1);
+        var held = new TentacleGrip(false, 100);
+        assertThat(held.looseness(100)).isEqualTo(1);
+        assertThat(held.looseness(5000)).isZero();
+    }
+
+    @Test
+    void itsGripTurnedMidwayGoesOnFromWhereItWas()
+    {
+        assertThat(TentacleGrip.HELD.turned(true, 100)).isEqualTo(new TentacleGrip(true, 100));
+        var loose = new TentacleGrip(true, 100);
+        assertThat(loose.turned(true, 110)).isEqualTo(loose);
+        for (int after = 0; after <= TentacleGrip.LOOSEN_TICKS * 2; after++)
+        {
+            var caught = loose.turned(false, 100 + after);
+            assertThat(caught.looseness(100 + after)).isCloseTo(loose.looseness(100 + after), within(1e-5F));
+            assertThat(caught.looseness(100 + after + TentacleGrip.LOOSEN_TICKS)).isZero();
+        }
+    }
+
+    @Test
     void searchingTheTipFeelsFurtherRound()
     {
         double free = 0, searching = 0;

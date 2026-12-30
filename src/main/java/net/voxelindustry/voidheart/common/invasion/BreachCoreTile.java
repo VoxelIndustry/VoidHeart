@@ -289,7 +289,28 @@ public class BreachCoreTile extends TileBase implements IEssenceReceiver
         breach.siege().pay(taken);
         breach.siege().stir(server.getGameTime());
         BreachState.get(server).changed();
+        // Paid in full for nothing yet: say why it doesn't draw shut
+        if (isHeldBySky() && isPaid())
+            BreachWarnings.tellNear(server, worldPosition, BreachWarnings.HELD_KEY);
         return taken;
+    }
+
+    /**
+     * Whether its suture is paid in full.
+     */
+    public boolean isPaid()
+    {
+        var breach = breach();
+        return breach != null && breach.siege().paid() >= breach.sutureCost();
+    }
+
+    /**
+     * Whether an open sky tear holds it open, so its suture, paid or not, can't draw it shut.
+     */
+    public boolean isHeldBySky()
+    {
+        var breach = breach();
+        return breach != null && breach.holdsSkyTearOpen();
     }
 
     @Override

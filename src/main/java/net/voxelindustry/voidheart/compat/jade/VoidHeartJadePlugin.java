@@ -120,6 +120,7 @@ public class VoidHeartJadePlugin implements IWailaPlugin
         registration.registerEntityDataProvider(glebePotProvider, net.voxelindustry.voidheart.common.content.glebe.GlebePot.class);
         for (var part : OVERGROWN)
             registration.registerEntityDataProvider(overgrowthProvider, part);
+        registration.registerBlockDataProvider(new BreachProvider(), net.voxelindustry.voidheart.common.invasion.BreachCoreTile.class);
         EnergyJade.register(registration);
         HeldItems.register(registration);
     }
@@ -174,6 +175,7 @@ public class VoidHeartJadePlugin implements IWailaPlugin
         registration.registerBlockComponent(new OculusTableProvider(), OculusTableBlock.class);
         registration.registerBlockComponent(new RunePedestalProvider.Client(), net.voxelindustry.voidheart.common.content.rune.RunePedestalBlock.class);
         registration.registerBlockComponent(new MendingAltarProvider(), net.voxelindustry.voidheart.common.content.repair.MendingAltarBlock.class);
+        registration.registerBlockComponent(new BreachProvider.Client(), net.voxelindustry.voidheart.common.invasion.BreachCoreBlock.class);
         EnergyJade.registerClient(registration);
         HeldItems.registerClient(registration);
     }

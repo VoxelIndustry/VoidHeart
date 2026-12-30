@@ -38,6 +38,14 @@ public class CannonFrameBlock extends Block
         return null;
     }
 
+    /**
+     * Whether a frame stands at a spot and belongs to the cannon at another, which it never hides from its relays, whatever side they stand on.
+     */
+    public static boolean isFrameOf(BlockGetter level, BlockPos pos, BlockPos cannon)
+    {
+        return level.getBlockState(pos).is(CannonContent.CANNON_FRAME) && cannon.equals(master(level, pos));
+    }
+
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit)
     {
