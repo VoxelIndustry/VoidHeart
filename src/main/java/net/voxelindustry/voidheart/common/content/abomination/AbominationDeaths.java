@@ -1,11 +1,8 @@
 package net.voxelindustry.voidheart.common.content.abomination;
 
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.voxelindustry.voidheart.common.content.abomination.organ.AmalgamationOrganMenu;
 import net.voxelindustry.voidheart.common.content.abomination.organ.KeptPayloads;
 import net.voxelindustry.voidheart.common.content.covenant.Covenants;
 
@@ -36,11 +33,8 @@ public final class AbominationDeaths
     public static void lost(MinecraftServer server, UUID maker, UUID body, AbominationDesign design, Optional<String> name, Optional<Long> born, Component cause)
     {
         long now = server.overworld().getGameTime();
-        var legacy = AbominationLegacy.get(server);
-        legacy.record(maker, new AbominationLegacy.Entry(body, design, name.filter(given -> !given.isBlank()), cause, born.map(at -> Math.max(0, now - at))));
-        // An organ its maker has open lists it at once
-        if (server.getPlayerList().getPlayer(maker) instanceof ServerPlayer player && player.containerMenu instanceof AmalgamationOrganMenu)
-            ServerPlayNetworking.send(player, new KeptPayloads.Legacy(legacy.of(maker)));
+        AbominationLegacy.get(server).record(maker, new AbominationLegacy.Entry(body, design, name.filter(given -> !given.isBlank()), cause, born.map(at -> Math.max(0, now - at))));
+        KeptPayloads.refreshLegacy(server, maker);
         announce(server, maker, cause);
     }
 

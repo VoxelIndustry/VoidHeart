@@ -8,6 +8,7 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.voxelindustry.voidheart.common.content.abomination.Abomination;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationLegacy;
@@ -66,7 +67,7 @@ public final class KeptPayloads
         }
     }
 
-    /** What the viewer of an open organ has lost, sent again as they lose another. */
+    /** What the viewer of an open organ has lost, sent again as they lose another or one grows back. */
     public record Legacy(List<AbominationLegacy.Entry> entries) implements CustomPacketPayload
     {
         public static final Type<Legacy> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "legacy"));
@@ -96,6 +97,13 @@ public final class KeptPayloads
                 if (level.getEntity(body) instanceof Abomination creature && creature.isAlive())
                     creature.rename(name);
         });
+    }
+
+    /** Shows a maker's lost creatures as they now stand in the organ they have open, if any. */
+    public static void refreshLegacy(MinecraftServer server, UUID maker)
+    {
+        if (server.getPlayerList().getPlayer(maker) instanceof ServerPlayer player && player.containerMenu instanceof AmalgamationOrganMenu)
+            ServerPlayNetworking.send(player, new Legacy(AbominationLegacy.get(server).of(maker)));
     }
 
     public static void register()

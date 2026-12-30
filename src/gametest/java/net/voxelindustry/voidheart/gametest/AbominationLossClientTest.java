@@ -22,10 +22,12 @@ import net.voxelindustry.voidheart.common.content.abomination.Calling;
 import net.voxelindustry.voidheart.common.content.abomination.FrameSize;
 import net.voxelindustry.voidheart.common.content.abomination.ImpureReincarnation;
 import net.voxelindustry.voidheart.common.content.abomination.MakingIngredients;
+import net.voxelindustry.voidheart.common.content.abomination.Perennials;
 import net.voxelindustry.voidheart.common.content.abomination.jar.GlassJarItem;
 import net.voxelindustry.voidheart.common.content.abomination.jar.LostJars;
 import net.voxelindustry.voidheart.common.content.abomination.organ.AmalgamationOrganMenu;
 import net.voxelindustry.voidheart.common.content.abomination.organ.AmalgamationOrganTile;
+import net.voxelindustry.voidheart.common.content.abomination.perennial.PerennialSeed;
 import net.voxelindustry.voidheart.common.content.covenant.Covenants;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEffects;
 import net.voxelindustry.voidheart.mixin.client.ChatComponentAccessor;
@@ -41,7 +43,7 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
  * How a creature's health is shown and its loss told. Ridden, a Large mount's bar stands where the mount hearts would, and looked at, a creature's stands
  * under the crosshair. A long descent in flight is not struck as a fall once its wings fold near the ground. Each way of losing one is told in chat with
  * its cause: slain, spent for its player, lost with its jar and taken out of the world; and a mate's is told as the mate's. The organ's Legacy list then
- * holds each of the player's own, takes one released while it is open, and lays a lost one's making again from what the player carries.
+ * holds each of the player's own, takes one released while it is open, lets go of one grown back meanwhile, and lays a lost one's making again from what the player carries.
  */
 public class AbominationLossClientTest implements FabricClientGameTest
 {
@@ -260,8 +262,31 @@ public class AbominationLossClientTest implements FabricClientGameTest
         });
         context.waitTicks(3);
         context.takeScreenshot("abomination-legacy-whole");
+
+        // One made is known at once, before it first ticks; slain with a seed cut of it, it is listed until it grows back, the organ open throughout
+        var seed = server.computeOnServer(minecraft ->
+        {
+            var maker = player(minecraft);
+            minecraft.getCommands().performPrefixedCommand(minecraft.createCommandSourceStack(),
+                    "execute as @a at @a positioned 0.5 " + FLAT_FEET + " 8.5 run voidheart abomination spawn medium earth");
+            var body = body(minecraft);
+            var roster = AbominationRoster.get(minecraft);
+            expect(body.tickCount == 0 && roster.lastSeen(body.getUUID()).isPresent(), "Expected a new creature sighted before its first tick");
+            var cut = new PerennialSeed(maker.getUUID(), body.getUUID(), body.design(), roster.cutSeed(body.getUUID()), Optional.empty());
+            body.hurtServer(minecraft.overworld(), minecraft.overworld().damageSources().genericKill(), 10_000);
+            return cut;
+        });
+        waitForClient(context, 40, "Expected the one slain listed in the open organ", minecraft -> lists(minecraft, seed.body()));
+        waitFor(context, server, 60, "Expected it to lie fallow", minecraft -> Perennials.canRegrow(minecraft.overworld(), seed, new BlockPos(0, FLAT_FEET, 12)));
+        server.runOnServer(minecraft -> expect(Perennials.regrow(minecraft.overworld(), seed, new BlockPos(0, FLAT_FEET, 12)), "Expected it to grow back"));
+        waitForClient(context, 40, "Expected the one grown back off the open organ's list", minecraft -> !lists(minecraft, seed.body()));
         context.setScreen(() -> null);
         context.waitTicks(2);
+    }
+
+    private static boolean lists(net.minecraft.client.Minecraft minecraft, UUID body)
+    {
+        return menu(minecraft).getLegacy().stream().anyMatch(entry -> entry.body().equals(body));
     }
 
     private static List<String> names(List<AbominationLegacy.Entry> entries)

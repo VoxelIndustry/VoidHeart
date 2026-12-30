@@ -531,8 +531,8 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
                 // Closed by an operator with no place left, it takes its size's own
                 if (roster.claim(maker, making.size(), making.calling(), AbominationRoster.openTo(level.getServer(), maker), body.getUUID()).isEmpty())
                     roster.keep(maker, making.size(), body.getUUID());
-                if (jarred)
-                    body.sight(true);
+                // Known from the start, so that one released before it is next seen still has its loss listed
+                body.sight(jarred);
                 made(level, making, maker);
             }
             items.get(FRAME).shrink(1);
