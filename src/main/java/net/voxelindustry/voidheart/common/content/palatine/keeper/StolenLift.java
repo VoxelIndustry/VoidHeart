@@ -122,9 +122,11 @@ public final class StolenLift
         player.onUpdateAbilities();
     }
 
-    /** Whether what carries a player is flying with them, a wearer of the Void Armor with them on their shoulder included. */
+    /** Whether what carries a player is flying with them, a wearer of the Void Armor with them on their shoulder included, or what that wearer rides. */
     static boolean airborne(Entity mount)
     {
+        if (mount instanceof Player carrier && carrier.getVehicle() != null)
+            return airborne(carrier.getVehicle());
         return (mount instanceof Player carrier ? carrier.getAbilities().flying : mount.isFlyingVehicle()) && !mount.onGround();
     }
 
