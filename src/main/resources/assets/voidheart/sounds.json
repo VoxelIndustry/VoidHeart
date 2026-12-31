@@ -7286,6 +7286,16 @@
       }
     ]
   },
+  "armor.frame_crunch": {
+    "subtitle": "subtitles.voidheart.armor.frame_crunch",
+    "sounds": [
+      {
+        "name": "minecraft:block.bone_block.break",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ]
+  },
   "entity.rune_banner.snuff": {
     "subtitle": "subtitles.voidheart.entity.rune_banner.snuff",
     "sounds": [

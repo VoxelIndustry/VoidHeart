@@ -438,6 +438,7 @@ public final class VoidHeartSounds
     public static final SoundEvent RUNE_BANNER_WARD      = register("entity.rune_banner.ward");
     public static final SoundEvent RUNE_BANNER_SNUFF     = register("entity.rune_banner.snuff");
     public static final SoundEvent ABLATIVE_PLATING      = register("armor.ablative_plating");
+    public static final SoundEvent FRAME_CRUNCH          = register("armor.frame_crunch");
     public static final MobSounds  NOVICE                = mob("novice");
     public static final SoundEvent NOVICE_MEND           = register("entity.novice.mend");
     public static final SoundEvent NOVICE_RUNE           = register("entity.novice.rune");

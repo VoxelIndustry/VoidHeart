@@ -53,6 +53,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.armor.ArmorHotbar;
+import net.voxelindustry.voidheart.common.content.armor.ArmorWear;
 import net.voxelindustry.voidheart.common.content.abomination.chime.WindChimeTile;
 import net.voxelindustry.voidheart.common.content.abomination.chime.WindChimes;
 import net.voxelindustry.voidheart.common.content.abomination.graven.GravenHide;
@@ -1209,6 +1210,12 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         };
     }
 
+    /** Whether its saddle bears a rider in the Void Armor, which only a Large body's does. */
+    public boolean bearsFrame()
+    {
+        return seats() > 0 && design.size() == FrameSize.LARGE;
+    }
+
     /** How far its wings are spread, from 0 folded to 1 open. */
     public float wingSpread(float partialTick)
     {
@@ -1371,9 +1378,9 @@ public class Abomination extends PathfinderMob implements OwnableEntity
             float target = wingsOpen() && !onGround() && !isInWater() ? 1 : 0;
             wingSpread += Mth.clamp(target - wingSpread, -WING_FOLD_STEP, WING_FOLD_STEP);
         }
-        // Its riders keep their breath while it swims, from the moment it enters the water
+        // Its riders keep their breath while it swims, from the moment it enters the water, whoever sits on a Void Armor's shoulder too
         if (!level().isClientSide() && design.has(AbominationPart.FINS) && isVehicle() && isInWater())
-            for (var passenger : getPassengers())
+            for (var passenger : getIndirectPassengers())
                 if (passenger instanceof LivingEntity rider)
                 {
                     var breath = rider.getEffect(MobEffects.BREATH_OF_THE_NAUTILUS);
@@ -1859,7 +1866,9 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         // A mount takes its maker or a mate on an empty hand, while it has a seat free
         if (stack.isEmpty() && !player.isSecondaryUseActive() && seats() > 0 && canAddPassenger(player) && !isPassenger())
         {
-            if (!level().isClientSide() && mayRide(player))
+            if (!level().isClientSide() && mayRide(player) && ArmorWear.wearing(player) && !bearsFrame())
+                player.sendOverlayMessage(Component.translatable("voidheart.abomination.framed"));
+            else if (!level().isClientSide() && mayRide(player))
             {
                 setMovement(MovementStance.FOLLOW);
                 player.startRiding(this);
