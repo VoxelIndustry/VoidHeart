@@ -43,7 +43,7 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.waitFor;
  * Inside the Void Armor, with every module fitted. The frame spends its charge standing, faster with its sights on, by the block walked and by the powered
  * jump, and its wearer doesn't tire from moving. Sneak crouches the frame low enough for a two-high tunnel, but never holds the wearer at an edge,
  * and held still under the tunnel's roof never lets them out. The frame sinks in water and walks the bottom, its
- * wearer losing breath there only once it is limp, rides nothing, lies in no bed and won't glide, and its legs take a fall out of its battery. Run low, it cuts its spectral lens, night vision and
+ * wearer losing breath there only once it is limp, is put on no boat by a command, lies in no bed and won't glide, and its legs take a fall out of its battery. Run low, it cuts its spectral lens, night vision and
  * exoskeleton power in turn, then goes limp: very slow, no jump, no sprint. Holding sneak standing still lets the wearer out.
  */
 public class VoidArmorBodyClientTest implements FabricClientGameTest
@@ -87,7 +87,7 @@ public class VoidArmorBodyClientTest implements FabricClientGameTest
                 sneakCrouchesThroughLowTunnels(context, server);
                 movingFeedsOnCharge(context, server);
                 sinksInWater(context, server);
-                ridesAndSleepsNowhere(context, server);
+                boardsAndSleepsNowhere(context, server);
                 fallsComeOutOfTheBattery(context, server);
                 shedsThenGoesLimp(context, server);
                 stepsOutLimp(context, server);
@@ -251,14 +251,14 @@ public class VoidArmorBodyClientTest implements FabricClientGameTest
         context.waitTicks(5);
     }
 
-    private static void ridesAndSleepsNowhere(ClientGameTestContext context, TestServerContext server)
+    private static void boardsAndSleepsNowhere(ClientGameTestContext context, TestServerContext server)
     {
         server.runCommand("summon minecraft:oak_boat 2.5 " + FLAT_FEET + " 20.5");
         context.waitTicks(3);
         server.runCommand("execute as @a run ride @s mount @e[type=minecraft:oak_boat,limit=1]");
         context.waitTicks(3);
         boolean riding = server.computeOnServer(minecraft -> player(minecraft).isPassenger());
-        expect(!riding, "Expected the wearer to ride nothing");
+        expect(!riding, "Expected a command to put the wearer on no boat");
         server.runCommand("kill @e[type=minecraft:oak_boat]");
 
         var head = new BlockPos(4, FLAT_FEET, 23);

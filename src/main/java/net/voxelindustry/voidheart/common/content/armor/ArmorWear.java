@@ -99,6 +99,10 @@ public final class ArmorWear
     {
         /** How long sneak has been held, in ticks. */
         int    sneak;
+        /** How long a mount too weak for the frame has held it, in ticks. */
+        int    strained;
+        /** The id of what they last sat on, as each new mount holds the frame up from the start, or -1. */
+        int    mount = -1;
         /** Charge spent since it was last written back to the frame. */
         long   drawn;
         /** Walking and shield drain not yet a whole unit. */
@@ -468,6 +472,14 @@ public final class ArmorWear
             ArmorHotbar.restoreSelection(player);
             return;
         }
+        if (worn.isOn())
+        {
+            var wearer = wearer(player);
+            var vehicle = player.getVehicle();
+            int mount = vehicle == null ? -1 : vehicle.getId();
+            wearer.strained = FrameBurden.tick(player, mount == wearer.mount ? wearer.strained : 0);
+            wearer.mount = mount;
+        }
         long time = player.level().getGameTime();
         long elapsed = time - worn.since();
         switch (worn.phase())
@@ -753,11 +765,11 @@ public final class ArmorWear
     }
 
     /**
-     * Whether a wearer can't sprint: the frame is stepping, limp, or wading.
+     * Whether a wearer can't sprint: the frame is stepping, limp, or wading. In the saddle it is the mount that sprints, whatever state the frame is in.
      */
     public static boolean holdsBackSprint(LivingEntity entity)
     {
-        return entity instanceof Player player && wearing(player)
+        return entity instanceof Player player && wearing(player) && !player.isPassenger()
                && (moving(player) || entity.isInWater() || limp(player) && !UnderFrames.of(player).limpSprints());
     }
 
