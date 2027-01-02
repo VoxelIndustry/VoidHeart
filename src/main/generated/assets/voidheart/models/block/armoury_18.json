@@ -1,0 +1,58 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "east": {
+          "texture": "#polished"
+        },
+        "north": {
+          "texture": "#polished"
+        },
+        "south": {
+          "texture": "#polished"
+        },
+        "west": {
+          "texture": "#polished"
+        }
+      },
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        5,
+        16,
+        6
+      ]
+    },
+    {
+      "faces": {
+        "north": {
+          "texture": "#polished"
+        },
+        "south": {
+          "texture": "#polished"
+        },
+        "west": {
+          "texture": "#polished"
+        }
+      },
+      "from": [
+        5,
+        0,
+        1
+      ],
+      "to": [
+        16,
+        16,
+        4
+      ]
+    }
+  ],
+  "textures": {
+    "particle": "voidheart:block/voidstone_polished",
+    "polished": "voidheart:block/voidstone_polished"
+  }
+}

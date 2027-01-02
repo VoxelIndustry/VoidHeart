@@ -16,6 +16,7 @@ import net.voxelindustry.voidheart.common.content.abomination.AbominationLegacy;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationMemoir;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationRoster;
 import net.voxelindustry.voidheart.common.content.abomination.RosterPlace;
+import net.voxelindustry.voidheart.common.content.conquest.factory.ScoreWriting;
 
 import java.util.List;
 import java.util.Optional;
@@ -70,6 +71,29 @@ public final class KeptPayloads
         }
     }
 
+    /** Asks the organ open to write this lost creature of the viewer's out as a soldier's score. */
+    public record Write(UUID body) implements CustomPacketPayload
+    {
+        public static final Type<Write> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "legacy_write"));
+
+        public static final StreamCodec<RegistryFriendlyByteBuf, Write> STREAM_CODEC = UUIDUtil.STREAM_CODEC.<RegistryFriendlyByteBuf>cast()
+                .map(Write::new, Write::body);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type()
+        {
+            return TYPE;
+        }
+
+        public static void handle(Write write, ServerPlayNetworking.Context context)
+        {
+            var viewer = context.player();
+            if (viewer.containerMenu instanceof AmalgamationOrganMenu menu && menu.stillValid(viewer))
+                AbominationLegacy.get(viewer.level().getServer()).find(viewer.getUUID(), write.body())
+                        .ifPresent(entry -> ScoreWriting.write(viewer, entry.design(), entry.name().orElse(""), menu.getPos()));
+        }
+    }
+
     /** What the viewer of an open organ has lost, sent again as they lose another or one grows back. */
     public record Legacy(List<AbominationLegacy.Entry> entries) implements CustomPacketPayload
     {
@@ -119,6 +143,8 @@ public final class KeptPayloads
         ServerPlayNetworking.registerGlobalReceiver(Rename.TYPE, Rename::handle);
         PayloadTypeRegistry.serverboundPlay().register(Recreate.TYPE, Recreate.STREAM_CODEC);
         ServerPlayNetworking.registerGlobalReceiver(Recreate.TYPE, Recreate::handle);
+        PayloadTypeRegistry.serverboundPlay().register(Write.TYPE, Write.STREAM_CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(Write.TYPE, Write::handle);
         PayloadTypeRegistry.clientboundPlay().register(Legacy.TYPE, Legacy.STREAM_CODEC);
     }
 }

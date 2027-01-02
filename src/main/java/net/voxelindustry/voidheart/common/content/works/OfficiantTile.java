@@ -19,6 +19,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.voxelindustry.steamlayer.tile.TileBase;
+import net.voxelindustry.voidheart.common.content.conquest.factory.Supplied;
 import net.voxelindustry.voidheart.common.content.hoard.HoardKey;
 import net.voxelindustry.voidheart.common.content.hoard.HoardLedger;
 import net.voxelindustry.voidheart.common.content.hoard.HoardLogs;
@@ -297,6 +298,27 @@ public class OfficiantTile extends TileBase
         return station == null ? null : station.kind();
     }
 
+    /** Whether a station of a line or a perch stands above, which it keeps supplied. */
+    public boolean servesLine()
+    {
+        return level != null && Supplied.at(level, worldPosition.above()) != null;
+    }
+
+    /** Lays one thing that it lacks in it, out of whatever its owner may draw on. */
+    private void supply(ServerLevel level, Supplied station)
+    {
+        if (charge < WorksBalance.ITEM_COST || !station.asks())
+            return;
+        var taken = Purse.of(level, owner).map(purse -> purse.take(kind -> station.lacks(kind.toStack()), null, 1)).orElse(java.util.Map.of());
+        for (var kind : taken.keySet())
+        {
+            station.give(kind.toStack(), null);
+            charge -= WorksBalance.ITEM_COST;
+            fold(level, new OfficiantStation.Fold(worldPosition.above(), 0.5F), kind.toStack(), OfficiantFolds.LAY);
+            setChanged();
+        }
+    }
+
     /**
      * @return the owner's loaded Officiants, leaving out those where hoards can't be reached, since they never work
      */
@@ -364,7 +386,7 @@ public class OfficiantTile extends TileBase
      */
     private void showLook(ServerLevel level)
     {
-        var lit = owner != null && Stations.above(level, worldPosition) != null && blocker() == null && (widenedTo == null || servesCovenant());
+        var lit = owner != null && (servesLine() || Stations.above(level, worldPosition) != null) && blocker() == null && (widenedTo == null || servesCovenant());
         net.voxelindustry.voidheart.common.content.hoard.CovenantLook.show(level, worldPosition, widenedTo != null, lit);
     }
 
@@ -404,6 +426,13 @@ public class OfficiantTile extends TileBase
         if (projector != null && !isLaying() && claim == null)
         {
             rebuild(level, hoard, projector);
+            return;
+        }
+
+        var ofLine = Supplied.at(level, worldPosition.above());
+        if (ofLine != null && !isLaying() && claim == null)
+        {
+            supply(level, ofLine);
             return;
         }
 

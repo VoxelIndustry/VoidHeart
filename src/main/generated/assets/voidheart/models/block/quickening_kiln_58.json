@@ -1,0 +1,47 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "up": {
+          "texture": "#bricks"
+        }
+      },
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        2,
+        16
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#ashlar"
+        },
+        "up": {
+          "texture": "#ashlar"
+        }
+      },
+      "from": [
+        0,
+        2,
+        0
+      ],
+      "to": [
+        16,
+        5,
+        16
+      ]
+    }
+  ],
+  "textures": {
+    "ashlar": "voidheart:block/shores/pale_ashlar_c0_0",
+    "bricks": "voidheart:block/voidstone_bricks",
+    "particle": "voidheart:block/voidstone_polished"
+  }
+}

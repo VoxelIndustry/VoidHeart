@@ -34,6 +34,10 @@ import net.voxelindustry.voidheart.common.content.abomination.AbominationContent
 import net.voxelindustry.voidheart.common.content.abomination.FrameForm;
 import net.voxelindustry.voidheart.common.content.abomination.FrameSize;
 import net.voxelindustry.voidheart.common.content.shores.ShoresContent;
+import net.voxelindustry.voidheart.common.content.trawler.TrawlerContent;
+import net.voxelindustry.voidheart.common.content.conquest.factory.FactoryContent;
+import net.voxelindustry.voidheart.common.content.conquest.muster.MusterContent;
+import net.voxelindustry.voidheart.common.content.conquest.portal.GateContent;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
 import net.voxelindustry.voidheart.common.content.essence.EssenceType;
 import net.voxelindustry.steamlayer.recipe.ingredient.ItemStackRecipeIngredient;
@@ -62,6 +66,7 @@ import net.voxelindustry.voidheart.common.energy.pearl.PearlContent;
 import net.voxelindustry.voidheart.common.energy.superfluid.TesseractItem;
 import net.voxelindustry.voidheart.common.content.coalescence.CoalescenceContent;
 import net.voxelindustry.voidheart.common.content.coalescence.VesselFill;
+import net.voxelindustry.voidheart.common.content.conquest.ConquestContent;
 import net.voxelindustry.voidheart.common.content.research.BoundlessContent;
 import net.voxelindustry.voidheart.common.content.crystal.BundleSize;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalBundles;
@@ -556,6 +561,7 @@ public class RecipesProvider extends FabricRecipeProvider
                     VoidHeartBlocks.VOIDSTONE_POLISHED, VoidHeartBlocks.VOIDSTONE_POLISHED,
                     VoidHeartItems.AZURIUM_SHARD, VoidHeartItems.AZURIUM_SHARD,
                     VoidHeartItems.VOID_PEARL, VoidHeartItems.VOID_PEARL);
+            conquestLineRecipes();
             offerAltarRecipe("void_lamp_from_glowstone", VoidHeartBlocks.VOID_LAMP, Blocks.GLOWSTONE,
                     VoidHeartItems.OBSIDIAN_SHARD, VoidHeartItems.OBSIDIAN_SHARD, VoidHeartItems.OBSIDIAN_SHARD, VoidHeartItems.OBSIDIAN_SHARD,
                     Items.REDSTONE, Items.REDSTONE, Items.REDSTONE, Items.REDSTONE);
@@ -1160,6 +1166,51 @@ public class RecipesProvider extends FabricRecipeProvider
                 ingredientList[i] = ingredient(ingredients[i]);
 
             saveAltarRecipe(new AltarRecipe(altarRecipeId(name), new ItemStackRecipeIngredient(output, false), ingredient(catalyst), time, ingredientList), catalyst);
+        }
+
+        /** A line's stations, each round the plain block it grew from. Placeholder ingredients until picked from play. */
+        private void conquestLineRecipes()
+        {
+            var plate = VoidHeartItems.VOID_HARDENED_PLATE;
+            offerAltarRecipe("score_drum", FactoryContent.SCORE_DRUM, Items.LECTERN,
+                    plate, plate, AbominationContent.ORGAN_PIPE, AbominationContent.ORGAN_PIPE,
+                    VoidHeartItems.PILGRIM_CLOTH, VoidHeartItems.PILGRIM_CLOTH, VoidHeartItems.COVETOUS_COPPER_INGOT, VoidHeartItems.COVETOUS_COPPER_INGOT);
+            offerAltarRecipe("frame_press", FactoryContent.FRAME_PRESS, Items.SMITHING_TABLE,
+                    plate, plate, Items.PISTON, Items.PISTON,
+                    VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.SEETHING_STEEL_INGOT);
+            offerAltarRecipe("blood_vat", FactoryContent.BLOOD_VAT, AbominationContent.ORGAN_FONT,
+                    plate, plate, VoidHeartItems.BLACK_BLOOD, VoidHeartItems.BLACK_BLOOD,
+                    AbominationContent.KNITTED_FLESH_BLOCK, AbominationContent.KNITTED_FLESH_BLOCK, VoidHeartItems.RAVENOUS_GOLD_INGOT, VoidHeartItems.RAVENOUS_GOLD_INGOT);
+            offerAltarRecipe("armoury", FactoryContent.ARMOURY, Items.FLETCHING_TABLE,
+                    plate, plate, Items.IRON_CHAIN, Items.IRON_CHAIN,
+                    VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.PILGRIM_CLOTH, VoidHeartItems.PILGRIM_CLOTH);
+            offerAltarRecipe("grafting_arms", FactoryContent.GRAFTING_ARMS, Items.CRAFTER,
+                    plate, plate, VoidHeartItems.MEMORIAM_SHARD, VoidHeartItems.MEMORIAM_SHARD,
+                    VoidHeartItems.ARROGANT_IRON_INGOT, VoidHeartItems.ARROGANT_IRON_INGOT, VoidHeartItems.LISTLESS_LEAD_INGOT, VoidHeartItems.LISTLESS_LEAD_INGOT);
+            offerAltarRecipe("quickening_kiln", FactoryContent.QUICKENING_KILN, Items.SOUL_CAMPFIRE,
+                    plate, plate, VoidHeartItems.RUBRUM_SHARD, VoidHeartItems.RUBRUM_SHARD,
+                    AbominationContent.KNEADED_EARTH_BLOCK, AbominationContent.KNEADED_EARTH_BLOCK, VoidHeartItems.PILGRIM_CLOTH, VoidHeartItems.PILGRIM_CLOTH);
+            shaped(RecipeCategory.MISC, FactoryContent.HOOK_RAIL, 8)
+                    .pattern("LLL").pattern("C C")
+                    .define('L', VoidHeartItems.LISTLESS_LEAD_INGOT)
+                    .define('C', Items.IRON_CHAIN)
+                    .unlockedBy(getHasName(VoidHeartItems.LISTLESS_LEAD_INGOT), has(VoidHeartItems.LISTLESS_LEAD_INGOT))
+                    .save(output);
+            offerAltarRecipe("skull_perch", MusterContent.PERCH, Items.SKELETON_SKULL,
+                    plate, plate, Items.IRON_CHAIN, Items.LEATHER,
+                    VoidHeartItems.LISTLESS_LEAD_INGOT, VoidHeartItems.LISTLESS_LEAD_INGOT, VoidHeartItems.PILGRIM_CLOTH, VoidHeartItems.PILGRIM_CLOTH);
+            offerAltarRecipe("dominion_lens", ConquestContent.DOMINION_LENS, VoidHeartItems.TIDE_LENS,
+                    TrawlerContent.WORLD_KERNEL, VoidHeartItems.ASCENDED_ORICHALCUM_INGOT, ShoresContent.TIDE_GLASS, ShoresContent.TIDE_GLASS,
+                    VoidHeartItems.ARROGANT_IRON_INGOT, VoidHeartItems.ARROGANT_IRON_INGOT, VoidHeartItems.VOID_PEARL, VoidHeartItems.VOID_PEARL);
+            offerAltarRecipe("conquest_core", GateContent.CORE, VoidHeartItems.PORTAL_CORE,
+                    TrawlerContent.WORLD_KERNEL, TrawlerContent.WORLD_KERNEL, VoidHeartItems.ASCENDED_ORICHALCUM_INGOT, VoidHeartItems.ASCENDED_ORICHALCUM_INGOT,
+                    ShoresContent.TIDE_GLASS, ShoresContent.TIDE_GLASS, ShoresContent.TIDE_GLASS, ShoresContent.TIDE_GLASS);
+            shaped(RecipeCategory.MISC, MusterContent.WAYMARK, 8)
+                    .pattern("C").pattern("S")
+                    .define('C', VoidHeartItems.COVETOUS_COPPER_INGOT)
+                    .define('S', VoidHeartBlocks.VOIDSTONE_POLISHED_SLAB)
+                    .unlockedBy(getHasName(MusterContent.PERCH), has(MusterContent.PERCH))
+                    .save(output);
         }
 
         /**

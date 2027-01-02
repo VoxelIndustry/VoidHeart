@@ -1,0 +1,148 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "cullface": "down",
+          "texture": "#all"
+        },
+        "east": {
+          "cullface": "east",
+          "texture": "#all"
+        },
+        "north": {
+          "cullface": "north",
+          "texture": "#all"
+        },
+        "south": {
+          "cullface": "south",
+          "texture": "#all"
+        },
+        "up": {
+          "cullface": "up",
+          "texture": "#all"
+        },
+        "west": {
+          "cullface": "west",
+          "texture": "#all"
+        }
+      },
+      "from": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "to": [
+        16.0,
+        16.0,
+        16.0
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "cullface": "down",
+          "rotation": 90,
+          "texture": "#inlay",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      },
+      "from": [
+        0.0,
+        -0.02,
+        0.0
+      ],
+      "to": [
+        16.0,
+        -0.02,
+        16.0
+      ]
+    },
+    {
+      "faces": {
+        "up": {
+          "cullface": "up",
+          "rotation": 90,
+          "texture": "#inlay",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      },
+      "from": [
+        0.0,
+        16.02,
+        0.0
+      ],
+      "to": [
+        16.0,
+        16.02,
+        16.0
+      ]
+    },
+    {
+      "faces": {
+        "north": {
+          "cullface": "north",
+          "rotation": 270,
+          "texture": "#inlay",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      },
+      "from": [
+        0.0,
+        0.0,
+        -0.02
+      ],
+      "to": [
+        16.0,
+        16.0,
+        -0.02
+      ]
+    },
+    {
+      "faces": {
+        "south": {
+          "cullface": "south",
+          "rotation": 90,
+          "texture": "#inlay",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      },
+      "from": [
+        0.0,
+        0.0,
+        16.02
+      ],
+      "to": [
+        16.0,
+        16.0,
+        16.02
+      ]
+    }
+  ],
+  "textures": {
+    "all": "voidheart:block/voidstone_bricks",
+    "inlay": "voidheart:block/conquest/gate_inlay",
+    "particle": "voidheart:block/voidstone_bricks"
+  }
+}

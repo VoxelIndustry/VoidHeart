@@ -304,8 +304,8 @@ public class RavenousRelayTile extends TileBase
     }
 
     /**
-     * The pillars of a storage, the columns of a matrix, the blocks of a great storage and the chamber of an engine belong to the block they rise from, so they
-     * never hide it.
+     * The pillars of a storage, the columns of a matrix, the blocks of a great storage, the chamber of an engine and the parts of a line's station belong to
+     * the block they rise from, so they never hide it.
      */
     private static boolean isPartOf(BlockState state, BlockPos pos, BlockPos target)
     {
@@ -313,6 +313,8 @@ public class RavenousRelayTile extends TileBase
             return state.getValue(RavenousStorageBlock.PART) == RavenousStorageBlock.RavenousStoragePart.PILLAR && pos.below().equals(target);
         if (state.getBlock() instanceof RavenousEngineBlock)
             return state.getValue(RavenousEngineBlock.PART) == RavenousEngineBlock.Part.CHAMBER && pos.below().equals(target);
+        if (state.getBlock() instanceof net.voxelindustry.voidheart.common.content.conquest.factory.StationBlock station)
+            return station.foot(pos, state).equals(target);
         return RavenousStorageMatrixBlock.isColumnOf(state, pos, target) || GreatRavenousStorageBlock.isPartOf(state, pos, target);
     }
 

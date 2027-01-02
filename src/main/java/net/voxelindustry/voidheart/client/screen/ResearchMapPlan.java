@@ -42,6 +42,8 @@ public final class ResearchMapPlan
     private static final double SLICE_GAP   = 1;
     /** Where the first research growing from the eye is centred, pointing left. The rest follow anticlockwise. */
     private static final double FIRST_SLICE = Math.PI;
+    /** How many ways round a map with names taller than a research is tried, to lie as flat as it can. */
+    private static final int    SLICE_TURNS = 72;
     /**
      * Each ring of the fan is this much further out than the one inside it. Rings that grew by a share instead put a long line of researches so far out
      * that settling could not bring it back in.
@@ -53,6 +55,8 @@ public final class ResearchMapPlan
     private static final double NAME_CLEAR  = 2;
     /** How much further a name taller than a research would rather sit aside than stick out over or under the researches, where a small screen cuts it off. */
     private static final int    TALL_ASIDE  = 8;
+    /** How far over or under the eye's middle a window of the default size shows as the page opens, where such a name would rather end. */
+    private static final int    TALL_SIGHT  = 84;
     /** A research with this many branches or more hangs them as a bunch of grapes. */
     private static final int    GRAPE_FAN   = 6;
     /** How far apart two grapes of a bunch sit, middle to middle: enough for the branch to an outer grape to pass between the two nearer ones. */
@@ -412,7 +416,7 @@ public final class ResearchMapPlan
         {
             var x = new double[count];
             var y = new double[count];
-            fan(x, y);
+            fan(firstSlice(x, y), x, y);
 
             var constellations = new TreeMap<Constellation, List<Integer>>();
             for (int i = 0; i < count; i++)
@@ -536,7 +540,7 @@ public final class ResearchMapPlan
          * Fans the tree out on rings around the eye. Each research growing from the eye gets a wedge sized by what grows beyond it, and each research's branches
          * share its wedge, narrowed to what it can see past its own ring, which is what keeps any two branches from crossing.
          */
-        private void fan(double[] x, double[] y)
+        private void fan(double first, double[] x, double[] y)
         {
             var roots = new ArrayList<Integer>();
             for (int i = 0; i < count; i++)
@@ -553,11 +557,35 @@ public final class ResearchMapPlan
             {
                 double width = (span[root] + SLICE_GAP) / total * Math.PI * 2;
                 if (Double.isNaN(high))
-                    high = FIRST_SLICE + width / 2;
+                    high = first + width / 2;
                 double pad = width * SLICE_GAP / 2 / (span[root] + SLICE_GAP);
                 fan(root, high - width + pad, high - pad, base, x, y);
                 high -= width;
             }
+        }
+
+        /**
+         * Where the first wedge points. Names taller than a research have to stay in sight on a screen wider than it is high, so a map with such names is
+         * turned until its longest lines of researches lie to the sides.
+         */
+        private double firstSlice(double[] x, double[] y)
+        {
+            if (frame.nameHeight() <= frame.nodeSize())
+                return FIRST_SLICE;
+            double flattest = Double.MAX_VALUE;
+            double best = FIRST_SLICE;
+            for (int turn = 0; turn < SLICE_TURNS; turn++)
+            {
+                double first = FIRST_SLICE + turn * Math.PI * 2 / SLICE_TURNS;
+                fan(first, x, y);
+                double high = Arrays.stream(y).max().orElse(0) - Arrays.stream(y).min().orElse(0);
+                if (high < flattest - 0.01)
+                {
+                    flattest = high;
+                    best = first;
+                }
+            }
+            return best;
         }
 
         /** Places one research in the middle of its wedge on its ring, then shares out what it can see of the next ring among its branches. */
@@ -587,8 +615,8 @@ public final class ResearchMapPlan
             int left = (int) Math.round(middleX - halfW);
             int top = (int) Math.round(middleY - halfH);
             boolean tall = height > frame.nodeSize();
-            int spanTop = (int) Math.floor(Math.min(-frame.eyeHalfHeight(), Arrays.stream(y).min().orElse(0) - half));
-            int spanBottom = (int) Math.ceil(Math.max(frame.eyeHalfHeight(), Arrays.stream(y).max().orElse(0) + half));
+            int spanTop = (int) Math.floor(Math.max(-TALL_SIGHT, Math.min(-frame.eyeHalfHeight(), Arrays.stream(y).min().orElse(0) - half)));
+            int spanBottom = (int) Math.ceil(Math.min(TALL_SIGHT, Math.max(frame.eyeHalfHeight(), Arrays.stream(y).max().orElse(0) + half)));
             Name best = null;
             int bestOff = Integer.MAX_VALUE;
             for (int ring = 0; ring <= NAME_SEARCH; ring += NAME_STEP)

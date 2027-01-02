@@ -2,14 +2,25 @@ package net.voxelindustry.voidheart.common.content.oculus;
 
 import lombok.Getter;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.Containers;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.voxelindustry.steamlayer.tile.TileBase;
 import net.voxelindustry.voidheart.common.config.VoidHeartConfig;
+import net.voxelindustry.voidheart.common.content.conquest.ConquestContent;
+import net.voxelindustry.voidheart.common.content.conquest.daylight.Betterment;
+import net.voxelindustry.voidheart.common.content.conquest.daylight.Daylight;
+import net.voxelindustry.voidheart.common.content.conquest.daylight.Daylit;
+import net.voxelindustry.voidheart.common.content.conquest.lens.AdriftWorlds;
+import net.voxelindustry.voidheart.common.content.conquest.lens.Fronts;
+import net.voxelindustry.voidheart.common.content.essence.EssenceType;
+import net.voxelindustry.voidheart.common.content.essence.IEssenceReceiver;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTiles;
 
 import java.util.Optional;
@@ -18,7 +29,7 @@ import java.util.UUID;
 /**
  * Every block of a table keeps a copy of the shared view, so the table survives losing any of its blocks.
  */
-public class OculusTableTile extends TileBase
+public class OculusTableTile extends TileBase implements IEssenceReceiver, Daylit
 {
     private static final int FOLLOW_CHECK_INTERVAL = 20;
 
@@ -92,6 +103,14 @@ public class OculusTableTile extends TileBase
             net.minecraft.world.Containers.dropItemStack(server, pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5,
                     new net.minecraft.world.item.ItemStack(net.voxelindustry.voidheart.common.setup.VoidHeartItems.TIDE_LENS));
         }
+        if (level instanceof ServerLevel server && view.dominion())
+        {
+            Daylight.giveBack(server, pos, daylight());
+            OculusTableStructure.updateView(server, pos, current -> current.withDominion(false));
+            for (var direction : Direction.Plane.HORIZONTAL)
+                OculusTableStructure.updateView(server, pos.relative(direction), current -> current.withDominion(false));
+            Containers.dropItemStack(server, pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5, new ItemStack(ConquestContent.DOMINION_LENS));
+        }
         super.preRemoveSideEffects(pos, state);
     }
 
@@ -108,6 +127,71 @@ public class OculusTableTile extends TileBase
     {
         this.owner = owner;
         setChanged();
+    }
+
+    @Override
+    public Betterment betterment()
+    {
+        return Betterment.LENS;
+    }
+
+    /** What is set in its Dominion Lens. */
+    @Override
+    public int daylight()
+    {
+        return view.fronts().daylight();
+    }
+
+    @Override
+    public void setDaylight(int daylight)
+    {
+        OculusTableStructure.updateView(level, worldPosition, current -> current.withFronts(current.fronts().with(daylight)));
+    }
+
+    /** With a Dominion Lens in it, relays bound to it by hand pour in the essence that draws the next world near, or in a war what its rites cost. */
+    @Override
+    public int spaceFor(EssenceType type)
+    {
+        return view.dominion() && !view.asleep() && owner.isPresent() && level instanceof ServerLevel server
+                ? AdriftWorlds.room(server.getServer(), owner.get(), type, Fronts.fights(owner.get(), view.fronts())) : 0;
+    }
+
+    @Override
+    public int receive(EssenceType type, int amount)
+    {
+        if (spaceFor(type) <= 0)
+            return 0;
+        return AdriftWorlds.pour(((ServerLevel) level).getServer(), owner.get(), type, amount, Fronts.fights(owner.get(), view.fronts()));
+    }
+
+    @Override
+    public int amountOf(EssenceType type)
+    {
+        return 0;
+    }
+
+    @Override
+    public int extract(EssenceType type, int amount)
+    {
+        return 0;
+    }
+
+    @Override
+    public boolean linkable()
+    {
+        return view.dominion();
+    }
+
+    @Override
+    public boolean bindsDeliberately()
+    {
+        return true;
+    }
+
+    @Override
+    public boolean directlyFed()
+    {
+        return false;
     }
 
     @Override

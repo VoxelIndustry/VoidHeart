@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "C": "voidheart:covetous_copper_ingot",
+    "S": "voidheart:voidstone_polished_slab"
+  },
+  "pattern": [
+    "C",
+    "S"
+  ],
+  "result": {
+    "count": 8,
+    "id": "voidheart:waymark"
+  }
+}

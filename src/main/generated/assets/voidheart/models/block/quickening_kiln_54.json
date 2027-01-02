@@ -1,0 +1,59 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "north": {
+          "texture": "#bricks"
+        },
+        "up": {
+          "texture": "#bricks"
+        },
+        "west": {
+          "texture": "#bricks"
+        }
+      },
+      "from": [
+        14,
+        0,
+        14
+      ],
+      "to": [
+        16,
+        2,
+        16
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#ashlar"
+        },
+        "north": {
+          "texture": "#ashlar"
+        },
+        "up": {
+          "texture": "#ashlar"
+        },
+        "west": {
+          "texture": "#ashlar"
+        }
+      },
+      "from": [
+        12,
+        2,
+        12
+      ],
+      "to": [
+        16,
+        5,
+        16
+      ]
+    }
+  ],
+  "textures": {
+    "ashlar": "voidheart:block/shores/pale_ashlar_c0_0",
+    "bricks": "voidheart:block/voidstone_bricks",
+    "particle": "voidheart:block/voidstone_polished"
+  }
+}

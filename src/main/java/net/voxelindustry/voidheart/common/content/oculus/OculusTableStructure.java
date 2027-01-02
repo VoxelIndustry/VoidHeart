@@ -5,6 +5,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.voxelindustry.voidheart.common.content.conquest.ConquestContent;
+import net.voxelindustry.voidheart.common.content.conquest.daylight.Daylight;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import org.jspecify.annotations.Nullable;
@@ -114,6 +116,7 @@ public class OculusTableStructure
         // One memory per table the block joins, even copies of one recording: the first is kept, and every other comes back out as its bundle
         var held = new ArrayList<Optional<OculusMemory>>();
         int tideLenses = 0;
+        int dominionLenses = 0, daylight = 0;
         for (var table : joinedTables(pos, isTable))
         {
             var side = getTile(level, table.iterator().next());
@@ -126,6 +129,11 @@ public class OculusTableStructure
             }
             else if (side.getView().windows())
                 tideLenses++;
+            else if (side.getView().dominion())
+            {
+                dominionLenses++;
+                daylight += side.daylight();
+            }
             held.add(side.getView().memory());
         }
         var reconciled = reconcile(held);
@@ -141,6 +149,9 @@ public class OculusTableStructure
             net.minecraft.world.Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5, memory.toStack());
         for (int lens = 0; lens < tideLenses; lens++)
             net.minecraft.world.Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5, new ItemStack(VoidHeartItems.TIDE_LENS));
+        for (int lens = 0; lens < dominionLenses; lens++)
+            net.minecraft.world.Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5, new ItemStack(ConquestContent.DOMINION_LENS));
+        Daylight.giveBack(level, pos, daylight);
         updatePower(level, pos);
     }
 

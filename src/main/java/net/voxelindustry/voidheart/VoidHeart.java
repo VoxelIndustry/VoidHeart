@@ -284,6 +284,7 @@ public class VoidHeart implements ModInitializer
         net.voxelindustry.voidheart.common.content.abysswell.WellContent.register();
         net.voxelindustry.voidheart.common.content.star.nursery.NurseryContent.register();
         net.voxelindustry.voidheart.common.content.altar.ring.RingContent.register();
+        net.voxelindustry.voidheart.common.content.conquest.ConquestContent.register();
         net.voxelindustry.voidheart.common.content.glebe.GlebeContent.register();
         WorksContent.register();
         net.voxelindustry.voidheart.common.invasion.InvasionContent.register();

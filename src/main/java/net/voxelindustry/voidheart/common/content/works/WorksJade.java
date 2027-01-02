@@ -52,7 +52,7 @@ public final class WorksJade
                 ProfileUtil.cachedName(level.getServer(), owner).ifPresent(name -> tag.putString("owner", name));
 
             var kind = officiant.stationKind();
-            tag.putString("station", kind == null ? "" : kind.name().toLowerCase(Locale.ROOT));
+            tag.putString("station", officiant.servesLine() ? "line" : kind == null ? "" : kind.name().toLowerCase(Locale.ROOT));
             tag.putString("energy", officiant.energy().name().toLowerCase(Locale.ROOT));
             var blocker = officiant.blocker();
             if (blocker != null)
@@ -104,7 +104,7 @@ public final class WorksJade
             var making = data.getString("making");
             if (making.isEmpty())
             {
-                tooltip.add(Component.translatable(MODID + ".jade.officiant.idle", stationName).withStyle(ChatFormatting.GRAY));
+                tooltip.add(Component.translatable(MODID + (station.equals("line") ? ".officiant.idle.line" : ".jade.officiant.idle"), stationName).withStyle(ChatFormatting.GRAY));
                 var energy = data.getStringOr("energy", "ready");
                 if (energy.equals("no_field"))
                     tooltip.add(Component.translatable(MODID + ".officiant.no_field").withStyle(ChatFormatting.RED));

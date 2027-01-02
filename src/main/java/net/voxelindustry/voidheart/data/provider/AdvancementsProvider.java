@@ -38,6 +38,12 @@ import net.voxelindustry.voidheart.common.content.armor.VoidArmorContent;
 import net.voxelindustry.voidheart.common.content.backportal.BackPortalContent;
 import net.voxelindustry.voidheart.common.content.chthonian.ChthonianContent;
 import net.voxelindustry.voidheart.common.content.coalescence.CoalescenceContent;
+import net.voxelindustry.voidheart.common.content.conquest.ConquestContent;
+import net.voxelindustry.voidheart.common.content.conquest.haul.HaulContent;
+import net.voxelindustry.voidheart.common.content.conquest.muster.MusterContent;
+import net.voxelindustry.voidheart.common.content.conquest.portal.GateContent;
+import net.voxelindustry.voidheart.common.content.conquest.world.Land;
+import net.voxelindustry.voidheart.common.content.conquest.world.People;
 import net.voxelindustry.voidheart.common.content.creation.CreationContent;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalContent;
 import net.voxelindustry.voidheart.common.content.glebe.BuiltInAllele;
@@ -108,6 +114,8 @@ public class AdvancementsProvider extends FabricAdvancementProvider
     private static final List<String> VISITORS      = List.of("glutton", "gyre", "usher", "votary");
     private static final List<String> PILGRIMS      = List.of("almoner", "ferryman", "lamplighter", "precentor", "tallyman", "thurifer", "weeper");
     private static final List<String> KEEPERS       = List.of("gisant", "handmaiden", "nightjar", "pallbearer", "verger");
+    private static final List<String> LANDS         = Arrays.stream(Land.values()).map(land -> "taken_land/" + land.name().toLowerCase(Locale.ROOT)).toList();
+    private static final List<String> PEOPLES       = Arrays.stream(People.values()).map(people -> "taken_people/" + people.name().toLowerCase(Locale.ROOT)).toList();
     /** Every gene a strain can be bred to show. */
     private static final List<String> GENES         = Arrays.stream(BuiltInAllele.values()).filter(gene -> gene != BuiltInAllele.DEVOURS && gene != BuiltInAllele.TEEMING
                     && gene != BuiltInAllele.BARREN)
@@ -347,6 +355,7 @@ public class AdvancementsProvider extends FabricAdvancementProvider
         task(creature, "graven_hide", RuneContent.GRAVEN_MARK, TASK, reached(Milestone.GRAVEN_HIDE));
         task(creature, "indwelling", AbominationContent.INDWELLING_GANGLION, TASK, reached(Milestone.INDWELLING));
         hidden(creature, "impure_reincarnation", AbominationContent.KNITTED_FLESH, GOAL, reached(Milestone.IMPURE_REINCARNATION));
+        conquest(creature);
 
         var ripe = task(root, "glebe_ripe", GlebeContent.SICKLE, TASK, reached(Milestone.STRAIN_RIPENED));
         var graft = task(ripe, "glebe_graft", GlebeContent.GRAFTING_BENCH, TASK, reached(Milestone.STRAIN_GRAFTED));
@@ -356,6 +365,24 @@ public class AdvancementsProvider extends FabricAdvancementProvider
         task(graft, "glebe_great_head", GlebeContent.GLEBE_POT, GOAL, reached(Milestone.GREAT_HEAD));
         task(graft, "glebe_bower", GlebeContent.TRELLIS, GOAL, reached(Milestone.BOWER));
         allDiscoveries(graft, "glebe_genes", GlebeContent.GLEBE_FRUIT, GENES);
+    }
+
+    /** Hidden, all of it, as it comes after everything else. */
+    private void conquest(AdvancementHolder creature)
+    {
+        var soldier = hidden(creature, "conquest_soldier", ConquestContent.SOLDIER_SCORE, TASK, reached(Milestone.CONQUEST_SOLDIER));
+        var squad = hidden(soldier, "conquest_squad", MusterContent.PERCH, TASK, reached(Milestone.CONQUEST_SQUAD));
+        var landing = hidden(squad, "conquest_landing", GateContent.CORE, GOAL, reached(Milestone.CONQUEST_LANDING));
+        hidden(landing, "conquest_rite", VoidHeartItems.CONTRAVOID_AMPOULE, TASK, reached(Milestone.CONQUEST_RITE));
+        hidden(landing, "conquest_storm", Items.SHIELD, TASK, reached(Milestone.CONQUEST_STORM));
+        hidden(landing, "conquest_champion", Items.GOLDEN_HELMET, GOAL, discovered("felled_champion"));
+        var taken = discoveries(landing, "conquest_taken", ConquestContent.DOMINION_LENS, GOAL, true, AdvancementRequirements.Strategy.OR, LANDS);
+        discoveries(taken, "conquest_lands", Items.FILLED_MAP, CHALLENGE, true, AdvancementRequirements.Strategy.AND, LANDS);
+        discoveries(taken, "conquest_peoples", Items.GOAT_HORN, CHALLENGE, true, AdvancementRequirements.Strategy.AND, PEOPLES);
+        var hauled = hidden(taken, "conquest_hauled", HaulContent.FIRSTLIGHT, GOAL, discovered("hauled_world"));
+        hidden(hauled, "conquest_grand", Items.IRON_CHAIN, CHALLENGE, reached(Milestone.CONQUEST_GRAND));
+        hidden(hauled, "conquest_fronts", VoidHeartBlocks.OCULUS_TABLE, CHALLENGE, reached(Milestone.CONQUEST_FRONTS));
+        hidden(hauled, "conquest_last", ConquestContent.DOMINION_LENS, CHALLENGE, reached(Milestone.CONQUEST_LAST));
     }
 
     /** Hidden, all of it: nobody is told what may come up in a garden. */

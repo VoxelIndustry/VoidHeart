@@ -1,0 +1,30 @@
+{
+  "parent": "voidheart:conquest_hauled",
+  "criteria": {
+    "conquest_grand": {
+      "conditions": {
+        "milestone": "conquest_grand"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.conquest_grand.description"
+    },
+    "frame": "challenge",
+    "hidden": true,
+    "icon": {
+      "id": "minecraft:iron_chain"
+    },
+    "title": {
+      "translate": "advancements.voidheart.conquest_grand.title"
+    }
+  },
+  "requirements": [
+    [
+      "conquest_grand"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

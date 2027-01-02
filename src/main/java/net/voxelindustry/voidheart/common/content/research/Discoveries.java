@@ -96,8 +96,13 @@ public final class Discoveries
     /** Pays the player for reaching a kind of place, when some discovery names it. */
     public static void visit(ServerPlayer player, Identifier place)
     {
-        of(player.level().registryAccess(), Discovery.Kind.VISIT, place)
-                .ifPresent(entry -> credit(player.level().getServer(), player.getUUID(), entry.getKey(), entry.getValue()));
+        visit(player.level().getServer(), player.getUUID(), place);
+    }
+
+    /** Pays a player who may be away. */
+    public static void visit(MinecraftServer server, UUID player, Identifier place)
+    {
+        of(server.registryAccess(), Discovery.Kind.VISIT, place).ifPresent(entry -> credit(server, player, entry.getKey(), entry.getValue()));
     }
 
     /**

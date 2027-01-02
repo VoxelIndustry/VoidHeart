@@ -28,6 +28,7 @@ import net.voxelindustry.voidheart.common.content.abomination.OrganStop;
 import net.voxelindustry.voidheart.common.content.abomination.ReagentItem;
 import net.voxelindustry.voidheart.common.content.abomination.RosterPlace;
 import net.voxelindustry.voidheart.common.content.abomination.jar.GlassJarItem;
+import net.voxelindustry.voidheart.common.content.conquest.factory.ScoreWriting;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -203,7 +204,7 @@ public class AmalgamationOrganMenu extends AbstractContainerMenu
             @Override
             public boolean isActive()
             {
-                return makingShown();
+                return makingShown() && (hasItem() || !writing());
             }
         });
 
@@ -289,6 +290,18 @@ public class AmalgamationOrganMenu extends AbstractContainerMenu
     public boolean viewerStandsBodies()
     {
         return (data.get(DATA_STATE) & AmalgamationOrganTile.STATE_VIEWER_STANDS) != 0;
+    }
+
+    /** Whether the viewer has studied how to write a soldier's score. */
+    public boolean viewerWrites()
+    {
+        return (data.get(DATA_STATE) & AmalgamationOrganTile.STATE_VIEWER_WRITES) != 0;
+    }
+
+    /** Whether what is laid would be written out as a soldier's score rather than played. */
+    public boolean writing()
+    {
+        return calling() == Calling.SOLDIER && !playing() && !(frame().isEmpty() && refusals() == 0);
     }
 
     /** The blood the making under way is made with. */
@@ -425,6 +438,14 @@ public class AmalgamationOrganMenu extends AbstractContainerMenu
         {
             if (player instanceof ServerPlayer viewer)
                 dismiss(viewer, RosterPlace.values()[id - AmalgamationOrganTile.BUTTON_DISMISS]);
+            return true;
+        }
+        if (id >= AmalgamationOrganTile.BUTTON_WRITE && id < AmalgamationOrganTile.BUTTON_WRITE + RosterPlace.values().length)
+        {
+            if (player instanceof ServerPlayer viewer)
+                AbominationRoster.get(viewer.level().getServer()).keptBy(viewer.getUUID(), RosterPlace.values()[id - AmalgamationOrganTile.BUTTON_WRITE])
+                        .flatMap(AbominationRoster.get(viewer.level().getServer())::lastSeen)
+                        .ifPresent(seen -> ScoreWriting.write(viewer, seen.design(), seen.name().orElse(""), pos));
             return true;
         }
         if (player instanceof ServerPlayer serverPlayer && organ instanceof AmalgamationOrganTile tile)

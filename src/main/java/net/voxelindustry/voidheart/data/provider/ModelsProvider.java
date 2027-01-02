@@ -39,6 +39,7 @@ import net.voxelindustry.voidheart.common.content.abomination.organ.FontBlood;
 import net.voxelindustry.voidheart.common.content.abomination.organ.OrganFontBlock;
 import net.voxelindustry.voidheart.common.content.abomination.organ.OrganPipeBlock;
 import net.voxelindustry.voidheart.client.render.abomination.JarredAbominationItemRender;
+import net.voxelindustry.voidheart.common.content.conquest.ConquestContent;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalDatagen;
 import net.voxelindustry.voidheart.common.content.daedalus.DaedalusStrongboxBlock;
 import net.voxelindustry.voidheart.common.content.hoard.CovenantLook;
@@ -1392,6 +1393,9 @@ public class ModelsProvider extends FabricModelProvider
         generator.generateFlatItem(VoidHeartItems.PILGRIM_CLOTH, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.COVENANT_BANNER, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.TIDE_LENS, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(ConquestContent.DOMINION_LENS, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(ConquestContent.SOLDIER_SCORE, ModelTemplates.FLAT_ITEM);
+        net.voxelindustry.voidheart.common.content.conquest.haul.HaulDatagen.itemModels(generator);
         generator.generateFlatItem(VoidHeartItems.DAEDALUS_CARVING_FRAGMENT, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.SHORES_MOSAIC_FRAGMENT, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.SEETHING_STEEL_INGOT, ModelTemplates.FLAT_ITEM);

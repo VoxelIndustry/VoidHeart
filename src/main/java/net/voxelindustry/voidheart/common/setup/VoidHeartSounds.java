@@ -4,9 +4,12 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
+import net.voxelindustry.voidheart.common.content.conquest.haul.HaulFold;
+import net.voxelindustry.voidheart.common.content.conquest.war.Aid;
 import net.voxelindustry.voidheart.common.content.trawler.visitation.Visitation;
 
 import java.util.EnumMap;
+import java.util.Locale;
 import java.util.Map;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
@@ -485,6 +488,35 @@ public final class VoidHeartSounds
     public static final SoundEvent MUSTER_PRESENT        = register("ambient.shores.muster.present");
     public static final SoundEvent MUSTER_PEN            = register("ambient.shores.muster.pen");
     public static final SoundEvent KILN_ROAR             = register("block.kiln_crucible.roar");
+
+    public static final SoundEvent FRAME_PRESS_HEAVE     = register("block.frame_press.heave");
+    public static final SoundEvent FRAME_PRESS_SHUT      = register("block.frame_press.shut");
+    public static final SoundEvent FRAME_PRESS_RAM       = register("block.frame_press.ram");
+    public static final SoundEvent FRAME_PRESS_PART      = register("block.frame_press.part");
+    public static final SoundEvent FRAME_PRESS_FALL      = register("block.frame_press.fall");
+    public static final SoundEvent BLOOD_VAT_DIP         = register("block.blood_vat.dip");
+    public static final SoundEvent BLOOD_VAT_GURGLE      = register("block.blood_vat.gurgle");
+    public static final SoundEvent BLOOD_VAT_LIFT        = register("block.blood_vat.lift");
+    public static final SoundEvent GRAFTING_ARMS_STITCH  = register("block.grafting_arms.stitch");
+    public static final SoundEvent ARMOURY_TAKE          = register("block.armoury.take");
+    public static final SoundEvent ARMOURY_CLASP         = register("block.armoury.clasp");
+    public static final SoundEvent QUICKENING_KILN_SHUT  = register("block.quickening_kiln.shut");
+    public static final SoundEvent QUICKENING_KILN_LIFT  = register("block.quickening_kiln.lift");
+    public static final SoundEvent SOLDIER_LAND          = register("entity.conquest_soldier.land");
+    public static final SoundEvent SOLDIER_CRUMBLE       = register("entity.conquest_soldier.crumble");
+    public static final SoundEvent PERCH_BONE            = register("block.skull_perch.bone");
+    public static final SoundEvent PERCH_LEAD            = register("block.skull_perch.lead");
+    public static final SoundEvent PERCH_HOOD            = register("block.skull_perch.hood");
+    public static final SoundEvent COMMANDING_SKULL_WAKE = register("entity.commanding_skull.wake");
+    public static final SoundEvent COMMANDING_SKULL_CRACK = register("entity.commanding_skull.crack");
+    public static final SoundEvent COMMANDING_SKULL_FALL = register("entity.commanding_skull.fall");
+    public static final SoundEvent GATE_SET              = register("block.conquest_core.set");
+    public static final SoundEvent GATE_OPEN             = register("block.conquest_core.open");
+    public static final SoundEvent GATE_SHUT             = register("block.conquest_core.shut");
+    public static final SoundEvent GATE_SHATTER          = register("block.conquest_core.shatter");
+    public static final SoundEvent GATE_REFUSE           = register("block.conquest_core.refuse");
+    public static final SoundEvent GATE_CROSS            = register("block.conquest_core.cross");
+    private static final Map<Aid, SoundEvent> RITES      = rites();
     public static final SoundEvent BELL_ROPE_TAUT        = register("block.bell_rope.taut");
     public static final SoundEvent WEEPER_WEEP           = register("entity.weeper.weep");
     public static final SoundEvent WEEPER_TEAR           = register("entity.weeper.tear");
@@ -760,6 +792,39 @@ public final class VoidHeartSounds
     // The haze over the sea parting on the vision at the Precentor's fall, and closing again
     public static final SoundEvent SHORES_VISION         = register("ambient.shores.vision");
     public static final SoundEvent SHORES_VISION_CLOSE   = register("ambient.shores.vision_close");
+    /** Over its table, as a world comes, as it is sent off and as it is given to a portal. */
+    public static final SoundEvent ADRIFT_COMES          = register("event.conquest_adrift.comes");
+    public static final SoundEvent ADRIFT_LEAVES         = register("event.conquest_adrift.leaves");
+    public static final SoundEvent ADRIFT_GIVEN          = register("event.conquest_adrift.given");
+    /** Over a war's table, on the land it happens to. */
+    public static final SoundEvent CONQUEST_TAKEN        = register("event.conquest_war.taken");
+    public static final SoundEvent CONQUEST_LOST         = register("event.conquest_war.lost");
+    public static final SoundEvent CONQUEST_FALLEN       = register("event.conquest_war.fallen");
+    public static final SoundEvent DOMINION_LENS_LEAN    = register("item.dominion_lens.lean");
+    public static final SoundEvent DOMINION_LENS_RISE    = register("item.dominion_lens.rise");
+    /** Over a war's table, as its world's champion brings the daylight back and as it goes out with them. */
+    public static final SoundEvent CONQUEST_MORNING      = register("event.conquest_morning.breaks");
+    public static final SoundEvent CONQUEST_MORNING_OUT  = register("event.conquest_morning.goes_out");
+    /** Over its war's table and through its portal, as a world is hauled in. */
+    public static final SoundEvent HAUL_THROWN          = register("event.conquest_haul.thrown");
+    public static final SoundEvent HAUL_PULL            = register("event.conquest_haul.pull");
+    /** The land under a pull, heard with it. */
+    public static final SoundEvent HAUL_GROAN           = register("event.conquest_haul.groan");
+    public static final SoundEvent HAUL_SLIP            = register("event.conquest_haul.slip");
+    public static final SoundEvent HAUL_TIGHTEN         = register("event.conquest_haul.tighten");
+    public static final SoundEvent HAUL_GIVE            = register("event.conquest_haul.give");
+    public static final SoundEvent HAUL_SHARD           = register("event.conquest_haul.shard");
+    public static final SoundEvent CONQUEST_LAST_DIMS   = register("event.conquest_last.dims");
+    public static final SoundEvent CONQUEST_LAST_SINKS  = register("event.conquest_last.sinks");
+    public static final SoundEvent CONQUEST_LAST_CHORD  = register("event.conquest_last.chord");
+    public static final SoundEvent CONQUEST_LAST_BELL   = register("event.conquest_last.bell");
+    public static final SoundEvent DAYLIGHT_SET         = register("block.conquest_daylight.set");
+    public static final SoundEvent DAYLIGHT_WHOLE       = register("block.conquest_daylight.whole");
+    /** Those a landing may fall to are on their way, heard wherever whoever holds it is. */
+    public static final SoundEvent CONQUEST_HORN         = register("event.conquest_storm.horn");
+    /** Blows struck beyond a conquest portal, and on it once nobody is left there. */
+    public static final SoundEvent GATE_FRAY             = register("block.conquest_core.fray");
+    public static final SoundEvent GATE_BEATEN           = register("block.conquest_core.beaten");
     /** A Kernacian Core held near the locks of those who made it, louder the nearer. */
     public static final SoundEvent KERNACIAN_CORE_TUG    = register("item.kernacian_core.tug");
 
@@ -773,6 +838,32 @@ public final class VoidHeartSounds
         for (var power : Visitation.values())
             horns.put(power, register("event.visitation." + power.getSerializedName()));
         return horns;
+    }
+
+    private static Map<Aid, SoundEvent> rites()
+    {
+        var rites = new EnumMap<Aid, SoundEvent>(Aid.class);
+        for (var aid : Aid.values())
+            rites.put(aid, register("event.conquest_rite." + aid.name().toLowerCase(Locale.ROOT)));
+        return rites;
+    }
+
+    /** What is heard over the table as a rite is poured on a land. */
+    public static SoundEvent rite(Aid aid)
+    {
+        return RITES.get(aid);
+    }
+
+    public static SoundEvent haul(HaulFold.Cue cue)
+    {
+        return switch (cue)
+        {
+            case THROWN -> HAUL_THROWN;
+            case PULL -> HAUL_PULL;
+            case SLIP -> HAUL_SLIP;
+            case TIGHTEN -> HAUL_TIGHTEN;
+            case GIVE -> HAUL_GIVE;
+        };
     }
 
     public static SoundEvent visitationHorn(Visitation power)
@@ -877,6 +968,33 @@ public final class VoidHeartSounds
     public static final SoundEvent SHADOW_FLESH_DISSOLVE = register("entity.shadow_flesh.dissolve");
     public static final SoundEvent SHADOW_FLESH_RUSH     = register("entity.shadow_flesh.rush");
     public static final SoundEvent SHADOW_FLESH_GATHER   = register("entity.shadow_flesh.gather");
+
+    /** A hand coming off its wrist for good, one coming out of its stain or sent off, and one going back. */
+    public static final SoundEvent FAR_HAND_TAKEN = register("entity.far_hand.taken");
+    public static final SoundEvent FAR_HAND_OUT   = register("entity.far_hand.out");
+    public static final SoundEvent FAR_HAND_BACK  = register("entity.far_hand.back");
+
+    public static final SoundEvent SHED_SKIN_TAKEN  = register("entity.shed_skin.taken");
+    public static final SoundEvent SHED_SKIN_OUT    = register("entity.shed_skin.out");
+    public static final SoundEvent SHED_SKIN_BACK   = register("entity.shed_skin.back");
+    public static final SoundEvent SHED_SKIN_COLD   = register("entity.shed_skin.cold");
+    public static final SoundEvent SHED_SKIN_GROWN  = register("entity.shed_skin.grown");
+    public static final SoundEvent SHED_SKIN_STRUCK = register("entity.shed_skin.struck");
+    public static final SoundEvent SHED_SKIN_TORN   = register("entity.shed_skin.torn");
+
+    /** Splinters taking their place behind a head, a creature going down on its knees, and a crowd of them getting up. */
+    public static final SoundEvent BEARING_TAKEN  = register("entity.bearing.taken");
+    public static final SoundEvent BEARING_KNEELS = register("entity.bearing.kneels");
+    public static final SoundEvent BEARING_ROUSED = register("entity.bearing.roused");
+
+    public static final SoundEvent UNFINISHED_FLESH_TAKEN   = register("entity.unfinished_flesh.taken");
+    public static final SoundEvent UNFINISHED_FLESH_WITHERS = register("entity.unfinished_flesh.withers");
+    public static final SoundEvent UNFINISHED_FLESH_GROWS   = register("entity.unfinished_flesh.grows");
+    public static final SoundEvent UNFINISHED_FLESH_CLIMBS  = register("entity.unfinished_flesh.climbs");
+    public static final SoundEvent UNFINISHED_FLESH_CHARGES = register("entity.unfinished_flesh.charges");
+    public static final SoundEvent UNFINISHED_FLESH_GORES   = register("entity.unfinished_flesh.gores");
+    public static final SoundEvent UNFINISHED_FLESH_SPITS   = register("entity.unfinished_flesh.spits");
+    public static final SoundEvent UNFINISHED_FLESH_PRICKS  = register("entity.unfinished_flesh.pricks");
 
     /** What a Kernacian Scorpion sounds like, all of it machinery. */
     public static final SoundEvent SCORPION_STEP           = register("entity.kernacian_scorpion.step");

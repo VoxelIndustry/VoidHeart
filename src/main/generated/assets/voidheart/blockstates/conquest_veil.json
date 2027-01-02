@@ -1,0 +1,100 @@
+{
+  "variants": {
+    "axis=x,level=0": {
+      "model": "voidheart:block/conquest_veil_x_night"
+    },
+    "axis=x,level=1": {
+      "model": "voidheart:block/conquest_veil_x_night"
+    },
+    "axis=x,level=10": {
+      "model": "voidheart:block/conquest_veil_x_day"
+    },
+    "axis=x,level=11": {
+      "model": "voidheart:block/conquest_veil_x_day"
+    },
+    "axis=x,level=12": {
+      "model": "voidheart:block/conquest_veil_x_day"
+    },
+    "axis=x,level=13": {
+      "model": "voidheart:block/conquest_veil_x_day"
+    },
+    "axis=x,level=14": {
+      "model": "voidheart:block/conquest_veil_x_day"
+    },
+    "axis=x,level=15": {
+      "model": "voidheart:block/conquest_veil_x_day"
+    },
+    "axis=x,level=2": {
+      "model": "voidheart:block/conquest_veil_x_night"
+    },
+    "axis=x,level=3": {
+      "model": "voidheart:block/conquest_veil_x_night"
+    },
+    "axis=x,level=4": {
+      "model": "voidheart:block/conquest_veil_x_night"
+    },
+    "axis=x,level=5": {
+      "model": "voidheart:block/conquest_veil_x_night"
+    },
+    "axis=x,level=6": {
+      "model": "voidheart:block/conquest_veil_x_night"
+    },
+    "axis=x,level=7": {
+      "model": "voidheart:block/conquest_veil_x_night"
+    },
+    "axis=x,level=8": {
+      "model": "voidheart:block/conquest_veil_x_night"
+    },
+    "axis=x,level=9": {
+      "model": "voidheart:block/conquest_veil_x_night"
+    },
+    "axis=z,level=0": {
+      "model": "voidheart:block/conquest_veil_z_night"
+    },
+    "axis=z,level=1": {
+      "model": "voidheart:block/conquest_veil_z_night"
+    },
+    "axis=z,level=10": {
+      "model": "voidheart:block/conquest_veil_z_day"
+    },
+    "axis=z,level=11": {
+      "model": "voidheart:block/conquest_veil_z_day"
+    },
+    "axis=z,level=12": {
+      "model": "voidheart:block/conquest_veil_z_day"
+    },
+    "axis=z,level=13": {
+      "model": "voidheart:block/conquest_veil_z_day"
+    },
+    "axis=z,level=14": {
+      "model": "voidheart:block/conquest_veil_z_day"
+    },
+    "axis=z,level=15": {
+      "model": "voidheart:block/conquest_veil_z_day"
+    },
+    "axis=z,level=2": {
+      "model": "voidheart:block/conquest_veil_z_night"
+    },
+    "axis=z,level=3": {
+      "model": "voidheart:block/conquest_veil_z_night"
+    },
+    "axis=z,level=4": {
+      "model": "voidheart:block/conquest_veil_z_night"
+    },
+    "axis=z,level=5": {
+      "model": "voidheart:block/conquest_veil_z_night"
+    },
+    "axis=z,level=6": {
+      "model": "voidheart:block/conquest_veil_z_night"
+    },
+    "axis=z,level=7": {
+      "model": "voidheart:block/conquest_veil_z_night"
+    },
+    "axis=z,level=8": {
+      "model": "voidheart:block/conquest_veil_z_night"
+    },
+    "axis=z,level=9": {
+      "model": "voidheart:block/conquest_veil_z_night"
+    }
+  }
+}

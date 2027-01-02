@@ -1,0 +1,150 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#bricks"
+        },
+        "east": {
+          "texture": "#bricks"
+        },
+        "south": {
+          "texture": "#bricks"
+        },
+        "up": {
+          "texture": "#bricks"
+        },
+        "west": {
+          "texture": "#bricks"
+        }
+      },
+      "from": [
+        1,
+        7,
+        0
+      ],
+      "to": [
+        6,
+        12,
+        9
+      ]
+    },
+    {
+      "faces": {
+        "east": {
+          "texture": "#ashlar"
+        },
+        "north": {
+          "texture": "#ashlar"
+        },
+        "south": {
+          "texture": "#ashlar"
+        },
+        "up": {
+          "texture": "#ashlar"
+        },
+        "west": {
+          "texture": "#ashlar"
+        }
+      },
+      "from": [
+        0,
+        0,
+        5
+      ],
+      "to": [
+        7,
+        2,
+        9
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#ashlar"
+        },
+        "east": {
+          "texture": "#ashlar"
+        },
+        "south": {
+          "texture": "#ashlar"
+        },
+        "up": {
+          "texture": "#ashlar"
+        },
+        "west": {
+          "texture": "#ashlar"
+        }
+      },
+      "from": [
+        0,
+        2,
+        0
+      ],
+      "to": [
+        7,
+        7,
+        9
+      ]
+    },
+    {
+      "faces": {
+        "north": {
+          "texture": "#bricks"
+        },
+        "south": {
+          "texture": "#bricks"
+        },
+        "up": {
+          "texture": "#bricks"
+        },
+        "west": {
+          "texture": "#bricks"
+        }
+      },
+      "from": [
+        1,
+        0,
+        9
+      ],
+      "to": [
+        16,
+        12,
+        15
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#tiles"
+        },
+        "south": {
+          "texture": "#tiles"
+        },
+        "up": {
+          "texture": "#tiles"
+        },
+        "west": {
+          "texture": "#tiles"
+        }
+      },
+      "from": [
+        0,
+        12,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ]
+    }
+  ],
+  "textures": {
+    "ashlar": "voidheart:block/shores/pale_ashlar_c0_0",
+    "bricks": "voidheart:block/voidstone_bricks",
+    "particle": "voidheart:block/voidstone_polished",
+    "tiles": "voidheart:block/voidstone_tile_small"
+  }
+}

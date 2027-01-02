@@ -74,6 +74,9 @@ public final class EnergyDatagen
         net.voxelindustry.voidheart.common.content.abysswell.WellDatagen.blockModels(generators);
         net.voxelindustry.voidheart.common.content.star.nursery.NurseryDatagen.blockModels(generators);
         net.voxelindustry.voidheart.common.content.altar.ring.RingDatagen.blockModels(generators);
+        net.voxelindustry.voidheart.common.content.conquest.factory.FactoryDatagen.blockModels(generators);
+        net.voxelindustry.voidheart.common.content.conquest.muster.MusterDatagen.blockModels(generators);
+        net.voxelindustry.voidheart.common.content.conquest.portal.GateDatagen.blockModels(generators);
     }
 
     public static void itemModels(ItemModelGenerators generators)
@@ -147,6 +150,9 @@ public final class EnergyDatagen
         TwinVentricleDatagen.loot(loot);
         VoidArmorDatagen.loot(loot);
         net.voxelindustry.voidheart.common.content.scorpion.ScorpionDatagen.loot(loot);
+        net.voxelindustry.voidheart.common.content.conquest.factory.FactoryDatagen.loot(loot);
+        net.voxelindustry.voidheart.common.content.conquest.muster.MusterDatagen.loot(loot);
+        net.voxelindustry.voidheart.common.content.conquest.portal.GateDatagen.loot(loot);
         GnawerDatagen.loot(loot);
         net.voxelindustry.voidheart.common.content.underway.convoy.pylon.PylonDatagen.loot(loot);
         net.voxelindustry.voidheart.common.energy.fold.FoldDatagen.loot(loot);

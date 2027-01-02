@@ -75,7 +75,9 @@ public class OfficiantBlock extends Block implements EntityBlock
         }
 
         var kind = officiant.stationKind();
-        if (kind == null)
+        if (officiant.servesLine())
+            player.sendOverlayMessage(Component.translatable(MODID + ".officiant.idle.line"));
+        else if (kind == null)
             player.sendOverlayMessage(Component.translatable(MODID + ".officiant.no_station"));
         else if (officiant.getClaim() == null)
             player.sendOverlayMessage(Component.translatable(MODID + ".officiant.idle." + kind.name().toLowerCase(Locale.ROOT)));

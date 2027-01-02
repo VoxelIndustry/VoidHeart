@@ -105,6 +105,14 @@ final class AltarDraughts
         contravoid(4_000, "trawler_crown");
         // What looks into the abyss is steeped in what it is made of
         contravoid(8_000, "well_heart");
+        // A line that makes bodies without end is steeped in what each station works with
+        offering(6_000, "score_drum", "skull_perch");
+        fiery(6_000, "frame_press", "armoury");
+        suffering(6_000, "blood_vat", "grafting_arms");
+        fiery(10_000, "quickening_kiln");
+        // What opens onto whole worlds is steeped in what unmakes them
+        contravoid(12_000, "conquest_core");
+        stillness(8_000, "dominion_lens");
         // What lights a star, and what is to be lit, are steeped in fire first
         fiery(8_000, "kindling_lance");
         fiery(12_000, "star_seed");

@@ -211,15 +211,23 @@ public class Knowledge
                 && net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimState.get(server).seen(player.getUUID(), net.voxelindustry.voidheart.common.world.shores.ShoresPilgrim.PRECENTOR)
                 && BlessedContraptionItem.learn(player, Blueprints.ABYSS_WELL))
                 player.sendSystemMessage(Component.translatable(MODID + ".abyss_well.heard"));
+            if (data.knowsBlueprint(Blueprints.ABYSS_WELL) && BlessedContraptionItem.learn(player, Blueprints.WORLDS_ADRIFT))
+                player.sendSystemMessage(Component.translatable(MODID + ".worlds_adrift.seen"));
             // Whoever sets foot in the palatine halls, or did before the halls taught this
             if (!data.knowsBlueprint(Blueprints.KERNACIAN_SCORPION)
                 && net.voxelindustry.voidheart.common.content.scorpion.Scorpions.knowsTheHalls(player)
                 && BlessedContraptionItem.learn(player, Blueprints.KERNACIAN_SCORPION))
                 player.sendSystemMessage(Component.translatable(MODID + ".kernacian_scorpion.found"));
+            // Whoever saw a world hauled in, theirs or a mate's
             if (!data.knowsBlueprint(Blueprints.SHADOW_FLESH)
-                && net.voxelindustry.voidheart.common.content.scorpion.Scorpions.knowsTheHalls(player)
+                && !net.voxelindustry.voidheart.common.content.conquest.lens.AdriftWorlds.hauls(server, player.getUUID()).lands().isEmpty()
                 && BlessedContraptionItem.learn(player, Blueprints.SHADOW_FLESH))
                 player.sendSystemMessage(Component.translatable(MODID + ".shadow_flesh.found"));
+            if (data.knowsBlueprint(Blueprints.SHADOW_FLESH))
+                BlessedContraptionItem.learn(player, Blueprints.FIRSTLIGHT_FLESH);
+            // Whoever studied it before it waited on anything keeps it
+            if (data.getCompleted().contains(Blueprints.PANTHEON))
+                BlessedContraptionItem.learn(player, Blueprints.PANTHEON);
             // Whoever saw any of the pilgrims fall, as above
             if (!data.knowsBlueprint(Blueprints.AD_ASTRA)
                 && net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimState.get(server).seenMask(player.getUUID()) != 0

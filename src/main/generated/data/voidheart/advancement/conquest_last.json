@@ -1,0 +1,30 @@
+{
+  "parent": "voidheart:conquest_hauled",
+  "criteria": {
+    "conquest_last": {
+      "conditions": {
+        "milestone": "conquest_last"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.conquest_last.description"
+    },
+    "frame": "challenge",
+    "hidden": true,
+    "icon": {
+      "id": "voidheart:dominion_lens"
+    },
+    "title": {
+      "translate": "advancements.voidheart.conquest_last.title"
+    }
+  },
+  "requirements": [
+    [
+      "conquest_last"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

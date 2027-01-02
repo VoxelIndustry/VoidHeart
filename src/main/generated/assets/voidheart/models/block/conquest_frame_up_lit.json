@@ -1,0 +1,257 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "cullface": "down",
+          "texture": "#all"
+        },
+        "east": {
+          "cullface": "east",
+          "texture": "#all"
+        },
+        "north": {
+          "cullface": "north",
+          "texture": "#all"
+        },
+        "south": {
+          "cullface": "south",
+          "texture": "#all"
+        },
+        "up": {
+          "cullface": "up",
+          "texture": "#all"
+        },
+        "west": {
+          "cullface": "west",
+          "texture": "#all"
+        }
+      },
+      "from": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "to": [
+        16.0,
+        16.0,
+        16.0
+      ]
+    },
+    {
+      "faces": {
+        "north": {
+          "cullface": "north",
+          "rotation": 0,
+          "texture": "#inlay",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      },
+      "from": [
+        0.0,
+        0.0,
+        -0.02
+      ],
+      "to": [
+        16.0,
+        16.0,
+        -0.02
+      ]
+    },
+    {
+      "faces": {
+        "north": {
+          "cullface": "north",
+          "rotation": 0,
+          "texture": "#vein",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      },
+      "from": [
+        0.0,
+        0.0,
+        -0.04
+      ],
+      "light_emission": 15,
+      "shade": false,
+      "to": [
+        16.0,
+        16.0,
+        -0.04
+      ]
+    },
+    {
+      "faces": {
+        "south": {
+          "cullface": "south",
+          "rotation": 0,
+          "texture": "#inlay",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      },
+      "from": [
+        0.0,
+        0.0,
+        16.02
+      ],
+      "to": [
+        16.0,
+        16.0,
+        16.02
+      ]
+    },
+    {
+      "faces": {
+        "south": {
+          "cullface": "south",
+          "rotation": 0,
+          "texture": "#vein",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      },
+      "from": [
+        0.0,
+        0.0,
+        16.04
+      ],
+      "light_emission": 15,
+      "shade": false,
+      "to": [
+        16.0,
+        16.0,
+        16.04
+      ]
+    },
+    {
+      "faces": {
+        "west": {
+          "cullface": "west",
+          "rotation": 0,
+          "texture": "#inlay",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      },
+      "from": [
+        -0.02,
+        0.0,
+        0.0
+      ],
+      "to": [
+        -0.02,
+        16.0,
+        16.0
+      ]
+    },
+    {
+      "faces": {
+        "west": {
+          "cullface": "west",
+          "rotation": 0,
+          "texture": "#vein",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      },
+      "from": [
+        -0.04,
+        0.0,
+        0.0
+      ],
+      "light_emission": 15,
+      "shade": false,
+      "to": [
+        -0.04,
+        16.0,
+        16.0
+      ]
+    },
+    {
+      "faces": {
+        "east": {
+          "cullface": "east",
+          "rotation": 0,
+          "texture": "#inlay",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      },
+      "from": [
+        16.02,
+        0.0,
+        0.0
+      ],
+      "to": [
+        16.02,
+        16.0,
+        16.0
+      ]
+    },
+    {
+      "faces": {
+        "east": {
+          "cullface": "east",
+          "rotation": 0,
+          "texture": "#vein",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      },
+      "from": [
+        16.04,
+        0.0,
+        0.0
+      ],
+      "light_emission": 15,
+      "shade": false,
+      "to": [
+        16.04,
+        16.0,
+        16.0
+      ]
+    }
+  ],
+  "textures": {
+    "all": "voidheart:block/voidstone_bricks",
+    "inlay": "voidheart:block/conquest/gate_inlay",
+    "particle": "voidheart:block/voidstone_bricks",
+    "vein": "voidheart:block/conquest/gate_inlay_lit"
+  }
+}

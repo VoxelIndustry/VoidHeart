@@ -1,0 +1,30 @@
+{
+  "parent": "voidheart:conquest_landing",
+  "criteria": {
+    "conquest_storm": {
+      "conditions": {
+        "milestone": "conquest_storm"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.conquest_storm.description"
+    },
+    "hidden": true,
+    "icon": {
+      "id": "minecraft:shield"
+    },
+    "title": {
+      "translate": "advancements.voidheart.conquest_storm.title"
+    }
+  },
+  "requirements": [
+    [
+      "conquest_storm"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

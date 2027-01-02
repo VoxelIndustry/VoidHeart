@@ -1,0 +1,40 @@
+{
+  "variants": {
+    "facing=down,lit=false": {
+      "model": "voidheart:block/conquest_core_down"
+    },
+    "facing=down,lit=true": {
+      "model": "voidheart:block/conquest_core_down_lit"
+    },
+    "facing=east,lit=false": {
+      "model": "voidheart:block/conquest_core_east"
+    },
+    "facing=east,lit=true": {
+      "model": "voidheart:block/conquest_core_east_lit"
+    },
+    "facing=north,lit=false": {
+      "model": "voidheart:block/conquest_core_north"
+    },
+    "facing=north,lit=true": {
+      "model": "voidheart:block/conquest_core_north_lit"
+    },
+    "facing=south,lit=false": {
+      "model": "voidheart:block/conquest_core_south"
+    },
+    "facing=south,lit=true": {
+      "model": "voidheart:block/conquest_core_south_lit"
+    },
+    "facing=up,lit=false": {
+      "model": "voidheart:block/conquest_core_up"
+    },
+    "facing=up,lit=true": {
+      "model": "voidheart:block/conquest_core_up_lit"
+    },
+    "facing=west,lit=false": {
+      "model": "voidheart:block/conquest_core_west"
+    },
+    "facing=west,lit=true": {
+      "model": "voidheart:block/conquest_core_west_lit"
+    }
+  }
+}

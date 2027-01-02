@@ -22,6 +22,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.voxelindustry.voidheart.common.content.oculus.OculusTableTile;
 import net.voxelindustry.voidheart.common.invasion.BreachCoreTile;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTiles;
 import net.voxelindustry.voidheart.common.util.VoidVoice;
@@ -72,7 +73,8 @@ public class RavenousRelayBlock extends Block implements EntityBlock
     }
 
     /**
-     * Sneaking with an empty hand binds it to the fissures and breaches it sees, so it pours Contravoid into them, or lets go of them again.
+     * Sneaking with an empty hand binds it to the fissures and breaches it sees, so it pours Contravoid into them, and to a Dominion Lens, or lets go
+     * of them again.
      */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit)
@@ -82,16 +84,24 @@ public class RavenousRelayBlock extends Block implements EntityBlock
         if (player instanceof ServerPlayer serverPlayer)
         {
             boolean wasBound = !relay.bound().isEmpty();
+            boolean lens = boundToLens(level, relay);
             int bound = relay.toggleBound();
+            lens |= boundToLens(level, relay);
             String key = wasBound ? "released" : bound == 0 ? "none" : bound == 1 ? "bound_one" : "bound";
             // One held open by its sky tear takes the Contravoid but doesn't close, which has to be read
             if (!wasBound && relay.isBoundToBreach(BreachCoreTile::isHeldBySky))
                 VoidVoice.sendUrgent(serverPlayer, Component.translatable("voidheart.ravenous_relay.bound_held"));
             else
-                serverPlayer.sendOverlayMessage(Component.translatable("voidheart.ravenous_relay." + key, bound));
+                serverPlayer.sendOverlayMessage(Component.translatable("voidheart.ravenous_relay." + (lens ? wasBound ? "released_lens" : "bound_lens" : key),
+                        bound));
             level.playSound(null, pos, SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.BLOCKS, 0.5F, bound > 0 ? 0.6F : 1.2F);
         }
         return InteractionResult.SUCCESS;
+    }
+
+    private static boolean boundToLens(Level level, RavenousRelayTile relay)
+    {
+        return relay.bound().stream().anyMatch(pos -> level.isLoaded(pos) && level.getBlockEntity(pos) instanceof OculusTableTile);
     }
 
     @Nullable
