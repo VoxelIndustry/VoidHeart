@@ -34,6 +34,7 @@ import net.minecraft.client.data.models.model.TexturedModel;
 import net.minecraft.client.renderer.item.properties.select.ComponentContents;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationBalance;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationContent;
+import net.voxelindustry.voidheart.common.content.body.BodyContent;
 import net.voxelindustry.voidheart.common.content.abomination.chime.WindChimeBlock;
 import net.voxelindustry.voidheart.common.content.abomination.organ.FontBlood;
 import net.voxelindustry.voidheart.common.content.abomination.organ.OrganFontBlock;
@@ -1532,6 +1533,10 @@ public class ModelsProvider extends FabricModelProvider
         generator.generateFlatItem(VoidHeartItems.VOID_MARROW, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.SKIN_OF_THE_VOID, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.SHADOW_FLESH, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(BodyContent.FAR_HAND, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(BodyContent.SHED_SKIN, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(BodyContent.BEARING, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(BodyContent.UNFINISHED_FLESH, ModelTemplates.FLAT_ITEM);
         for (var arm : VoidHeartItems.AVENGING_REACH)
             generator.generateFlatItem(arm, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.IDEA_ABOUT_THE_VOID, ModelTemplates.FLAT_ITEM);

@@ -229,6 +229,7 @@ public class VoidHeartItems
         net.voxelindustry.voidheart.common.content.backportal.BackPortalContent.registerItems();
         net.voxelindustry.voidheart.common.content.travelanchor.TravelAnchorContent.registerItems();
         net.voxelindustry.voidheart.common.content.conquest.ConquestContent.registerItems();
+        net.voxelindustry.voidheart.common.content.body.BodyContent.registerItems();
         net.voxelindustry.voidheart.common.content.underway.UnderwayTools.registerItems();
         net.voxelindustry.voidheart.common.content.palatine.wreck.WreckContent.registerItems();
         WRIGGLING_BRAIN = registerItem("wriggling_brain", Item::new);

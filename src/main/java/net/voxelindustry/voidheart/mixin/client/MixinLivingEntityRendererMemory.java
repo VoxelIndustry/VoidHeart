@@ -43,7 +43,10 @@ public class MixinLivingEntityRendererMemory
     {
         // A Wraith Veil tunnel reveals what is near through the same silhouette
         state.setData(InsightMemory.ALPHA, Math.max(InsightMemory.alpha(entity), TunnelVision.silhouette(entity, partialTicks)));
-        state.setData(SensedFoes.KEY, SensedFoes.silhouette(entity));
+        float sensed = SensedFoes.silhouette(entity);
+        boolean unseen = sensed > 0 && SensedFoes.isUnseen(entity);
+        state.setData(SensedFoes.KEY, unseen ? 0 : sensed);
+        state.setData(SensedFoes.UNSEEN, unseen ? sensed : 0);
         // Whoever grows a Klein Star on a staff holds the staff out
         state.setData(KleinStarRender.RAISED_ARM, KleinStarRender.raisedArm(entity));
         // Whoever holds a Furious Sun Mouth open has it level in both hands
@@ -67,9 +70,9 @@ public class MixinLivingEntityRendererMemory
     @SuppressWarnings("unchecked")
     private void voidheart$sensedUnseen(LivingEntityRenderState state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera, CallbackInfo callback)
     {
-        // The game skips every layer of an invisible mob, the sensed silhouette's among them, so a creature's eyes show it here, walls or not
-        float sensed = state.getDataOrDefault(SensedFoes.KEY, 0F);
-        if (!state.isInvisible || sensed <= 0)
+        // The game skips every layer of an invisible mob, the sensed silhouette's among them, so what eyes alone find is shown here, walls or not
+        float sensed = state.getDataOrDefault(SensedFoes.UNSEEN, 0F);
+        if (sensed <= 0)
             return;
         collector.order(2).submitModel(model, state, poseStack, VoidHeartRenderTypes.SILHOUETTE_SEEN, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
                 ARGB.color(Math.round(sensed * 255), SensedFoes.COLOR), null, 0);

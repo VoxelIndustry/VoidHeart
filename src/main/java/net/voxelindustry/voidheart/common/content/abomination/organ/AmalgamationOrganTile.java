@@ -996,7 +996,7 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
     public boolean stillValid(Player player)
     {
         return level != null && level.getBlockEntity(worldPosition) == this
-                && player.distanceToSqr(Vec3.atCenterOf(worldPosition)) <= 64;
+                && net.voxelindustry.voidheart.common.content.body.farhand.FarHand.keeps(player, worldPosition, 8);
     }
 
     @Override

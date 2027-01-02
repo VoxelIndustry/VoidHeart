@@ -17,7 +17,7 @@ import net.voxelindustry.voidheart.common.world.palatine.VoidPalatine;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 
 /**
- * Shadow Flesh: its blueprint is learned on entering the palatine halls, the graft is eaten once and refused after, and a sprint then turns its bearer into
+ * Shadow Flesh: its blueprint is no longer learned on entering the palatine halls, ConquestHaulClientTest checking what teaches it, the graft is eaten once and refused after, and a sprint then turns its bearer into
  * smoke that runs about twice as fast and jumps far higher without being hurt, until the sprint stops. It burns hunger in the overworld and none in the
  * void. Captures show the cloud from behind, beside, before and within, by day and by night, and the body once it stops.
  */
@@ -285,11 +285,12 @@ public class ShadowFleshClientTest implements FabricClientGameTest
 
     private static void blueprint(ClientGameTestContext context, TestServerContext server)
     {
-        expect(!server.<Boolean, RuntimeException>computeOnServer(minecraft -> knowledge(minecraft).knowsBlueprint(Blueprints.SHADOW_FLESH)), "Nobody should know of it before the halls");
         server.runCommand("gamemode creative @a");
         server.runCommand("execute as @a run voidheart palatine enter");
-        waitFor(context, server, 200, "Entering the halls should teach its blueprint",
-                minecraft -> player(minecraft).level().dimension() == VoidPalatine.WORLD_KEY && knowledge(minecraft).knowsBlueprint(Blueprints.SHADOW_FLESH));
+        waitFor(context, server, 200, "The player should be in the halls", minecraft -> player(minecraft).level().dimension() == VoidPalatine.WORLD_KEY);
+        context.waitTicks(60);
+        expect(!server.<Boolean, RuntimeException>computeOnServer(minecraft -> knowledge(minecraft).knowsBlueprint(Blueprints.SHADOW_FLESH)),
+                "The halls alone should no longer teach its blueprint");
         server.runCommand("execute as @a at @s run voidheart palatine leave");
         context.waitTicks(20);
     }

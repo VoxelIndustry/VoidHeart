@@ -318,6 +318,7 @@ public class VoidHeart implements ModInitializer
         CoalescenceContent.register();
         SkinOfTheVoid.register();
         net.voxelindustry.voidheart.common.content.shadowflesh.ShadowFlesh.register();
+        net.voxelindustry.voidheart.common.content.body.Body.register();
         UseBlockCallback.EVENT.register(PlacedFlasksBlock::place);
         UseBlockCallback.EVENT.register(VoidKeyItem::useBeforeDoor);
 

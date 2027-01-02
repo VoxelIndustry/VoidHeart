@@ -35,7 +35,9 @@ import net.voxelindustry.voidheart.common.content.abomination.FrameForm;
 import net.voxelindustry.voidheart.common.content.abomination.FrameSize;
 import net.voxelindustry.voidheart.common.content.shores.ShoresContent;
 import net.voxelindustry.voidheart.common.content.trawler.TrawlerContent;
+import net.voxelindustry.voidheart.common.content.body.BodyContent;
 import net.voxelindustry.voidheart.common.content.conquest.factory.FactoryContent;
+import net.voxelindustry.voidheart.common.content.conquest.haul.HaulContent;
 import net.voxelindustry.voidheart.common.content.conquest.muster.MusterContent;
 import net.voxelindustry.voidheart.common.content.conquest.portal.GateContent;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
@@ -483,7 +485,7 @@ public class RecipesProvider extends FabricRecipeProvider
                     VoidHeartItems.WARP_SHARD, VoidHeartItems.VOID_AMALGAM,
                     AlliciumContent.ALLICIUM_SHARD, AlliciumContent.ALLICIUM_SHARD,
                     VoidHeartItems.WRAITH_INK, VoidHeartItems.WRAITH_INK,
-                    Items.PHANTOM_MEMBRANE, Items.PHANTOM_MEMBRANE);
+                    HaulContent.FIRSTLIGHT, HaulContent.FIRSTLIGHT);
             // The Avenging Reach, an arm grown at a time, each dearer than the last and each around a catalyst of its own
             offerAltarRecipe("avenging_reach_1", VoidHeartItems.AVENGING_REACH[0], Items.BONE,
                     VoidHeartItems.OBSIDIAN_SHARD, VoidHeartItems.OBSIDIAN_SHARD,
@@ -1211,6 +1213,23 @@ public class RecipesProvider extends FabricRecipeProvider
                     .define('S', VoidHeartBlocks.VOIDSTONE_POLISHED_SLAB)
                     .unlockedBy(getHasName(MusterContent.PERCH), has(MusterContent.PERCH))
                     .save(output);
+            bodyRecipes();
+        }
+
+        /** What a player eats to be more than they were, each paid in the days of worlds hauled in. */
+        private void bodyRecipes()
+        {
+            var light = HaulContent.FIRSTLIGHT;
+            offerAltarRecipe("far_hand", BodyContent.FAR_HAND, AbominationContent.CLUTCHING_HAND,
+                    light, light, light, light,
+                    VoidHeartItems.WRAITH_INK, VoidHeartItems.WRAITH_INK, VoidHeartItems.VOID_AMALGAM, VoidHeartItems.VOID_AMALGAM);
+            offerAltarRecipe("shed_skin", BodyContent.SHED_SKIN, Items.RABBIT_HIDE,
+                    light, light, light, light,
+                    AbominationContent.KNITTED_FLESH, AbominationContent.KNITTED_FLESH, Items.PHANTOM_MEMBRANE, Items.PHANTOM_MEMBRANE);
+            offerAltarRecipe("bearing", BodyContent.BEARING, Items.GOLDEN_HELMET,
+                    light, light, light, light, light, light,
+                    VoidHeartItems.ARROGANT_IRON_INGOT, VoidHeartItems.ARROGANT_IRON_INGOT);
+            offerAltarRecipe("unfinished_flesh", BodyContent.UNFINISHED_FLESH, AbominationContent.VOID_CLOT, light, light, light, light, light, light, light, light);
         }
 
         /**

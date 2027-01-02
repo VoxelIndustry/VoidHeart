@@ -4,7 +4,8 @@
 // A raised wraith's husk: the dead mob's model refilled with wraith ink. Its own texture only shows as a faint violet sheen, void smoke drifts up
 // inside it, a pale rim glows where its faces turn away from the eye, and its lower half frays into holes that come and go.
 // The vertex color's red is how much more it frays, while it rises out of the ground or sinks back, its green how much its rim flares, called
-// to the Gathering, and its blue below one how far it turns to pale bone, as the Gathering's hands' claws do.
+// to the Gathering, its blue below one how far it turns to pale bone, as the Gathering's hands' claws do, and its alpha below one how little of its
+// smoke and rim shows, down to plain ink.
 
 #include <minecraft:globals.glsl>
 #include <minecraft:fog.glsl>
@@ -78,7 +79,7 @@ void main() {
 
     float shade = dot(skin.rgb, vec3(0.299, 0.587, 0.114));
     vec3 color = mix(INK, INK_SHEEN, shade * SHEEN);
-    color += SMOKE_TINT * smoke(texCoord0, ticks) * SMOKE;
+    color += SMOKE_TINT * smoke(texCoord0, ticks) * SMOKE * vertexColor.a;
 
     // The face's own normal from how its place changes across the screen, so it is in the same space as the view whatever the model's normals are
     vec3 normal = normalize(cross(dFdx(viewPos), dFdy(viewPos)));
@@ -86,7 +87,7 @@ void main() {
     float facing = abs(dot(normal, toEye));
     float flare = vertexColor.g;
     float rim = (1.0 - smoothstep(0.0, RIM_FROM + flare * FLARE_FROM, facing)) * (RIM_STRENGTH + flare * FLARE_STRENGTH);
-    color += mix(RIM_COOL, RIM_HOT, clamp(rim + flare * FLARE_HEAT, 0.0, 1.0)) * rim;
+    color += mix(RIM_COOL, RIM_HOT, clamp(rim + flare * FLARE_HEAT, 0.0, 1.0)) * rim * vertexColor.a;
     color = mix(color, BONE * mix(BONE_SHADE, 1.0, facing), 1.0 - vertexColor.b);
 
     if (noise < fray + HOLE_RIM)

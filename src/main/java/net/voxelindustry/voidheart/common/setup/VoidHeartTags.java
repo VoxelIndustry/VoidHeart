@@ -126,6 +126,11 @@ public class VoidHeartTags
     /** Creatures that stand fast against a rune that would pin, still, fold or pull them, and take only a brief slow instead. */
     public static final TagKey<EntityType<?>> RUNE_BOSSES = TagKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "rune_bosses"));
 
+    /** Creatures that never go down before The Bearing, beside the mod's own, which never do. */
+    public static final TagKey<EntityType<?>> NEVER_KNEELS   = TagKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "never_kneels"));
+    /** Creatures people deal with, which kneel a few seconds and no longer. */
+    public static final TagKey<EntityType<?>> KNEELS_BRIEFLY = TagKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "kneels_briefly"));
+
     public static final TagKey<Structure> LEY_MINOR_ANCHOR = TagKey.create(Registries.STRUCTURE, Identifier.fromNamespaceAndPath(MODID, "ley_minor_anchor"));
     public static final TagKey<Structure> LEY_ANCHOR = TagKey.create(Registries.STRUCTURE, Identifier.fromNamespaceAndPath(MODID, "ley_anchor"));
     public static final TagKey<Structure> LEY_MAJOR_ANCHOR = TagKey.create(Registries.STRUCTURE, Identifier.fromNamespaceAndPath(MODID, "ley_major_anchor"));

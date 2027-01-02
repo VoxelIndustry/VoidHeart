@@ -1274,6 +1274,6 @@ public class GravingMenu extends AbstractContainerMenu
     {
         // A table broken and set down again holds a new slot, which this menu no longer shows
         return player.isAlive() && player.level().getBlockEntity(pos) instanceof GravingTableTile table && table.work() == work
-                && player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) <= 64;
+                && net.voxelindustry.voidheart.common.content.body.farhand.FarHand.keeps(player, pos, 8);
     }
 }

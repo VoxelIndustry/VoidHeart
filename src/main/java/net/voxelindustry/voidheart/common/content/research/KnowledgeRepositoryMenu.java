@@ -49,6 +49,6 @@ public class KnowledgeRepositoryMenu extends AbstractContainerMenu
             && !net.voxelindustry.voidheart.common.content.covenant.Covenants.allied(level.getServer(), visiting, player.getUUID()))
             return false;
         return player.level().getBlockState(pos).is(VoidHeartBlocks.KNOWLEDGE_REPOSITORY)
-                && player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) <= 64;
+                && net.voxelindustry.voidheart.common.content.body.farhand.FarHand.keeps(player, pos, 8);
     }
 }

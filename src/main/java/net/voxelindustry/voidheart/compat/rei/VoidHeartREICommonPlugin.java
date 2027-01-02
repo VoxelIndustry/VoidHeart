@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.compat.rei;
 
+import dev.architectury.utils.GameInstance;
 import me.shedaniel.rei.api.common.display.DisplaySerializerRegistry;
 import me.shedaniel.rei.api.common.plugins.REICommonPlugin;
 import me.shedaniel.rei.api.common.registry.display.ServerDisplayRegistry;
@@ -24,6 +25,8 @@ public class VoidHeartREICommonPlugin implements REICommonPlugin
         registry.register(Identifier.fromNamespaceAndPath(MODID, "athanor"), AthanorRecipeDisplay.SERIALIZER);
         registry.register(Identifier.fromNamespaceAndPath(MODID, "apparatus_components"), ApparatusComponentsDisplay.SERIALIZER);
         registry.register(Identifier.fromNamespaceAndPath(MODID, "amalgamation_organ"), OrganMakingDisplay.SERIALIZER);
+        registry.register(Identifier.fromNamespaceAndPath(MODID, "soldier_line"), SoldierLineDisplay.SERIALIZER);
+        registry.register(Identifier.fromNamespaceAndPath(MODID, "taken_land"), TakenLandDisplay.SERIALIZER);
     }
 
     @Override
@@ -40,5 +43,9 @@ public class VoidHeartREICommonPlugin implements REICommonPlugin
         registry.beginRecipeFiller(AthanorRecipe.class)
                 .filterType(VoidHeartRecipes.ATHANOR_TYPE)
                 .fill(AthanorRecipeDisplay::new);
+
+        var server = GameInstance.getServer();
+        if (server != null)
+            TakenLandDisplay.all(server).forEach(registry::add);
     }
 }

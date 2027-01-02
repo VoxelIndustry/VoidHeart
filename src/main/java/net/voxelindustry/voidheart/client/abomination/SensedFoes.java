@@ -9,6 +9,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.LivingEntity;
 import net.voxelindustry.voidheart.client.InsightSight;
 import net.voxelindustry.voidheart.common.content.abomination.CreatureSenses;
+import net.voxelindustry.voidheart.common.content.body.unfinished.Organ;
+import net.voxelindustry.voidheart.common.content.body.unfinished.Unfinished;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -25,6 +27,8 @@ public final class SensedFoes
     public static final float ALPHA = 0.4F;
 
     public static final RenderStateDataKey<Float> KEY = RenderStateDataKey.create(() -> "voidheart:sensed_foe");
+    /** The same for what is shown over its own body too, as it can't be made out where it stands. */
+    public static final RenderStateDataKey<Float> UNSEEN = RenderStateDataKey.create(() -> "voidheart:sensed_unseen");
 
     private static final Map<Integer, Set<Integer>> BY_CREATURE = new HashMap<>();
     private static final Set<Integer>               SENSED      = new HashSet<>();
@@ -74,6 +78,14 @@ public final class SensedFoes
         if (SENSED.isEmpty() || !SENSED.contains(entity.getId()))
             return 0;
         return ALPHA * InsightSight.breath(entity);
+    }
+
+    /** Whether the game shows nothing of it, or a player's own new eyes alone find it in the dark. */
+    public static boolean isUnseen(LivingEntity entity)
+    {
+        var player = Minecraft.getInstance().player;
+        return entity.isInvisible()
+                || player != null && BY_CREATURE.getOrDefault(player.getId(), Set.of()).contains(entity.getId()) && Unfinished.has(player, Organ.EYES);
     }
 
     /** For tests: whether one of the player's creatures senses this entity. */
