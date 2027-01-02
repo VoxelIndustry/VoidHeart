@@ -258,6 +258,23 @@ public class VoidHeartRenderTypes
                 RenderSetup.builder(WRAITH_MOUTH_PIPELINE).withTexture("Sampler0", texture).withTexture("DissolveMaskSampler", mask).useLightmap().createRenderSetup()));
     }
 
+    private static final RenderPipeline SELF_LIT_PIPELINE = VoidHeartPipelines.register(RenderPipeline.builder(RenderPipelines.ENTITY_EMISSIVE_SNIPPET)
+            .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/self_lit_item"))
+            .withShaderDefine("ALPHA_CUTOUT", 0.1F)
+            .withShaderDefine("NO_OVERLAY")
+            .withShaderDefine("NO_CARDINAL_LIGHTING")
+            .withColorTargetState(ColorTargetState.DEFAULT)
+            .build());
+
+    private static final Map<Identifier, RenderType> SELF_LIT = new HashMap<>();
+
+    /** An item's quads in the colours of its texture, shaded by neither the world nor the way they face. */
+    public static synchronized RenderType selfLit(Identifier atlas)
+    {
+        return SELF_LIT.computeIfAbsent(atlas, key -> RenderType.create(MODID + "_self_lit_item",
+                RenderSetup.builder(SELF_LIT_PIPELINE).withTexture("Sampler0", atlas).setOutline(RenderSetup.OutlineProperty.AFFECTS_OUTLINE).createRenderSetup()));
+    }
+
     /**
      * The view through a temple door's hole into its sanctum, see {@code sanctum_window.fsh}. Its own vertex stage hands the fragments their view ray
      * and place on the door; the ink's mask keeps it to the hole. Opaque and writing depth, lit by its own braziers rather than the world.
@@ -316,6 +333,30 @@ public class VoidHeartRenderTypes
                 RenderSetup.builder(ARMOUR_VOID_PIPELINE).withTexture("Sampler0", key)
                         .withTexture("DissolveMaskSampler", AbstractEndPortalRenderer.END_PORTAL_LOCATION)
                         .setLayeringTransform(LayeringTransform.VIEW_OFFSET_Z_LAYERING).createRenderSetup()));
+    }
+
+    /**
+     * The skin a player stepped out of, see {@code shed_skin.fsh}: vanilla's entity cutout, lit and opaque, with holes that open as it is torn. Unculled, as
+     * its inside is seen through them.
+     */
+    private static final RenderPipeline SHED_SKIN_PIPELINE = VoidHeartPipelines.register(RenderPipeline.builder(RenderPipelines.ENTITY_SNIPPET)
+            .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/shed_skin"))
+            .withVertexShader(Identifier.fromNamespaceAndPath(MODID, "core/second_heart_dissolve"))
+            .withFragmentShader(Identifier.fromNamespaceAndPath(MODID, "core/shed_skin"))
+            .withBindGroupLayout(BindGroupLayouts.SAMPLER1)
+            .withBindGroupLayout(BindGroupLayouts.DISSOLVE_MASK_SAMPLER)
+            .withColorTargetState(ColorTargetState.DEFAULT)
+            .withCull(false)
+            .build());
+
+    private static final Map<Identifier, RenderType> SHED_SKIN = new HashMap<>();
+
+    public static RenderType shedSkin(Identifier skin)
+    {
+        return SHED_SKIN.computeIfAbsent(skin, key -> RenderType.create(MODID + "_shed_skin", RenderSetup.builder(SHED_SKIN_PIPELINE)
+                .withTexture("Sampler0", key)
+                .withTexture("DissolveMaskSampler", Identifier.fromNamespaceAndPath(MODID, "textures/entity/body/shed_skin_holes.png"))
+                .useLightmap().useOverlay().createRenderSetup()));
     }
 
     /**

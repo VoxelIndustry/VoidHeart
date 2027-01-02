@@ -176,10 +176,19 @@ import net.voxelindustry.voidheart.common.ley.anchor.AnchorGlints;
 import net.voxelindustry.voidheart.client.render.LeyDebugRender;
 import net.voxelindustry.voidheart.client.render.divining.LeyDiviningRender;
 import net.voxelindustry.voidheart.client.render.energy.EnergyClientSetup;
+import net.voxelindustry.voidheart.client.render.conquest.LastDescent;
+import net.voxelindustry.voidheart.client.render.conquest.WarLean;
+import net.voxelindustry.voidheart.client.render.conquest.WarTables;
+import net.voxelindustry.voidheart.client.render.conquest.last.LastStanding;
+import net.voxelindustry.voidheart.client.sound.last.LastSounds;
 import net.voxelindustry.voidheart.client.render.oculus.OculusControls;
 import net.voxelindustry.voidheart.client.render.oculus.OculusFigurine;
 import net.voxelindustry.voidheart.client.render.oculus.OculusLeyLayer;
 import net.voxelindustry.voidheart.client.render.oculus.OculusMarkers;
+import net.voxelindustry.voidheart.common.content.conquest.last.LastPayloads;
+import net.voxelindustry.voidheart.common.content.conquest.lens.AdriftPayloads;
+import net.voxelindustry.voidheart.common.content.conquest.lens.FrontPayloads;
+import net.voxelindustry.voidheart.common.content.conquest.lens.WarPayloads;
 import net.voxelindustry.voidheart.common.content.oculus.OculusLeyPayloads;
 import net.voxelindustry.voidheart.common.content.oculus.OculusEntityPayloads;
 import net.voxelindustry.voidheart.client.render.oculus.OculusRenderer;
@@ -241,6 +250,7 @@ public class VoidHeartClient implements ClientModInitializer
         ModelLoadingPlugin.register(new VoidHeartModelLoadingPlugin());
         PictureInPictureRendererRegistry.register(context -> new ScenePictureRender());
         PictureInPictureRendererRegistry.register(context -> new net.voxelindustry.voidheart.client.render.star.StarWindowRender());
+        PictureInPictureRendererRegistry.register(context -> new net.voxelindustry.voidheart.client.render.conquest.last.HallRender());
 
         // A forge source pillar raises its item to the forge item height so the beam runs level
         BlockEntityRenderers.register(VoidHeartTiles.VOID_PILLAR, ctx -> new FloatingItemRender<VoidPillarTile>(ctx, VoidPillarTile::getStack,
@@ -684,7 +694,8 @@ public class VoidHeartClient implements ClientModInitializer
             Litanies.remember(handler.registryAccess());
             net.voxelindustry.voidheart.common.content.research.Constellations.remember(handler.registryAccess(), null);
         });
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
+        // Told from the network's thread, which may not close what the screen draws from
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() ->
         {
             net.voxelindustry.voidheart.client.ResearchUnlocks.clear();
             net.voxelindustry.voidheart.client.render.carving.CarvingRender.clear();
@@ -701,6 +712,10 @@ public class VoidHeartClient implements ClientModInitializer
             OculusMarkers.clear();
             OculusLeyLayer.clear();
             net.voxelindustry.voidheart.client.render.oculus.OculusGridLayer.clear();
+            WarTables.clear();
+            LastStanding.clear();
+            LastDescent.clear();
+            LastSounds.clear();
             CabinetHighlightRender.clear();
             ForgeSlotHintRender.clear();
             MosaicStare.clear();
@@ -720,7 +735,7 @@ public class VoidHeartClient implements ClientModInitializer
             ArmorModulesRender.clear();
             // Unknown until the next server says what this player bears, so tooltips read by weight alone meanwhile
             net.voxelindustry.voidheart.common.content.rune.RuneText.bearable = () -> 0;
-        });
+        }));
         LevelRenderEvents.COLLECT_SUBMITS.register(OculusLeyLayer::collectSubmits);
         LevelRenderEvents.COLLECT_SUBMITS.register(net.voxelindustry.voidheart.client.render.oculus.OculusGridLayer::collectSubmits);
         ClientTickEvents.END_CLIENT_TICK.register(net.voxelindustry.voidheart.client.render.portal.PortalSurfaces::tick);
@@ -768,6 +783,16 @@ public class VoidHeartClient implements ClientModInitializer
         ClientBlockEntityEvents.BLOCK_ENTITY_LOAD.register(OculusRenderer::onLoad);
         ClientBlockEntityEvents.BLOCK_ENTITY_UNLOAD.register(OculusRenderer::onUnload);
         ClientTickEvents.END_CLIENT_TICK.register(OculusRenderer::tick);
+        ClientTickEvents.END_CLIENT_TICK.register(WarTables::tick);
+        ClientTickEvents.END_CLIENT_TICK.register(WarLean::tick);
+        ClientTickEvents.END_CLIENT_TICK.register(LastDescent::tick);
+        ClientTickEvents.END_CLIENT_TICK.register(LastSounds::tick);
+        ClientPlayNetworking.registerGlobalReceiver(LastPayloads.Standing.TYPE, LastStanding::receive);
+        ClientPlayNetworking.registerGlobalReceiver(WarPayloads.Shown.TYPE, WarTables::receive);
+        ClientPlayNetworking.registerGlobalReceiver(WarPayloads.Chronicled.TYPE, WarTables::receive);
+        ClientPlayNetworking.registerGlobalReceiver(AdriftPayloads.Shown.TYPE, WarTables::receive);
+        ClientPlayNetworking.registerGlobalReceiver(FrontPayloads.Shown.TYPE, WarTables::receive);
+        LevelRenderEvents.COLLECT_SUBMITS.register(WarTables::collectSubmits);
         ClientTickEvents.END_CLIENT_TICK.register(DepthsShoals::tick);
         ClientTickEvents.END_CLIENT_TICK.register(net.voxelindustry.voidheart.client.render.theatre.TheatreMusic::tick);
         LevelRenderEvents.COLLECT_SUBMITS.register(LeyDebugRender::collectSubmits);

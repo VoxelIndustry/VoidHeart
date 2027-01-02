@@ -4,7 +4,7 @@ package net.voxelindustry.voidheart.client.abomination.organ;
  * The stone hall an organ sounds in: Jezar's Freeverb in one channel, eight damped combs in parallel then four all-passes in series, behind a short
  * delay before the first echo returns.
  */
-final class Hall
+public final class Hall
 {
     private static final int[]  COMBS      = { 1116, 1188, 1277, 1356, 1422, 1491, 1557, 1617 };
     private static final int[]  ALL_PASSES = { 556, 441, 341, 225 };
@@ -23,7 +23,7 @@ final class Hall
     private final float[]   delay;
     private       int       delayAt;
 
-    Hall(int rate)
+    public Hall(int rate)
     {
         combs = new float[COMBS.length][];
         for (int comb = 0; comb < COMBS.length; comb++)
@@ -37,7 +37,7 @@ final class Hall
         delay = new float[(int) (PRE_DELAY * rate)];
     }
 
-    float echo(float dry)
+    public float echo(float dry)
     {
         float in = delay[delayAt] * INPUT;
         delay[delayAt] = dry;

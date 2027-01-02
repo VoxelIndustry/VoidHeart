@@ -23,10 +23,13 @@ import net.minecraft.world.phys.Vec3;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.voxelindustry.voidheart.VoidHeart;
 import net.voxelindustry.voidheart.common.content.oculus.OculusChunkPayloads;
+import net.voxelindustry.voidheart.common.content.oculus.OculusFootprint;
 import net.voxelindustry.voidheart.common.content.oculus.OculusSight;
 import net.voxelindustry.voidheart.common.content.oculus.OculusSightPayloads;
+import net.voxelindustry.voidheart.common.content.oculus.OculusTableBlock;
 import net.voxelindustry.voidheart.common.content.oculus.OculusTableStructure;
 import net.voxelindustry.voidheart.common.content.oculus.OculusTableTile;
+import net.voxelindustry.voidheart.common.content.oculus.OculusView;
 import org.joml.Matrix4fc;
 import org.jspecify.annotations.Nullable;
 
@@ -443,6 +446,24 @@ public final class OculusRenderer
                 "%d builds at %.3f ms each (background) | snapshots %.3f ms a tick | prepare %.3f ms + draw %.3f ms a frame, %d draws a frame",
                 builds, builds == 0 ? 0 : buildNanos / 1E6 / builds, scheduleNanos / 1E6 / ticks,
                 prepareNanos / 1E6 / frames, drawNanos / 1E6 / frames, draws / frames);
+    }
+
+    public interface TableVisitor
+    {
+        void at(BlockPos anchor, OculusFootprint footprint, OculusView view);
+    }
+
+    /** Every table small enough to show something, by the block that stands for the whole of it. */
+    public static void forEachTable(TableVisitor visitor)
+    {
+        for (var projector : PROJECTORS.values())
+            visitor.at(projector.anchor, projector.footprint(), projector.view());
+    }
+
+    /** The north-west corner of what a table's hologram stands on, just over its border. */
+    public static Vec3 surface(OculusFootprint footprint)
+    {
+        return new Vec3(footprint.minX(), footprint.y() + OculusTableBlock.HEIGHT + OculusProjector.LIFT, footprint.minZ());
     }
 
     static Collection<OculusProjector> projectors()

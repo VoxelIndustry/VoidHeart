@@ -5,6 +5,7 @@ import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.chunk.ChunkSectionsToRender;
 import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
 import net.minecraft.client.renderer.state.level.LevelRenderState;
+import net.voxelindustry.voidheart.client.render.conquest.WarTables;
 import net.voxelindustry.voidheart.client.render.oculus.OculusRenderer;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -27,11 +28,13 @@ public class MixinLevelRendererOculus
     private void prepareOculusHolograms(CallbackInfo ci)
     {
         OculusRenderer.prepare(levelRenderState.cameraRenderState);
+        WarTables.prepare(levelRenderState.cameraRenderState);
     }
 
     @Inject(method = "executeSolid", at = @At("TAIL"))
     private void drawOculusHolograms(ChunkSectionsToRender chunkSectionsToRender, FeatureRenderDispatcher.PreparedFrame featureFrame, RenderPass renderPass, CallbackInfo ci)
     {
         OculusRenderer.draw(renderPass);
+        WarTables.draw(renderPass);
     }
 }

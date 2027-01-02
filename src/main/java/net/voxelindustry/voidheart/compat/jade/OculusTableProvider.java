@@ -4,6 +4,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.voxelindustry.voidheart.client.render.conquest.WarTables;
 import net.voxelindustry.voidheart.common.content.oculus.OculusTableStructure;
 import net.voxelindustry.voidheart.common.content.oculus.OculusTableTile;
 import snownee.jade.api.BlockAccessor;
@@ -14,7 +15,8 @@ import snownee.jade.api.config.IPluginConfig;
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * Why a table shows no land: asleep under redstone, which its synced view says, or too large to project, which is walked on the client once a second.
+ * Why a table shows no land: asleep under redstone, which its synced view says, or too large to project, which is walked on the client once a second. One
+ * with a Dominion Lens in it tells what it shows instead.
  */
 public class OculusTableProvider implements IBlockComponentProvider
 {
@@ -36,6 +38,12 @@ public class OculusTableProvider implements IBlockComponentProvider
         if (table.getView().asleep())
         {
             tooltip.add(Component.translatable(MODID + ".jade.oculus_table.asleep").withStyle(ChatFormatting.YELLOW));
+            return;
+        }
+        if (table.getView().dominion())
+        {
+            for (var line : WarTables.told(accessor.getPosition()))
+                tooltip.add(line.text().copy().withColor(line.tone().color));
             return;
         }
         if (tooLarge(accessor))
