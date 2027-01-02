@@ -1,6 +1,10 @@
 package net.voxelindustry.voidheart.common.content.oculus;
 
 import net.voxelindustry.voidheart.common.advancement.Milestone;
+import net.voxelindustry.voidheart.common.content.conquest.ConquestContent;
+import net.voxelindustry.voidheart.common.content.conquest.daylight.Daylight;
+import net.voxelindustry.voidheart.common.content.conquest.haul.HaulContent;
+import net.voxelindustry.voidheart.common.content.conquest.lens.HandPour;
 import net.voxelindustry.voidheart.common.content.hoard.HoardMenu;
 import net.voxelindustry.voidheart.common.content.hoard.HoardReach;
 import net.voxelindustry.voidheart.common.content.works.WorksContent;
@@ -145,6 +149,13 @@ public class OculusTableBlock extends Block implements EntityBlock
             return setLens(stack, level, pos, player);
         if (stack.is(VoidHeartItems.TIDE_LENS))
             return setTideLens(stack, level, pos, player);
+        if (stack.is(ConquestContent.DOMINION_LENS))
+            return setDominionLens(stack, level, pos, player);
+        if (Daylight.is(stack) && OculusTableStructure.getTile(level, pos) instanceof OculusTableTile tile && tile.getView().dominion())
+            return Daylight.set(stack, tile, level, pos, player);
+        var shown = HandPour.pours(stack) ? OculusTableStructure.getTile(level, pos) : null;
+        if (shown != null && shown.getView().dominion())
+            return HandPour.pour(stack, level, pos, player);
         var memory = OculusMemory.of(stack);
         if (memory == null)
         {
@@ -170,7 +181,7 @@ public class OculusTableBlock extends Block implements EntityBlock
             player.sendOverlayMessage(Component.translatable(MODID + ".oculus_table.memory.full"));
             return InteractionResult.FAIL;
         }
-        if (tile.getView().reckoning())
+        if (tile.getView().reckoning() || tile.getView().dominion())
         {
             player.sendOverlayMessage(Component.translatable(MODID + ".oculus_table.memory.lens"));
             return InteractionResult.FAIL;
@@ -191,7 +202,7 @@ public class OculusTableBlock extends Block implements EntityBlock
         var tile = OculusTableStructure.getTile(level, pos);
         if (tile == null)
             return InteractionResult.PASS;
-        if (tile.getView().reckoning() || tile.getView().windows() || tile.getView().memory().isPresent())
+        if (tile.getView().reckoning() || tile.getView().windows() || tile.getView().dominion() || tile.getView().memory().isPresent())
         {
             player.sendOverlayMessage(Component.translatable(MODID + ".oculus_table.lens.full"));
             return InteractionResult.FAIL;
@@ -212,7 +223,7 @@ public class OculusTableBlock extends Block implements EntityBlock
         var tile = OculusTableStructure.getTile(level, pos);
         if (tile == null)
             return InteractionResult.PASS;
-        if (tile.getView().reckoning() || tile.getView().windows())
+        if (tile.getView().reckoning() || tile.getView().windows() || tile.getView().dominion())
         {
             player.sendOverlayMessage(Component.translatable(MODID + ".oculus_table.lens.full"));
             return InteractionResult.FAIL;
@@ -220,6 +231,26 @@ public class OculusTableBlock extends Block implements EntityBlock
         OculusTableStructure.updateView(level, pos, view -> view.withWindows(true));
         stack.consume(1, player);
         level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1, 0.5F);
+        return InteractionResult.SUCCESS;
+    }
+
+    /** A Dominion Lens turns the table away from this world, so it goes in beside neither another lens nor a memory. */
+    private static InteractionResult setDominionLens(ItemStack stack, Level level, BlockPos pos, Player player)
+    {
+        if (level.isClientSide())
+            return InteractionResult.SUCCESS;
+        var tile = OculusTableStructure.getTile(level, pos);
+        if (tile == null)
+            return InteractionResult.PASS;
+        var view = tile.getView();
+        if (view.reckoning() || view.windows() || view.dominion() || view.memory().isPresent())
+        {
+            player.sendOverlayMessage(Component.translatable(MODID + ".oculus_table.lens.full"));
+            return InteractionResult.FAIL;
+        }
+        OculusTableStructure.updateView(level, pos, current -> current.withDominion(true));
+        stack.consume(1, player);
+        level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1, 0.4F);
         return InteractionResult.SUCCESS;
     }
 
@@ -258,6 +289,18 @@ public class OculusTableBlock extends Block implements EntityBlock
             OculusTableStructure.updateView(level, pos, view -> view.withWindows(false));
             player.getInventory().placeItemBackInInventory(new ItemStack(VoidHeartItems.TIDE_LENS), Prediction.SERVER_ONLY);
             level.playSound(null, pos, SoundEvents.MEDIUM_AMETHYST_BUD_BREAK, SoundSource.BLOCKS, 1, 0.6F);
+            return InteractionResult.SUCCESS;
+        }
+        if (tile != null && tile.getView().dominion() && player.isShiftKeyDown())
+        {
+            if (level.isClientSide())
+                return InteractionResult.SUCCESS;
+            int daylight = tile.daylight();
+            OculusTableStructure.updateView(level, pos, view -> view.withDominion(false));
+            player.getInventory().placeItemBackInInventory(new ItemStack(ConquestContent.DOMINION_LENS), Prediction.SERVER_ONLY);
+            if (daylight > 0)
+                player.getInventory().placeItemBackInInventory(new ItemStack(HaulContent.FIRSTLIGHT, daylight), Prediction.SERVER_ONLY);
+            level.playSound(null, pos, SoundEvents.MEDIUM_AMETHYST_BUD_BREAK, SoundSource.BLOCKS, 1, 0.5F);
             return InteractionResult.SUCCESS;
         }
         if (tile == null || tile.getView().memory().isEmpty())

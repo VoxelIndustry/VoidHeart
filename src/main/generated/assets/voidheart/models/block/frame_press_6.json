@@ -1,0 +1,155 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#polished"
+        },
+        "south": {
+          "texture": "#polished"
+        },
+        "up": {
+          "texture": "#polished"
+        },
+        "west": {
+          "texture": "#polished"
+        }
+      },
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        1,
+        16
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#polished"
+        },
+        "east": {
+          "texture": "#polished"
+        },
+        "south": {
+          "texture": "#polished"
+        },
+        "up": {
+          "texture": "#polished"
+        },
+        "west": {
+          "texture": "#polished"
+        }
+      },
+      "from": [
+        0,
+        1,
+        0
+      ],
+      "to": [
+        6,
+        9,
+        16
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#polished"
+        },
+        "north": {
+          "texture": "#polished"
+        },
+        "south": {
+          "texture": "#polished"
+        },
+        "up": {
+          "texture": "#polished"
+        },
+        "west": {
+          "texture": "#polished"
+        }
+      },
+      "from": [
+        6,
+        1,
+        14
+      ],
+      "to": [
+        16,
+        9,
+        16
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#tiles"
+        },
+        "east": {
+          "texture": "#tiles"
+        },
+        "north": {
+          "texture": "#tiles"
+        },
+        "south": {
+          "texture": "#tiles"
+        },
+        "up": {
+          "texture": "#tiles"
+        },
+        "west": {
+          "texture": "#tiles"
+        }
+      },
+      "from": [
+        0,
+        9,
+        9
+      ],
+      "to": [
+        7,
+        13,
+        16
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#polished"
+        },
+        "east": {
+          "texture": "#polished"
+        },
+        "north": {
+          "texture": "#polished"
+        },
+        "south": {
+          "texture": "#polished"
+        },
+        "west": {
+          "texture": "#polished"
+        }
+      },
+      "from": [
+        1,
+        9,
+        10
+      ],
+      "to": [
+        6,
+        16,
+        15
+      ]
+    }
+  ],
+  "textures": {
+    "particle": "voidheart:block/voidstone_polished",
+    "polished": "voidheart:block/voidstone_polished",
+    "tiles": "voidheart:block/voidstone_tile_small"
+  }
+}

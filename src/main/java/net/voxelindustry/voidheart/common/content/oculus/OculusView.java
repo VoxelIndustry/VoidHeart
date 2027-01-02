@@ -3,6 +3,7 @@ package net.voxelindustry.voidheart.common.content.oculus;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.UUIDUtil;
+import net.voxelindustry.voidheart.common.content.conquest.lens.DominionTable;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -15,10 +16,12 @@ import java.util.UUID;
  * @param asleep whether redstone power keeps the table from projecting
  * @param caving whether the hollows inside the land are shown instead of its surface, when no followed player decides
  * @param memory a Deep memoriam set on the table, whose recorded place it shows instead of its own land
+ * @param dominion whether a Dominion Lens is set in the table, which then shows other worlds instead of its land
+ * @param fronts which of them it is turned to, and the Firstlight in that lens
  * @param grid   whether the current of the network the table sees through is laid over its land
  */
 public record OculusView(int zoom, Optional<UUID> follow, boolean leyLines, boolean asleep, boolean caving, Optional<OculusMemory> memory, boolean reckoning,
-                         boolean windows, boolean grid)
+                         boolean windows, boolean grid, boolean dominion, DominionTable fronts)
 {
     /**
      * World blocks per table block at each zoom step, halving every two steps below 1:32 and gentler beyond it.
@@ -42,20 +45,22 @@ public record OculusView(int zoom, Optional<UUID> follow, boolean leyLines, bool
             OculusMemory.CODEC.optionalFieldOf("memory").forGetter(OculusView::memory),
             Codec.BOOL.optionalFieldOf("reckoning", false).forGetter(OculusView::reckoning),
             Codec.BOOL.optionalFieldOf("windows", false).forGetter(OculusView::windows),
-            Codec.BOOL.optionalFieldOf("grid", false).forGetter(OculusView::grid)
+            Codec.BOOL.optionalFieldOf("grid", false).forGetter(OculusView::grid),
+            Codec.BOOL.optionalFieldOf("dominion", false).forGetter(OculusView::dominion),
+            DominionTable.CODEC.optionalFieldOf("fronts", DominionTable.PLAIN).forGetter(OculusView::fronts)
     ).apply(instance, OculusView::new));
 
     public OculusView(int zoom, Optional<UUID> follow, boolean leyLines, boolean asleep, boolean caving)
     {
-        this(zoom, follow, leyLines, asleep, caving, Optional.empty(), false, false, false);
+        this(zoom, follow, leyLines, asleep, caving, Optional.empty(), false, false, false, false, DominionTable.PLAIN);
     }
 
     /**
-     * @return whether the table shows no land: asleep under redstone, or planning works through a Memoriam Lens
+     * @return whether the table shows no land of this world: asleep under redstone, or looking through a Memoriam or a Dominion Lens
      */
     public boolean dormant()
     {
-        return asleep || reckoning;
+        return asleep || reckoning || dominion;
     }
 
     /**
@@ -68,42 +73,42 @@ public record OculusView(int zoom, Optional<UUID> follow, boolean leyLines, bool
 
     public OculusView zoomIn()
     {
-        return new OculusView(Math.min(zoom + 1, ZOOM_STEPS - 1), follow, leyLines, asleep, caving, memory, reckoning, windows, grid);
+        return new OculusView(Math.min(zoom + 1, ZOOM_STEPS - 1), follow, leyLines, asleep, caving, memory, reckoning, windows, grid, dominion, fronts);
     }
 
     public OculusView zoomOut()
     {
-        return new OculusView(Math.max(zoom - 1, 0), follow, leyLines, asleep, caving, memory, reckoning, windows, grid);
+        return new OculusView(Math.max(zoom - 1, 0), follow, leyLines, asleep, caving, memory, reckoning, windows, grid, dominion, fronts);
     }
 
     public OculusView following(Optional<UUID> target)
     {
-        return new OculusView(zoom, target, leyLines, asleep, caving, memory, reckoning, windows, grid);
+        return new OculusView(zoom, target, leyLines, asleep, caving, memory, reckoning, windows, grid, dominion, fronts);
     }
 
     public OculusView toggleLeyLines()
     {
-        return new OculusView(zoom, follow, !leyLines, asleep, caving, memory, reckoning, windows, grid);
+        return new OculusView(zoom, follow, !leyLines, asleep, caving, memory, reckoning, windows, grid, dominion, fronts);
     }
 
     public OculusView toggleGrid()
     {
-        return new OculusView(zoom, follow, leyLines, asleep, caving, memory, reckoning, windows, !grid);
+        return new OculusView(zoom, follow, leyLines, asleep, caving, memory, reckoning, windows, !grid, dominion, fronts);
     }
 
     public OculusView toggleCaving()
     {
-        return new OculusView(zoom, follow, leyLines, asleep, !caving, memory, reckoning, windows, grid);
+        return new OculusView(zoom, follow, leyLines, asleep, !caving, memory, reckoning, windows, grid, dominion, fronts);
     }
 
     public OculusView sleeping(boolean asleep)
     {
-        return new OculusView(zoom, follow, leyLines, asleep, caving, memory, reckoning, windows, grid);
+        return new OculusView(zoom, follow, leyLines, asleep, caving, memory, reckoning, windows, grid, dominion, fronts);
     }
 
     public OculusView remembering(Optional<OculusMemory> memory)
     {
-        return new OculusView(zoom, follow, leyLines, asleep, caving, memory, reckoning, windows, grid);
+        return new OculusView(zoom, follow, leyLines, asleep, caving, memory, reckoning, windows, grid, dominion, fronts);
     }
 
     /**
@@ -111,11 +116,22 @@ public record OculusView(int zoom, Optional<UUID> follow, boolean leyLines, bool
      */
     public OculusView withReckoning(boolean reckoning)
     {
-        return new OculusView(zoom, follow, leyLines, asleep, caving, memory, reckoning, windows, grid);
+        return new OculusView(zoom, follow, leyLines, asleep, caving, memory, reckoning, windows, grid, dominion, fronts);
     }
 
     public OculusView withWindows(boolean windows)
     {
-        return new OculusView(zoom, follow, leyLines, asleep, caving, memory, reckoning, windows, grid);
+        return new OculusView(zoom, follow, leyLines, asleep, caving, memory, reckoning, windows, grid, dominion, fronts);
+    }
+
+    /** With its lens set or taken out, and whatever was set in that gone with it. */
+    public OculusView withDominion(boolean dominion)
+    {
+        return new OculusView(zoom, follow, leyLines, asleep, caving, memory, reckoning, windows, grid, dominion, DominionTable.PLAIN);
+    }
+
+    public OculusView withFronts(DominionTable fronts)
+    {
+        return new OculusView(zoom, follow, leyLines, asleep, caving, memory, reckoning, windows, grid, dominion, fronts);
     }
 }

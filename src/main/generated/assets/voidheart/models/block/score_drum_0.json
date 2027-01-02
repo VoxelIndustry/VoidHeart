@@ -1,0 +1,88 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#polished"
+        },
+        "north": {
+          "texture": "#polished"
+        },
+        "up": {
+          "texture": "#polished"
+        },
+        "west": {
+          "texture": "#polished"
+        }
+      },
+      "from": [
+        0,
+        0,
+        1
+      ],
+      "to": [
+        16,
+        6,
+        16
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#tiles"
+        },
+        "north": {
+          "texture": "#tiles"
+        },
+        "up": {
+          "texture": "#tiles"
+        },
+        "west": {
+          "texture": "#tiles"
+        }
+      },
+      "from": [
+        2,
+        6,
+        3
+      ],
+      "to": [
+        16,
+        8,
+        16
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#polished"
+        },
+        "north": {
+          "texture": "#polished"
+        },
+        "south": {
+          "texture": "#polished"
+        },
+        "west": {
+          "texture": "#polished"
+        }
+      },
+      "from": [
+        9,
+        8,
+        3
+      ],
+      "to": [
+        16,
+        16,
+        7
+      ]
+    }
+  ],
+  "textures": {
+    "particle": "voidheart:block/voidstone_polished",
+    "polished": "voidheart:block/voidstone_polished",
+    "tiles": "voidheart:block/voidstone_tile_small"
+  }
+}

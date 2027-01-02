@@ -1,0 +1,109 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "north": {
+          "texture": "#polished"
+        },
+        "south": {
+          "texture": "#polished"
+        }
+      },
+      "from": [
+        0,
+        0,
+        1
+      ],
+      "to": [
+        16,
+        16,
+        4
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#polished"
+        },
+        "north": {
+          "texture": "#polished"
+        },
+        "south": {
+          "texture": "#polished"
+        },
+        "up": {
+          "texture": "#polished"
+        }
+      },
+      "from": [
+        0,
+        1,
+        4
+      ],
+      "to": [
+        16,
+        4,
+        9
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#bronze"
+        },
+        "north": {
+          "texture": "#bronze"
+        },
+        "south": {
+          "texture": "#bronze"
+        },
+        "up": {
+          "texture": "#bronze"
+        }
+      },
+      "from": [
+        0,
+        2,
+        9
+      ],
+      "to": [
+        16,
+        5,
+        10
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#lead"
+        },
+        "north": {
+          "texture": "#lead"
+        },
+        "south": {
+          "texture": "#lead"
+        },
+        "up": {
+          "texture": "#lead"
+        }
+      },
+      "from": [
+        0,
+        12,
+        4
+      ],
+      "to": [
+        16,
+        13,
+        6
+      ]
+    }
+  ],
+  "textures": {
+    "bronze": "voidheart:block/green_bronze",
+    "lead": "voidheart:block/cut_listless_lead",
+    "particle": "voidheart:block/voidstone_polished",
+    "polished": "voidheart:block/voidstone_polished"
+  }
+}

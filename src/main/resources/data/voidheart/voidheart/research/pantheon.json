@@ -10,5 +10,6 @@
   "strain": 100,
   "hidden_until": [
     "voidheart:rubicon"
-  ]
+  ],
+  "blueprint": "voidheart:pantheon"
 }

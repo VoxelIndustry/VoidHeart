@@ -1,0 +1,124 @@
+{
+  "variants": {
+    "lit=false,rotation=0": {
+      "model": "voidheart:block/waymark_0"
+    },
+    "lit=false,rotation=1": {
+      "model": "voidheart:block/waymark_1"
+    },
+    "lit=false,rotation=10": {
+      "model": "voidheart:block/waymark_2",
+      "y": 180
+    },
+    "lit=false,rotation=11": {
+      "model": "voidheart:block/waymark_3",
+      "y": 180
+    },
+    "lit=false,rotation=12": {
+      "model": "voidheart:block/waymark_0",
+      "y": 270
+    },
+    "lit=false,rotation=13": {
+      "model": "voidheart:block/waymark_1",
+      "y": 270
+    },
+    "lit=false,rotation=14": {
+      "model": "voidheart:block/waymark_2",
+      "y": 270
+    },
+    "lit=false,rotation=15": {
+      "model": "voidheart:block/waymark_3",
+      "y": 270
+    },
+    "lit=false,rotation=2": {
+      "model": "voidheart:block/waymark_2"
+    },
+    "lit=false,rotation=3": {
+      "model": "voidheart:block/waymark_3"
+    },
+    "lit=false,rotation=4": {
+      "model": "voidheart:block/waymark_0",
+      "y": 90
+    },
+    "lit=false,rotation=5": {
+      "model": "voidheart:block/waymark_1",
+      "y": 90
+    },
+    "lit=false,rotation=6": {
+      "model": "voidheart:block/waymark_2",
+      "y": 90
+    },
+    "lit=false,rotation=7": {
+      "model": "voidheart:block/waymark_3",
+      "y": 90
+    },
+    "lit=false,rotation=8": {
+      "model": "voidheart:block/waymark_0",
+      "y": 180
+    },
+    "lit=false,rotation=9": {
+      "model": "voidheart:block/waymark_1",
+      "y": 180
+    },
+    "lit=true,rotation=0": {
+      "model": "voidheart:block/waymark_0_lit"
+    },
+    "lit=true,rotation=1": {
+      "model": "voidheart:block/waymark_1_lit"
+    },
+    "lit=true,rotation=10": {
+      "model": "voidheart:block/waymark_2_lit",
+      "y": 180
+    },
+    "lit=true,rotation=11": {
+      "model": "voidheart:block/waymark_3_lit",
+      "y": 180
+    },
+    "lit=true,rotation=12": {
+      "model": "voidheart:block/waymark_0_lit",
+      "y": 270
+    },
+    "lit=true,rotation=13": {
+      "model": "voidheart:block/waymark_1_lit",
+      "y": 270
+    },
+    "lit=true,rotation=14": {
+      "model": "voidheart:block/waymark_2_lit",
+      "y": 270
+    },
+    "lit=true,rotation=15": {
+      "model": "voidheart:block/waymark_3_lit",
+      "y": 270
+    },
+    "lit=true,rotation=2": {
+      "model": "voidheart:block/waymark_2_lit"
+    },
+    "lit=true,rotation=3": {
+      "model": "voidheart:block/waymark_3_lit"
+    },
+    "lit=true,rotation=4": {
+      "model": "voidheart:block/waymark_0_lit",
+      "y": 90
+    },
+    "lit=true,rotation=5": {
+      "model": "voidheart:block/waymark_1_lit",
+      "y": 90
+    },
+    "lit=true,rotation=6": {
+      "model": "voidheart:block/waymark_2_lit",
+      "y": 90
+    },
+    "lit=true,rotation=7": {
+      "model": "voidheart:block/waymark_3_lit",
+      "y": 90
+    },
+    "lit=true,rotation=8": {
+      "model": "voidheart:block/waymark_0_lit",
+      "y": 180
+    },
+    "lit=true,rotation=9": {
+      "model": "voidheart:block/waymark_1_lit",
+      "y": 180
+    }
+  }
+}

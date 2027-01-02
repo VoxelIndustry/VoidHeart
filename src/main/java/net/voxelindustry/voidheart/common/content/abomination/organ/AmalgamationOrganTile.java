@@ -47,6 +47,7 @@ import net.voxelindustry.voidheart.common.content.abomination.MakingRules;
 import net.voxelindustry.voidheart.common.content.abomination.OrganStop;
 import net.voxelindustry.voidheart.common.content.abomination.ReagentItem;
 import net.voxelindustry.voidheart.common.content.abomination.jar.GlassJarItem;
+import net.voxelindustry.voidheart.common.content.conquest.factory.ScoreWriting;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
 import net.voxelindustry.voidheart.common.content.essence.EssenceType;
 import net.voxelindustry.voidheart.common.content.essence.IEssenceReceiver;
@@ -96,8 +97,8 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
     /** Why the laid making can't be played, as bits: {@link MakingRules.Refusal} ordinals, then the organ's own from {@link #REFUSE_NO_FRAME}. */
     public static final int DATA_REFUSALS        = 10;
     /**
-     * 0 while idle, 1 while the hymn plays on, 2 while it holds its note; the blood over that, then {@link #STATE_VIEWER_MAKES} and {@link #STATE_VIEWER_STANDS} for each
-     * viewer.
+     * 0 while idle, 1 while the hymn plays on, 2 while it holds its note; the blood over that, then {@link #STATE_VIEWER_MAKES}, {@link #STATE_VIEWER_STANDS} and
+     * {@link #STATE_VIEWER_WRITES} for each viewer.
      */
     public static final int DATA_STATE           = 11;
     public static final int DATA_HELD            = 12;
@@ -118,6 +119,8 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
     public static final int REFUSE_NO_JAR         = 1 << 18;
     /** The laid body is to stand upright, which its maker hasn't studied. */
     public static final int REFUSE_UNKNOWN_SHAPE  = 1 << 19;
+    /** A score is written on leather, and its writer carries none. */
+    public static final int REFUSE_NO_LEATHER     = 1 << 20;
 
     public static final int BUTTON_STOP   = 0;
     public static final int BUTTON_RECAST = 10;
@@ -127,10 +130,14 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
     public static final int BUTTON_BREAK  = 40;
     /** The roster's dismissals, one per frame size, handled by the menu since they act on the viewer's roster rather than the organ. */
     public static final int BUTTON_DISMISS = 50;
+    /** Likewise one per place, writing its creature's design out as a soldier's score. */
+    public static final int BUTTON_WRITE   = 60;
 
     public static final int STATE_VIEWER_MAKES = 1 << 4;
     /** The viewer has studied how to stand a body upright. */
     public static final int STATE_VIEWER_STANDS = 1 << 5;
+    /** The viewer has studied how to write a soldier's score. */
+    public static final int STATE_VIEWER_WRITES = 1 << 6;
 
     /** Sent to clients as the hymn closes, so they draw the body into the jar. */
     public static final int EVENT_CLOSE = 1;
@@ -254,7 +261,8 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
     public int viewerState(ServerPlayer viewer)
     {
         return (makes(viewer) ? STATE_VIEWER_MAKES : 0)
-               | (Knowledge.hasCompleted(viewer.level().getServer(), viewer.getUUID(), IN_OUR_IMAGE) ? STATE_VIEWER_STANDS : 0);
+               | (Knowledge.hasCompleted(viewer.level().getServer(), viewer.getUUID(), IN_OUR_IMAGE) ? STATE_VIEWER_STANDS : 0)
+               | (ScoreWriting.writes(viewer) ? STATE_VIEWER_WRITES : 0);
     }
 
     public int ranks()
@@ -622,7 +630,7 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
         else if (button == BUTTON_RECAST)
             seed = newSeed(level);
         else if (button == BUTTON_CALLING)
-            calling = nextCalling(calling);
+            calling = nextCalling(calling, ScoreWriting.writes(player));
         else if (button == BUTTON_SHAPE)
             shape = shape == BodyShape.BEAST ? BodyShape.BIPED : BodyShape.BEAST;
         else if (button == BUTTON_PLAY)
@@ -693,14 +701,18 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
             }
     }
 
-    /** The next calling the organ offers after this one, round again to the first. */
-    public static Calling nextCalling(Calling calling)
+    /**
+     * The next calling the organ offers after this one, round again to the first.
+     *
+     * @param writes whether whoever asks can write a soldier's score
+     */
+    public static Calling nextCalling(Calling calling, boolean writes)
     {
         var callings = Calling.values();
         for (int step = 1; step <= callings.length; step++)
         {
             var next = callings[(calling.ordinal() + step) % callings.length];
-            if (next.built())
+            if (next.built() && (writes || next != Calling.SOLDIER))
                 return next;
         }
         return Calling.COMPANION;
@@ -772,11 +784,13 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
         if (isPlaying())
             return REFUSE_PLAYING;
         var server = player.level().getServer();
-        int bits = font ? 0 : REFUSE_NO_FONT;
+        // A soldier is only written: its line bleeds and feeds it, so it needs neither font, jar nor place
+        boolean written = writesScore();
+        int bits = font || written ? 0 : REFUSE_NO_FONT;
         if (laysLesson())
             return bits | (Knowledge.hasCompleted(server, player.getUUID(), SHOULDER_EYE) ? 0 : REFUSE_NOT_RESEARCHED);
 
-        if (!Knowledge.hasCompleted(server, player.getUUID(), MAKER_OF_LIFE))
+        if (!Knowledge.hasCompleted(server, player.getUUID(), MAKER_OF_LIFE) || written && !ScoreWriting.writes(player))
             bits |= REFUSE_NOT_RESEARCHED;
         // A bottled blood answers only a maker who knows how it is brewed
         if (fontBlood == FontBlood.QUICKENED && !Knowledge.hasCompleted(server, player.getUUID(), QUICKENED)
@@ -787,8 +801,10 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
         var design = laidDesign();
         if (design == null)
             return bits | REFUSE_STRAY_REAGENT;
-        if (!isEmptyJar(items.get(JAR)))
+        if (!written && !isEmptyJar(items.get(JAR)))
             bits |= REFUSE_NO_JAR;
+        if (written && !ScoreWriting.hasLeather(player))
+            bits |= REFUSE_NO_LEATHER;
 
         var known = new java.util.HashSet<AbominationPart>();
         for (var part : AbominationPart.values())
@@ -796,11 +812,17 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
                 known.add(part);
         if (design.biped() && !Knowledge.hasCompleted(server, player.getUUID(), IN_OUR_IMAGE))
             bits |= REFUSE_UNKNOWN_SHAPE;
-        boolean taken = AbominationRoster.get(server).placeFor(player.getUUID(), design.size(), design.calling(), AbominationRoster.openTo(server, player.getUUID()))
-                .isEmpty();
-        for (var refusal : MakingRules.check(design, ranks, known, taken, FontBlood.heldFor(design.blood(), fontBlood, fontDraughts)))
+        boolean taken = !written && AbominationRoster.get(server).placeFor(player.getUUID(), design.size(), design.calling(),
+                AbominationRoster.openTo(server, player.getUUID())).isEmpty();
+        for (var refusal : MakingRules.check(design, ranks, known, taken, written ? Integer.MAX_VALUE : FontBlood.heldFor(design.blood(), fontBlood, fontDraughts)))
             bits |= 1 << refusal.ordinal();
         return bits;
+    }
+
+    /** Whether what is laid is written out as a soldier's score rather than played. */
+    private boolean writesScore()
+    {
+        return calling == Calling.SOLDIER && !laysLesson();
     }
 
     private void start(ServerPlayer player)
@@ -808,6 +830,11 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
         survey();
         if (refusalsFor(player) != 0 || level == null)
             return;
+        if (writesScore())
+        {
+            ScoreWriting.write(player, laidDesign(), "", worldPosition);
+            return;
+        }
         maker = player.getUUID();
         tick = 0;
         draughts = 0;

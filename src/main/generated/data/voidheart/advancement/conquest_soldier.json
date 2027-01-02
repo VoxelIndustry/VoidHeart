@@ -1,0 +1,30 @@
+{
+  "parent": "voidheart:abomination",
+  "criteria": {
+    "conquest_soldier": {
+      "conditions": {
+        "milestone": "conquest_soldier"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.conquest_soldier.description"
+    },
+    "hidden": true,
+    "icon": {
+      "id": "voidheart:soldier_score"
+    },
+    "title": {
+      "translate": "advancements.voidheart.conquest_soldier.title"
+    }
+  },
+  "requirements": [
+    [
+      "conquest_soldier"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

@@ -1,0 +1,30 @@
+{
+  "parent": "voidheart:conquest_squad",
+  "criteria": {
+    "conquest_landing": {
+      "conditions": {
+        "milestone": "conquest_landing"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.conquest_landing.description"
+    },
+    "frame": "goal",
+    "hidden": true,
+    "icon": {
+      "id": "voidheart:conquest_core"
+    },
+    "title": {
+      "translate": "advancements.voidheart.conquest_landing.title"
+    }
+  },
+  "requirements": [
+    [
+      "conquest_landing"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

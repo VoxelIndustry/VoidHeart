@@ -1,0 +1,63 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "cullface": "down",
+          "texture": "#side"
+        },
+        "east": {
+          "texture": "#side"
+        },
+        "north": {
+          "texture": "#side"
+        },
+        "south": {
+          "texture": "#side"
+        },
+        "up": {
+          "texture": "#top"
+        },
+        "west": {
+          "texture": "#side"
+        }
+      },
+      "from": [
+        2,
+        0,
+        2
+      ],
+      "to": [
+        14,
+        1,
+        14
+      ]
+    },
+    {
+      "faces": {
+        "up": {
+          "texture": "#glint"
+        }
+      },
+      "from": [
+        2,
+        1.02,
+        2
+      ],
+      "light_emission": 15,
+      "shade": false,
+      "to": [
+        14,
+        1.02,
+        14
+      ]
+    }
+  ],
+  "textures": {
+    "glint": "voidheart:block/conquest/waymark_glint_3",
+    "particle": "voidheart:block/voidstone_polished",
+    "side": "voidheart:block/voidstone_polished",
+    "top": "voidheart:block/conquest/waymark_3"
+  }
+}

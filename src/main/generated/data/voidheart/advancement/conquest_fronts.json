@@ -1,0 +1,30 @@
+{
+  "parent": "voidheart:conquest_hauled",
+  "criteria": {
+    "conquest_fronts": {
+      "conditions": {
+        "milestone": "conquest_fronts"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.conquest_fronts.description"
+    },
+    "frame": "challenge",
+    "hidden": true,
+    "icon": {
+      "id": "voidheart:oculus_table"
+    },
+    "title": {
+      "translate": "advancements.voidheart.conquest_fronts.title"
+    }
+  },
+  "requirements": [
+    [
+      "conquest_fronts"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

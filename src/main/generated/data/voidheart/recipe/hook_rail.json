@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "C": "minecraft:iron_chain",
+    "L": "voidheart:listless_lead_ingot"
+  },
+  "pattern": [
+    "LLL",
+    "C C"
+  ],
+  "result": {
+    "count": 8,
+    "id": "voidheart:hook_rail"
+  }
+}

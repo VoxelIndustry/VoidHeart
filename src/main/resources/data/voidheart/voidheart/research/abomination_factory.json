@@ -2,7 +2,7 @@
   "tier": 4,
   "page": "star",
   "constellation": "host",
-  "icon": "voidheart:amalgamation_organ",
+  "icon": "voidheart:score_drum",
   "requires": [
     "voidheart:twin_giants"
   ],
@@ -13,5 +13,26 @@
   "strain": 100,
   "hidden_until": [
     "voidheart:rubicon"
+  ],
+  "pages": [
+    "voidheart:soldier_score"
+  ],
+  "unlocks": [
+    "voidheart:score_drum",
+    "voidheart:hook_rail",
+    "voidheart:frame_press",
+    "voidheart:blood_vat",
+    "voidheart:grafting_arms",
+    "voidheart:armoury",
+    "voidheart:quickening_kiln"
+  ],
+  "recipes": [
+    "voidheart:altar/score_drum",
+    "voidheart:altar/frame_press",
+    "voidheart:altar/blood_vat",
+    "voidheart:altar/grafting_arms",
+    "voidheart:altar/armoury",
+    "voidheart:altar/quickening_kiln",
+    "voidheart:hook_rail"
   ]
 }

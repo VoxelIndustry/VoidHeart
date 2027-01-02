@@ -1,0 +1,30 @@
+{
+  "parent": "voidheart:conquest_taken",
+  "criteria": {
+    "conquest_hauled": {
+      "conditions": {
+        "discovery": "voidheart:hauled_world"
+      },
+      "trigger": "voidheart:discovery"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.conquest_hauled.description"
+    },
+    "frame": "goal",
+    "hidden": true,
+    "icon": {
+      "id": "voidheart:firstlight"
+    },
+    "title": {
+      "translate": "advancements.voidheart.conquest_hauled.title"
+    }
+  },
+  "requirements": [
+    [
+      "conquest_hauled"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

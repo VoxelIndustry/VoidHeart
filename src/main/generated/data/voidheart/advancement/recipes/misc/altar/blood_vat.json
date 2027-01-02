@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_organ_font": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:organ_font"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "voidheart:altar/blood_vat"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_organ_font"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "voidheart:altar/blood_vat"
+    ]
+  }
+}

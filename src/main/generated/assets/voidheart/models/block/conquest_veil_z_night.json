@@ -1,0 +1,35 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "elements": [
+    {
+      "faces": {
+        "east": {
+          "texture": "#veil"
+        },
+        "west": {
+          "texture": "#veil"
+        }
+      },
+      "from": [
+        7.5,
+        0.0,
+        0.0
+      ],
+      "light_emission": 15,
+      "shade": false,
+      "to": [
+        8.5,
+        16.0,
+        16.0
+      ]
+    }
+  ],
+  "textures": {
+    "particle": "voidheart:block/conquest/gate_veil_night",
+    "veil": {
+      "force_translucent": true,
+      "sprite": "voidheart:block/conquest/gate_veil_night"
+    }
+  }
+}

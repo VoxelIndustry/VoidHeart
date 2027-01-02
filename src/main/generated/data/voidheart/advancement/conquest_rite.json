@@ -1,0 +1,30 @@
+{
+  "parent": "voidheart:conquest_landing",
+  "criteria": {
+    "conquest_rite": {
+      "conditions": {
+        "milestone": "conquest_rite"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.conquest_rite.description"
+    },
+    "hidden": true,
+    "icon": {
+      "id": "voidheart:contravoid_ampoule"
+    },
+    "title": {
+      "translate": "advancements.voidheart.conquest_rite.title"
+    }
+  },
+  "requirements": [
+    [
+      "conquest_rite"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

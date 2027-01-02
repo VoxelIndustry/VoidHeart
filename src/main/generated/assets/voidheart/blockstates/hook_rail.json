@@ -1,0 +1,26 @@
+{
+  "variants": {
+    "run=east_west": {
+      "model": "voidheart:block/hook_rail"
+    },
+    "run=north_east": {
+      "model": "voidheart:block/hook_rail_corner",
+      "y": 270
+    },
+    "run=north_south": {
+      "model": "voidheart:block/hook_rail",
+      "y": 90
+    },
+    "run=north_west": {
+      "model": "voidheart:block/hook_rail_corner",
+      "y": 180
+    },
+    "run=south_east": {
+      "model": "voidheart:block/hook_rail_corner"
+    },
+    "run=south_west": {
+      "model": "voidheart:block/hook_rail_corner",
+      "y": 90
+    }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "parent": "voidheart:conquest_soldier",
+  "criteria": {
+    "conquest_squad": {
+      "conditions": {
+        "milestone": "conquest_squad"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.voidheart.conquest_squad.description"
+    },
+    "hidden": true,
+    "icon": {
+      "id": "voidheart:skull_perch"
+    },
+    "title": {
+      "translate": "advancements.voidheart.conquest_squad.title"
+    }
+  },
+  "requirements": [
+    [
+      "conquest_squad"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

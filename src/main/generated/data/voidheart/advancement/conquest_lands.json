@@ -1,0 +1,75 @@
+{
+  "parent": "voidheart:conquest_taken",
+  "criteria": {
+    "arid": {
+      "conditions": {
+        "discovery": "voidheart:taken_land/arid"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "drowned": {
+      "conditions": {
+        "discovery": "voidheart:taken_land/drowned"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "frozen": {
+      "conditions": {
+        "discovery": "voidheart:taken_land/frozen"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "highland": {
+      "conditions": {
+        "discovery": "voidheart:taken_land/highland"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "verdant": {
+      "conditions": {
+        "discovery": "voidheart:taken_land/verdant"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "volcanic": {
+      "conditions": {
+        "discovery": "voidheart:taken_land/volcanic"
+      },
+      "trigger": "voidheart:discovery"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.conquest_lands.description"
+    },
+    "frame": "challenge",
+    "hidden": true,
+    "icon": {
+      "id": "minecraft:filled_map"
+    },
+    "title": {
+      "translate": "advancements.voidheart.conquest_lands.title"
+    }
+  },
+  "requirements": [
+    [
+      "frozen"
+    ],
+    [
+      "volcanic"
+    ],
+    [
+      "drowned"
+    ],
+    [
+      "verdant"
+    ],
+    [
+      "highland"
+    ],
+    [
+      "arid"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

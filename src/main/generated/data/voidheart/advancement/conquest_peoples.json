@@ -1,0 +1,66 @@
+{
+  "parent": "voidheart:conquest_taken",
+  "criteria": {
+    "feudal": {
+      "conditions": {
+        "discovery": "voidheart:taken_people/feudal"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "giants": {
+      "conditions": {
+        "discovery": "voidheart:taken_people/giants"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "holy": {
+      "conditions": {
+        "discovery": "voidheart:taken_people/holy"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "machines": {
+      "conditions": {
+        "discovery": "voidheart:taken_people/machines"
+      },
+      "trigger": "voidheart:discovery"
+    },
+    "wilds": {
+      "conditions": {
+        "discovery": "voidheart:taken_people/wilds"
+      },
+      "trigger": "voidheart:discovery"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.conquest_peoples.description"
+    },
+    "frame": "challenge",
+    "hidden": true,
+    "icon": {
+      "id": "minecraft:goat_horn"
+    },
+    "title": {
+      "translate": "advancements.voidheart.conquest_peoples.title"
+    }
+  },
+  "requirements": [
+    [
+      "feudal"
+    ],
+    [
+      "wilds"
+    ],
+    [
+      "machines"
+    ],
+    [
+      "holy"
+    ],
+    [
+      "giants"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

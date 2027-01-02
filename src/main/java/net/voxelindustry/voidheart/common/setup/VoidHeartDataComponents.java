@@ -149,6 +149,8 @@ public class VoidHeartDataComponents
     public static DataComponentType<net.voxelindustry.voidheart.common.content.abomination.bell.BellNote> BELL_NOTE;
     /** On a Perennial Seed: the creature it grows back. */
     public static DataComponentType<net.voxelindustry.voidheart.common.content.abomination.perennial.PerennialSeed> PERENNIAL_SEED;
+    /** On a Soldier's Score: the design written on it. */
+    public static DataComponentType<net.voxelindustry.voidheart.common.content.abomination.AbominationDesign> SOLDIER_SCORE;
     /** On a Portolan whose holder has read the Shores mosaic, so its rings show they have found the way. */
     public static DataComponentType<Unit>            PORTOLAN_WAY;
     public static DataComponentType<ShoresFolio>     FOLIO;
@@ -208,6 +210,7 @@ public class VoidHeartDataComponents
         JARRED = register("jarred", net.voxelindustry.voidheart.common.content.abomination.jar.JarredAbomination.CODEC);
         BELL_NOTE = register("bell_note", net.voxelindustry.voidheart.common.content.abomination.bell.BellNote.CODEC);
         PERENNIAL_SEED = register("perennial_seed", net.voxelindustry.voidheart.common.content.abomination.perennial.PerennialSeed.CODEC);
+        SOLDIER_SCORE = register("soldier_score", net.voxelindustry.voidheart.common.content.abomination.AbominationDesign.CODEC);
         PORTOLAN_WAY = register("portolan_way", Unit.CODEC);
         FOLIO = register("folio", ShoresFolio.CODEC);
         STELE_LEAF = register("stele_leaf", net.voxelindustry.voidheart.common.content.palatine.stele.SteleLeaf.CODEC);

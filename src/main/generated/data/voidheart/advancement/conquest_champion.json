@@ -1,0 +1,30 @@
+{
+  "parent": "voidheart:conquest_landing",
+  "criteria": {
+    "conquest_champion": {
+      "conditions": {
+        "discovery": "voidheart:felled_champion"
+      },
+      "trigger": "voidheart:discovery"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.conquest_champion.description"
+    },
+    "frame": "goal",
+    "hidden": true,
+    "icon": {
+      "id": "minecraft:golden_helmet"
+    },
+    "title": {
+      "translate": "advancements.voidheart.conquest_champion.title"
+    }
+  },
+  "requirements": [
+    [
+      "conquest_champion"
+    ]
+  ],
+  "sends_telemetry_event": true
+}
