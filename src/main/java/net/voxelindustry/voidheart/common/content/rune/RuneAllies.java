@@ -31,6 +31,13 @@ public final class RuneAllies
         return player != null ? player.canHarmPlayer(struck) : level.isPvpAllowed();
     }
 
+    /** Whether a blow of a player's may land: on no ally, nor on a player the world has them spare. */
+    public static boolean mayStrike(ServerLevel level, Player user, LivingEntity struck)
+    {
+        return struck != user && struck.isAlive() && !allied(level, user.getUUID(), struck)
+                && !(struck instanceof Player player && (player.isCreative() || player.isSpectator() || !user.canHarmPlayer(player)));
+    }
+
     public static boolean allied(ServerLevel level, UUID user, LivingEntity entity)
     {
         if (user.equals(entity.getUUID()))

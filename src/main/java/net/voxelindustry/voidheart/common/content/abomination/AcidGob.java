@@ -9,6 +9,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.Level;
@@ -16,10 +17,11 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.rune.RuneAllies;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEffects;
 
 /**
- * A gob of acid a creature spits at a foe. It hurts what it strikes and eats at its armour for a while; a block it strikes only takes the splash.
+ * A gob of acid a creature, or a player with its gland, spits at a foe. It hurts what it strikes and eats at its armour for a while; a block it strikes only takes the splash.
  */
 public class AcidGob extends Projectile
 {
@@ -35,7 +37,7 @@ public class AcidGob extends Projectile
         super(type, level);
     }
 
-    public AcidGob(Level level, Abomination owner, Vec3 from, float damage, int grade)
+    public AcidGob(Level level, LivingEntity owner, Vec3 from, float damage, int grade)
     {
         this(AbominationContent.ACID_GOB, level);
         setOwner(owner);
@@ -80,6 +82,8 @@ public class AcidGob extends Projectile
     {
         if (!(entity instanceof LivingEntity living) || !super.canHitEntity(entity))
             return false;
+        if (getOwner() instanceof Player player)
+            return !(level() instanceof ServerLevel level) || RuneAllies.mayStrike(level, player, living);
         return !(getOwner() instanceof Abomination owner) || owner.wantsToAttack(living);
     }
 

@@ -81,7 +81,7 @@ public final class Blueprints
     public static final Identifier PANTHEON = Identifier.fromNamespaceAndPath(MODID, "pantheon");
     public static final Set<Identifier> STUDIED = Set.of(VOID_ARMOR, UNDERWAY_KEY, HOARD_BAG, LOYAL_TOOLS, WORLD_TRAWLER, WIDE_COFFERS, CONTRAVOID_PYLON, HUNGER_BENEATH,
             IMPURE_REINCARNATION, REVERSE_FIELD_FOLD, CONTRAVOID_CANNON, SIC_MUNDUS, STASIS_FIELD, CHTHONIAN_ARMOR, EMERGENCY_BACK_PORTAL, RUBICON, ABYSS_WELL, DISRUPTION_SPIKE, EMPTY_SEAT,
-            WRAITH_FRAME, KERNACIAN_SCORPION, SHADOW_FLESH, WORLDS_ADRIFT, AD_ASTRA, FALLOW_GROUND, PANTHEON);
+            WRAITH_FRAME, KERNACIAN_SCORPION, SHADOW_FLESH, WORLDS_ADRIFT, FIRSTLIGHT_FLESH, AD_ASTRA, FALLOW_GROUND, PANTHEON);
 
     /** The warp blights, taken from the palatine halls' reliquaries: no contraption offers them. */
     public static final Identifier WARP_BLIGHT_RAPIER = Identifier.fromNamespaceAndPath(MODID, "warp_blight_rapier");

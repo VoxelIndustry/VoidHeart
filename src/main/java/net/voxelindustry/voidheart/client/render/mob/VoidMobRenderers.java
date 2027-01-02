@@ -337,6 +337,7 @@ public final class VoidMobRenderers
         EntityRenderers.register(VoidHeartEntities.BUDDED_BELL, ColonyBellRender::new);
         EntityRenderers.register(VoidHeartEntities.DEVOURING_MAW, DevouringMawRender::new);
         EntityRenderers.register(VoidHeartEntities.COURT_DOUBLE, CourtDoubleRender::new);
+        EntityRenderers.register(VoidHeartEntities.SHED_SKIN, net.voxelindustry.voidheart.client.body.shedskin.ShedSkinRender::new);
         EntityRenderers.register(VoidHeartEntities.ROOT_SPREAD, RootSpreadRender::new);
         EntityRenderers.register(VoidHeartEntities.RIME_GLAZE, RimeGlazeRender::new);
         EntityRenderers.register(VoidHeartEntities.SWING_CHAIN, SwingChainRender::new);
@@ -359,6 +360,10 @@ public final class VoidMobRenderers
                 helper.register(new BarnacleGrowthLayer(avatar, context.bakeLayer(BarnacleGrowthModel.LAYER)));
                 helper.register(new VoidArmorLayer(avatar, context.getModelSet()));
                 helper.register(new StigmaLayer(avatar));
+                helper.register(new net.voxelindustry.voidheart.client.body.farhand.WristLayer(avatar));
+                helper.register(new net.voxelindustry.voidheart.client.body.shedskin.SeamLayer(avatar));
+                helper.register(new net.voxelindustry.voidheart.client.body.bearing.SplinterLayer(avatar));
+                helper.register(new net.voxelindustry.voidheart.client.body.unfinished.OrganLayer(avatar));
             }
             // Any mob can be remembered under Insight brewed with Memoriam, but wraiths show through walls anyway
             if (!InsightMemory.ignores(type))

@@ -10,7 +10,6 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.hoard.HoardPayloads;
 
 import java.util.List;
@@ -95,7 +94,7 @@ public final class ShelfPayloads
     private static void answer(ServerPlayer player, Change change)
     {
         var level = player.level();
-        if (player.isSpectator() || !level.isLoaded(change.shelf()) || !player.position().closerThan(Vec3.atCenterOf(change.shelf()), REACH)
+        if (player.isSpectator() || !level.isLoaded(change.shelf()) || !net.voxelindustry.voidheart.common.content.body.farhand.FarHand.keeps(player, change.shelf(), REACH)
                 || !(level.getBlockEntity(change.shelf()) instanceof HoardShelfTile shelf) || !shelf.serves(player))
             return;
         int number = change.number();

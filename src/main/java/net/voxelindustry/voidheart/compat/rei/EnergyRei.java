@@ -50,6 +50,7 @@ public final class EnergyRei
         GnawerRei.registerCategories(registry);
         net.voxelindustry.voidheart.common.energy.furnace.VoidFurnaceRei.registerCategories(registry);
         PearlRei.registerCategories(registry);
+        net.voxelindustry.voidheart.common.content.conquest.ConquestRei.registerCategories(registry);
     }
 
     public static void registerDisplays(DisplayRegistry registry)
@@ -68,6 +69,7 @@ public final class EnergyRei
         net.voxelindustry.voidheart.common.energy.distil.DistilRei.registerDisplays(registry);
         PearlRei.registerDisplays(registry);
         CrystalRei.registerDisplays();
+        net.voxelindustry.voidheart.common.content.conquest.ConquestRei.registerDisplays(registry);
 
         page(CreativeEnergyContent.CREATIVE_VOID_WELL, null, line("creative_void_well", FoundationBalance.CREATIVE_WELL_RADIUS));
         page(CreativeEnergyContent.CREATIVE_LEY_STONE, null, line("creative_ley_stone", FoundationBalance.CREATIVE_LEY_STONE_RADIUS));

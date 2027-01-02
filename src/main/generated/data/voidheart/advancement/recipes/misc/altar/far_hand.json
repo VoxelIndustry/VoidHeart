@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_clutching_hand": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:clutching_hand"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "voidheart:altar/far_hand"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_clutching_hand"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "voidheart:altar/far_hand"
+    ]
+  }
+}

@@ -45,7 +45,7 @@ final class ConquestCommands
 
     static void register(LiteralArgumentBuilder<CommandSourceStack> builder)
     {
-        builder.then(literal("conquest").then(LineCommands.line()).then(MusterCommands.muster()).then(GateCommands.portal()).then(DaylightCommands.daylight())
+        builder.then(literal("conquest").then(LineCommands.line()).then(MusterCommands.muster()).then(GateCommands.portal()).then(DaylightCommands.daylight()).then(BodyCommands.body())
                 .then(LastCommands.last()));
         var start = literal("start").executes(context -> start(context, WorldSpec.of(context.getSource().getLevel().getRandom().nextLong(), WorldSize.MIDDLING), true));
         var beside = literal("beside").executes(ConquestCommands::beside);

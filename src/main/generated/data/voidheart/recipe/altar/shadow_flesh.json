@@ -35,11 +35,11 @@
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "minecraft:phantom_membrane"
+        "item": "voidheart:firstlight"
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "minecraft:phantom_membrane"
+        "item": "voidheart:firstlight"
       }
     ]
   },

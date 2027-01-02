@@ -90,6 +90,8 @@ public enum Milestone implements StringRepresentable
     CONQUEST_GRAND,
     CONQUEST_FRONTS,
     CONQUEST_LAST,
+    BODY_EXTENDED,
+    BODY_WHOLE,
     STRAIN_RIPENED,
     STRAIN_GRAFTED,
     HARMONY,

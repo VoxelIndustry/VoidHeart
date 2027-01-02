@@ -66,8 +66,8 @@ public final class ShoulderRide
         return InteractionResult.SUCCESS;
     }
 
-    /** Whether something has hold of the player, which climbing up would carry them out of. */
-    private static boolean held(Player player)
+    /** Whether something has hold of the player, which being carried off would tear them out of. */
+    public static boolean held(Player player)
     {
         return UsherSeats.isSeated(player) || HandmaidenHold.isHeld(player) || DiverHold.isHeld(player) || WrithingWalls.isHeld(player);
     }

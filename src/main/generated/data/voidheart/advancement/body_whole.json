@@ -1,0 +1,30 @@
+{
+  "parent": "voidheart:body_extended",
+  "criteria": {
+    "body_whole": {
+      "conditions": {
+        "milestone": "body_whole"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.body_whole.description"
+    },
+    "frame": "challenge",
+    "hidden": true,
+    "icon": {
+      "id": "voidheart:unfinished_flesh"
+    },
+    "title": {
+      "translate": "advancements.voidheart.body_whole.title"
+    }
+  },
+  "requirements": [
+    [
+      "body_whole"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

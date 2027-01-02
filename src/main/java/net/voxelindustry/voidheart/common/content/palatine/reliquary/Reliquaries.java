@@ -206,7 +206,7 @@ public final class Reliquaries
     public static void take(ServerPlayer player, BlockPos at, int index)
     {
         if (!(player.level() instanceof ServerLevel halls) || halls.dimension() != VoidPalatine.WORLD_KEY || player.isSpectator()
-                || player.distanceToSqr(Vec3.atCenterOf(at)) > REACH * REACH)
+                || !net.voxelindustry.voidheart.common.content.body.farhand.FarHand.keeps(player, at, REACH))
             return;
         var state = ReliquaryState.get(halls);
         var opened = state.at(player.getUUID(), at);

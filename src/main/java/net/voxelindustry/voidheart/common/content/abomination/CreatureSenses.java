@@ -15,9 +15,11 @@ import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.voxelindustry.voidheart.common.content.rune.RuneAllies;
 import net.voxelindustry.voidheart.common.invasion.overgrowth.Changelings;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
@@ -47,7 +49,7 @@ public final class CreatureSenses
         var found = new ArrayList<LivingEntity>();
         for (var candidate : level.getEntitiesOfClass(LivingEntity.class, body.getBoundingBox().inflate(reach)))
         {
-            if (candidate == body || !candidate.isAlive() || !body.wantsToAttack(candidate) || !hostile(level, body, candidate))
+            if (candidate == body || !candidate.isAlive() || !body.wantsToAttack(candidate) || !hostile(level, body.makerId(), candidate))
                 continue;
             double distance = body.distanceTo(candidate);
             boolean inSight = sight > 0 && distance <= sight && body.getSensing().hasLineOfSight(candidate);
@@ -58,7 +60,7 @@ public final class CreatureSenses
         return found.stream().map(LivingEntity::getId).toList();
     }
 
-    static boolean heard(LivingEntity candidate)
+    public static boolean heard(LivingEntity candidate)
     {
         var motion = candidate.getDeltaMovement();
         int sinceStruck = candidate.getLastHurtByMob() == null ? SenseRules.NO_FIGHT : candidate.tickCount - candidate.getLastHurtByMobTimestamp();
@@ -68,19 +70,23 @@ public final class CreatureSenses
         return SenseRules.noisy(candidate.isSprinting(), Math.hypot(motion.x, motion.z), candidate.hurtTime > 0 ? 0 : sinceFight);
     }
 
-    /** A monster, or anything set on its player, a mate or one of their creatures. */
-    private static boolean hostile(ServerLevel level, Abomination body, LivingEntity candidate)
+    /** A monster, or anything set on a player, a mate or one of their creatures. */
+    public static boolean hostile(ServerLevel level, @Nullable UUID player, LivingEntity candidate)
     {
         if ((candidate instanceof Enemy || Changelings.hostile(candidate)) && !(candidate instanceof Player))
             return true;
-        var makerId = body.makerId();
-        return makerId != null && candidate instanceof Mob mob && mob.getTarget() != null && RuneAllies.allied(level, makerId, mob.getTarget());
+        return player != null && candidate instanceof Mob mob && mob.getTarget() != null && RuneAllies.allied(level, player, mob.getTarget());
     }
 
     static void send(ServerPlayer player, Abomination body, List<Integer> sensed)
     {
+        send(player, body.getId(), sensed);
+    }
+
+    public static void send(ServerPlayer player, int sensing, List<Integer> sensed)
+    {
         if (!player.hasDisconnected())
-            ServerPlayNetworking.send(player, new Payload(body.getId(), sensed));
+            ServerPlayNetworking.send(player, new Payload(sensing, sensed));
     }
 
     /**

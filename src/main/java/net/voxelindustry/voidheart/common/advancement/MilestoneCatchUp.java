@@ -21,6 +21,7 @@ import net.voxelindustry.voidheart.common.content.glebe.herbal.Origin;
 import net.voxelindustry.voidheart.common.content.palatine.boss.PalatineBoss;
 import net.voxelindustry.voidheart.common.content.palatine.boss.PalatineBossState;
 import net.voxelindustry.voidheart.common.content.blight.Blueprints;
+import net.voxelindustry.voidheart.common.content.body.Body;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.content.rune.FoughtLitanies;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimHalls;
@@ -104,6 +105,8 @@ public final class MilestoneCatchUp
                 var star = Stars.get(player.level().getServer()).of(player.getUUID());
                 return star != null && star.words().size() == StarTrait.values().length;
             }),
+            new CatchUp(Milestone.BODY_EXTENDED, id("body_extended"), player -> !Body.of(player).borne().isEmpty()),
+            new CatchUp(Milestone.BODY_WHOLE, id("body_whole"), player -> Body.of(player).whole()),
             new CatchUp(Milestone.PALATINE_SENESCHAL, id("palatine_seneschal"), player -> saw(player, PalatineBoss.SENESCHAL)),
             new CatchUp(Milestone.PALATINE_FORGE, id("palatine_forge"), player -> saw(player, PalatineBoss.FORGE_MASTER)),
             new CatchUp(Milestone.PALATINE_QUICKENING, id("palatine_quickening"), player -> saw(player, PalatineBoss.QUICKENING)));

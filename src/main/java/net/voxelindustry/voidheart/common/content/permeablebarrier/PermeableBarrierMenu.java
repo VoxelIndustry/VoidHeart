@@ -63,6 +63,6 @@ public class PermeableBarrierMenu extends AbstractContainerMenu
     public boolean stillValid(Player player)
     {
         return player.level().getBlockState(pos).is(VoidHeartBlocks.PERMEABLE_BARRIER)
-                && player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) <= 64;
+                && net.voxelindustry.voidheart.common.content.body.farhand.FarHand.keeps(player, pos, 8);
     }
 }

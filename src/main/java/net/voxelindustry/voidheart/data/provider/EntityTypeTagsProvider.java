@@ -91,6 +91,9 @@ public class EntityTypeTagsProvider extends FabricTagsProvider.EntityTypeTagsPro
                 .add(vanilla("warden"))
                 .add(vanilla("elder_guardian"))
                 .addOptionalTag(ConventionalEntityTypeTags.BOSSES);
+        builder(VoidHeartTags.NEVER_KNEELS)
+                .addTag(VoidHeartTags.RUNE_BOSSES);
+        tag(VoidHeartTags.KNEELS_BRIEFLY, EntityTypes.VILLAGER, EntityTypes.WANDERING_TRADER, EntityTypes.PIGLIN);
 
         builder(EntityTypeTags.UNDEAD)
                 .setReplace(false)

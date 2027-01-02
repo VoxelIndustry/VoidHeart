@@ -45,9 +45,10 @@ public class BlockOutlineClientTest implements FabricClientGameTest
             "pallid_coral", "perennial_cabbage", "resonant_crystal", "singing_crystal", "snare_root", "snare_tangle", "still_anemone", "still_kelp", "trellis", "violet_coral",
             "void_weed");
     /** Part of these is drawn by a renderer, or hidden by the blocks they are formed with. */
-    private static final Set<String> DRAWN = Set.of("abyssal_pane", "armillary_base_side", "armillary_core", "beholder", "build_projector", "cell_socket", "censer",
-            "contravoid_pylon", "contravoid_reactor_core", "drop_press", "experience_skull", "great_ravenous_storage", "gunlayer_rangefinder", "limelight", "meat_proxy",
-            "reverse_field_fold", "sarcophagus", "void_loom", "well_casing", "well_throat");
+    private static final Set<String> DRAWN = Set.of("abyssal_pane", "armillary_base_side", "armillary_core", "armoury", "beholder", "blood_vat", "build_projector",
+            "cell_socket", "censer", "contravoid_pylon", "contravoid_reactor_core", "drop_press", "experience_skull", "frame_press", "grafting_arms", "great_ravenous_storage",
+            "gunlayer_rangefinder", "limelight", "meat_proxy", "nursery_kerb", "nursery_mouth", "nursery_rib", "quickening_kiln", "reverse_field_fold", "sarcophagus", "score_drum",
+            "void_loom", "well_casing", "well_throat");
     /** Bars and rails, one slab to aim at as vanilla's iron bars and fences are, and flames and fluids. */
     private static final Set<String> SLABS = Set.of("atelier_railing", "gallery_fence", "palatine_fire", "portal_interior", "portcullis", "precentor_grille",
             "rubrum_construct_frame", "toxic_flood", "wound_fire");

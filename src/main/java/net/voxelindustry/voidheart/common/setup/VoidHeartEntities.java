@@ -187,6 +187,7 @@ public class VoidHeartEntities
     public static EntityType<net.voxelindustry.voidheart.common.content.depths.BuddedBell> BUDDED_BELL;
     public static EntityType<net.voxelindustry.voidheart.common.content.rune.DevouringMaw> DEVOURING_MAW;
     public static EntityType<net.voxelindustry.voidheart.common.content.rune.CourtDouble> COURT_DOUBLE;
+    public static EntityType<net.voxelindustry.voidheart.common.content.body.shedskin.ShedSkin> SHED_SKIN;
     public static EntityType<net.voxelindustry.voidheart.common.content.rune.RootSpread> ROOT_SPREAD;
     public static EntityType<net.voxelindustry.voidheart.common.content.rune.RimeGlaze> RIME_GLAZE;
     public static EntityType<net.voxelindustry.voidheart.common.content.rune.SwingChain> SWING_CHAIN;
@@ -336,6 +337,15 @@ public class VoidHeartEntities
                 .noSave()
                 .noSummon());
         FabricDefaultAttributeRegistry.register(COURT_DOUBLE, net.voxelindustry.voidheart.common.content.rune.CourtDouble.createAttributes());
+        SHED_SKIN = register("shed_skin", EntityType.Builder.<net.voxelindustry.voidheart.common.content.body.shedskin.ShedSkin>of(
+                        net.voxelindustry.voidheart.common.content.body.shedskin.ShedSkin::new, MobCategory.MISC)
+                .sized(0.6F, 1.8F)
+                .eyeHeight(1.62F)
+                .clientTrackingRange(10)
+                .noSave()
+                .noSummon()
+                .noLootTable());
+        FabricDefaultAttributeRegistry.register(SHED_SKIN, net.voxelindustry.voidheart.common.content.body.shedskin.ShedSkin.createAttributes());
         // Lies still under whoever took root
         ROOT_SPREAD = register("root_spread", EntityType.Builder.<net.voxelindustry.voidheart.common.content.rune.RootSpread>of(
                         net.voxelindustry.voidheart.common.content.rune.RootSpread::new, MobCategory.MISC)

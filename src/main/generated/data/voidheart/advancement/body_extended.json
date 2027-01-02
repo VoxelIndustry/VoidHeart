@@ -1,0 +1,30 @@
+{
+  "parent": "voidheart:conquest_hauled",
+  "criteria": {
+    "body_extended": {
+      "conditions": {
+        "milestone": "body_extended"
+      },
+      "trigger": "voidheart:milestone"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.voidheart.body_extended.description"
+    },
+    "frame": "goal",
+    "hidden": true,
+    "icon": {
+      "id": "voidheart:far_hand"
+    },
+    "title": {
+      "translate": "advancements.voidheart.body_extended.title"
+    }
+  },
+  "requirements": [
+    [
+      "body_extended"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

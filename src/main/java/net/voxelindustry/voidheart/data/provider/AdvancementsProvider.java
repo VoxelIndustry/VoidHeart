@@ -36,6 +36,7 @@ import net.voxelindustry.voidheart.common.content.altar.ring.RingContent;
 import net.voxelindustry.voidheart.common.content.allicium.AlliciumContent;
 import net.voxelindustry.voidheart.common.content.armor.VoidArmorContent;
 import net.voxelindustry.voidheart.common.content.backportal.BackPortalContent;
+import net.voxelindustry.voidheart.common.content.body.BodyContent;
 import net.voxelindustry.voidheart.common.content.chthonian.ChthonianContent;
 import net.voxelindustry.voidheart.common.content.coalescence.CoalescenceContent;
 import net.voxelindustry.voidheart.common.content.conquest.ConquestContent;
@@ -383,6 +384,8 @@ public class AdvancementsProvider extends FabricAdvancementProvider
         hidden(hauled, "conquest_grand", Items.IRON_CHAIN, CHALLENGE, reached(Milestone.CONQUEST_GRAND));
         hidden(hauled, "conquest_fronts", VoidHeartBlocks.OCULUS_TABLE, CHALLENGE, reached(Milestone.CONQUEST_FRONTS));
         hidden(hauled, "conquest_last", ConquestContent.DOMINION_LENS, CHALLENGE, reached(Milestone.CONQUEST_LAST));
+        var body = hidden(hauled, "body_extended", BodyContent.FAR_HAND, GOAL, reached(Milestone.BODY_EXTENDED));
+        hidden(body, "body_whole", BodyContent.UNFINISHED_FLESH, CHALLENGE, reached(Milestone.BODY_WHOLE));
     }
 
     /** Hidden, all of it: nobody is told what may come up in a garden. */

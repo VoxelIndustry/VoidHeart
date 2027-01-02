@@ -14,7 +14,7 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartMenus;
  */
 public class ArmillaryMenu extends AbstractContainerMenu
 {
-    private static final double REACH_SQUARED = 100;
+    private static final double REACH = 10;
 
     @Getter
     private final BlockPos pos;
@@ -35,6 +35,6 @@ public class ArmillaryMenu extends AbstractContainerMenu
     public boolean stillValid(Player player)
     {
         return player.level().getBlockState(pos).is(VoidHeartBlocks.ARMILLARY_CORE)
-               && player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) <= REACH_SQUARED;
+               && net.voxelindustry.voidheart.common.content.body.farhand.FarHand.keeps(player, pos, REACH);
     }
 }

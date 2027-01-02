@@ -11,7 +11,6 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
@@ -102,7 +101,7 @@ public final class StarPayloads
     private static @Nullable KindlingLanceTile lanceIn(ServerPlayer player, BlockPos pos)
     {
         var level = player.level();
-        return !player.isSpectator() && level.isLoaded(pos) && player.position().closerThan(Vec3.atCenterOf(pos), REACH)
+        return !player.isSpectator() && level.isLoaded(pos) && net.voxelindustry.voidheart.common.content.body.farhand.FarHand.keeps(player, pos, REACH)
                 && level.getBlockEntity(pos) instanceof KindlingLanceTile lance ? lance : null;
     }
 }

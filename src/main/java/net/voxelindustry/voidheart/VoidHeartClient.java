@@ -457,6 +457,12 @@ public class VoidHeartClient implements ClientModInitializer
         net.voxelindustry.voidheart.client.render.altar.AltarChoiceHint.register();
         net.voxelindustry.voidheart.client.screen.ReadKey.register();
         net.voxelindustry.voidheart.client.screen.HoardBagKey.register();
+        net.voxelindustry.voidheart.client.body.BodyKey.register();
+        net.voxelindustry.voidheart.client.body.farhand.FarHands.register();
+        net.voxelindustry.voidheart.client.body.shedskin.ShedSkinRender.register();
+        net.voxelindustry.voidheart.client.body.bearing.SplinterLayer.register();
+        net.voxelindustry.voidheart.client.body.unfinished.OrganLook.register();
+        LevelRenderEvents.COLLECT_SUBMITS.register(net.voxelindustry.voidheart.client.body.farhand.FarHandRender::collectSubmits);
         net.voxelindustry.voidheart.client.scorpion.ScorpionHands.register();
         SkinGlints.register();
         net.voxelindustry.voidheart.client.shadowflesh.ShadowCloud.register();

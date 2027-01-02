@@ -16,7 +16,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.works.ItemKnowing;
 import net.voxelindustry.voidheart.common.content.works.WorksPayloads;
 import net.voxelindustry.voidheart.common.content.works.WorksSession;
@@ -41,7 +40,7 @@ public class HoardMenu extends AbstractContainerMenu
     public static final int SLOT        = 18;
     public static final int HOTBAR_GAP  = 4;
 
-    private static final double REACH_SQR = 8 * 8;
+    private static final double REACH = 8;
 
     /**
      * What the client is told on opening: where the hoard is seen from, whether it is a Reckoning table that also plans works, and whether it is carried in a
@@ -753,7 +752,7 @@ public class HoardMenu extends AbstractContainerMenu
     {
         if (!player.isAlive() || (!admin && HoardReach.forbidden(player.level())))
             return false;
-        if (!admin && (carried ? !HoardBagItem.carries(player, works) : player.distanceToSqr(Vec3.atCenterOf(source)) > REACH_SQR))
+        if (!admin && (carried ? !HoardBagItem.carries(player, works) : !net.voxelindustry.voidheart.common.content.body.farhand.FarHand.keeps(player, source, REACH)))
             return false;
         if (key != null && player instanceof ServerPlayer serverPlayer && !foldStillOpens(serverPlayer))
             return false;

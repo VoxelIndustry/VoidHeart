@@ -44,6 +44,9 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 public class VoidHeartREIPlugin implements REIClientPlugin
 {
+    private static final Identifier SOLDIERS = Identifier.fromNamespaceAndPath(MODID, "abomination_factory");
+    private static final Identifier WORLDS   = Identifier.fromNamespaceAndPath(MODID, "worlds_adrift");
+
     @Override
     public void registerCategories(CategoryRegistry registry)
     {
@@ -93,6 +96,9 @@ public class VoidHeartREIPlugin implements REIClientPlugin
         // An organ page waits on the research the organ itself asks for, as the server refuses a making without it
         registry.registerVisibilityPredicate((category, display) -> display instanceof OrganMakingDisplay organ
                 && !ResearchUnlocks.knows(organ.research())
+                ? EventResult.interruptFalse() : EventResult.pass());
+        registry.registerVisibilityPredicate((category, display) -> display instanceof SoldierLineDisplay && !ResearchUnlocks.knows(SOLDIERS)
+                || display instanceof TakenLandDisplay && !ResearchUnlocks.knows(WORLDS)
                 ? EventResult.interruptFalse() : EventResult.pass());
         // A recipe a research still locks is refused by the server, so it stays out of sight until that research is done
         registry.registerVisibilityPredicate((category, display) -> display.getDisplayLocation().filter(ResearchUnlocks::isLocked).isPresent()
