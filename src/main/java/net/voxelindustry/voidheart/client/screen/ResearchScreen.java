@@ -121,13 +121,13 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     static final int GOLDEN_RGB   = 0xAB9E61;
     static final int GOLDEN_COLOR = 0xFF000000 | GOLDEN_RGB;
 
-    static final int KNOWN_COLOR    = 0xFF000000 | KNOWN_RGB;
+    public static final int KNOWN_COLOR    = 0xFF000000 | KNOWN_RGB;
     // A little toward mint, so it stays apart from the text around it where red and green blur
     static final int FRONTIER_COLOR = 0xFF7AF3BB;
-    static final int ACTIVE_COLOR   = 0xFF000000 | ACTIVE_RGB;
-    static final int TEXT_COLOR     = 0xFFEDE6FF;
-    static final int MUTED_COLOR    = 0xFFA899BC;
-    static final int LACK_COLOR     = 0xFFEF8A98;
+    public static final int ACTIVE_COLOR   = 0xFF000000 | ACTIVE_RGB;
+    public static final int TEXT_COLOR     = 0xFFEDE6FF;
+    public static final int MUTED_COLOR    = 0xFFA899BC;
+    public static final int LACK_COLOR     = 0xFFEF8A98;
     /** The warning mark of the default font (assets/minecraft/font/default.json), set before what is written in LACK_COLOR so a shortfall still reads without its red. */
     static final String WARN_MARK   = "\uE10A ";
     static final int    WARN_DASH     = 4;
@@ -2575,28 +2575,30 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         DetailLayout layout = null;
         int x = 0;
         int lowest = 0;
+        int top = 0;
         for (int boxWidth = narrow; ; boxWidth = Math.min(widest, boxWidth + DETAIL_STEP))
         {
             x = detailX(boxWidth);
             int bottom = detailBottom(x, boxWidth);
-            layout = layoutDetail(research, state, boxWidth, footer, bottom - 6);
+            top = detailTop(x, boxWidth);
+            layout = layoutDetail(research, state, boxWidth, footer, bottom - top);
             lowest = bottom - layout.boxHeight();
-            if (lowest >= 6 || boxWidth >= widest)
+            if (lowest >= top || boxWidth >= widest)
                 break;
         }
 
         int boxWidth = layout.boxWidth();
         int inner = layout.inner();
-        int boxHeight = Math.min(layout.boxHeight(), Math.max(PAD * 2 + footer + LINE, lowest + layout.boxHeight() - 6));
+        int boxHeight = Math.min(layout.boxHeight(), Math.max(PAD * 2 + footer + LINE, lowest + layout.boxHeight() - top));
         int view = boxHeight - PAD * 2 - footer;
         detailScrollMax = Math.max(0, layout.body() - view);
         detailScroll = Math.clamp(detailScroll, 0, detailScrollMax);
-        int lowestY = Math.max(6, lowest + layout.boxHeight() - boxHeight);
-        int y = Math.clamp(map.nodeY(selected) - boxHeight / 2, 6, lowestY);
+        int lowestY = Math.max(top, lowest + layout.boxHeight() - boxHeight);
+        int y = Math.clamp(map.nodeY(selected) - boxHeight / 2, top, lowestY);
         // On the star's face a tablet that could not stand aside from the astra its research is paid from slips under or over it instead
         var payingAstra = map.astraCenter(research.constellation());
         if (payingAstra.isPresent())
-            y = clearOfAstra(payingAstra.get(), x, y, boxWidth, boxHeight, lowestY);
+            y = clearOfAstra(payingAstra.get(), x, y, boxWidth, boxHeight, top, lowestY);
 
         var bounds = new Bounds(x, y, boxWidth, boxHeight);
         if (cardOpen > 0 && overlaps(bounds, cardBounds))
@@ -2688,7 +2690,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     }
 
     /** A tablet's top moved below or else above an astra it would lie over, where there is room, else left where it was. */
-    private static int clearOfAstra(int[] astra, int x, int y, int boxWidth, int boxHeight, int lowestY)
+    private static int clearOfAstra(int[] astra, int x, int y, int boxWidth, int boxHeight, int top, int lowestY)
     {
         boolean across = x < astra[0] + AstraView.REACH && x + boxWidth > astra[0] - AstraView.REACH;
         boolean over = y < astra[1] + AstraView.REACH && y + boxHeight > astra[1] - AstraView.REACH;
@@ -2698,7 +2700,14 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         if (below <= lowestY)
             return below;
         int above = astra[1] - AstraView.REACH - 2 - boxHeight;
-        return above >= 6 ? above : y;
+        return above >= top ? above : y;
+    }
+
+    /** How high a tablet at this place may reach: under the search field where it would slide beneath it, otherwise to the top of the window. */
+    private int detailTop(int x, int boxWidth)
+    {
+        var field = search.plate();
+        return x < field.x() + field.width() + 4 && x + boxWidth > field.x() - 4 ? ResearchSearchPlate.BOTTOM + 4 : 6;
     }
 
     /** How low a tablet at this place may reach: above the lantern or the readout where it would cover them, otherwise to the bottom of the window. */

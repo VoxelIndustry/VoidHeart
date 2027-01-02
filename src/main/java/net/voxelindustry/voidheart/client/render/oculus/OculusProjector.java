@@ -42,7 +42,7 @@ final class OculusProjector implements AutoCloseable
     /**
      * Sets the hologram just above the table border, so its floor never fights with the border top.
      */
-    private static final float LIFT = 1 / 16F + 1 / 256F;
+    static final float LIFT = 1 / 16F + 1 / 256F;
     /**
      * Share of the window kept below the surface at the view center.
      */

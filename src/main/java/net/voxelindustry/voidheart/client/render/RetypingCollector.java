@@ -1,4 +1,4 @@
-package net.voxelindustry.voidheart.client.secondheart;
+package net.voxelindustry.voidheart.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.QuadInstance;
@@ -28,6 +28,10 @@ import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraft.resources.Identifier;
+import net.voxelindustry.voidheart.mixin.client.RenderSetupTexturesAccessor;
+import net.voxelindustry.voidheart.mixin.client.RenderTypeStateAccessor;
+import net.voxelindustry.voidheart.mixin.client.TextureBindingAccessor;
 import org.joml.Quaternionf;
 import org.jspecify.annotations.Nullable;
 
@@ -35,50 +39,67 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.function.Function;
 
 /**
- * Passes a player's submits on, with every textured model, model part, item and custom geometry swapped to the second heart's dissolve for the
- * texture it draws. What has no texture to dissolve, glints and outlines, is left out while the body is coming apart.
+ * Passes a body's submits on, with every textured model, model part, item and custom geometry swapped to a render type of its caller's for the texture it
+ * draws. What the caller has none for, such as glints and outlines, is left out.
  */
-class DissolvingCollector implements SubmitNodeCollector
+public class RetypingCollector implements SubmitNodeCollector
 {
-    private final SubmitNodeCollector        root;
-    private final OrderedSubmitNodeCollector delegate;
-    private final int                        slot;
+    private final SubmitNodeCollector                        root;
+    private final OrderedSubmitNodeCollector                 delegate;
+    private final Function<RenderType, @Nullable RenderType> types;
+    private final boolean                                    bare;
 
-    DissolvingCollector(SubmitNodeCollector root, int slot)
+    /** @param bare whether a body's shadow, name, flames and leashes are left out as well */
+    public RetypingCollector(SubmitNodeCollector root, boolean bare, Function<RenderType, @Nullable RenderType> types)
     {
-        this(root, root, slot);
+        this(root, root, bare, types);
     }
 
-    private DissolvingCollector(SubmitNodeCollector root, OrderedSubmitNodeCollector delegate, int slot)
+    private RetypingCollector(SubmitNodeCollector root, OrderedSubmitNodeCollector delegate, boolean bare, Function<RenderType, @Nullable RenderType> types)
     {
         this.root = root;
         this.delegate = delegate;
-        this.slot = slot;
+        this.bare = bare;
+        this.types = types;
+    }
+
+    /** The texture a render type draws a body with, or null for a glint, an outline or one without any. */
+    public static @Nullable Identifier textureOf(RenderType type)
+    {
+        if (type.isOutline() || type.pipeline().getLocation().getPath().contains("glint"))
+            return null;
+        var setup = (RenderSetupTexturesAccessor) (Object) ((RenderTypeStateAccessor) type).voidheart$state();
+        var binding = setup.voidheart$textures().get("Sampler0");
+        if (binding == null)
+            return null;
+        var texture = ((TextureBindingAccessor) binding).voidheart$location();
+        return texture.getPath().contains("glint") ? null : texture;
     }
 
     @Override
     public OrderedSubmitNodeCollector order(int order)
     {
-        return new DissolvingCollector(root, root.order(order), slot);
+        return new RetypingCollector(root, root.order(order), bare, types);
     }
 
     @Override
     public <S> void submitModel(Model<? super S> model, S state, PoseStack poseStack, RenderType renderType, int lightCoords, int overlayCoords,
                                 int tintedColor, @Nullable UvMapping uvMapping, int outlineColor)
     {
-        var dissolve = HeartDissolve.dissolveType(renderType, slot);
-        if (dissolve != null)
-            delegate.submitModel(model, state, poseStack, dissolve, lightCoords, overlayCoords, tintedColor, uvMapping, 0);
+        var swapped = types.apply(renderType);
+        if (swapped != null)
+            delegate.submitModel(model, state, poseStack, swapped, lightCoords, overlayCoords, tintedColor, uvMapping, 0);
     }
 
     @Override
     public void submitCustomGeometry(PoseStack poseStack, RenderType renderType, CustomGeometryRenderer renderer)
     {
-        var dissolve = HeartDissolve.dissolveType(renderType, slot);
-        if (dissolve != null)
-            delegate.submitCustomGeometry(poseStack, dissolve, renderer);
+        var swapped = types.apply(renderType);
+        if (swapped != null)
+            delegate.submitCustomGeometry(poseStack, swapped, renderer);
     }
 
     @Override
@@ -93,9 +114,9 @@ class DissolvingCollector implements SubmitNodeCollector
         var byType = new LinkedHashMap<RenderType, List<BakedQuad>>();
         for (var quad : quads)
         {
-            var dissolve = HeartDissolve.dissolveType(quad.materialInfo().itemRenderType(), slot);
-            if (dissolve != null)
-                byType.computeIfAbsent(dissolve, key -> new ArrayList<>()).add(quad);
+            var swapped = types.apply(quad.materialInfo().itemRenderType());
+            if (swapped != null)
+                byType.computeIfAbsent(swapped, key -> new ArrayList<>()).add(quad);
         }
         for (var entry : byType.entrySet())
         {
@@ -131,22 +152,22 @@ class DissolvingCollector implements SubmitNodeCollector
         // lit and tinted as the item's own quads are, then written straight out so its vertex colours survive
         var copy = Renderer.get().mutableMesh();
         mesh.outputTo(copy.emitter());
-        var types = new LinkedHashSet<RenderType>();
+        var drawn = new LinkedHashSet<RenderType>();
         copy.forEachMutable(quad ->
         {
             quad.minLightmap(quad.emissive() ? LightCoordsUtil.FULL_BRIGHT : lightCoords);
             int tint = quad.tintIndex();
             if (tint >= 0 && tint < tintLayers.length)
                 quad.multiplyColor(tintLayers[tint]);
-            types.add(quad.itemRenderType());
+            drawn.add(quad.itemRenderType());
         });
         var held = copy.immutableCopy();
-        for (var type : types)
+        for (var type : drawn)
         {
-            var dissolve = HeartDissolve.dissolveType(type, slot);
-            if (dissolve == null)
+            var swapped = types.apply(type);
+            if (swapped == null)
                 continue;
-            delegate.submitCustomGeometry(poseStack, dissolve, (pose, buffer) -> held.forEach(quad ->
+            delegate.submitCustomGeometry(poseStack, swapped, (pose, buffer) -> held.forEach(quad ->
             {
                 if (quad.itemRenderType() == type)
                     quad.buffer(overlayCoords, pose, buffer);
@@ -164,14 +185,16 @@ class DissolvingCollector implements SubmitNodeCollector
     @Override
     public void submitShadow(PoseStack poseStack, float radius, List<EntityRenderState.ShadowPiece> pieces)
     {
-        delegate.submitShadow(poseStack, radius, pieces);
+        if (!bare)
+            delegate.submitShadow(poseStack, radius, pieces);
     }
 
     @Override
     public void submitNameTag(PoseStack poseStack, @Nullable Vec3 nameTagAttachment, int offset, Component name, boolean seeThrough, int lightCoords,
                               CameraRenderState camera)
     {
-        delegate.submitNameTag(poseStack, nameTagAttachment, offset, name, seeThrough, lightCoords, camera);
+        if (!bare)
+            delegate.submitNameTag(poseStack, nameTagAttachment, offset, name, seeThrough, lightCoords, camera);
     }
 
     @Override
@@ -190,13 +213,15 @@ class DissolvingCollector implements SubmitNodeCollector
     @Override
     public void submitFlame(PoseStack poseStack, EntityRenderState renderState, Quaternionf rotation)
     {
-        delegate.submitFlame(poseStack, renderState, rotation);
+        if (!bare)
+            delegate.submitFlame(poseStack, renderState, rotation);
     }
 
     @Override
     public void submitLeash(PoseStack poseStack, EntityRenderState.LeashState leashState)
     {
-        delegate.submitLeash(poseStack, leashState);
+        if (!bare)
+            delegate.submitLeash(poseStack, leashState);
     }
 
     @Override

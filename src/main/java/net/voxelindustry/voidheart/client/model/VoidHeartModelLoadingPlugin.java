@@ -31,6 +31,7 @@ public class VoidHeartModelLoadingPlugin implements ModelLoadingPlugin
                 VoidHeartBlocks.PORTAL_FRAME, PortalFrameBakedModel::new,
                 VoidHeartBlocks.PORTAL_FRAME_CORE, PortalFrameCoreBakedModel::new,
                 VoidHeartBlocks.PORTAL_INTERIOR, net.voxelindustry.voidheart.client.model.portalframe.PortalInteriorBakedModel::new,
+                net.voxelindustry.voidheart.common.content.conquest.portal.GateContent.VEIL, net.voxelindustry.voidheart.client.model.portalframe.PortalInteriorBakedModel::new,
                 VoidHeartBlocks.VOID_MONOLITH, VoidMonolithBakedModel::new,
                 VoidHeartBlocks.VOID_CONDUIT, ConduitBakedModel::new,
                 VoidHeartBlocks.VOID_LAMP, VoidLampModel::new,
@@ -53,6 +54,9 @@ public class VoidHeartModelLoadingPlugin implements ModelLoadingPlugin
             loadSprites(context.baker().materials());
             return wrapper.apply(model);
         });
+
+        var firstlight = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(net.voxelindustry.voidheart.common.content.conquest.haul.HaulContent.FIRSTLIGHT);
+        pluginContext.modifyItemModelAfterBake().register((model, context) -> context.itemId().equals(firstlight) ? SelfLitItemModel.of(model, context) : model);
     }
 
     private synchronized void loadSprites(MaterialBaker materials)

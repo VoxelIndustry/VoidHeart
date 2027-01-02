@@ -13,6 +13,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.LightCoordsUtil;
 import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
+import net.voxelindustry.voidheart.client.render.conquest.last.LastStanding;
 import net.voxelindustry.voidheart.client.shores.ShoresClient;
 import net.voxelindustry.voidheart.client.util.GameClock;
 import net.voxelindustry.voidheart.common.world.shores.HauledWorld;
@@ -39,7 +40,7 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
  * <p>
  * About every 45 minutes a taken world is hauled in on the horizon ({@link HauledWorld}): it rises out of a bank of haze west of the sun, hangs while
  * the chains running from it to the line of moorings far down the coast come taut, is drawn west along the horizon on them, shrinking and paling as it
- * goes further off, and fades into the haze where they meet the coast. Its sheets come from {@code .claude/tools/shores_hauled.lua}, a row for each
+ * goes further off, and fades into the haze where they meet the coast. Whoever hauled one in themselves sees the land of their last. Its sheets come from {@code .claude/tools/shores_hauled.lua}, a row for each
  * world, drawn through the vision's own layers so it comes out of the haze and goes back into it texel by texel, cut off at the horizon, on a grid of
  * {@link #HAULED_COLUMNS} by {@link #HAULED_ROWS}; its haze is one bank, and each chain a strip of {@link #CHAIN_POINTS} links facing the camera.
  */
@@ -248,8 +249,8 @@ public final class ShoresSkyRender
         float dim = (float) (HAULED_NEAR + (1 - HAULED_NEAR) * pose.travel());
         if (pose.shown() > 0 && above > 0)
         {
-            double vTop = pose.world() / (double) HauledWorld.WORLDS;
-            double vBottom = vTop + above / HauledWorld.WORLDS;
+            double vTop = HauledWorld.row(pose.world(), LastStanding.get().last().orElse(null)) / (double) HauledWorld.ROWS;
+            double vBottom = vTop + above / HauledWorld.ROWS;
             int alpha = Math.round(pose.shown() * 255);
             int body = ARGB.color(alpha, ARGB.colorFromFloat(1, dim, dim, dim) & 0xFFFFFF);
             float windows = (float) (1 - WINDOWS_FAR * pose.travel());

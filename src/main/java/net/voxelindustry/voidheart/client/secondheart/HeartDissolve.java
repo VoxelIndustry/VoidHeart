@@ -18,13 +18,11 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.VoidHeart;
+import net.voxelindustry.voidheart.client.render.RetypingCollector;
 import net.voxelindustry.voidheart.client.render.VoidHeartPipelines;
 import net.voxelindustry.voidheart.common.content.secondheart.HeartRules;
 import net.voxelindustry.voidheart.common.content.secondheart.SecondHeart;
 import net.voxelindustry.voidheart.compat.iris.IrisCompat;
-import net.voxelindustry.voidheart.mixin.client.RenderSetupTexturesAccessor;
-import net.voxelindustry.voidheart.mixin.client.RenderTypeStateAccessor;
-import net.voxelindustry.voidheart.mixin.client.TextureBindingAccessor;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
@@ -54,8 +52,6 @@ public final class HeartDissolve
     /** Matches {@code REACH} in the shader: blocks from the origin that count as the far end of the body. */
     private static final float REACH        = 2.0F;
     private static final int   SLOTS        = 8;
-    /** A collector slot that draws nothing of the body. */
-    static final int           HIDDEN       = -1;
 
     private static final int   MOTES_PER_TICK = 4;
     private static final int   MOTE_TRIES     = 24;
@@ -132,7 +128,7 @@ public final class HeartDissolve
             return collector;
         // A shader pack may not run the dissolve's pipeline, so the body is left to its motes until the reform is done
         if (IrisCompat.shaderPackInUse())
-            return new DissolvingCollector(collector, HIDDEN);
+            return new RetypingCollector(collector, false, type -> null);
 
         int slot = nextSlot;
         nextSlot = (nextSlot + 1) % SLOTS;
@@ -146,7 +142,7 @@ public final class HeartDissolve
         matrix.setColumn(0, new org.joml.Vector4f(origin, dissolve.front()));
         matrix.setColumn(1, new org.joml.Vector4f(anchor, unitsPerBlock));
         matrix.setColumn(2, new org.joml.Vector4f(dissolve.seed(), dissolve.reform() ? 1 : 0, 0, 0));
-        return new DissolvingCollector(collector, slot);
+        return new RetypingCollector(collector, false, type -> dissolveType(type, slot));
     }
 
     /**
@@ -154,9 +150,7 @@ public final class HeartDissolve
      */
     static @Nullable RenderType dissolveType(RenderType original, int slot)
     {
-        if (slot == HIDDEN)
-            return null;
-        var texture = textureOf(original);
+        var texture = RetypingCollector.textureOf(original);
         if (texture == null)
             return null;
         var types = TYPES.computeIfAbsent(texture, key -> new RenderType[SLOTS]);
@@ -173,18 +167,6 @@ public final class HeartDissolve
                 .useOverlay()
                 .setTextureTransform(SLOT_TRANSFORMS[slot])
                 .createRenderSetup());
-    }
-
-    private static @Nullable Identifier textureOf(RenderType type)
-    {
-        if (type.isOutline() || type.pipeline().getLocation().getPath().contains("glint"))
-            return null;
-        var setup = (RenderSetupTexturesAccessor) (Object) ((RenderTypeStateAccessor) type).voidheart$state();
-        var binding = setup.voidheart$textures().get("Sampler0");
-        if (binding == null)
-            return null;
-        var texture = ((TextureBindingAccessor) binding).voidheart$location();
-        return texture.getPath().contains("glint") ? null : texture;
     }
 
     /**
