@@ -58,6 +58,14 @@ public class AbominationModel extends EntityModel<AbominationRenderState> implem
     private static final float GUARD_TURN    = 0.52F;
     private static final float GUARD_FOLD    = 0.55F;
     private static final float DRAW_TURN     = 0.5F;
+    /** Presenting arms: the weapon's arm and forearm, the other's, how far both turn in, how far a beast's head goes up, and how high a stamp's knee. */
+    private static final float PRESENT_ARM = -0.75F, PRESENT_FOREARM = -0.75F, PRESENT_ACROSS = -0.6F, PRESENT_FOLD = -1.2F, PRESENT_IN = -0.35F, PRESENT_HEAD = 0.55F, STAMP_LEG = 0.8F;
+    /** How far a hung body's legs part, its knees give, its head and jaw drop and each link of its tail falls. */
+    private static final float LIMP_SPREAD   = 0.13F;
+    private static final float LIMP_KNEE     = 0.2F;
+    private static final float LIMP_HEAD     = 0.55F;
+    private static final float LIMP_JAW      = 0.35F;
+    private static final float LIMP_TAIL     = 0.55F;
     /** How far a face sunk in a chest turns, of what a head on a neck would. */
     private static final float SUNK_TURN     = 0.4F;
     /** How far down an arm vanilla's held items lie, in pixels, which the hand's own place replaces. */
@@ -127,7 +135,11 @@ public class AbominationModel extends EntityModel<AbominationRenderState> implem
     /** Bakes the body a design lays out, in its skin. */
     public static AbominationModel of(AbominationDesign design)
     {
-        var plan = AbominationBodyPlan.of(design);
+        return of(AbominationBodyPlan.of(design));
+    }
+
+    public static AbominationModel of(AbominationBodyPlan.Plan plan)
+    {
         return new AbominationModel(layer(plan).bakeRoot(), plan);
     }
 
@@ -239,6 +251,51 @@ public class AbominationModel extends EntityModel<AbominationRenderState> implem
         for (var tail : tails)
             tail.part().yRot = Mth.sin(state.ageInTicks * 0.12F - tail.bone().phase() * 0.9F) * TAIL_SWAY * (1 + tail.bone().phase() * 0.3F)
                     + Mth.sin(walk * STRIDE) * speed * 0.2F;
+        if (state.presents > 0 || state.stamps > 0)
+            drill(state);
+        if (state.hang > 0)
+            hang(state);
+    }
+
+    /** An upright body presents its weapon before its face, its other arm laid over to it, and a beast throws up its head; either lifts a foot to stamp. */
+    private void drill(AbominationRenderState state)
+    {
+        for (int i = 0; i < heldArms.size(); i++)
+        {
+            int side = heldArms.get(i).bone().side();
+            boolean main = armOf(side) == state.mainArm;
+            var arm = heldArms.get(i).part();
+            var forearm = heldForearms.get(i).part();
+            arm.xRot = Mth.lerp(state.presents, arm.xRot, main ? PRESENT_ARM : PRESENT_ACROSS);
+            arm.yRot = Mth.lerp(state.presents, arm.yRot, side * PRESENT_IN);
+            forearm.xRot = Mth.lerp(state.presents, forearm.xRot, main ? PRESENT_FOREARM : PRESENT_FOLD);
+        }
+        if (heldArms.isEmpty())
+            for (var head : heads)
+                head.part().xRot -= PRESENT_HEAD * state.presents * (head.bone().phase() > 0 ? SUNK_TURN : 1);
+        if (!legs.isEmpty())
+            legs.getFirst().part().xRot -= STAMP_LEG * state.stamps;
+        if (!shins.isEmpty())
+            shins.getFirst().part().xRot += STAMP_LEG * state.stamps;
+    }
+
+    /** Lets everything that has a joint hang from it, no two legs alike. */
+    private void hang(AbominationRenderState state)
+    {
+        for (int i = 0; i < legs.size(); i++)
+            legs.get(i).part().xRot = legs.get(i).bone().pitch() * (1 - state.hang) + Mth.sin(i * 2.3F + 0.6F) * LIMP_SPREAD * state.hang + state.dangle;
+        for (var shin : shins)
+            shin.part().xRot = shin.bone().pitch() * (1 - state.hang) + LIMP_KNEE * state.hang + state.dangle * 0.5F;
+        for (var head : heads)
+            head.part().xRot += LIMP_HEAD * state.hang * (head.bone().phase() > 0 ? SUNK_TURN : 1) + state.dangle * 0.4F;
+        for (var jaw : jaws)
+            jaw.part().xRot += LIMP_JAW * state.hang;
+        for (var tail : tails)
+            tail.part().xRot = tail.bone().pitch() - LIMP_TAIL * state.hang + state.dangle * 0.5F;
+        for (var arm : arms)
+            arm.part().xRot += state.dangle;
+        for (var arm : heldArms)
+            arm.part().xRot += state.dangle * 1.3F;
     }
 
     /** Poses an upright body's arms by what they hold and what it does with it. */

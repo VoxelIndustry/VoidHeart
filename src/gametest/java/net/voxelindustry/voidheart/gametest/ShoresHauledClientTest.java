@@ -5,18 +5,22 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.CameraType;
+import net.voxelindustry.voidheart.client.render.conquest.last.LastStanding;
 import net.voxelindustry.voidheart.client.shores.ShoresClient;
+import net.voxelindustry.voidheart.common.content.conquest.world.Land;
 import net.voxelindustry.voidheart.common.content.shores.ShoresClocks;
 import net.voxelindustry.voidheart.common.world.shores.HauledWorld;
 import net.voxelindustry.voidheart.common.world.shores.VoidShores;
+
+import java.util.Locale;
 
 import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 
 /**
  * The world hauled in on the Shores' horizon, its clock shifted by review: every client is sent the shift and draws the same world where the server
  * says it stands, and none once it has faded. Takes pictures from over the strand of it rising out of the haze beside the sun, hanging with its chains
- * slack, close through a narrow field of view, drawn west on them taut, far off and fading where they meet the coast, and of each world
- * hanging.
+ * slack, close through a narrow field of view, drawn west on them taut, far off and fading where they meet the coast, of each world
+ * hanging, and of its viewer's own last one in its place, one for each land.
  */
 public class ShoresHauledClientTest implements FabricClientGameTest
 {
@@ -113,6 +117,8 @@ public class ShoresHauledClientTest implements FabricClientGameTest
                     context.takeScreenshot("shores-hauled-world-" + other);
                 }
 
+                ownWorlds(context, world, server, x, y, z);
+
                 server.runCommand("voidheart shores haul stop");
                 waitForClient(context, SYNC_WAIT_TICKS, "No world should be hauled once stopped",
                         minecraft -> ShoresClient.times().hauled(minecraft.level.getGameTime()) == null);
@@ -124,6 +130,30 @@ public class ShoresHauledClientTest implements FabricClientGameTest
                 server.runCommand("voidheart shores haul stop");
                 restoreClient(context, server, saved);
             }
+        }
+    }
+
+    /** Whoever hauled a world in themselves sees the last of them there instead, by its land. */
+    private static void ownWorlds(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server, double x, double y, double z)
+    {
+        int fov = context.computeOnClient(minecraft -> minecraft.options.fov().get());
+        context.runOnClient(minecraft -> minecraft.options.fov().set(CLOSE_FOV));
+        try
+        {
+            for (var land : Land.values())
+            {
+                String named = land.name().toLowerCase(Locale.ROOT);
+                server.runCommand("execute as @a run voidheart conquest last haul " + named);
+                waitForClient(context, SYNC_WAIT_TICKS, "The client should be told of its own " + named + " world", minecraft -> LastStanding.get().last().orElse(null) == land);
+                haul(context, server, 16, 1);
+                aimAtWorld(context, world, server, x, y, z, -4);
+                context.takeScreenshot("shores-hauled-own-" + named);
+            }
+        }
+        finally
+        {
+            context.runOnClient(minecraft -> minecraft.options.fov().set(fov));
+            server.runCommand("execute as @a run voidheart conquest last forget");
         }
     }
 

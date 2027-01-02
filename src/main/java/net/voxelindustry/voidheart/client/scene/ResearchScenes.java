@@ -52,7 +52,7 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
  * They are built on first use since blocks only exist once the game has registered them. Those of the energy system are in EnergyScenes, and those of
  * what is set down in the land in LandScenes, the Twin Ventricle's in SecondHeartScenes, the Underway key's in UnderwayScenes, what rune complexes
  * can run unattended in ComplexScenes, how the advanced crystals are made in CrystalScenes, a Ravenous tool's outer appetites in
- * AppetiteScenes, and Abominations in AbominationScenes.
+ * AppetiteScenes, Abominations in AbominationScenes, and conquest's in ConquestScenes and SoldierScenes.
  */
 public final class ResearchScenes
 {
@@ -102,6 +102,12 @@ public final class ResearchScenes
         script("second_heart", SecondHeartScenes::ventricle, "heart_cradle", "ventricle_basin", "rubrum_veined_voidstone", "azurium_veined_voidstone",
                 "ravenous_gold_valve");
         script("graven_faces", ComplexScenes::smelter);
+        script("abomination_factory", SoldierScenes::line, "score_drum", "hook_rail", "frame_press", "blood_vat", "grafting_arms", "armoury", "quickening_kiln");
+        script("the_muster", SoldierScenes::muster, "skull_perch", "waymark");
+        script("worlds_adrift", ConquestScenes::adrift, "dominion_lens");
+        scripts("conquest_core", List.of(ConquestScenes::portal, ConquestScenes::war), "conquest_core");
+        script("poured_rites", ConquestScenes::rites);
+        script("borrowed_daylight", ConquestScenes::daylight, "firstlight");
         script("woven_runes", ComplexScenes::cropFarm, "graven_tablet");
         scripts("supreme_glyphs", List.of(ComplexScenes::treeFarm, ComplexScenes::quarry));
         script("boundless_archive", CrystalScenes::boundless, "boundless_memoriam", "boundless_knowledge_column");

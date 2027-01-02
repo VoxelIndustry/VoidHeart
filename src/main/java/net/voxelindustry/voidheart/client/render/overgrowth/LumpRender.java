@@ -5,7 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 
 /** Draws the faces of {@link Lumps} off a sheet 128 pixels a side, a pixel of it for each of theirs. */
-final class LumpRender
+public final class LumpRender
 {
     static final float PX    = 1 / 16F;
     static final float SHEET = 128;
@@ -46,7 +46,7 @@ final class LumpRender
     }
 
     /** @param sheet how many pixels a side the texture it is drawn off has */
-    static void face(PoseStack.Pose pose, VertexConsumer buffer, Lumps.Face<?> face, float u, float v, float middle, float sheet, int color, int light, int overlay)
+    public static void face(PoseStack.Pose pose, VertexConsumer buffer, Lumps.Face<?> face, float u, float v, float middle, float sheet, int color, int light, int overlay)
     {
         var corners = new float[4][3];
         int first = face.axis() == 0 ? 1 : 0, second = face.axis() == 2 ? 1 : 2;

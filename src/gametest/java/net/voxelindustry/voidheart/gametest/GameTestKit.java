@@ -431,6 +431,17 @@ public final class GameTestKit
         return Knowledge.of(minecraft, player(minecraft).getUUID());
     }
 
+    public static boolean advanced(MinecraftServer minecraft, String advancement)
+    {
+        var holder = minecraft.getAdvancements().get(id(advancement));
+        return holder != null && player(minecraft).getAdvancements().getOrStartProgress(holder).isDone();
+    }
+
+    public static boolean discovered(MinecraftServer minecraft, String what)
+    {
+        return knowledge(minecraft).getDiscovered().contains(id(what));
+    }
+
     public static void expectRunning(TestServerContext server, CurseKind expected, String what)
     {
         var actual = server.computeOnServer(minecraft -> Curses.running(player(minecraft)));
