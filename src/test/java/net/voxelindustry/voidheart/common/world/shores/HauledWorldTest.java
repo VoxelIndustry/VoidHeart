@@ -1,7 +1,9 @@
 package net.voxelindustry.voidheart.common.world.shores;
 
+import net.voxelindustry.voidheart.common.content.conquest.world.Land;
 import org.junit.jupiter.api.Test;
 
+import java.util.Arrays;
 import java.util.HashSet;
 
 import static net.voxelindustry.voidheart.common.world.shores.HauledWorld.*;
@@ -144,5 +146,13 @@ class HauledWorldTest
             assertThat(age(now, of)).isEqualTo(RISE);
             assertThat(at(now, of).world()).isEqualTo(world);
         }
+    }
+
+    @Test
+    void whoeverHauledOneInSeesItsLand()
+    {
+        assertThat(row(1, null)).isEqualTo(1);
+        var rows = Arrays.stream(Land.values()).map(land -> row(1, land)).toList();
+        assertThat(rows).doesNotHaveDuplicates().allMatch(row -> row >= WORLDS && row < ROWS);
     }
 }

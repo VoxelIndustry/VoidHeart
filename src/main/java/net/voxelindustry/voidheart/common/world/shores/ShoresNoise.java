@@ -3,7 +3,7 @@ package net.voxelindustry.voidheart.common.world.shores;
 /**
  * Value noise for the coast's dunes, cliffs and edges: steady lattice values blended with a smoothstep, the same everywhere for one seed.
  */
-final class ShoresNoise
+public final class ShoresNoise
 {
     private static final float UNIT = 1F / (1 << 24);
 
@@ -12,7 +12,7 @@ final class ShoresNoise
     }
 
     /** A value in [0, 1) for one lattice point. */
-    static float hash(int x, int z, long seed)
+    public static float hash(int x, int z, long seed)
     {
         long h = seed ^ x * 0x9E3779B97F4A7C15L ^ z * 0xC2B2AE3D27D4EB4FL;
         h = (h ^ h >>> 30) * 0xBF58476D1CE4E5B9L;
@@ -22,7 +22,7 @@ final class ShoresNoise
     }
 
     /** Smooth noise in [0, 1] over a plane, one lattice cell per unit. */
-    static float smooth(float x, float z, long seed)
+    public static float smooth(float x, float z, long seed)
     {
         int x0 = (int) Math.floor(x);
         int z0 = (int) Math.floor(z);

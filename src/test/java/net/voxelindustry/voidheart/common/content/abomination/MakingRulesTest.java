@@ -137,6 +137,17 @@ class MakingRulesTest
     }
 
     @Test
+    void check_givenASaddledSoldier_thenOnlyASmallOrAnUprightOneIsRefused()
+    {
+        var design = design(FrameSize.LARGE, BloodTier.ICHOR, List.of(AbominationPart.SADDLE_BACK), Set.of(), Calling.SOLDIER);
+
+        assertThat(MakingRules.check(design, 3, ALL_KNOWN, false)).isEmpty();
+        assertThat(MakingRules.check(design.withShape(BodyShape.BIPED), 3, ALL_KNOWN, false)).containsExactly(UPRIGHT_UNRIDDEN);
+        assertThat(MakingRules.check(design(FrameSize.SMALL, BloodTier.MAKER, List.of(AbominationPart.SADDLE_BACK), Set.of(), Calling.SOLDIER), 1, ALL_KNOWN, false))
+                .containsExactly(TOO_SMALL_TO_RIDE);
+    }
+
+    @Test
     void check_givenEveryCalling_thenTheOrganOffersIt()
     {
         for (var calling : Calling.values())
