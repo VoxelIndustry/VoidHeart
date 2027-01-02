@@ -1,15 +1,18 @@
 package net.voxelindustry.voidheart.client.render;
 
 import com.mojang.blaze3d.platform.Lighting;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.mojang.blaze3d.vertex.QuadInstance;
+import com.mojang.renderpearl.api.commands.RenderPass;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.pip.PictureInPictureRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.state.gui.GuiRenderState;
 import net.minecraft.client.renderer.state.gui.pip.PictureInPictureRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
@@ -26,10 +29,16 @@ import net.voxelindustry.voidheart.client.glebe.GlebeTints;
 import net.voxelindustry.voidheart.client.render.state.ShatterForgeRenderState;
 import net.voxelindustry.voidheart.client.render.altar.AltarRiftRender;
 import net.voxelindustry.voidheart.client.render.altar.RiftTimeline;
+import net.voxelindustry.voidheart.client.render.conquest.TableStage;
+import net.voxelindustry.voidheart.client.render.conquest.daylight.DaylightStage;
+import net.voxelindustry.voidheart.client.render.conquest.factory.LineStage;
+import net.voxelindustry.voidheart.client.render.conquest.muster.MusterStage;
+import net.voxelindustry.voidheart.client.render.conquest.portal.GateStage;
 import net.voxelindustry.voidheart.client.render.state.VoidAltarRenderState;
 import net.voxelindustry.voidheart.client.render.rune.ComplexRender;
 import net.voxelindustry.voidheart.client.render.overgrowth.MonstranceStageRender;
 import net.voxelindustry.voidheart.client.render.star.StarStageRender;
+import net.voxelindustry.voidheart.client.scene.ConquestCue;
 import net.voxelindustry.voidheart.client.scene.Scene;
 import net.voxelindustry.voidheart.client.scene.SceneFrame;
 import net.voxelindustry.voidheart.client.scene.SceneView;
@@ -41,7 +50,10 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.OptionalDouble;
 import java.util.Set;
+import java.util.function.Consumer;
 
 /**
  * A scene's stage: real block models and the forge's and altar's real effects, drawn to a texture without any world behind them.
@@ -100,6 +112,8 @@ public class ScenePictureRender extends PictureInPictureRenderer<ScenePictureRen
     private final SceneCreaturesRender    creatures = new SceneCreaturesRender();
     private final SceneCrystalsRender     crystals  = new SceneCrystalsRender();
     private final MonstranceStageRender   flowers   = new MonstranceStageRender();
+    private final TableStage              tables    = new TableStage();
+    private final GateStage               gates     = new GateStage();
     private final ShatterForgeRenderState beam   = new ShatterForgeRenderState();
     private final VoidAltarRenderState    altar  = new VoidAltarRenderState();
     private static final long             SCENE_RIFT_SEED = 31100L;
@@ -132,6 +146,8 @@ public class ScenePictureRender extends PictureInPictureRenderer<ScenePictureRen
         float pixels = state.blockSize() * minecraft.getWindow().getGuiScale();
         poseStack.scale(1, 1, Math.min(1, DEPTH_REACH / (pixels * Math.max(DEPTH_BLOCKS, state.view().span() * 1.5F))));
         poseStack.mulPose(state.view().matrix());
+
+        conquest(state, poseStack, collector);
 
         var floor = state.scene().floor().stream().map(place -> new SceneFrame.ShownBlock(place.pos(), place.state(), 1)).toList();
         var faded = faded(state, List.of(floor, state.frame().blocks()));
@@ -176,8 +192,90 @@ public class ScenePictureRender extends PictureInPictureRenderer<ScenePictureRen
         creatures.submit(poseStack, collector, state.frame().creatures(), state.frame().keys(), toViewer(state.view()));
         ComplexRender.submitStaged(poseStack, collector, state.frame().complexes(), state.worldTime());
         SceneRunesRender.submit(poseStack, collector, state.frame(), state.view());
+        for (var shown : state.frame().conquest())
+            switch (shown.cue())
+            {
+                case ConquestCue.Line _ -> LineStage.submit(poseStack, collector, shown);
+                case ConquestCue.Perch perch -> MusterStage.perch(poseStack, collector, shown, perch);
+                case ConquestCue.Skull skull -> MusterStage.skull(poseStack, collector, shown, skull);
+                case ConquestCue.Daylight _ -> DaylightStage.submit(poseStack, collector, shown);
+                case ConquestCue.Table _, ConquestCue.Door _ ->
+                {
+                }
+            }
         submitEffects(poseStack, collector, state);
         SceneParticlesRender.submit(poseStack, collector, state.frame().particles(), state.view(), state.glowRgb());
+    }
+
+    /** What is drawn straight onto the picture: what hides things first, since the blocks that follow are tested against its depth. */
+    private void conquest(State state, PoseStack poseStack, SubmitNodeCollector collector)
+    {
+        var table = shown(state, ConquestCue.Table.class);
+        var door = shown(state, ConquestCue.Door.class);
+        var toViewer = toViewer(state.view());
+        var stage = poseStack.last().pose();
+        tables.prepare(stage, toViewer, table);
+        gates.prepare(stage, toViewer, door);
+        if (table == null && door == null)
+            return;
+        pass("Scene conquest", pass ->
+        {
+            tables.under(pass);
+            gates.under(pass);
+        });
+        if (table != null)
+            tables.submit(poseStack, collector, toViewer, table);
+        if (door != null)
+            beyond(door, poseStack, collector, toViewer);
+    }
+
+    private void beyond(SceneFrame.ShownConquest door, PoseStack poseStack, SubmitNodeCollector collector, Vector3f toViewer)
+    {
+        gates.submit(poseStack, collector, toViewer, door);
+        for (var body : ((ConquestCue.Door) door.cue()).beyond())
+        {
+            var shown = door.creature(body);
+            var image = shown == null ? null : gates.image(shown.pos());
+            if (image == null)
+                continue;
+            poseStack.pushPose();
+            poseStack.mulPose(image);
+            // Flattened as it is, its light would all come from the front
+            poseStack.last().pose().normalize3x3(poseStack.last().normal());
+            creatures.submit(poseStack, collector, List.of(shown.at(Vec3.ZERO)), List.of(), toViewer);
+            poseStack.popPose();
+        }
+    }
+
+    private static SceneFrame.@Nullable ShownConquest shown(State state, Class<? extends ConquestCue> kind)
+    {
+        return state.frame().conquest().stream().filter(shown -> kind.isInstance(shown.cue())).findFirst().orElse(null);
+    }
+
+    private void pass(String name, Consumer<RenderPass> draw)
+    {
+        try (var pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> name, textureView, Optional.empty(), depthTextureView, OptionalDouble.empty()))
+        {
+            RenderSystem.bindDefaultUniforms(pass);
+            draw.accept(pass);
+        }
+    }
+
+    /** Once all else is drawn. */
+    @Override
+    protected void blitTexture(State state, GuiRenderState gui)
+    {
+        if (shown(state, ConquestCue.Table.class) != null)
+            pass("Scene conquest over", tables::over);
+        super.blitTexture(state, gui);
+    }
+
+    @Override
+    public void close()
+    {
+        tables.close();
+        gates.close();
+        super.close();
     }
 
     /**

@@ -44,6 +44,7 @@ public final class VoidHeartPipelines
             SkyTentacleRender.class,
             OculusHologramPipeline.class,
             net.voxelindustry.voidheart.client.render.conquest.WarPipelines.class,
+            net.voxelindustry.voidheart.client.render.conquest.portal.GatePipelines.class,
             net.voxelindustry.voidheart.client.render.conquest.last.HallPipelines.class,
             HorizonPipeline.class,
             PortalSurfaceRender.class,

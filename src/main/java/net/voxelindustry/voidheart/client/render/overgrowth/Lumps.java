@@ -7,10 +7,10 @@ import java.util.Arrays;
 import java.util.List;
 
 /** Masses built of whole lumps, and the faces of theirs that show, those of one kind side by side merged into rectangles. Pure. */
-final class Lumps
+public final class Lumps
 {
     /** What fills the lump whose middle is at a place, in pixels, or null for nothing. */
-    interface Filler<K>
+    public interface Filler<K>
     {
         @Nullable K at(float x, float y, float z);
     }
@@ -19,7 +19,7 @@ final class Lumps
      * A rectangle of the surface, in pixels. {@code axis} is the one it faces along (0 X, 1 Y, 2 Z), {@code plane} where it lies on it. {@code a} and
      * {@code b} span the other two axes in order.
      */
-    record Face<K>(K kind, int axis, boolean positive, int plane, int a0, int b0, int a1, int b1)
+    public record Face<K>(K kind, int axis, boolean positive, int plane, int a0, int b0, int a1, int b1)
     {
     }
 
@@ -32,7 +32,7 @@ final class Lumps
      * @param side  the first lump along X and Z, and {@code low} along Y
      * @param sides past the last along X and Z, and {@code high} along Y
      */
-    static <K> List<Face<K>> faces(int lump, int side, int low, int sides, int high, Filler<K> filler)
+    public static <K> List<Face<K>> faces(int lump, int side, int low, int sides, int high, Filler<K> filler)
     {
         int[] from = { side, low, side }, many = { sides - side, high - low, sides - side };
         var filled = new Object[many[0] * many[1] * many[2]];

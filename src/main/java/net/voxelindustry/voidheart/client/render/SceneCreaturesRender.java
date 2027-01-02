@@ -23,6 +23,7 @@ import net.voxelindustry.voidheart.client.render.state.UnderwayKeyRenderState;
 import net.voxelindustry.voidheart.client.scene.Scene;
 import net.voxelindustry.voidheart.client.scene.SceneFrame;
 import net.voxelindustry.voidheart.common.content.abomination.Abomination;
+import net.voxelindustry.voidheart.common.content.conquest.factory.Soldier;
 import net.voxelindustry.voidheart.common.content.mob.Centurion;
 import net.voxelindustry.voidheart.common.content.underway.KeyDefence;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
@@ -76,7 +77,7 @@ final class SceneCreaturesRender
         var dispatcher = minecraft.getEntityRenderDispatcher();
         for (var shown : creatures)
         {
-            var standIn = standIns.computeIfAbsent(shown.body() != null ? shown.body() : shown.type(), key -> standIn(shown));
+            var standIn = standIns.computeIfAbsent(shown.body() != null ? List.of(shown.type(), shown.body()) : shown.type(), key -> standIn(shown));
             if (standIn == null)
                 continue;
             if (standIn instanceof LivingEntity wearer)
@@ -102,6 +103,8 @@ final class SceneCreaturesRender
             standIn.setId(STAND_IN_IDS - standIns.size());
         if (standIn instanceof Abomination body && shown.body() != null)
             body.form(shown.body(), null);
+        if (standIn instanceof Soldier soldier && shown.body() != null)
+            soldier.setDesign(shown.body());
         return standIn;
     }
 

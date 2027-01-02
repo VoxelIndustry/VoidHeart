@@ -38,10 +38,12 @@ import net.voxelindustry.voidheart.client.armor.ArmorSight;
 import net.voxelindustry.voidheart.client.armor.ArmorWings;
 import net.voxelindustry.voidheart.client.render.mob.DormantTreantRender;
 import net.voxelindustry.voidheart.client.apparatus.ShieldHud;
+import net.voxelindustry.voidheart.client.screen.LineScreen;
 import net.voxelindustry.voidheart.client.secondheart.HeartBurstRender;
 import net.voxelindustry.voidheart.client.render.crystal.CrystalCradleRender;
 import net.voxelindustry.voidheart.client.render.crystal.CrystalHabitTooltip;
 import net.voxelindustry.voidheart.client.secondheart.HeartCradleRender;
+import net.voxelindustry.voidheart.common.content.conquest.factory.FactoryContent;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalContent;
 import net.voxelindustry.voidheart.client.secondheart.VentricleTearRender;
 import net.voxelindustry.voidheart.common.content.secondheart.ventricle.TwinVentricleContent;
@@ -526,6 +528,14 @@ public class VoidHeartClient implements ClientModInitializer
         MenuScreens.register(RuneContent.GRAVING_MENU, GravingScreen::new);
         MenuScreens.register(VoidArmorContent.VOID_ARMOR_MENU, VoidArmorScreen::new);
         MenuScreens.register(HoardContent.HOARD_MENU, HoardScreen::new);
+        MenuScreens.register(FactoryContent.LINE_MENU, LineScreen::new);
+        LineScreen.register();
+        MenuScreens.register(net.voxelindustry.voidheart.common.content.conquest.muster.MusterContent.PERCH_MENU,
+                net.voxelindustry.voidheart.client.screen.PerchScreen::new);
+        MenuScreens.register(net.voxelindustry.voidheart.common.content.conquest.portal.GateContent.GATE_MENU,
+                net.voxelindustry.voidheart.client.screen.GateScreen::new);
+        net.voxelindustry.voidheart.client.screen.GateScreen.register();
+        net.voxelindustry.voidheart.client.screen.PerchScreen.register();
         MenuScreens.register(net.voxelindustry.voidheart.common.energy.furnace.VoidFurnaceContent.VOID_FURNACE_MENU,
                 net.voxelindustry.voidheart.client.screen.VoidFurnaceScreen::new);
         MenuScreens.register(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GRAFTING_BENCH_MENU,
@@ -664,6 +674,18 @@ public class VoidHeartClient implements ClientModInitializer
         BlockEntityRenderers.register(VoidHeartTiles.GUNLAYER_RANGEFINDER, net.voxelindustry.voidheart.client.render.GunlayerRangefinderRender::new);
         net.voxelindustry.voidheart.client.render.daedalus.WrithingFoldRender.register();
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.voidtemple.VoidTempleContent.WATCHING_MONOLITH_TILE, net.voxelindustry.voidheart.client.render.voidtemple.WatchingMonolithRender::new);
+        BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.conquest.factory.FactoryContent.DRUM_TILE, net.voxelindustry.voidheart.client.render.conquest.factory.ScoreDrumRender::new);
+        BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.conquest.factory.FactoryContent.ARMOURY_TILE, net.voxelindustry.voidheart.client.render.conquest.factory.ArmouryRender::new);
+        BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.conquest.factory.FactoryContent.ARMS_TILE, net.voxelindustry.voidheart.client.render.conquest.factory.GraftingArmsRender::new);
+        BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.conquest.factory.FactoryContent.PRESS_TILE, net.voxelindustry.voidheart.client.render.conquest.factory.FramePressRender::new);
+        BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.conquest.factory.FactoryContent.VAT_TILE, net.voxelindustry.voidheart.client.render.conquest.factory.BloodVatRender::new);
+        BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.conquest.factory.FactoryContent.KILN_TILE, net.voxelindustry.voidheart.client.render.conquest.factory.QuickeningKilnRender::new);
+        EntityRenderers.register(net.voxelindustry.voidheart.common.content.conquest.factory.FactoryContent.SOLDIER, net.voxelindustry.voidheart.client.render.conquest.factory.SoldierRender::new);
+        net.voxelindustry.voidheart.common.content.conquest.factory.ScoreDrumTile.atWork = net.voxelindustry.voidheart.client.render.conquest.factory.LineVoices::tick;
+        net.voxelindustry.voidheart.client.render.conquest.factory.LineBodies.register();
+        net.voxelindustry.voidheart.client.render.conquest.muster.MusterLooks.register();
+        net.voxelindustry.voidheart.client.render.conquest.portal.GateDoors.register();
+        BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.conquest.portal.GateContent.CORE_TILE, net.voxelindustry.voidheart.client.render.conquest.daylight.CoreLightRender::new);
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.energy.distil.DistilContent.PIT_HEAD_TILE, net.voxelindustry.voidheart.client.render.energy.PitHazeRender::new);
         EntityRenderers.register(TheatreContent.FALLING_CHANDELIER, net.voxelindustry.voidheart.client.render.theatre.FallingChandelierRender::new);
         HudElementRegistry.attachElementAfter(VanillaHudElements.MISC_OVERLAYS, Identifier.fromNamespaceAndPath(VoidHeart.MODID, "limelight_glare"),

@@ -13,6 +13,7 @@ import net.voxelindustry.voidheart.common.content.abomination.Abomination;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationDesign;
 import net.voxelindustry.voidheart.common.content.beam.BeamResolver;
 import net.voxelindustry.voidheart.common.content.beam.BeamSegment;
+import net.voxelindustry.voidheart.common.content.conquest.factory.FactoryContent;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalCradleTile;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalKind;
 import net.voxelindustry.voidheart.common.content.essence.EssenceType;
@@ -67,7 +68,7 @@ public record Scene(Identifier id, List<Step> steps, List<Cue> cues, List<Place>
     public static final int THEME = -1;
 
     public sealed interface Cue permits Place, Clear, Ghost, Highlight, Flight, Reach, Link, Outline, Label, Click, Actor, Particles, Key, Creature, Spell,
-            Complex, SeeThrough, Pearl, Cradle, Lens, Strike, Thicket, Pot, Nursery, Flower
+            Complex, SeeThrough, Pearl, Cradle, Lens, Strike, Thicket, Pot, Nursery, Flower, ConquestCue
     {
     }
 
@@ -350,7 +351,9 @@ public record Scene(Identifier id, List<Step> steps, List<Cue> cues, List<Place>
         /** Glyphs dripping from it. */
         BLEEDING,
         /** Glyphs rising from it. */
-        MENDED
+        MENDED,
+        /** Not there to be seen, as once it is through a portal. */
+        UNSEEN
     }
 
     /** A look worn from one moment to another. */
@@ -752,6 +755,18 @@ public record Scene(Identifier id, List<Step> steps, List<Cue> cues, List<Place>
             return this;
         }
 
+        /** One of a line's, which fights nobody and holds whatever it was armed with. */
+        public Builder soldier(Moment from, AbominationDesign body, Map<EquipmentSlot, ItemStack> arms, Vec3 start, List<Leg> legs, Vec3 faces, List<Bout> bouts)
+        {
+            cues.add(soldierOf(from, body, arms, start, legs, faces, bouts));
+            return this;
+        }
+
+        static Creature soldierOf(Moment from, AbominationDesign body, Map<EquipmentSlot, ItemStack> arms, Vec3 start, List<Leg> legs, Vec3 faces, List<Bout> bouts)
+        {
+            return new Creature(from, FactoryContent.SOLDIER, start, List.copyOf(legs), faces, List.of(), Moment.NEVER, Map.copyOf(arms), List.copyOf(bouts), body);
+        }
+
         public Builder abomination(Moment from, AbominationDesign body, Vec3 start, List<Leg> legs, Vec3 faces, List<Moment> blows, List<Bout> bouts)
         {
             cues.add(new Creature(from, Abomination.typeOf(body.size()), start, List.copyOf(legs), faces, List.copyOf(blows), Moment.NEVER, Map.of(),
@@ -912,6 +927,12 @@ public record Scene(Identifier id, List<Step> steps, List<Cue> cues, List<Place>
         public Builder flower(Flower flower)
         {
             cues.add(flower);
+            return this;
+        }
+
+        public Builder conquest(ConquestCue cue)
+        {
+            cues.add(cue);
             return this;
         }
 

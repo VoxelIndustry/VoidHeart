@@ -54,6 +54,7 @@ import java.util.Map;
  * @param thickets briars a root head threw up
  * @param pots     potted cuttings
  * @param nurseries nurseries with what hangs in their mouths
+ * @param conquest tables, portals, lines and perches of conquest
  * @param beam     how formed the beam is, 0 when there is none to draw
  * @param forming  whether the beam is coming or going, which it draws differently
  * @param warm     ticks since the altar's void began warming, 0 when it does not show
@@ -64,7 +65,7 @@ public record SceneFrame(List<ShownBlock> blocks, List<ShownBlock> ghosts, List<
                          List<ShownReach> reaches, List<ShownLink> links, List<ShownOutline> outlines, List<ShownLabel> labels, List<ShownClick> clicks, List<ShownActor> actors,
                          List<ShownKey> keys, List<ShownCreature> creatures, List<ShownSpell> spells, List<ShownParticle> particles,
                          List<ShownComplex> complexes, List<ShownSeeThrough> seeThroughs, List<ShownPearl> pearls, List<ShownCradle> cradles, List<Scene.Lens> lenses,
-                         List<ShownStrike> strikes, List<ShownThicket> thickets, List<Scene.Pot> pots, List<ShownNursery> nurseries, List<ShownFlower> flowers, float beam, boolean forming, int warm, int cool, @Nullable ShownRings rings)
+                         List<ShownStrike> strikes, List<ShownThicket> thickets, List<Scene.Pot> pots, List<ShownNursery> nurseries, List<ShownFlower> flowers, List<ShownConquest> conquest, float beam, boolean forming, int warm, int cool, @Nullable ShownRings rings)
 {
     private static final float APPEAR_TICKS    = 10;
     private static final float GHOST_FADE      = 12;
@@ -184,6 +185,32 @@ public record SceneFrame(List<ShownBlock> blocks, List<ShownBlock> ghosts, List<
      */
     public record ShownFlower(Scene.Flower flower, float age, boolean grafted, float struck, float dull, float open, float knit, float fed, float spun, float withers)
     {
+    }
+
+    /** Something of conquest at this tick, which tells what it was at any tick before too, as much of it follows on from that. */
+    public record ShownConquest(ConquestCue cue, SceneTimeline timeline, float ticks)
+    {
+        /** Ticks since a moment, below 0 before it. */
+        public float since(Scene.Moment moment)
+        {
+            return ticks - moment.resolve(timeline);
+        }
+
+        public float level(List<Scene.Change> changes)
+        {
+            return SceneFrame.level(changes, timeline, ticks);
+        }
+
+        public @Nullable ShownCreature creature(Scene.Creature creature)
+        {
+            return SceneFrame.creature(creature, timeline, ticks);
+        }
+
+        /** How visible something is between two moments, fading in and out over some ticks. */
+        public float between(Scene.Moment from, Scene.Moment to, float over)
+        {
+            return Math.clamp(Math.min(since(from), -since(to)) / over, 0, 1);
+        }
     }
 
     /** A Changeling's strain at a moment, and how long since its mood turned. */
@@ -313,6 +340,11 @@ public record SceneFrame(List<ShownBlock> blocks, List<ShownBlock> ghosts, List<
     public record ShownCreature(EntityType<?> type, Vec3 pos, float yaw, float walked, float walkSpeed, float strike, float dying, float age,
                                 Map<EquipmentSlot, ItemStack> gear, List<ShownLook> looks, @Nullable AbominationDesign body, @Nullable ShownWalked strain)
     {
+        public ShownCreature at(Vec3 other)
+        {
+            return new ShownCreature(type, other, yaw, walked, walkSpeed, strike, dying, age, gear, looks, body, strain);
+        }
+
         public boolean wears(Scene.Look look)
         {
             return looks.stream().anyMatch(shown -> shown.look() == look);
@@ -418,6 +450,7 @@ public record SceneFrame(List<ShownBlock> blocks, List<ShownBlock> ghosts, List<
         var pots = new ArrayList<Scene.Pot>();
         var nurseries = new ArrayList<ShownNursery>();
         var flowers = new ArrayList<ShownFlower>();
+        var conquest = new ArrayList<ShownConquest>();
 
         for (int index = 0; index < scene.cues().size(); index++)
         {
@@ -562,6 +595,11 @@ public record SceneFrame(List<ShownBlock> blocks, List<ShownBlock> ghosts, List<
                     if (ticks >= flower.from().resolve(timeline) && ticks < flower.to().resolve(timeline))
                         flowers.add(flower(flower, timeline, ticks));
                 }
+                case ConquestCue cue ->
+                {
+                    if (ticks >= cue.from().resolve(timeline) && ticks < cue.to().resolve(timeline))
+                        conquest.add(new ShownConquest(cue, timeline, ticks));
+                }
                 case Scene.Strike strike ->
                 {
                     float age = ticks - strike.at().resolve(timeline);
@@ -614,7 +652,7 @@ public record SceneFrame(List<ShownBlock> blocks, List<ShownBlock> ghosts, List<
         }
 
         var rings = scene.rings() == null ? null : rings(scene.rings(), timeline, ticks);
-        return new SceneFrame(List.copyOf(blocks.values()), ghosts, highlights, items, reaches, links, outlines, labels, clicks, actors, keys, creatures, spells, particles, complexes, seeThroughs, pearls, cradles, lenses, strikes, thickets, pots, nurseries, flowers, beam, forming, warm, cool,
+        return new SceneFrame(List.copyOf(blocks.values()), ghosts, highlights, items, reaches, links, outlines, labels, clicks, actors, keys, creatures, spells, particles, complexes, seeThroughs, pearls, cradles, lenses, strikes, thickets, pots, nurseries, flowers, conquest, beam, forming, warm, cool,
                 rings);
     }
 
@@ -833,6 +871,8 @@ public record SceneFrame(List<ShownBlock> blocks, List<ShownBlock> ghosts, List<
             float left = bout.to().resolve(timeline) - ticks;
             if (into < 0 || left <= 0)
                 continue;
+            if (bout.look() == Scene.Look.UNSEEN)
+                return null;
             // A blow's flash is there at once and gone at once, as the game's is
             float strength = bout.look() == Scene.Look.HURT ? 1 : presence(into, left);
             looks.add(new ShownLook(bout.look(), Math.max(strength, 0.01F), into));
