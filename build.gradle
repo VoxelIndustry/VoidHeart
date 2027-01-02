@@ -138,9 +138,10 @@ test {
     maxParallelForks = Runtime.runtime.availableProcessors()
     // Dungeon plan tests keep the plans they share in memory while their class runs
     maxHeapSize = "2g"
-    // The opt-in previews and sweep read these, so a change of value has to rerun the tests rather than leave them up to date
+    // The opt-in previews and sweeps read these, so a change of value has to rerun the tests rather than leave them up to date
     inputs.property("dungeonPreview", System.getenv("DUNGEON_PREVIEW") ?: "")
     inputs.property("researchSweep", System.getenv("RESEARCH_SWEEP") ?: "")
+    inputs.property("conquestSweep", System.getenv("CONQUEST_SWEEP") ?: "")
 
     // -PtestShard=palatine runs one of these parts alone, and -PtestShard=rest every class in none of them, so that CI spreads the tests over jobs
     def shards = [
@@ -342,6 +343,18 @@ sourceSets {
     gametest {
         compileClasspath += testmod.output
         runtimeClasspath += testmod.output
+    }
+}
+
+// -PwithRei loads REI, which the mod only compiles against, so that ReiPagesClientTest can open its pages
+dependencies {
+    gametestCompileOnly "me.shedaniel:RoughlyEnoughItems-fabric:${project.rei_version}"
+    gametestCompileOnly "me.shedaniel.cloth:basic-math:0.6.1"
+    gametestCompileOnly "dev.architectury:architectury-fabric:22.0.3"
+    if (project.hasProperty("withRei")) {
+        runtimeOnly "me.shedaniel:RoughlyEnoughItems-fabric:${project.rei_version}"
+        runtimeOnly "me.shedaniel.cloth:cloth-config-fabric:26.3.158"
+        runtimeOnly "dev.architectury:architectury-fabric:22.0.5"
     }
 }
 

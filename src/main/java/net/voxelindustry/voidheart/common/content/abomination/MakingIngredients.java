@@ -1,7 +1,9 @@
 package net.voxelindustry.voidheart.common.content.abomination;
 
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.voxelindustry.voidheart.common.content.glebe.ScionItem;
 
 /** Which items lay a design in the organ again: the frame of its size and form, and a reagent for each of its parts. */
@@ -20,6 +22,19 @@ public final class MakingIngredients
     public static boolean pays(AbominationDesign design, AbominationPart part, ItemStack stack)
     {
         return AbominationPart.ofReagent(stack) == part && (part != AbominationPart.GRAFT || ScionItem.genome(stack).equals(design.graft()));
+    }
+
+    /** What a form's frame is pressed out of and leaves behind. */
+    public static Item remains(FrameForm form)
+    {
+        return switch (form.kind())
+        {
+            case null -> form.behaviour().remains();
+            case FLESH -> Items.ROTTEN_FLESH;
+            case EARTH -> Items.CLAY_BALL;
+            case METAL -> AbominationContent.LISTLESS_LEAD_NUGGET;
+            case WRAITH -> Items.BONE;
+        };
     }
 
     /** The frame of a design, to show. */

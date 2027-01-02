@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.world.shores;
 
+import net.voxelindustry.voidheart.common.content.conquest.world.Land;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -24,8 +25,9 @@ public final class HauledWorld
     public static final int    RISE         = 1_600;
     public static final int    TAKE_UP      = 600;
     public static final int    FADE         = 1_200;
-    /** How many worlds there are to haul, each a row of its sheets. */
+    /** How many worlds there are to haul, each a row of its sheets, and the rows with one for each land after them. */
     public static final int    WORLDS       = 3;
+    public static final int    ROWS         = WORLDS + Land.values().length;
     /** Where its middle rises, at most how much further west, and where it is drawn to and how much further west at most. */
     public static final double RISES_AT     = -19;
     public static final double RISES_SPREAD = 9;
@@ -50,6 +52,12 @@ public final class HauledWorld
 
     private HauledWorld()
     {
+    }
+
+    /** The row of the sheets a world is drawn from: the land of the last one whoever looks hauled in themselves, if they did. */
+    public static int row(int world, @Nullable Land own)
+    {
+        return own == null ? world : WORLDS + own.ordinal();
     }
 
     /** How far into the clock a game time stands, shifted by review, from 0 as one rises. */

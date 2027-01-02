@@ -84,7 +84,7 @@ public final class BipedArms
     }
 
     /** What a weapon adds to the blow of whoever holds it. */
-    static double weaponDamage(ItemStack stack)
+    public static double weaponDamage(ItemStack stack)
     {
         return stack.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY).compute(Attributes.ATTACK_DAMAGE, 0, EquipmentSlot.MAINHAND);
     }

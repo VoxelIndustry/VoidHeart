@@ -95,6 +95,16 @@ public record AbominationDesign(FrameSize size, FrameForm form, BloodTier blood,
         return new AbominationDesign(size, form, blood, parts, stops, calling, seed, graft, shape);
     }
 
+    public AbominationDesign withCalling(Calling calling)
+    {
+        return new AbominationDesign(size, form, blood, parts, stops, calling, seed, graft, shape);
+    }
+
+    public AbominationDesign withParts(List<AbominationPart> parts)
+    {
+        return new AbominationDesign(size, form, blood, parts, stops, calling, seed, graft, shape);
+    }
+
     /** Whether it stands upright, with hands to hold things in. */
     public boolean biped()
     {
@@ -131,11 +141,11 @@ public record AbominationDesign(FrameSize size, FrameForm form, BloodTier blood,
 
     /**
      * Everything but the parts and the seed in one int, for the client to build the body from: 2 bits each of size, shape, blood and calling, a bit per stop
-     * from the ninth, and the form's id in the registry in the third byte. Never saved, so the order only has to agree between a client and its server.
+     * from the ninth, the calling's third bit after them, and the form's id in the registry in the third byte. Never saved, so the order only has to agree between a client and its server.
      */
     public int pack()
     {
-        int bits = size.ordinal() | shape.ordinal() << 2 | blood.ordinal() << 4 | calling.ordinal() << 6 | FrameForms.rawId(form) << 16;
+        int bits = size.ordinal() | shape.ordinal() << 2 | blood.ordinal() << 4 | (calling.ordinal() & 3) << 6 | calling.ordinal() >> 2 << 12 | FrameForms.rawId(form) << 16;
         for (var stop : stops)
             bits |= 1 << 8 + stop.ordinal();
         return bits;
@@ -160,7 +170,7 @@ public record AbominationDesign(FrameSize size, FrameForm form, BloodTier blood,
             if ((bits & 1 << 8 + stop.ordinal()) != 0)
                 stops.add(stop);
         return new AbominationDesign(pick(FrameSize.values(), bits), FrameForms.byRawId(bits >> 16 & 0xFF), pick(BloodTier.values(), bits >> 4),
-                parts, stops, pick(Calling.values(), bits >> 6), seed, graftOf(graftBits),
+                parts, stops, Calling.values()[Math.min(Calling.values().length - 1, bits >> 6 & 3 | (bits >> 12 & 1) << 2)], seed, graftOf(graftBits),
                 pick(BodyShape.values(), bits >> 2));
     }
 
